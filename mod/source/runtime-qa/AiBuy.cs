@@ -194,9 +194,12 @@ internal sealed class AiBuy
         if (c.Strike && (i.Age < NoBombers || i.Enemies == 0)) return false;
         if (c.Strike && !c.Sead && i.NoStrike) return false;   // the last one just came home without a target (AiRules.StrikeNoTargetHome)
         if (c.Sead && !SeadOk(i)) return false;
-        if (c.Strike && !c.Sead && Sead(i) == null) return false;
+        if (c.Strike && !c.Sead && Sead(i) == null && !MateLeads(i)) return false;
         return true;
     }
+    // A bot without a SEAD plane, none in its deck or none left, never bought a strike plane (Allowed: a strike plane needs one of its own to send first): bot 10 of match d44ec0c3, 30 Dec 2026, held 750 to 1,400 points for planes and
+    // bought two fighters. With strike_behind_mate it may, while a SEAD plane of another bot of its team is up or just bought (Virgil V493). Off (0) until the server says so
+    bool MateLeads(In i) => AiRules.StrikeBehindMate.On(Plus) && Tune.StrikeBehindMate.For(Bot) >= 0.5f && i.MateSeads > 0 && !cards.Any(c => Escorts(c) && Left(c) > 0); internal int BehindMate;
     // The force stays a fighting force (Osama 24 Dec 2026, 03:21: "once his infantry dies, he doesn't rebalance his force, this means near the end of the game most of his forces are artillery and AA rather than direct combat units",
     // "the AI needs to maintain its force composition"). Matches g68 and g70: tanks, IFVs, squads and anti-tank teams were 48 to 56 % of our units, 60 to 65 % of the normal AI's, and between 6 and 9 min 45 % of the money went to guns.
     // So while they are under 65 % of the ground army's value nothing else is bought, but for the first of each: long-range SAM and its escort, short-range AA, mortar. Supply, scouts and planes (their own budget) do not count
@@ -336,7 +339,7 @@ internal sealed class AiBuy
     // the group and then this strike plane, or null while the purse does not cover both; the strike plane alone when a SEAD plane of its own is up or the group is one
     Buy Behind(In i, Buy strike, float money)
     {
-        if (strike == null || !strike.Card.Strike || strike.Card.Sead || i.Seads > 0 || SeadGroup(i.Age) < 2) return strike; if (i.MateSeads > 0) return null; if (Together(Flight(i, money - strike.Cost)) is not { } all) return null;
+        if (strike == null || !strike.Card.Strike || strike.Card.Sead || i.Seads > 0 || SeadGroup(i.Age) < 2 || MateLeads(i)) return strike; if (i.MateSeads > 0) return null; if (Together(Flight(i, money - strike.Cost)) is not { } all) return null;
         all.Why = $"{all.Got} SEAD planes in front of {strike.Card.U.Name.Trim()}"; Orders.Insert(0, new Order { Id = "behind " + strike.Card.U.Name.Trim(), Name = strike.Card.U.Name.Trim(), Loadout = strike.Card.Loadout, Count = 1, For = strike.For }); if (strike.Req != null && --strike.Req.Count <= 0) Requests.Remove(strike.Req); return all;
     }
     // SEAD planes that start together for so much money: the best kind first (BestSead), then the next when the deck has no more of it. Empty when the money does not cover the group, or all that is left
@@ -464,7 +467,7 @@ internal sealed class AiBuy
         if (i.SeadWanted && group > 1) { if (i.MateSeads == 0 && Together(Flight(i, max)) is { } some) { some.Why = $"{some.Got} SEAD planes for a strike plane of the team"; return some; } } else if (i.SeadWanted && Cover(i) is { } forMate && forMate.Cost <= max) return Make(forMate, "SEAD cover for a strike plane of the team");
         if ((i.DropTarget >= 180 || i.MissileTarget >= 150 || i.GuidedTarget >= 150) && i.Age >= NoBombers && i.Strikes == 0 && i.TeamStrikes < 2 && i.Age - lastStrike > Tune.StrikeEvery.For(Bot))
         {
-            var s = Sead(i); int cover = i.Seads > 0 || i.MateSead && group == 1 ? 0 : group > 1 && Flight(i, float.MaxValue) is { Count: > 0 } all ? all.Sum(x => x.Cost) : s?.Cost ?? 9999; var st = s == null ? new List<AiCard>() : cards.Where(c => c.R == AiRole.Air && c.Strike && !c.Sead && Allowed(c, i) && c.Cost + cover <= max).ToList();
+            var s = Sead(i); int cover = i.Seads > 0 || i.MateSead && group == 1 || MateLeads(i) ? 0 : group > 1 && Flight(i, float.MaxValue) is { Count: > 0 } all ? all.Sum(x => x.Cost) : s?.Cost ?? 9999; var st = s == null && !MateLeads(i) ? new List<AiCard>() : cards.Where(c => c.R == AiRole.Air && c.Strike && !c.Sead && Allowed(c, i) && c.Cost + cover <= max).ToList();
             // Guided bombs first, one for each target (GuidedTarget: what four of them would hit), and the 2,000 lb ones: "when I say JDAM's I meant the 2000lb JDAMs, the AI is still trying to buy the cheapest shit", "the AI is buying the
             // 500lb jdams and it's nearly useless" (Osama 24 Dec 2026, match g73: F-35C with 250 lb bombs, F/A-18D with 500 lb). A deck that has them waits until the budget covers them; one without takes the biggest it has
             // every third strike with guided missiles (Maverick, Kh-29), the most the budget covers
@@ -772,6 +775,6 @@ internal sealed class AiBuy
         if (Plus && !b.Sent && b.Req == null && Weak > 0 && !b.Scout && c.R is (AiRole.Armor or AiRole.Ifv or AiRole.Inf or AiRole.AT)) b.For = Weak;
         if (c.LrSam) LrBought++; if (b.Scout) lastScout = i.Age; if (b.Scout && c.U.Type == 8 && b.Req == null) ScoutHelis++; if (b.FrontAa) lastFront = i.Age; if (c.AaHeli) lastAaHeli = i.Age; if (c.R == AiRole.Arty && !c.Mortar) lastGun = i.Age; if (c.R == AiRole.Heli && !c.AaHeli && !b.Scout) lastGunship = i.Age;
         if (c.R == AiRole.Supply) { lastSupply = i.Age; if (i.Age < SupplyCapTime) EarlySupplyKg += b.SupplyKg; }
-        if (c.Sead) { coverFor = null; lastSead = i.Age; } else if (c.Strike && c.R == AiRole.Air) { lastStrike = i.Age; strikes++; coverFor = i.Seads > 0 || i.MateSead ? null : c; SeadAsk = i.Seads == 0 && i.MateSead; }
+        if (c.Sead) { coverFor = null; lastSead = i.Age; } else if (c.Strike && c.R == AiRole.Air) { lastStrike = i.Age; strikes++; if (MateLeads(i)) BehindMate++; coverFor = i.Seads > 0 || i.MateSead ? null : c; SeadAsk = i.Seads == 0 && i.MateSead; }
     }
 }

@@ -112,6 +112,7 @@ internal static class AiRules
     // ---- the rest ----
     internal static readonly AiRule
         PlaneHomeClean = Llm("PlaneHomeClean", "a plane sent home loses every order it holds and gets a move home with radius 0 before the return, and it holds its fire on the way, ordered again after 5 s when it fired or came no nearer (Virgil V444); the ordinary bots have the move with radius 0, the rest is Lateralus's decision", "PlaneRuns"),
+        StrikeBehindMate = Llm("StrikeBehindMate", "a bot without a SEAD plane buys a strike plane while one of another bot is up; off until the server says so, strike_behind_mate (Virgil V493); the ordinary bots buy none then", "AirPurse"),
         SeadGroups = Llm("SeadGroups", "SEAD planes start in groups by match time, one, from 10:00 two, from 25:00 three (sead_two_at, sead_three_at), never fewer for lack of money, the strike plane behind them; the ordinary bots buy one", "AirPurse"),
         PlaneRuns = Llm("PlaneRuns", "planes fly one attack and go home, at the first damage too (CommanderPlanes.cs)"),
         StrikeNoTargetHome = Regular("StrikeNoTargetHome", "a strike plane without a target for 10 s goes home and is sold, but never during an attack, fighters and SEAD planes stay on patrol; the LLM's team has it in PlaneRuns, after 6 s"),

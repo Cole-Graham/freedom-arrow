@@ -1,3 +1,4 @@
+        Check("S9 strike plane behind a mate", behind > 0, $"{behind} decks without a SEAD plane buy one with the number on");
 // sead-test: the money for what the general and the server ask for by name. Osama 27 Dec 2026: "the AI should buy as many SEAD planes as he can whatever he's floating"; "I want you to be able to override and control everything".
 // S1 a SEAD plane asked for by name is paid from all the money, also right after losses; S2 it does not move the army's money into the plane fund; S3 the deck text marks SEAD planes; S4 strike planes as before; S5 "force"; S6 a flight of SEAD planes; S7 a strike plane behind it; S8 float_cap. usage: ai-sim TABLES SPAAG sead-test [-v]
 using System; using System.Collections.Generic; using System.Linq;
@@ -11,12 +12,25 @@ internal static class SeadCheck
         Value = new() { [AiRole.Armor] = 700f, [AiRole.Inf] = 600f, [AiRole.AT] = 400f, [AiRole.Ifv] = 300f } };
     static AiBuy New(List<AiCard> d, int seed = 1) => new(d.ToList(), new Random(seed)) { Plus = true, Free = true };
     static AiBuy.Request Ask(string name, float t, int n = 1) => new() { Name = name, Count = n, At = t };
+    // V493: a deck without a SEAD plane buys a strike plane only with strike_behind_mate and while a mate's SEAD plane is up
+    static void NoSead(List<AiCard> deck, string d)
+    {
+        if (!deck.Any(c => c.R == AiRole.Air && c.Strike && !c.Sead && !c.U.Name.Contains("A-10") && (AiDeck.Heavy(c) || AiDeck.Missiles(c) || c.Lgb >= 2))) return;
+        int Strikes(float number, int mates)
+        {
+            Tune.StrikeBehindMate.Value = number; var b = New(deck); int n = 0;
+            for (float t = 400f; t < 1300f; t += 3f) { var i = In(3000f, t); i.DropTarget = i.MissileTarget = i.GuidedTarget = i.BigTarget = 500; i.Enemies = 12; i.MateSeads = mates; i.MateSead = mates > 0; var q = b.Decide(i); if (q != null && q.Card.Strike && !q.Card.Sead && q.Card.R == AiRole.Air) n++; }
+            Tune.StrikeBehindMate.Value = 0f; return n;
+        }
+        int off = Strikes(0f, 1), alone = Strikes(1f, 0), with = Strikes(1f, 1); Check("S9 strike plane behind a mate", off == 0 && alone == 0, $"{d}: number 0: {off}, no SEAD plane of the team up: {alone}, one up: {with}"); if (with > 0) behind++;
+    }
+    static int behind;
     internal static int Run(List<(int id, int country, string name)> specs, Func<int, int, List<AiCard>> build, bool v)
     {
         verbose = v; passed = failed = 0; int decks = 0; Tune.Reset();
         foreach (var s in specs)
         {
-            var deck = build(s.id, s.country); var sead = deck.Where(AiBuy.Escorts).ToList(); string d = $"spec {s.id} {s.name}", text = AiGeneral.DeckText(deck, true); if (sead.Count == 0) { Check("S3 deck text", !text.Contains("SEAD plane"), $"{d}: no SEAD plane, none marked"); continue; } decks++;
+            var deck = build(s.id, s.country); var sead = deck.Where(AiBuy.Escorts).ToList(); string d = $"spec {s.id} {s.name}", text = AiGeneral.DeckText(deck, true); if (sead.Count == 0) { Check("S3 deck text", !text.Contains("SEAD plane"), $"{d}: no SEAD plane, none marked"); NoSead(deck, d); continue; } decks++;
             var names = sead.Select(c => c.U.Name.Trim()).Distinct().ToList(); string name = names[0]; int cost = sead.Where(c => c.U.Name.Trim() == name).Max(c => c.Cost);
             Check("S3 deck text", names.All(n => text.Contains(n + " ")) && System.Text.RegularExpressions.Regex.Matches(text, "SEAD plane, ").Count == names.Count, $"{d}: {string.Join(", ", names)} marked");
             foreach (bool lost in new[] { false, true })
