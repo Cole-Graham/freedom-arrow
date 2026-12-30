@@ -11,3 +11,5 @@ can we rename it to FreedomArrowReplay").
 - Kept: the recorder tag in replay files (`"aaRecorder":"ArrowReplay"`) and the replay file names, so earlier records stay recognised.
 - If Aurka's `Mods/ArrowReplay.dll` is also installed, FreedomArrowReplay logs an error and stays off (no double hooks).
 - `tools/pla-specs/package.py`: dev builds ship `Mods/FreedomArrowReplay.dll` (pinned in the payload manifest) and drop `Mods/ArrowReplay.dll`.
+- Rebuilt 29 Dec 2026: the DLL here was still the build of 16 Dec, without the source changes of 18 Dec (`5049e5f1`: the mute of a rewind is always undone); it has them now, and the hint in the rewind window is Russian only in a
+  Russian game. After a source change, rebuild and copy the DLL in the same commit.

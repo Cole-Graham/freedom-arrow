@@ -277,7 +277,7 @@ namespace FreedomArrowReplay
         {
             string lang = null;
             try { var loc = l != null ? l._localizationService : null; if (loc != null) lang = loc.CurrentLanguage; } catch { }
-            bool ru = string.IsNullOrEmpty(lang) || lang.Trim().ToLowerInvariant().StartsWith("ru");   // as our other mods: empty in some Russian games
+            bool ru = string.IsNullOrEmpty(lang) ? Application.systemLanguage == SystemLanguage.Russian : lang.Trim().ToLowerInvariant().StartsWith("ru");   // empty in some Russian games: then the language of Windows (29 Dec 2026)
             return ru ? "клик — стоп" : "click to stop";
         }
 

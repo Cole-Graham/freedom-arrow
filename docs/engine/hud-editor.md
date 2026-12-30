@@ -45,7 +45,9 @@ Use in the logs of 303 players: 31 opened the battle HUD menu, 2 opened its edit
 **Short answer:** with the HUD button off, HudQuick never read the game language and stayed on Russian. 1.0.0 showed DAMAGE DEALT, DAMAGE TAKEN and MISSILES INTERCEPTED after a match in Russian (Lateralus).
 
 - `HudQuick.Text.Ru` starts as true. `Text.Detect` corrects it, and in a match only `Corner.Build` called it, which `ThirdPartyOptions` skips since `cdc72a1a`.
-- `ZhOptions.Follow` now sets it from the game language, together with `TeamVoice.Lang.Ru`: Russian only when the game is in Russian.
+- `ZhOptions.Russian` is now the one answer for TeamVoice, HudQuick and ArrowQueue: Russian only when the game is in Russian; while the language is not known, only when Windows is in Russian. It stands in for `HudQuick.Text.Detect` and `ArrowQueue.Game.LangRu`, which took "not known" for Russian.
+- Checked on 29 Dec 2026, all 12 DLLs and all text files of 1.0.0: Russian texts are only in ArrowQueue, TeamVoice, HudQuick, FATow and FreedomArrowReplay. FATow is English unless its own setting says otherwise. FreedomArrowReplay follows the same rule now.
+- Checked: every other third-party method we skip (`Economy.Draw`, `Corner.Update`, `Hider.Apply`, `Layout.Heal`, `CompactScorePanel.Update`, `ModTab.Layout`, `ModTab.Open`, `Flow.Host`, `Flow.Begin`, `Game.HasBots`) does nothing else that is missing. `Corner.Build` also picked HudQuick's font, but the labels after a match copy the font of the text next to them.
 - Before you skip a method of a third-party DLL, read everything it does (ilspycmd), not only the part you want off.
 
 ## Document change log
@@ -53,3 +55,4 @@ Use in the logs of 303 players: 31 opened the battle HUD menu, 2 opened its edit
 - 2026-12-29 10:23 PST (America/Los_Angeles) — Both editors off for 1.0.0 (Lateralus).
 - 2026-12-29 10:25 PST (America/Los_Angeles) — Automatic shift of the score panel skipped (Lateralus).
 - 2026-12-29 15:56 PST (America/Los_Angeles) — Russian headers after a match: cause and fix (Lateralus).
+- 2026-12-29 16:34 PST (America/Los_Angeles) — One language rule for all third-party texts, list of what was checked (Lateralus).

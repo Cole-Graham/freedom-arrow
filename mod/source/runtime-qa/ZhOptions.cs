@@ -20,15 +20,32 @@ namespace FreedomArrow;
 // when the game itself is in Russian.
 // HudQuick.Text.Ru is the same switch in HudQuick (the column headers DAMAGE DEALT / DAMAGE TAKEN / MISSILES INTERCEPTED after a match). It was set when HudQuick built its HUD button, which ThirdPartyOptions
 // skips since 1.0.0, so the headers were Russian for everybody (Lateralus 29 Dec 2026: "why is there russian on the header titles of the post-game screen"). Set here with TeamVoice's.
+// Every shipped DLL was read for the same fault (29 Dec 2026, docs/engine/hud-editor.md). ArrowQueue and HudQuick also turned Russian whenever the language could not be read. Now one answer counts for all three:
+// Russian() below. It stands in for HudQuick.Text.Detect and ArrowQueue.Game.LangRu (prefixes; one is called on a language change, the other every 2 s).
 static class ZhOptions
 {
-    static System.Reflection.FieldInfo ruF,hudF;static bool saidLang;
+    static readonly List<System.Reflection.FieldInfo> ruFields=new();static bool saidLang;
     static string Code(){try{GameServices.TryGetService<Il2CppBrokenArrow.Shared.Ecs.Localization.LocalizationService>(out var loc,false);return (loc?.CurrentLanguage??"").Trim().ToLowerInvariant();}catch{return "";}}
+    // the game's language; while it is not known, the language of Windows
+    static bool Russian(string code)=>code==""?UnityEngine.Application.systemLanguage==UnityEngine.SystemLanguage.Russian:code.StartsWith("ru");
     static void Follow()
     {
-        if(ruF==null&&hudF==null)return;var c=Code();if(c=="")return;bool ru=c.StartsWith("ru");
-        foreach(var f in new[]{ruF,hudF})if(f!=null&&(bool)f.GetValue(null)!=ru)f.SetValue(null,ru);
-        if(!saidLang){saidLang=true;MelonLogger.Msg($"FREEDOM_ARROW_ZH_OPTIONS {(ruF==null?"":"TeamVoice ")}{(hudF==null?"":"HudQuick ")}texts follow the game language '{c}': {(ru?"Russian":"English")}");}
+        var c=Code();bool ru=Russian(c);
+        foreach(var f in ruFields)if((bool)f.GetValue(null)!=ru)f.SetValue(null,ru);
+        if(!saidLang&&c!=""&&ruFields.Count>0){saidLang=true;MelonLogger.Msg($"FREEDOM_ARROW_ZH_OPTIONS texts of {string.Join(", ",ruFields.Select(f=>f.DeclaringType!.Namespace))} follow the game language '{c}': {(ru?"Russian":"English")}");}
+    }
+    static bool Detect(){try{Follow();return false;}catch{return true;}}
+    static bool LangRu(ref bool __result){try{__result=Russian(Code());return false;}catch{return true;}}
+    static void Languages(HarmonyLib.Harmony h)
+    {
+        foreach(var t in new[]{"TeamVoice.Lang","HudQuick.Text","ArrowQueue.Text"})
+        {
+            var f=AccessTools.Field(AccessTools.TypeByName(t),"Ru");
+            if(f==null||f.FieldType!=typeof(bool))MelonLogger.Warning($"FREEDOM_ARROW_ZH_OPTIONS {t}.Ru not found: its texts may be Russian");else ruFields.Add(f);
+        }
+        Follow();
+        Patch(h,AccessTools.Method(AccessTools.TypeByName("HudQuick.Text"),"Detect"),nameof(Detect),null,"HudQuick takes our answer for the language");
+        Patch(h,AccessTools.Method(AccessTools.TypeByName("ArrowQueue.Game"),"LangRu"),nameof(LangRu),null,"ArrowQueue takes our answer for the language");
     }
     static bool broken,saidT;static string applied="ru";static float nextLang=-1f;static bool zh;
     static Dictionary<string,string> ruDict,ruOrig;static Array drawn;static object[] drawnOrig;
@@ -42,14 +59,9 @@ static class ZhOptions
 
     public static void Install(HarmonyLib.Harmony h)
     {
-        hudF=AccessTools.Field(AccessTools.TypeByName("HudQuick.Text"),"Ru");
-        if(hudF==null)MelonLogger.Warning("FREEDOM_ARROW_ZH_OPTIONS HudQuick.Text.Ru not found: the headers after a match may be Russian");
-        else{hudF.SetValue(null,false);Follow();}
+        try{Languages(h);}catch(Exception e){MelonLogger.Error("FREEDOM_ARROW_ZH_OPTIONS language of the third-party texts: "+e.Message);}
         var lang=AccessTools.TypeByName("TeamVoice.Lang");var speer=AccessTools.TypeByName("TeamVoice.SpeerTab");
         if(lang==null||speer==null){MelonLogger.Warning("FREEDOM_ARROW_ZH_OPTIONS TeamVoice not loaded: settings tab stays English/Russian");return;}
-        ruF=AccessTools.Field(lang,"Ru");
-        if(ruF==null)MelonLogger.Warning("FREEDOM_ARROW_ZH_OPTIONS TeamVoice.Lang.Ru not found: its labels may be Russian until Settings was open");
-        else{ruF.SetValue(null,false);saidLang=false;Follow();}
         ruDict=AccessTools.Field(speer,"Ru")?.GetValue(null) as Dictionary<string,string>;
         ruOrig=ruDict==null?null:new Dictionary<string,string>(ruDict);
         drawn=AccessTools.Field(speer,"Drawn")?.GetValue(null) as Array;
