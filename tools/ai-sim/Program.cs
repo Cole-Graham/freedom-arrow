@@ -59,7 +59,6 @@ namespace FreedomArrow
             int matches = a.Length > 2 && int.TryParse(a[2], out var mm) ? mm : 600; bool verbose = a.Contains("-v");
             foreach (var t in AiFacts.Tables) AiFacts.Source[t] = File.ReadAllText(Path.Combine(dir, t + ".json"));
             var db = new Db(dir); if (!AiFacts.Ready) return 2;
-            if (a.Contains("hidden-test")) return HiddenCheck.Run(dir);
             if (a.Contains("ban-test"))
             {   // AiDeck.NeverBought: each unit of it is on a card of a spec the bots play (or this says nothing), and no deck built from such a spec has it; the deck still has its other tanks
                 int bad = 0, n = 0; void Check(string what, bool ok) { n++; if (!ok) { bad++; Console.WriteLine("FAIL " + what); } }

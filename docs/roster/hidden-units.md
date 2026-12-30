@@ -6,22 +6,18 @@ ammunition rows stay, so nothing that points to them breaks and it can come back
 
 Add every new hidden or removed card here in the same commit as the data change.
 
-## Dev builds show the hidden cards (Osama 25 Dec 2026)
+## The hidden cards are a nation of their own in dev builds: Testing (Osama 30 Dec 2026)
 
-Osama 25 Dec 2026 18:15 PST (#virgil-fable, relayed by Virgil): "for the dev builds, we don't want the stat cards of the dev units hidden", then
-"or any units hidden". In a build with "-dev." in its version, without any file on the PC:
+Osama 30 Dec 2026 02:12 PST: "we can make hidden units a special faction, just add like a plain white flag and that would be the testing faction with the test unit hidden units specs in there".
 
-- the stat cards of the preview specs 23, 24, 25, 80 and 90 show (125 units in 0.9.16-dev.8);
-- the 25 units of the test specs 26, 27 and 28 stand in the Armory under "Test: Hidden Units".
+- Dev builds: nation 7 "Testing" with a white flag, last in the second row of the Arsenal, and three specs, "Hidden units: China / USA / Russia" (the old specs 26, 27, 28). They no longer
+  stand under China, the USA and Russia. A developer can build a deck with them; the bots and the lobby flags leave them out.
+- Releases and release candidates: no such nation, no such specs, no cards.
+- Code: `testing_nation_1230.py`, `test_specs_release_1129.py`, `NationLayout.cs`, `LobbyFlags.cs`. Nothing on the PC has to be switched on; `test-spec.json` now only shows the stat cards of preview units in a release.
+- Not seen in the game yet.
 
-Deck creation and the bots do not get these specs (`ShowInHangar` stays false). Releases and release candidates hide everything as before.
-Code: `runtime-qa/TestSpec.cs` (`Why`), `PreviewCards.cs`; check: `tools/ai-sim` `hidden-test`. Not yet seen in the game.
-
-Three of the 25 have no model in any package and show the vanilla body their row names: K9 Thunder the M109A6, K1 and K1A1 the Abrams TUA.
-The K9 model stays banned (`banned-models.txt`).
-
-Not shown, because they have no card in any spec: the list "Hidden without a test-spec card" below, and the old China Test spec 22.
-Osama decides whether they get cards in dev builds.
+This replaces his order of 25 December (cards in the Armory of dev builds under "Test: Hidden Units"). Three of the units have no model in any package and show the vanilla body their row names:
+K9 Thunder the M109A6, K1 and K1A1 the Abrams TUA. The K9 model stays banned (`banned-models.txt`).
 
 ## Main development (`codex/development`) and the model build
 
@@ -143,3 +139,4 @@ battlegroup size 0. (The first version, 21:0x, hid the specs completely; it was 
 - 2026-11-25 11:5x PST (America/Los_Angeles): EBRC Jaguar hidden and its model held back with the five Euro previews.
 - 2026-12-25 18:21 PST (America/Los_Angeles): Dev builds show the preview stat cards and the 25 test-spec units (Osama); list checked against the data of 0.9.16-dev.8: PCL-181, MH-6 Recon and ZTZ-98 are back, four German cards are hidden in releases only, HQ-17, ZTL-191 Recon, ZTZ-96 and ZBD-04 added, cards without a test spec listed.
 - 2026-12-28 21:26 PST (America/Los_Angeles) — Green dots and the CREATE lock for preview specs (Lateralus).
+- 2026-12-30 02:20 PST (America/Los_Angeles): The hidden units are the nation "Testing" in dev builds, no longer specs of China, the USA and Russia (Osama).

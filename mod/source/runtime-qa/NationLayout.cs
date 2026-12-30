@@ -19,7 +19,7 @@ namespace FreedomArrow;
 // Sizes come from the live objects and are logged (FREEDOM_ARROW_NATION_LAYOUT), as the prefabs are not in our asset export.
 static class NationLayout
 {
-    const int Russia=1,China=4;
+    const int Russia=1,China=4,Testing=7;   // Testing: the hidden units in dev builds, white flag, at the end of row 2 (Osama 30 Dec 2026); row 1 would reach the stat card
     const string Row2Name="FA_NationRow2";
     static readonly Dictionary<IntPtr,int> groupCountry=new();
     static readonly Dictionary<IntPtr,(Vector2 Pivot,Vector2 Pos)> deckOriginal=new();
@@ -103,16 +103,16 @@ static class NationLayout
                 if(parent.GetComponent<LayoutGroup>()!=null)(row2.GetComponent<LayoutElement>()??row2.gameObject.AddComponent<LayoutElement>()).ignoreLayout=true;
             }
             // Row 1: the US and every nation that is not China or Russia (Eurocorp), in native order. Row 2: China, then Russia.
-            var first=new List<Transform>();Transform china=null,russia=null;
+            var first=new List<Transform>();Transform china=null,russia=null,testing=null;
             for(int i=0;i<groups.Count;i++)
             {
                 var g=groups[i];if(g==null)continue;
                 int id=groupCountry.TryGetValue(g.Pointer,out var c)?c:0;
-                if(id==China)china=g.transform;else if(id==Russia)russia=g.transform;else first.Add(g.transform);
+                if(id==China)china=g.transform;else if(id==Russia)russia=g.transform;else if(id==Testing)testing=g.transform;else first.Add(g.transform);
             }
             int firstIndex=int.MaxValue;foreach(var t in first)if(t.parent==bar)firstIndex=Math.Min(firstIndex,t.GetSiblingIndex());
-            foreach(var t in new[]{china,russia})if(t!=null)t.SetParent(row2,false);
-            if(china!=null)china.SetSiblingIndex(0);if(russia!=null)russia.SetSiblingIndex(row2.childCount-1);
+            foreach(var t in new[]{china,russia,testing})if(t!=null)t.SetParent(row2,false);
+            if(china!=null)china.SetSiblingIndex(0);if(russia!=null)russia.SetSiblingIndex(row2.childCount-1);if(testing!=null)testing.SetSiblingIndex(row2.childCount-1);
             // Row 2 starts under the US flag, not under ALL (if ALL sits inside the bar).
             LayoutRebuilder.ForceRebuildLayoutImmediate(bar);
             var h1=bar.GetComponent<HorizontalLayoutGroup>();var h2=row2.GetComponent<HorizontalLayoutGroup>();
@@ -141,7 +141,7 @@ static class NationLayout
             LayoutRebuilder.ForceRebuildLayoutImmediate(row2);
             if(us!=null&&china!=null){alignRow2=row2;alignUs=us.GetComponent<RectTransform>();alignChina=china.GetComponent<RectTransform>();alignFrames=60;Align(false);}
             MelonLogger.Msg($"FREEDOM_ARROW_NATION_LAYOUT arsenal: groups {groups.Count}, row 1 {first.Count} nation(s) + ALL{(firstIndex>0&&firstIndex!=int.MaxValue?" inside the bar":" outside the bar")}, "+
-                $"row 2 China={(china!=null)} Russia={(russia!=null)} starts at {pad}; row {rowH:0.#} high, gap {gap:0.#}, room below {room:0.#}, moved up {up:0.#} ({lift.name}); "+
+                $"row 2 China={(china!=null)} Russia={(russia!=null)} Testing={(testing!=null)} starts at {pad}; row {rowH:0.#} high, gap {gap:0.#}, room below {room:0.#}, moved up {up:0.#} ({lift.name}); "+
                 $"bar parent layout={(parent.GetComponent<LayoutGroup>()?.GetType().Name??"none")}, bar layout={(h1!=null?"HLG":"none")}");
         }
         catch(Exception e){Fail(e);}

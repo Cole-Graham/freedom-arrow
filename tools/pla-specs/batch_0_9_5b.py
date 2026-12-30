@@ -1855,6 +1855,9 @@ print('NO TEST AMMO: units checked',osama_china_audit_1227.check(t,ok))
 print('CHINA CARD PHOTOS: units checked',osama_cards_1227.check(t,ok))
 import card_cutouts;print('BATTLE PANEL PICTURES: cards checked',card_cutouts.check(t,ok))   # every card picture of ours has its cut-out (Lateralus 28 Dec 2026)
 import native_models_list;print('EUROPE CARD PHOTOS: units checked',osama_cards_europe_1228.check(t,ok,native_models_list.names()))
+# ---------- The hidden units as a nation of their own with a white flag, dev builds only (Osama 30 Dec 2026 02:12). Last change of all: every section above finds these units under their old nation. See testing_nation_1230.py.
+import testing_nation_1230
+with g.scope('pacific'):print('TESTING NATION 1230',json.dumps(testing_nation_1230.apply(t,g,ok,rec,roc_hook.dev_version(V)),ensure_ascii=False))
 import check_field_types;_ft=check_field_types.off(lambda tab:patches[tab],a.vanilla);ok(not _ft,('field types the game would refuse (package.py stops on it too, ten minutes later)',len(_ft),_ft[:8]));print('FIELD TYPES: as the live tables')
 if a.check:print('checks',checks,'(check only, nothing written)');sys.exit(0)
 rec.update(version=V,base=PREV,base_sha256=BASE,checks=checks,verified='data checks only')

@@ -9,6 +9,7 @@ dev and test units are not in the unit list of the scenario editor in a release 
 import json, re
 from pathlib import Path
 
+TESTING = 7   # the nation of the hidden units in dev builds (testing_nation_1230.py): its units are still test units
 LIST = Path(__file__).with_name('dev-only-units.json')
 _d = json.loads(LIST.read_text(encoding='utf-8'))
 DEV_ONLY = frozenset(_d['units'])
@@ -36,7 +37,7 @@ def used(t, specs):
 def status(t, vanilla_units):
     """{'dev': ids, 'test': ids, 'preview': ids} from the final tables; no unit is in two."""
     U, S = t['Units'], t['SpecializationsJson']
-    shown = {i for i, s in S.items() if s and s.get('ShowInHangar')}
+    shown = {i for i, s in S.items() if s and s.get('ShowInHangar') and s.get('CountryId') != TESTING}
     preview = {i for i in shown if '(Preview)' in str(S[i].get('UIName') or '')}
     every, finished = used(t, shown), used(t, shown - preview)
     ours = {i for i, u in U.items() if u and i not in vanilla_units}

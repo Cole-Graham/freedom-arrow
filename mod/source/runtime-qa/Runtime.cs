@@ -724,8 +724,6 @@ public class Runtime : MelonMod
                 var rows=RowPlanner.Apply(JsonNode.Parse(Encoding.UTF8.GetString(plain)).AsArray(),overrides,
                     compatibility["allow_new_rows"]?.GetValue<bool>()==true,
                     (id,field,before,after,added)=>receipt.Add(new {table=table.Key,id,field,before,after,action=added?"add_row":"edit"}));
-                if(table.Key=="Units")TestSpec.ApplyUnits(rows,Root,DllVersion);   // Osama 24 Nov 2026: test-spec units only in test mode; 25 Dec 2026: and in dev builds
-                if(table.Key=="SpecializationsJson")TestSpec.Apply(rows,Root);   // Osama 23 Nov 2026: hidden test spec toggle
                 if(table.Key=="SpecializationsJson")SpecOrder(rows);   // Osama 26 Nov 2026: China spec order
                 prospective[table.Key]=rows;
                 patchedTables[table.Key]=overrides;
