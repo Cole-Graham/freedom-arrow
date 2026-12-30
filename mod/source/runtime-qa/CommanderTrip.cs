@@ -51,6 +51,13 @@ internal static partial class Commander
         foreach (float turn in new[] { 0f, 30f, -30f, 60f, -60f }) { var to = at + Quaternion.Euler(0f, turn, 0f) * way; if (CrossesWater(at, to)) continue; if (turn != 0f) S(b, "repair_back_turned"); return to; }
         S(b, "repair_back_water"); return Vector3.zero;
     }
+    // how far a vehicle backs away before it turns (Virgil V471, 30 Dec 2026). Ten matches: of the tanks with 15 to 20 km/h in reverse 45 % were lost within 2 min of the order, at 25 km/h 24 %, at 30 to 40 km/h 17 %: 350 takes a T-72B3 almost
+    // 3 min. So a slow one backs only till its smoke is out (back_leg_seconds of its own reverse speed; 1 unit = 2 m), then it turns and drives forward to the dump. Counters: back_leg_full / back_leg_short, and ..._lost within 2 min
+    static readonly Dictionary<int, (float at, string kind)> legs = new();
+    static bool ShortLeg(Bot b, int u, out float kmh) { kmh = AiFacts.Reverse(unitIdOf.GetValueOrDefault(u)); return AiRules.BackLeg.On(b.Group.Plus) && Tune.BackLegSeconds.For(b.Uid) > 0f && kmh > 0f && kmh < Tune.BackLegFast.For(b.Uid); }
+    static float BackLeg(Bot b, int u) => ShortLeg(b, u, out float kmh) ? Mathf.Clamp(kmh / 3.6f * Tune.BackLegSeconds.For(b.Uid) / 2f, 8f, 350f) : 350f;
+    static void LegTaken(Bot b, int u, float now) { string kind = ShortLeg(b, u, out _) ? "back_leg_short" : "back_leg_full"; legs[u] = (now, kind); S(b, kind); }
+    static void LegGone(Bot b, int u, float now) { if (legs.Remove(u, out var l) && now - l.at < 120f) S(b, l.kind + "_lost"); }
     static bool ordersUnread;
     static Il2CppBrokenArrow.Shared.Ecs.Components.CommandsComponent OrdersOf(int u) => ordersUnread || !entByUid.TryGetValue(u, out var e) || !e.IsAlive || !e.Has<Il2CppBrokenArrow.Shared.Ecs.Components.CommandsComponent>() ? null : NativeEcs.Read<Il2CppBrokenArrow.Shared.Ecs.Components.CommandsComponent>(e);
     // the order a unit is carrying out by the game's own name, and how many wait behind it

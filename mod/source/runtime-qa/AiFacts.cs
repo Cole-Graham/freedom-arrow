@@ -93,7 +93,9 @@ internal static class AiFacts
     static readonly HashSet<int> cannonDefault = new();
     // supply cargo a cargo vehicle carries (kg): HeavyLiftWeight of its mobility rows (unit propulsions and default options)
     // 80 km/h or more on the road: wheels, in the game's data (ZBL-08 100, VN-3 90, ZTQ-15 70, ZBD-04A and Type 86 60)
-    static readonly Dictionary<int, float> road = new();
+    static readonly Dictionary<int, float> road = new(), reverse = new();
+    // km/h backwards (MobilityJson.MaxSpeedReverse; T-72B3 15, M1A2 35); 0: not known
+    public static float Reverse(int unit) { Parse(); return reverse.GetValueOrDefault(unit); }
     public static bool Fast(int unit) { Parse(); return road.GetValueOrDefault(unit) >= 80f; }
     // seconds of fuel with the afterburner on: 60 for most fighters, 120 to 180 with drop tanks (MobilityJson.AfterBurningLoiteringTime; an option with tanks has its own mobility row)
     static readonly HashSet<int> laser = new(), lasers = new(); public static bool Laser(int unit) { Parse(); return lasers.Contains(unit); }   // has a laser designator, or can take one
@@ -162,9 +164,9 @@ internal static class AiFacts
             foreach (var r in Rows("UnitArmorsJson")) if (armour.TryGetValue(I(r, "ArmorId"), out int plate)) front[I(r, "UnitId")] = plate;
             foreach (var r in Rows("OptionsJson")) if (B(r, "IsDefault") && armour.TryGetValue(I(r, "ArmorId"), out int plate) && modUnit.TryGetValue(I(r, "ModificationId"), out int pu)) front[pu] = plate;
             foreach (var r in Rows("UnitAbilitiesJson")) A(I(r, "UnitId")).Add(I(r, "AbilityId"));
-            var heavy = new Dictionary<int, float>(); var speed = new Dictionary<int, float>(); foreach (var r in Rows("MobilityJson")) { heavy[I(r, "Id")] = F(r, "HeavyLiftWeight"); speed[I(r, "Id")] = F(r, "MaxSpeedRoad"); burn[I(r, "Id")] = F(r, "AfterBurningLoiteringTime"); }
+            var heavy = new Dictionary<int, float>(); var speed = new Dictionary<int, float>(); var rev = new Dictionary<int, float>(); foreach (var r in Rows("MobilityJson")) { heavy[I(r, "Id")] = F(r, "HeavyLiftWeight"); speed[I(r, "Id")] = F(r, "MaxSpeedRoad"); rev[I(r, "Id")] = F(r, "MaxSpeedReverse"); burn[I(r, "Id")] = F(r, "AfterBurningLoiteringTime"); }
             void Lift(int u, int m) { if (heavy.TryGetValue(m, out var w) && w > lift.GetValueOrDefault(u)) lift[u] = w; }
-            foreach (var r in Rows("UnitPropulsionsJson")) { Lift(I(r, "UnitId"), I(r, "MobilityId")); road[I(r, "UnitId")] = Math.Max(road.GetValueOrDefault(I(r, "UnitId")), speed.GetValueOrDefault(I(r, "MobilityId"))); }
+            foreach (var r in Rows("UnitPropulsionsJson")) { Lift(I(r, "UnitId"), I(r, "MobilityId")); road[I(r, "UnitId")] = Math.Max(road.GetValueOrDefault(I(r, "UnitId")), speed.GetValueOrDefault(I(r, "MobilityId"))); reverse[I(r, "UnitId")] = Math.Max(reverse.GetValueOrDefault(I(r, "UnitId")), rev.GetValueOrDefault(I(r, "MobilityId"))); }
             foreach (var r in Rows("OptionsJson")) if (B(r, "IsDefault") && modUnit.TryGetValue(I(r, "ModificationId"), out int mu)) Lift(mu, I(r, "MobilityId"));
             foreach (var r in Rows("OptionsJson")) if (heavy.TryGetValue(I(r, "MobilityId"), out var ow) && ow > 0f) optLift[I(r, "Id")] = ow;
             foreach (var r in Rows("OptionsJson")) if (burn.GetValueOrDefault(I(r, "MobilityId")) > 0f) optBurn[I(r, "Id")] = burn[I(r, "MobilityId")];

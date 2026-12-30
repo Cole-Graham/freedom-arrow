@@ -86,6 +86,7 @@ internal static class Tune
         AimReach = N("aim_reach", 1f, 1f, 3f),                     // "who aims at a plane": a long-range SAM counts up to so many times its table range. With its radar on it reaches 3 times high, 2 times low; 1 drops those that aim from further away
         HeliKeep = N("heli_keep", 700f, 0f, 5000f),                // a helicopter with air-to-air missiles: no nearer to a known ground enemy (900 at least to a short-range SAM), away at once when one is 150 nearer
         ScoutHeliMax = N("scout_heli_max", 100f, 0f, 100f),        // so many scout helicopters the staff buys for the team in a match; the general's own orders are not counted against it; 100: no limit
+        BackLegSeconds = N("back_leg_seconds", 5f, 0f, 120f), BackLegFast = N("back_leg_fast_reverse", 30f, 0f, 200f),   // a damaged vehicle slower than so many km/h in reverse backs only for so many seconds, till its smoke is out, then turns and drives; a faster one 350 as before; 0 s: all 350
         SamSpace = N("sam_space", 0f, 0f, 3000f),                // LONG-RANGE SAMs only (AiUnit.LRSAM), never MANPADS, short-range missiles or SPAAGs: a new place is at least so far from every other long-range SAM of the team; 0: no such rule (CommanderSamSpace.cs)
         SamTurn = N("sam_turn", 0f, 0f, 5000f);                    // a long-range SAM on the road gets a new place at once when a known ground enemy is within so many units of its way or of its place, and does not set out for such a place; 0: no such rule
     // short-range AA that goes for a helicopter (CommanderScout.HuntHelo). 1 = 2 m
@@ -150,6 +151,13 @@ internal static class Tune
     internal static readonly Dictionary<string, Number> Rules = WordRules.All.ToDictionary(r => r.name, r => N("rule_" + r.name, 1f, 0f, 1f));
     static readonly HashSet<string> told = new();
     internal static void Reset() { foreach (var n in All) { n.Value = n.Today; n.Bots.Clear(); } told.Clear(); }
+    // no answer for 180 s (Virgil V472, 30 Dec 2026): a server that is gone must not leave a brake on, for example strike_every 3600. Every number has today's value until the next answer
+    internal const float Silent = 180f;
+    internal static void Drop(Action<string> log)
+    {
+        var l = All.Where(n => n.Value != n.Today || n.Bots.Count > 0).ToList(); if (l.Count == 0) return; foreach (var n in l) { n.Value = n.Today; n.Bots.Clear(); }
+        log($"no answer for {Silent:0} s, back to today's values: " + string.Join(", ", l.Select(n => n.Name)));
+    }
     // one number of an answer {"tune": {...}}, within its limits; null: no answer, not JSON, or the number is not in it
     internal static float? One(string answer, Number n)
     {

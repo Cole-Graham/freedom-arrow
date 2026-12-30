@@ -311,13 +311,15 @@ internal sealed class AiGeneral
         int N(Func<BattleGroup, int> f) => bots.Sum(b => b.Army.G.Sum(f)); float paid = bots.Sum(b => b.Buy?.PaidAll ?? 0f), his = bots.Sum(b => b.Buy?.PaidGeneral ?? 0f), mine = bots.Sum(b => b.Buy?.PaidFund ?? 0f);
         log($"numbers t={age:0} free={(Free ? 1 : 0)}: orders given={N(g => g.Given)} done={N(g => g.Taken)} refused={N(g => g.Refusals)} insisted={N(g => g.Insisted)}, zone_changes={N(g => g.Moves)} stance_changes={N(g => g.Turns)} back_within_2min={N(g => g.Backs)}, decisions asked={asked} asked_first={N(g => g.AskedFirst)} not_answered_in_time={N(g => g.FirstOut)} released={released} overrides={overrides} not_asked={habits}, groups={groupSum / Math.Max(1, looks):0.0}, in_wave={(valueSum <= 0 ? 0 : waveSum / valueSum):P0}, money after 60 s: all={paid:0} general={his:0} from_his_fund={mine:0}, in the bank on average (planes/his/free): {Purses()}, for planes: {string.Join(", ", bots.Where(b => b.Buy != null).Select(b => $"{b.Bot} {b.Buy.PaidPlanes:0} of {b.Buy.PaidAll:0}"))}");
     }
+    float toldAt = -999f;   // the last answer that was read
     void Take(float age, List<GeneralBot> bots, List<OpsZone> zones, Func<int, string> name, List<OpsEnemy> es)
     {
+        if (toldAt > -999f && age - toldAt > Tune.Silent) { toldAt = -999f; Tune.Drop(log); }
         if (call == null || !call.Task.IsCompleted || age < call.Due) return; var done = call; call = null; double s = wait ? done.Due - done.At : done.Watch.Elapsed.TotalSeconds; Seconds += s;
         if (!done.Task.IsCompletedSuccessfully) { if (Failed++ < 10) log($"no answer after {s:0.0} s: {done.Task.Exception?.GetBaseException().Message}"); if (done.At < 0f && age < 0f && Failed <= 3) next = age + (wait ? 1f : 0f); return; }   // the opening is asked for again
         try
         {
-            using var j = JsonDocument.Parse(done.Task.Result); var r = j.RootElement; var ids = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase); foreach (var z in zones) ids[name(z.Id)] = z.Id; var said = new List<string>(); string p = Text(r, "plan"); if (p != "") plan = p; int told = Math.Min(done.Told, Outcomes.Count); Outcomes.RemoveRange(0, told); Cleared += told; Tune.Read(r, log); Words.On = Free && Tune.HisWordRules >= 0.5f; Words.Look(); Words.Read(r, age, bots.Select(b => b.Bot).ToHashSet()); Box.Read(r, (id, state, why) => { Outcomes.Add((id, state, why)); log($"direct order {id}: {state}, {why}"); });
+            using var j = JsonDocument.Parse(done.Task.Result); var r = j.RootElement; var ids = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase); foreach (var z in zones) ids[name(z.Id)] = z.Id; var said = new List<string>(); string p = Text(r, "plan"); if (p != "") plan = p; int told = Math.Min(done.Told, Outcomes.Count); Outcomes.RemoveRange(0, told); Cleared += told; Tune.Read(r, log); toldAt = age; Words.On = Free && Tune.HisWordRules >= 0.5f; Words.Look(); Words.Read(r, age, bots.Select(b => b.Bot).ToHashSet()); Box.Read(r, (id, state, why) => { Outcomes.Add((id, state, why)); log($"direct order {id}: {state}, {why}"); });
             var named = new HashSet<string>(); int kept = 0; var refused = new List<string>();
             if (Free) Jobs(r, age, bots, zones, ids, name, es, said, refused);
             else

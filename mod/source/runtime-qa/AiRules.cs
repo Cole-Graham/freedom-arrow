@@ -87,6 +87,7 @@ internal static class AiRules
         SupplyByNeed = Both("SupplyByNeed", "vehicles with supply go to anti-tank teams out of missiles, then damaged squads, then others"),
         RideBehindBuilding = Off("RideBehindBuilding", "a squad's own ride parks behind its building; SupplyByNeed took its place on 28 Dec 2026, never both for one team"),
         SmokeAndRepair = Both("SmokeAndRepair", "smoke and back to repair at 60 % health, squads get out first"),
+        BackLeg = Both("BackLeg", "a damaged vehicle that is slow in reverse backs only 5 s, till its smoke is out, then turns and drives to the dump; one with 30 km/h or more backs 350 as before (back_leg_seconds, back_leg_fast_reverse)"),
         RepairWatch = Both("RepairWatch", "a damaged vehicle on its way to the repair that comes nearer to an enemy and not to its dump gets all orders taken and a plain drive to the dump; no backward leg into water"),
         DepotTrips = Llm("DepotTrips", "a unit that stands still on its way to the dump is sent again, to a dump that has enough"),
         SaveVehicles = Llm("SaveVehicles", "a vehicle under deadly fire backs into cover"),
