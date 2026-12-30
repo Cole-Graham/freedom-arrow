@@ -124,6 +124,11 @@ namespace FreedomArrow
                 }
                 Console.WriteLine($"nation-decks: {n - bad} of {n} passed"); return bad > 0 ? 1 : 0;
             }
+            if (a.Contains("guided-planes"))
+            {   // for sead.py, build 615: the guided bombs of every strike plane of the bots' specs, as AiBuy.FloorOfBombs weighs them (Virgil V499). Made from the tables of that build, never by hand: ai-sim TABLES SPAAG guided-planes > tools/ai-general/guided-planes.json
+                var l = new SortedDictionary<string, float>(StringComparer.Ordinal); foreach (var s in db.Specs) foreach (var c in AiDeck.Build(db, new List<int> { s.id }, s.country, true, out _)) if (c.R == AiRole.Air && c.Strike && !c.Sead && c.Lgb >= 2 && c.Cost <= 600 && !c.U.Name.Contains("A-10")) l[c.U.Name.Trim()] = Math.Max(l.GetValueOrDefault(c.U.Name.Trim()), c.Bomb);
+                Console.WriteLine("JSON " + JsonSerializer.Serialize(new { big = AiDeck.BigBomb, planes = l.ToDictionary(x => x.Key, x => Math.Round(x.Value, 2)) })); return 0;
+            }
             if (a.Contains("tanks")) { foreach (var s in db.Specs.OrderBy(s => s.country)) { var k = AiDeck.Build(db, new List<int> { s.id }, s.country, true, out _).Where(c => c.R == AiRole.Armor).GroupBy(c => c.U.Id).Select(g => (c: AiClass.Of(g.First().U), n: g.First().U.Name.Trim(), p: g.Min(x => x.Cost))).ToList(); Console.WriteLine($"{s.country} {s.id} {s.name}: heavy {k.Count(x => x.c is "heavy tank" or "super heavy tank")} | {string.Join(", ", k.OrderByDescending(x => x.p).Select(x => $"{x.n} {x.p} {x.c}"))}"); } return 0; }
             if (a.Contains("purse-test")) return PurseCheck.Run(db.Specs, (s, c) => AiDeck.Build(db, new List<int> { s }, c, true, out _), verbose);
             if (a.Contains("sead-test")) return SeadCheck.Run(db.Specs, (s, c) => AiDeck.Build(db, s < 1000 ? new List<int> { s } : new List<int> { s / 1000, s % 1000 }, c, true, out _), verbose);   // 4003: specs 4 and 3 together
