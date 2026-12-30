@@ -1832,6 +1832,8 @@ with g.scope('roc'):print('SF SECTION 1230',json.dumps(osama_sf_section_1230.app
 # Mobile AT Task Force with one Mk19 and its T74 man again (Osama 30 Dec 2026 03:46). See osama_roc_squads_1230.py.
 import osama_roc_squads_1230
 with g.scope('roc'):print('ROC SQUADS 1230',json.dumps(osama_roc_squads_1230.apply(t,g,ok,rec,roc_hook.dev_version(V)),ensure_ascii=False))
+with g.scope('roc'):print('ROC MARINES 1230',json.dumps(osama_roc_squads_1230.marines(t,g,ok,rec,roc_hook.dev_version(V)),ensure_ascii=False))   # twelve men (Osama 30 Dec 2026 03:48)
+print('ROC SMAW TEAM 1230',json.dumps(osama_roc_squads_1230.smaw(t,g,ok,rec,roc_hook.dev_version(V)),ensure_ascii=False))   # no machine guns (03:51)
 # The Blue Dragon cards move to the Pacific Union (Osama 30 Dec 2026 01:37), and exact copies of the base game's units of the same type join them. After every section that changes one of those units. See pacific_union_1230.py.
 with g.scope('pacific'):
     print('PACIFIC UNION 1230: cards',json.dumps(pacific_union_1230.moves(t,g,ok,rec,roc_hook.dev_version(V)),ensure_ascii=False))
