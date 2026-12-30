@@ -5,9 +5,9 @@
   "original_masters_preserved": true,
   "source_refs": {
     "BLOOD_WOLF": {
-      "basis": "Front-view wolf's head of its own, drawn by hand after Osama's patch photo (29 Dec 2026 16:31, 'can you make this the blood wolves icon'; Virgil V340). No longer shared with Sky Hunters, which keep the side-view TIANLANG master. Drawn by tools/pla-specs/blood_wolf_front.py.",
-      "source_master": "blood_wolf_front.py",
-      "supersedes": "Shared Sky Hunters side-view wolf (build 28)"
+      "basis": "Sam-selected existing Sky Hunters wolf master, exact same shape; shared deliberately per attached reference1570323964113330196.",
+      "source_master": "TIANLANG-master.png",
+      "supersedes": "Build27 photographed sign motif"
     },
     "PLATEAU_LEOPARD": {
       "reference": "https://s2.loli.net/2025/07/18/msLu2KACgDzWlHb.jpg",
@@ -38,9 +38,9 @@
     {
       "profile": "BLOOD_WOLF",
       "normal_svg": "tools/pla-specs/white-unit-icons/FA_PLA_INF_BLOOD_WOLF.svg",
-      "source_svg_sha256": "4bfea29314b9742306529a022be38625ae39f85bdc0375564591a0fca1f70f4b",
-      "normal_sha256": "ba4bffa818c5c2764be8f799b43b2ca1f976d1835749e598604bde340ba3738e",
-      "outline_sha256": "ba4bffa818c5c2764be8f799b43b2ca1f976d1835749e598604bde340ba3738e",
+      "source_svg_sha256": "23930f0cd862ac1e87b253a29cf994029f516a62483b5225bb78cc58659cf64e",
+      "normal_sha256": "e7891fa8e11b9c27354b3206868e368ae4e47048489866e0a5518ed5ed090da7",
+      "outline_sha256": "e7891fa8e11b9c27354b3206868e368ae4e47048489866e0a5518ed5ed090da7",
       "outline_policy": "Same clean-white graphic; no dark/glowing outline paint; native selection state retained"
     },
     {
@@ -257,7 +257,7 @@
   },
   "revision_build28": {
     "basis": {
-      "BLOOD_WOLF": "Front-view wolf's head of its own, drawn by hand after Osama's patch photo (29 Dec 2026 16:31, 'can you make this the blood wolves icon'; Virgil V340). No longer shared with Sky Hunters, which keep the side-view TIANLANG master. Drawn by tools/pla-specs/blood_wolf_front.py.",
+      "BLOOD_WOLF": "Sam-selected existing Sky Hunters wolf master, exact same shape; shared deliberately per attached reference1570323964113330196.",
       "PLATEAU_LEOPARD": "Same photographed Highland Snow Leopard head; transparent brow/eye/cheek separations strengthen facial contrast without changing the outer head.",
       "POLICE": "Two centered symmetric straight double-edged jian, per Sam; perspective/offset photo motif replaced by native SVG geometry."
     },

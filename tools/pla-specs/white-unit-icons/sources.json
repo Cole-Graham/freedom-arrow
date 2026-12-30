@@ -1,8 +1,8 @@
 {
   "BLOOD_WOLF": {
-    "basis": "Front-view wolf's head of its own, drawn by hand after Osama's patch photo (29 Dec 2026 16:31, 'can you make this the blood wolves icon'; Virgil V340). No longer shared with Sky Hunters, which keep the side-view TIANLANG master. Drawn by tools/pla-specs/blood_wolf_front.py.",
-    "source_master": "blood_wolf_front.py",
-    "supersedes": "Shared Sky Hunters side-view wolf (build 28)"
+    "basis": "Sam-selected existing Sky Hunters wolf master, exact same shape; shared deliberately per attached reference1570323964113330196.",
+    "source_master": "TIANLANG-master.png",
+    "supersedes": "Build27 photographed sign motif"
   },
   "PLATEAU_LEOPARD": {
     "reference": "https://s2.loli.net/2025/07/18/msLu2KACgDzWlHb.jpg",
