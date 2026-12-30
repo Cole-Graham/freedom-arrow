@@ -105,6 +105,13 @@ Lateralus: "Yes if its an easy fix".
 - **Log:** `FREEDOM_ARROW_PLAY_TAB <card> card was left in its hover state: reset at the opening (...)` for the first four resets; `FREEDOM_ARROW_PLAY_TAB_HOVER_RESET_FAILED` once, then the reset is off for the session.
 - **Basis:** read from the game's classes and the 16:15 hover log (`on [Scale, AlphaFade], end [Scale, AlphaFade]`). Compiled, not yet seen in a game run (the PC was in use).
 
+## Final score after a match (29 Dec 2026)
+
+**Short answer:** the two final scores always show in full (`EndScore.cs`; Lateralus: "the final score is cut off with elipsis sometimes"). Not seen in a game yet.
+
+- The game (`EndMatchReasonPanel`) cuts a number that is wider than its text field: 148 fits, 300 became "3...".
+- The numbers may now fill 92 % of the coloured box. Only when one is still too wide do both get the same smaller size. No hook; twice a second while the screen is up. Log: `FREEDOM_ARROW_END_SCORE`.
+
 ## Document change log
 
 - 2026-12-20 16:19 PST (America/Los_Angeles) — Added the Play tab's four cards (Player vs. AI card, offline Skirmish text, Skirmish redirect removed) and corrected the "Show in Mod Lobbies list" exception.
@@ -116,3 +123,4 @@ Lateralus: "Yes if its an easy fix".
 - 2026-12-27 00:32 PST (America/Los_Angeles) — DeepSeek lobby: the FIND MATCH panel is hidden on other menu pages (Osama).
 - 2026-12-27 00:4x PST (America/Los_Angeles) — DeepSeek lobbies can be in the Mod Lobbies list, with the same box as a PvP lobby (Osama).
 - 2026-12-27 00:4x PST (America/Los_Angeles) — The FIND MATCH panel and the map box are inside the lobby screen, no longer on a layer over the whole menu (Osama).
+- 2026-12-29 16:34 PST (America/Los_Angeles) — Final score after a match in full (Lateralus).
