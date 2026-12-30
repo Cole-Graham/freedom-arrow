@@ -1748,6 +1748,9 @@ import osama_qn202_icon_1227;print('QN-202 ICON 1227',json.dumps(osama_qn202_ico
 import osama_roc_points_1227;print('ROC POINTS 1227',json.dumps(osama_roc_points_1227.apply(t,g,ok,rec,roc_hook.dev_version(V))))
 # ROC cards: CM-32 / CM-33 one card, CM-34 full load, M41D, ASSC Stand-off, SF Section, Cheetah 105 (Osama 27 Dec 23:51 to 28 Dec 00:0x). See osama_roc_cards_1228.py.
 import osama_roc_cards_1228;print('ROC CARDS 1228',json.dumps(osama_roc_cards_1228.apply(t,g,ok,rec,roc_hook.dev_version(V))))
+# The ROCLT gets a card of its own, 65 / 35 km/h (Osama 30 Dec 2026 03:4x). See osama_roclt_1230.py.
+import osama_roclt_1230
+with g.scope('roc'):print('ROCLT 1230',json.dumps(osama_roclt_1230.apply(t,g,ok,rec,roc_hook.dev_version(V))))
 # Six Taiwanese units answered in Russian: the American sound preset of the same kind of vehicle (Virgil V426, 30 Dec 2026). See osama_roc_voices_1230.py.
 import osama_roc_voices_1230;print('ROC VOICES 1230',osama_roc_voices_1230.apply(t,g,ok,rec))
 # The Taiwanese APILAS shows its own picture instead of the AT4's (Osama 30 Dec 2026 03:2x). See osama_roc_icons_1230.py.
