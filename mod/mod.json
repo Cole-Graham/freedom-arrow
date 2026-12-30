@@ -3,6 +3,6 @@
   "name": "Freedom Arrow — 0.9 (China)",
   "version": "1.0.0c",
   "type": "modpack",
-  "description": "Freedom Arrow 1.0.0c, open beta, hotfix: no Russian headers in an English game after a match, the final score is never cut off, no nation and specialization progress after a match, the Play tab row stays on the screen, DeepSeek stays off in a replay; when a team of bots loses its sight in a match, the mod notices it, repairs it and writes it into the log. Everything of 1.0.0.",
+  "description": "Freedom Arrow 1.0.0c, open beta, hotfix: the deck builder no longer sticks on the screen, no Russian in an English game, the final score and the Play tab fit the screen, right icons for PF-98 squads and several Chinese vehicles, DeepSeek keeps to the unit limits of a deck, bots that lose their sight are repaired. Everything of 1.0.0.",
   "repo": "Cole-Graham/freedom-arrow"
 }
