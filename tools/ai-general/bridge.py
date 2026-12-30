@@ -309,7 +309,7 @@ def system(level):
 def rules_id(level, folder):
     """the rulebook of a level as it is sent, kept once under its hash beside the log: a record names the text its answer was given under (Osama 26 Dec 2026: "we need detailed replay and logging so that AI can learn")"""
     t = system(level); h = hashlib.sha256(t.encode()).hexdigest()[:12]; d = os.path.join(folder, 'rulebooks'); p = os.path.join(d, h + '.txt')
-    if not os.path.exists(p): os.makedirs(d, exist_ok=True); open(p + '.tmp', 'w').write(t); os.replace(p + '.tmp', p)
+    if not os.path.exists(p): os.makedirs(d, exist_ok=True); own = f'{p}.{threading.get_ident()}.tmp'; open(own, 'w').write(t); os.replace(own, p)   # its own file for each request: two first questions at once took it from each other, one got an error (TARS #872)
     return h
 # Numbers of the general that the game reads from the answer (AiTune.cs in the mod has the names, today's values and the limits). Osama 27 Dec 2026, 22:08: "I want to keep the general's AI as much on the server side as possible so its easy for
 # us to change without modifications to the patches". tune.json beside this file, {"name": number}, is read at every question: no restart, the next answer has it. No file: no "tune" in the answer, and the game plays with its own numbers.
@@ -336,8 +336,12 @@ class Unknown(int):
     def __format__(self, f): return 'unknown'
 class Row(dict):
     __getattr__ = dict.get
-def facts(s):
-    """what a trigger can use. match: t, ours and his (points of the two armies; his is the estimate), zp_ours and zp_his (zone points held), bare (the bot with too little AA for its groups with tanks: bot, names, groups, aa, short), even, contested (how many), lo and hi (the contested zones with the fewest and most points of ours), mass (the zone with most known enemies), mass_shelled, guns, recon, blind (a group goes to a
+def left(b, deck, kind):
+    """the units of one class that bot b can still get: what its deck lists ("recon infantry = Scouts 50 max 4 (6 men), .."), without what "unit_limits" calls used up"""
+    gone = {k for k, v in (b.get('unit_limits') or {}).items() if 'NONE LEFT' in str(v)}   # a class stands once for each role in the deck text, "recon vehicle" under Recon and under Transport: all of them count (TARS #872)
+    return list(dict.fromkeys(n for part in re.findall(kind + r' = (.*?)(?= \| |; |$)', deck or '') for n, most in re.findall(r'(\S.*?) \d+(?: max (\d+))?(?: \([^)]*\))?(?:, |$)', part) if n not in gone and most != '0'))
+def facts(s, decks=None):
+    """what a trigger can use. match: t, ours and his (points of the two armies; his is the estimate), zp_ours and zp_his (zone points held), bare (the bot with too little AA for its groups with tanks: bot, names, groups, aa, short), no_eyes (the bot with fewer than 2 recon units whose biggest group has none: bot, group, units, recon, short, what it can still get; decks: {bot: its deck as text}), even, contested (how many), lo and hi (the contested zones with the fewest and most points of ours), mass (the zone with most known enemies), mass_shelled, guns, recon, blind (a group goes to a
     zone nobody has seen for 90 s), gap (a zone of 4 or more points without known enemy or a group of ours), foot (the zone with most known enemy squads) and
     foot_n (how many). zone, for each zone a group goes to: z, pts, vehicles, squads, need (1.5 times the known enemy), beaten, gathering (the
     biggest group that gathers for it), going_in (the biggest that attacks). group: g, gathers, asked (it is in "decide" now), ahead (the next zone of the lane it stands in that is not ours, or None), behind (the name of the zone of ours in that lane
@@ -354,11 +358,20 @@ def facts(s):
     for b in s['bots']:
         with_tanks = [g.group for g in G if g.units.get('Armor') and re.match(r'\d+', str(g.group))[0] == str(b['bot'])]; aa = max(0, (b.get('support') or {}).get('AA', 0) - 2 * (1 if s['t'] < 1000 else 2 if s['t'] < 1260 else 3))
         if len(with_tanks) - aa > bare.short: bare = Row(bot=b['bot'], names=', '.join(with_tanks), groups=len(with_tanks), aa=aa, short=len(with_tanks) - aa)
+    # recon squads for the big groups (Osama 30 Dec 2026, 02:22: "a bit more recon infantry in the frontline"; Virgil V503, V506): no_eyes = the bot whose biggest group has 6 units or more and no Recon in it, while the bot has fewer than 2 recon
+    # units altogether. All of them count: in 615 a squad that was asked for can go to a watch post, the group would stay at 0 and he would buy without end. More than one such bot: the one with the fewest, then the one with the bigger group.
+    # what = what it can still get, by name: a recon squad, else a recon vehicle. A bot that can get neither, or whose deck is not known (the bridge started in the middle of a match), is left out
+    no_eyes = Row(short=0, units=0)
+    for b in s['bots']:
+        mine = [g for g in G if re.match(r'\d+', str(g.group))[0] == str(b['bot'])]; size = lambda g: sum(g.units.values()); big = max(mine, key=size, default=None); n = sum(g.units.get('Recon', 0) for g in mine) + (b.get('support') or {}).get('Recon', 0)
+        if big is None or size(big) < 6 or big.units.get('Recon') or n >= 2 or (2 - n, size(big)) <= (no_eyes.short, no_eyes.units): continue
+        for kind, word in (('recon infantry', 'recon squad'), ('recon vehicle', 'recon vehicle')):
+            if l := left(b, (decks or {}).get(b['bot']), kind): no_eyes = Row(bot=b['bot'], group=big.group, units=size(big), recon=n, short=2 - n, what=f"{word} ({' or '.join(l[:6])})"); break
     # Optional estimates can be absent or malformed. A failed estimate must not break the reminders.
     def points(key):
         value = s.get(key)
         return value if type(value) in (int, float) and value >= 0 else 0
-    m = dict(bare=bare, ours=int(points('our_points')), his=int(points('enemy_total_estimate') or points('known_enemy_total')), zp_ours=zp('ours'), zp_his=zp('enemy'), foot=foot, foot_n=squads_at(foot), t=s['t'], even=s.get('even_share', 0), contested=len(c), lo=one(min, c, lambda z: z.our_points_going), hi=one(max, c, lambda z: z.our_points_going), mass=mass, mass_shelled=any(f['zone'] == mass.zone for f in s.get('fires') or []), guns=has('Arty'), recon=has('Recon'),
+    m = dict(bare=bare, no_eyes=no_eyes, ours=int(points('our_points')), his=int(points('enemy_total_estimate') or points('known_enemy_total')), zp_ours=zp('ours'), zp_his=zp('enemy'), foot=foot, foot_n=squads_at(foot), t=s['t'], even=s.get('even_share', 0), contested=len(c), lo=one(min, c, lambda z: z.our_points_going), hi=one(max, c, lambda z: z.our_points_going), mass=mass, mass_shelled=any(f['zone'] == mass.zone for f in s.get('fires') or []), guns=has('Arty'), recon=has('Recon'),
              blind=any(not 0 <= (z.looked_seconds_ago or 0) <= 90 and going.get(z.zone) for z in Z.values()), gap=one(min, gaps, lambda z: min((abs(z.pos[0] - g.pos[0]) + abs(z.pos[1] - g.pos[1]) for g in G), default=0)))
     zones, groups = [], []
     for name, gs in going.items():
@@ -393,21 +406,22 @@ def lanes(s):
         for g, l in zip(gs, where):
             if l: g['lane'] = l
     except Exception as e: print(f'LANES NOT WORKED OUT: {e!r}', flush=True)
-def reminders(s, known=None):
+def reminders(s, known=None, decks=None):
     """the lessons that fit this moment, by name, with the place (Osama 23 Dec 2026: "is the AI actually actively using its lessons or skills?"). Match g32: of 6 warnings that the points were uneven one changed his
     orders; a rule in the long text at the top is easily passed over"""
     if s.get('v') != 2 or s.get('phase') == 'deployment': return []
-    F, r = facts(s), []
+    F, r = facts(s, decks), []
     for k in sorted(skills(whole=whole(s)) if known is None else known, key=lambda k: k.rank):
         try: r += [f'{k.name}: ' + k.say.format(**f) for f in F[k.each] if eval(k.when, {'__builtins__': {}}, f)]
         except Exception as e: print(f'SKILL {k.name}: its trigger failed: {e!r}', flush=True)
     return r
 
 class Remind:
-    remind = True; told = None; now = (); known = None
+    remind = True; told = None; now = (); known = None; decks = None; deck_texts = None
     def lessons(self, st):
         """puts the reminders into the state: two at most, each one once a minute: what is there every time is not read"""
-        lanes(st); self.known = skills(whole=whole(st)) if self.known is None else self.known; st.pop('build', None); st.pop('words', None); st.pop('free', None); st.pop('unknown', None); st.pop('own_zones', None); st.pop('memory', None); st.pop('one_group', None); st.pop('open_group', None); st.pop('even_share', None); st.update({'events': [e for e in st['events'] if not str(e).startswith('uneven:')]} if isinstance(st.get('events'), list) else {}); self.told = self.told or {}; self.now = [x for x in reminders(st, self.known) if st['t'] - self.told.get(x.split(':')[0], -999) >= 60][:2] if self.remind and st.get('v') == 2 else []
+        self.deck_texts = {**(self.deck_texts or {}), **(self.decks or {}), **{b['bot']: b['deck'] for b in st.get('bots') or [] if isinstance(b, dict) and isinstance(b.get('deck'), str)}} if st.get('v') == 2 else {}   # the decks come only in the first questions of a match
+        lanes(st); self.known = skills(whole=whole(st)) if self.known is None else self.known; st.pop('build', None); st.pop('words', None); st.pop('free', None); st.pop('unknown', None); st.pop('own_zones', None); st.pop('memory', None); st.pop('one_group', None); st.pop('open_group', None); st.pop('even_share', None); st.update({'events': [e for e in st['events'] if not str(e).startswith('uneven:')]} if isinstance(st.get('events'), list) else {}); self.told = self.told or {}; self.now = [x for x in reminders(st, self.known, self.deck_texts) if st['t'] - self.told.get(x.split(':')[0], -999) >= 60][:2] if self.remind and st.get('v') == 2 else []
         for x in self.now: self.told[x.split(':')[0]] = st['t']
         if self.now: st['lessons_that_apply_now'] = self.now
         self.command(st)
