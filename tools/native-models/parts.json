@@ -1,0 +1,256 @@
+{
+ "about": "Joints, armour parts, stations and turret prefabs of models whose options show (Osama 29 Dec 2026, his British packs; made by work/uk-packs-1229/b/mkparts.py from the models). mkset.py puts them into the set's config; BuildRocNative.cs AddParts, MoveMounts, BuildTurret.",
+ "units": {
+  "UK Ajax v2": {
+   "slug": "ajaxv2",
+   "mounts": "",
+   "parts": "BaseArmor=m_ajaxv2_x_O_BaseArmor.fam,m_ajaxv2_x_O_BaseArmor_l1.fam,m_ajaxv2_x_O_BaseArmor_l2.fam;Brat=m_ajaxv2_x_O_Brat.fam,m_ajaxv2_x_O_Brat_l1.fam,m_ajaxv2_x_O_Brat_l2.fam",
+   "turrets": [
+    {
+     "tag": "ajaxv2_sight",
+     "template": "Assets/Rip/Resources_moved/ModelPrefabs/US/Turrets/US_M2A3_New/US_M2A3_ERA.prefab",
+     "mounts": "turret_0=-0,2.162,-0.723;weapon_0_1_2=0.05,2.498,0.194;recoil_0_0=0.05,2.555,3.433;shell_spawn_0_0=0.05,2.555,3.513;shell_spawn_1_0=0.3,2.548,0.794",
+     "parts": "turret_0=m_ajaxv2_x_T_sight.fam,m_ajaxv2_x_T_sight_l1.fam,m_ajaxv2_x_T_sight_l2.fam"
+    },
+    {
+     "tag": "ajaxv2_rws",
+     "template": "Assets/Rip/Resources_moved/ModelPrefabs/US/Turrets/US_M2A3_New/US_M2A3_ERA.prefab",
+     "mounts": "turret_0=-0,2.162,-0.723;weapon_0_1_2=0.05,2.498,0.194;recoil_0_0=0.05,2.555,3.433;shell_spawn_0_0=0.05,2.555,3.513;shell_spawn_1_0=0.3,2.548,0.794;shell_spawn_2_0=-0.49,4.052,-0.658",
+     "parts": "turret_0=m_ajaxv2_x_T_rws.fam,m_ajaxv2_x_T_rws_l1.fam,m_ajaxv2_x_T_rws_l2.fam"
+    }
+   ]
+  },
+  "UK Ajax Recce": {
+   "slug": "ajaxrecce",
+   "mounts": "",
+   "parts": "",
+   "turrets": [
+    {
+     "tag": "ajaxrecce_us_m2a3_era",
+     "template": "Assets/Rip/Resources_moved/ModelPrefabs/US/Turrets/US_M2A3_New/US_M2A3_ERA.prefab",
+     "mounts": "turret_0=-0,2.162,-0.728;weapon_0_1_2=0.05,2.498,0.189;recoil_0_0=0.05,2.555,3.428;shell_spawn_0_0=0.05,2.555,3.508;shell_spawn_1_0=0.3,2.548,0.789",
+     "parts": ""
+    },
+    {
+     "tag": "ajaxrecce_us_m2a3_aps",
+     "template": "Assets/Rip/Resources_moved/ModelPrefabs/US/Turrets/US_M2A3_New/US_M2A3_APS.prefab",
+     "mounts": "turret_0=-0,2.162,-0.728;weapon_0_1_2=0.05,2.498,0.189;recoil_0_0=0.05,2.555,3.428;shell_spawn_0_0=0.05,2.555,3.508;shell_spawn_1_0=0.3,2.548,0.789",
+     "parts": ""
+    }
+   ]
+  },
+  "UK Ares": {
+   "slug": "ares",
+   "mounts": "",
+   "parts": "BaseArmor=m_ares_x_O_BaseArmor.fam,m_ares_x_O_BaseArmor_l1.fam,m_ares_x_O_BaseArmor_l2.fam;Armored=m_ares_x_O_Armored.fam,m_ares_x_O_Armored_l1.fam,m_ares_x_O_Armored_l2.fam",
+   "turrets": [
+    {
+     "tag": "ares_us_ampv_m2",
+     "template": "Assets/Rip/Resources_moved/ModelPrefabs/US/Turrets/US_AMPV/US_AMPV_M2.prefab",
+     "mounts": "turret_0=0.63,2.582,0.184;weapon_0=0.63,3.247,0.204;shell_spawn_0=0.63,3.382,1.389",
+     "parts": ""
+    }
+   ]
+  },
+  "UK Ares Recce": {
+   "slug": "aresrecce",
+   "mounts": "",
+   "parts": "",
+   "turrets": [
+    {
+     "tag": "aresrecce_us_ampv_m2",
+     "template": "Assets/Rip/Resources_moved/ModelPrefabs/US/Turrets/US_AMPV/US_AMPV_M2.prefab",
+     "mounts": "turret_0=0.63,2.582,0.174;weapon_0=0.63,3.247,0.194;shell_spawn_0=0.63,3.382,1.379",
+     "parts": ""
+    }
+   ]
+  },
+  "UK Warrior": {
+   "slug": "warrior",
+   "mounts": "turret_0=-0.15,1.918,-0.306;weapon_0_1_2=-0.15,2.263,0.214;recoil_0=-0.12,2.273,2.58;shell_spawn_0_0=-0.12,2.273,2.66;shell_spawn_1_0=0.1,2.313,0.814;shell_spawn_2_0=-0.75,2.563,0.414",
+   "parts": "BaseArmor=m_warriorv2_x_O_BaseArmor.fam,m_warriorv2_x_O_BaseArmor_l1.fam,m_warriorv2_x_O_BaseArmor_l2.fam;Brat=m_warriorv2_x_O_Brat.fam,m_warriorv2_x_O_Brat_l1.fam,m_warriorv2_x_O_Brat_l2.fam;+Brat2=m_warriorv2_x_O_Brat2.fam,m_warriorv2_x_O_Brat2_l1.fam,m_warriorv2_x_O_Brat2_l2.fam;BaseArmor@turret_0=m_warriorv2_x_TO_BaseArmor.fam,m_warriorv2_x_TO_BaseArmor_l1.fam,m_warriorv2_x_TO_BaseArmor_l2.fam;Brat@turret_0=m_warriorv2_x_TO_Brat.fam,m_warriorv2_x_TO_Brat_l1.fam,m_warriorv2_x_TO_Brat_l2.fam;Brat2@turret_0=m_warriorv2_x_TO_Brat2.fam,m_warriorv2_x_TO_Brat2_l1.fam,m_warriorv2_x_TO_Brat2_l2.fam",
+   "turrets": []
+  },
+  "UK Bulldog v2": {
+   "slug": "bulldog",
+   "mounts": "",
+   "parts": "BaseArmor=m_bulldog2_x_O_BaseArmor.fam,m_bulldog2_x_O_BaseArmor_l1.fam,m_bulldog2_x_O_BaseArmor_l2.fam;Armored=m_bulldog2_x_O_Armored.fam,m_bulldog2_x_O_Armored_l1.fam,m_bulldog2_x_O_Armored_l2.fam;+Iraq=m_bulldog2_x_O_Iraq.fam,m_bulldog2_x_O_Iraq_l1.fam,m_bulldog2_x_O_Iraq_l2.fam",
+   "turrets": [
+    {
+     "tag": "bulldog_us_m113a3_m2",
+     "template": "Assets/Rip/Resources_moved/ModelPrefabs/US/Turrets/US_M113A3/US_M113A3_M2.prefab",
+     "mounts": "turret_0=0.58,1.937,0.736;weapon_0=0.58,2.172,1.211;shell_spawn_0=0.58,2.279,2.387",
+     "parts": "turret_0=m_bulldog2_x_T_m2.fam,m_bulldog2_x_T_m2_l1.fam,m_bulldog2_x_T_m2_l2.fam"
+    },
+    {
+     "tag": "bulldog_us_m113a3_mk19",
+     "template": "Assets/Rip/Resources_moved/ModelPrefabs/US/Turrets/US_M113A3/US_M113A3_MK19.prefab",
+     "mounts": "turret_0=0.58,2.037,0.736;weapon_0=0.58,2.702,0.756;shell_spawn_0=0.58,2.837,1.941",
+     "parts": "turret_0=m_bulldog2_x_T_gmg.fam,m_bulldog2_x_T_gmg_l1.fam,m_bulldog2_x_T_gmg_l2.fam"
+    },
+    {
+     "tag": "bulldog_rws",
+     "template": "Assets/Rip/Resources_moved/ModelPrefabs/US/Turrets/US_M113A3/US_M113A3_M2.prefab",
+     "mounts": "turret_0=0.58,2.037,0.736;weapon_0=0.58,2.702,0.756;shell_spawn_0=0.58,2.837,1.941",
+     "parts": "turret_0=m_bulldog2_x_T_rws.fam,m_bulldog2_x_T_rws_l1.fam,m_bulldog2_x_T_rws_l2.fam"
+    }
+   ]
+  },
+  "UK FV432 Mortar": {
+   "slug": "fv432mortar",
+   "mounts": "",
+   "parts": "",
+   "turrets": [
+    {
+     "tag": "fv432mortar_us_lav_m_81",
+     "template": "Assets/Rip/Resources_moved/ModelPrefabs/US/Turrets/US_LAV_M/US_LAV_M_81.prefab",
+     "mounts": "turret_0=-0,0.634,-1.477;turret_0/weapon_0=-0,0.684,-1.477;turret_0/weapon_0/shell_spawn_0=-0,1.734,-1.027;turret_1=0.58,1.937,0.703;turret_1/weapon_0=0.58,2.172,1.178;turret_1/weapon_0/shell_spawn_0=0.58,2.257,1.882",
+     "parts": ""
+    }
+   ]
+  },
+  "UK FV107 Scimitar": {
+   "slug": "scimitar",
+   "mounts": "",
+   "parts": "BaseArmor=m_scimitar_x_O_BaseArmor.fam,m_scimitar_x_O_BaseArmor_l1.fam,m_scimitar_x_O_BaseArmor_l2.fam;Armored=m_scimitar_x_O_Armored.fam,m_scimitar_x_O_Armored_l1.fam,m_scimitar_x_O_Armored_l2.fam;+Bars=m_scimitar_x_O_Bars.fam,m_scimitar_x_O_Bars_l1.fam,m_scimitar_x_O_Bars_l2.fam",
+   "turrets": [
+    {
+     "tag": "scimitar_dlc2_fv107_scimitar",
+     "template": "Assets/Rip/Resources_moved/ModelPrefabs/DLC2/Turrets/DLC2_FV107/DLC2_FV107_scimitar.prefab",
+     "mounts": "turret_0=-0,1.495,-0.732;weapon_0_1=-0,1.705,-0.097;recoil_0_0=-0.05,1.705,2.513;shell_spawn_0_0=-0.05,1.705,2.593;shell_spawn_1_0=0.2,1.755,0.303",
+     "parts": "BaseArmor@turret_0=m_scimitar_x_TO_BaseArmor.fam,m_scimitar_x_TO_BaseArmor_l1.fam,m_scimitar_x_TO_BaseArmor_l2.fam;Armored@turret_0=m_scimitar_x_TO_Armored.fam,m_scimitar_x_TO_Armored_l1.fam,m_scimitar_x_TO_Armored_l2.fam;+Bars@turret_0=m_scimitar_x_TO_Bars.fam,m_scimitar_x_TO_Bars_l1.fam,m_scimitar_x_TO_Bars_l2.fam"
+    }
+   ]
+  },
+  "UK Stormer HVM v2": {
+   "slug": "stormerv2",
+   "mounts": "",
+   "parts": "",
+   "turrets": [
+    {
+     "tag": "stormerv2_us_m6_linebacker_base",
+     "template": "Assets/Rip/Resources_moved/ModelPrefabs/US/Turrets/US_M6_Linebacker/US_M6_Linebacker_Base.prefab",
+     "mounts": "turret_0=-0,1.975,-1.773;weapon_0_1=-0,2.655,-1.773;shell_spawn_0_0=0,2.663,-1.113;shell_spawn_1_0=0.1,2.755,-1.173;weapon_1=0,2.655,-1.773;shell_spawn_0=0.35,2.705,-1.023",
+     "parts": ""
+    },
+    {
+     "tag": "stormerv2_us_m6_linebacker_a3",
+     "template": "Assets/Rip/Resources_moved/ModelPrefabs/US/Turrets/US_M6_Linebacker/US_M6_Linebacker_A3.prefab",
+     "mounts": "turret_0=-0,1.975,-1.773;weapon_0_1=-0,2.655,-1.773;shell_spawn_0_0=0,2.663,-1.113;shell_spawn_1_0=0.1,2.755,-1.173;weapon_1=0,2.655,-1.773;shell_spawn_0=0.35,2.705,-1.023",
+     "parts": ""
+    }
+   ]
+  },
+  "TEST UK Boxer MIV": {
+   "slug": "boxermiv",
+   "mounts": "",
+   "parts": "",
+   "turrets": [
+    {
+     "tag": "boxermiv_us_stryker_icv_m2",
+     "template": "Assets/Rip/Resources_moved/ModelPrefabs/US/Turrets/US_Stryker_ICV/US_STRYKER_ICV_M2.prefab",
+     "mounts": "turret_0=-0,2.637,-2.503;weapon_0=-0,3.302,-2.483;shell_spawn_0=-0,3.438,-1.298",
+     "parts": ""
+    },
+    {
+     "tag": "boxermiv_us_stryker_icv_mk19",
+     "template": "Assets/Rip/Resources_moved/ModelPrefabs/US/Turrets/US_Stryker_ICV/US_STRYKER_ICV_MK19.prefab",
+     "mounts": "turret_0=-0,2.637,-2.503;weapon_0=-0,3.302,-2.483;shell_spawn_0=-0,3.438,-1.298",
+     "parts": ""
+    },
+    {
+     "tag": "boxermiv_us_stryker_icv_m2_jav",
+     "template": "Assets/Rip/Resources_moved/ModelPrefabs/US/Turrets/US_Stryker_ICV/US_STRYKER_ICV_M2_Jav.prefab",
+     "mounts": "turret_0=-0,2.637,-2.503;weapon_0_1=-0,3.302,-2.483;shell_spawn_0_0=-0,3.438,-1.298;shell_spawn_1_0=0.35,3.402,-2.083",
+     "parts": ""
+    },
+    {
+     "tag": "boxermiv_us_stryker_icv_mk19_jav",
+     "template": "Assets/Rip/Resources_moved/ModelPrefabs/US/Turrets/US_Stryker_ICV/US_STRYKER_ICV_MK19_Jav.prefab",
+     "mounts": "turret_0=-0,2.637,-2.503;weapon_0_1=-0,3.302,-2.483;shell_spawn_0_0=-0,3.438,-1.298;shell_spawn_1_0=0.35,3.402,-2.083",
+     "parts": ""
+    }
+   ]
+  },
+  "DE GTK Boxer v2": {
+   "slug": "gtkboxerv2",
+   "mounts": "",
+   "parts": "",
+   "turrets": [
+    {
+     "tag": "gtkboxerv2_us_stryker_icv_m2",
+     "template": "Assets/Rip/Resources_moved/ModelPrefabs/US/Turrets/US_Stryker_ICV/US_STRYKER_ICV_M2.prefab",
+     "mounts": "turret_0=-0,2.637,-2.503;weapon_0=-0,3.302,-2.483;shell_spawn_0=-0,3.438,-1.298",
+     "parts": ""
+    },
+    {
+     "tag": "gtkboxerv2_us_stryker_icv_mk19",
+     "template": "Assets/Rip/Resources_moved/ModelPrefabs/US/Turrets/US_Stryker_ICV/US_STRYKER_ICV_MK19.prefab",
+     "mounts": "turret_0=-0,2.637,-2.503;weapon_0=-0,3.302,-2.483;shell_spawn_0=-0,3.438,-1.298",
+     "parts": ""
+    }
+   ]
+  },
+  "DE Skyranger 30 v2": {
+   "slug": "skyrangerv2",
+   "mounts": "",
+   "parts": "",
+   "turrets": [
+    {
+     "tag": "skyrangerv2_us_stryker_shorad_stinger",
+     "template": "Assets/Rip/Resources_moved/ModelPrefabs/US/Turrets/US_Stryker_SHORAD/US_STRYKER_SHORAD_Stinger.prefab",
+     "mounts": "turret_0=-0,2.381,-1.093;weapon_0_1=-0,3.032,-0.663;recoil_0_0=-0,3.032,2.352;shell_spawn_0_0=-0,3.032,2.432;shell_spawn_1_0=-0.2,3.132,-0.163;weapon_1=0.95,3.132,-0.863;shell_spawn_0=0.95,3.232,-0.163",
+     "parts": ""
+    }
+   ]
+  },
+  "DE Schakal v2": {
+   "slug": "schakalv2",
+   "mounts": "turret_0=-0,2.381,-1.094;weapon_0_1_2=-0,2.887,-1.044;recoil_0=-0,2.887,1.841;shell_spawn_0_0=-0,2.887,1.921;shell_spawn_1_0=-0.25,2.937,-0.544;shell_spawn_2_0=0.9,3.187,-1.344",
+   "parts": "",
+   "turrets": []
+  },
+  "DE RCH 155": {
+   "slug": "rch155",
+   "mounts": "turret_0=-0,1.712,-2.158;turret_0/weapon_0=-0,3.087,-1.478;recoil_0=-0,3.087,6.402;turret_0/weapon_0/shell_spawn_0=-0,3.087,6.482",
+   "parts": "",
+   "turrets": []
+  },
+  "IT Hitfire 155": {
+   "slug": "rch155",
+   "mounts": "turret_0=-0,1.712,-2.158;turret_0/weapon_0=-0,3.087,-1.478;recoil_0=-0,3.087,6.402;turret_0/weapon_0/shell_spawn_0=-0,3.087,6.482",
+   "parts": "",
+   "turrets": []
+  },
+  "TEST UK Archer": {
+   "slug": "archer",
+   "mounts": "turret_0=-0,1.7198,-5.055;turret_0/weapon_0=-0,1.9498,-5.055;recoil_0=-0,3.7777,2.9368;body/turret_0/weapon_0/shell_spawn_0=-0,3.7777,2.9368",
+   "parts": "",
+   "turrets": []
+  },
+  "FR Rafale C": {
+   "slug": "rafale",
+   "mounts": "turret_1=-2.2,2.29,-2.35;turret_2=2.2,2.29,-2.35;turret_3=-3.42,1.94,-2.3;turret_4=3.42,1.94,-2.3;turret_5=-3.95,2.09,-3.75;turret_6=3.95,2.09,-3.75;turret_7=-5.2,2.24,-3.1;turret_8=5.2,2.24,-3.1;turret_9=0,1.9,0.12",
+   "parts": "",
+   "turrets": []
+  },
+  "FR Rafale F5": {
+   "slug": "rafale",
+   "mounts": "turret_1=-2.2,2.29,-2.35;turret_2=2.2,2.29,-2.35;turret_3=-3.42,1.94,-2.3;turret_4=3.42,1.94,-2.3;turret_5=-3.95,2.09,-3.75;turret_6=3.95,2.09,-3.75;turret_7=-5.2,2.24,-3.1;turret_8=5.2,2.24,-3.1;turret_9=0,1.9,0.12",
+   "parts": "",
+   "turrets": []
+  },
+  "DE Eurofighter Typhoon": {
+   "slug": "typhoon",
+   "mounts": "turret_1=-2.05,1.38,-2.75;turret_2=2.05,1.38,-2.75;turret_3=-3.7,1.51,-2.45;turret_4=3.7,1.51,-2.45;turret_5=-0.92,1.74,-1.6;turret_6=0.92,1.74,-1.6;turret_7=-4.5,1.62,-2.3;turret_8=4.5,1.62,-2.3;turret_9=0,1.84,0.12",
+   "parts": "",
+   "turrets": []
+  },
+  "FR Mirage 2000D RMV": {
+   "slug": "mirage2k",
+   "mounts": "turret_1=-2.37,1.3,-2.25;turret_2=2.37,1.3,-2.25;turret_3=-1.05,1.6,-2.6;turret_4=1.05,1.6,-2.6;turret_5=-1.05,1.56,0.6;turret_6=1.05,1.56,0.6;turret_7=-3.3,1.4,-2.6;turret_8=3.3,1.4,-2.6;turret_9=0,1.44,0.12",
+   "parts": "",
+   "turrets": []
+  }
+ }
+}
