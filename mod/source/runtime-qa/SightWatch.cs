@@ -23,7 +23,7 @@ static class SightWatch
     static readonly Dictionary<string,Side> sides=new();
     static readonly ConcurrentQueue<Entity> hits=new();
     static readonly ConcurrentDictionary<ulong,(int n,float range)> checks=new();
-    static volatile bool armed;static bool off;static float armedAt;static IntPtr world;
+    static volatile bool armed;public static bool Armed=>armed&&!off;static bool off;static float armedAt;static IntPtr world;
     public static void Install()=>MelonLogger.Msg($"FREEDOM_ARROW_SIGHT_WATCH installed: one line a minute when a side takes hits for {After:0} s and sees no enemy; no hook of its own; repair {(On?"on":"off")} (sight_repair)");
     static void Fail(Exception e){off=true;armed=false;checks.Clear();native=null;MelonLogger.Error("FREEDOM_ARROW_SIGHT_WATCH_FAILED: off for this session, nothing else changes. "+e);}
     static ulong Key(Entity e)=>Unsafe.As<Entity,ulong>(ref e);
@@ -49,7 +49,8 @@ static class SightWatch
         try
         {
             var w=ShootingSystem._gameContext;if(w==null||w._isDisposed)return;
-            if(w.Pointer!=world){world=w.Pointer;sides.Clear();hits.Clear();checks.Clear();armed=false;native=null;}
+            if(w.Pointer!=world){world=w.Pointer;sides.Clear();hits.Clear();checks.Clear();armed=false;native=null;SightProbe.Forget();MelonLogger.Msg("FREEDOM_ARROW_SIGHT_WATCH battle starts: "+SightProbe.Code());}
+            if(On)SightProbe.Release(Workers(sideOf,out _),now);
             void Hurt(string side,int hit,int lost){var s=Get(side);if(s.First<0||now-s.Last>Quiet){s.First=now;s.Hits=s.Lost=0;}s.Last=now;s.Hits+=hit;s.Lost+=lost;}
             while(hits.TryDequeue(out var e)){string side=sideOf(e);if(side!="")Hurt(side,1,0);}
             foreach(var g in FaTally.Players.GroupBy(p=>p.Side.ToString()))
@@ -57,7 +58,7 @@ static class SightWatch
                 int lost=g.Sum(p=>p.UnitsLost);var s=Get(g.Key);if(s.LostBefore>=0&&lost>s.LostBefore)Hurt(g.Key,0,lost-s.LostBefore);s.LostBefore=lost;
             }
             bool Under(Side s,float time)=>s.First>=0&&now-s.First>=time&&now-s.Last<=Quiet&&s.Hits+s.Lost>=MinHits;
-            bool arm=sides.Values.Any(s=>Under(s,Suspect));if(arm&&!armed){checks.Clear();armedAt=now;}armed=arm;
+            bool arm=sides.Values.Any(s=>Under(s,Suspect));if(arm&&!armed){checks.Clear();SightProbe.Forget();armedAt=now;}armed=arm;
             foreach(var (side,s) in sides)
             {
                 Repair(side,s,now,units,sideOf);
@@ -84,11 +85,11 @@ static class SightWatch
         {
             var u=NativeEcs.Read<UnitComponent>(x.e)?.UnitData;var fog=NativeEcs.Read<FogOfWarComponent>(x.e);
             return $"{u?.Name?.Trim()} (sight {F(x.e,"DistanceGround"):0.#}/{F(x.e,"DistanceLowAlt"):0.#}/{F(x.e,"DistanceHighAlt"):0.#}, stealth {F(x.e,"AntiVisible"):0.##}, flash {F(x.e,"WeaponFlash"):0.##}, spotted {F(x.e,"SpottedPenalty"):0.##}, "
-                +$"nearest enemy {x.d:0}, in question {N(()=>fog.PotentialSee.Count)}, can shoot {N(()=>fog.Shootable.Count)}, seen by {N(()=>fog.VisibleTo.Count)})";
+                +$"nearest enemy {x.d:0}, {SightProbe.Asked(x.e)}, {SightProbe.Answers(fog.PotentialSee)}, can shoot {N(()=>fog.Shootable.Count)}, seen by {N(()=>fog.VisibleTo.Count)})";
         }).ToList();
         string seen=s.Seen<0?"never in this match":$"{now-s.Seen:0} s ago";float up=Time.realtimeSinceStartup;
         MelonLogger.Warning($"FREEDOM_ARROW_SIGHT_WATCH {side} takes hits and sees nobody, line {s.Lines}: {s.Hits} hits and {s.Lost} units lost in {now-s.First:0} s, last enemy seen {seen} | game session {(int)up/3600}:{(int)up/60%60:00} h, match {Conquest.Prototype.MatchesSeen} of it, game time {Time.time:0} s | "
-            +$"{own.Count} units against {foes.Count}; vision checks in {span:0} s: {c} of this side (mean range {(c>0?r/c:0):0}), {co} of the others | {Engine(sideOf)} | {States(side,own.Select(x=>x.e))} | hooks: {Hooks()} | {string.Join("; ",five)}");
+            +$"{own.Count} units against {foes.Count}; vision checks in {span:0} s: {c} of this side (mean range {(c>0?r/c:0):0}), {co} of the others | {Engine(sideOf)} | {States(side,own.Select(x=>x.e))} | hooks: {Hooks()} | {SightProbe.ErrorCount()} | {SightProbe.Code()} | {string.Join("; ",five)}");SightProbe.Forget();
     }
     // what else could silence a whole side: units told to hold fire, whose units they are, how the teams stand to each other, the game's own debug views
     static string States(string side,IEnumerable<Entity> own)
@@ -135,7 +136,7 @@ static class SightWatch
     }
 
     // Repair (Virgil for Osama, 29 Dec 2026, V376: "wait how can there be blind matches wtf happened?"). Only for a side the watch line has called blind, every 2 s until it sees again; server number sight_repair, 1 = on (the server can switch it off for matches with the general).
-    // 1. A unit waits over 5 s for the game's line-of-sight answer: released, so that it scans again (the game does the same when the answer comes).
+    // 1. A unit waits over 5 s for the game's line-of-sight answer: released, so that it scans again (the game does the same when the answer comes). SightProbe.Release does this all the time, for every side.
     // 2. No unit of the side was scanned for 10 s and none waits: the game's call does not reach the side's worker. We make that call for it; an error in there comes into the log, which the game's own loop may have swallowed.
     // 3. The worker knows no enemy unit at all although there are some: they are handed to it, as the game does when a unit appears.
     // 4. After 30 s still blind with an enemy well inside its optics: our own two range hooks (spotting cap, helicopter sight) let go of this side until the battle ends.

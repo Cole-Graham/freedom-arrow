@@ -126,6 +126,7 @@ static class SpottingCap
     {
         SightWatch.Check(__instance,__3);
         if(capBroken||!Runtime.IsApplied||SightWatch.Native(__instance))return;
+        float asked=__3;
         try
         {
             long n=Interlocked.Increment(ref calls);
@@ -153,6 +154,7 @@ static class SpottingCap
             capBroken=true;
             MelonLogger.Error("FREEDOM_ARROW_SPOTTING_CAP_FAILED: off for this session. "+e.Message);
         }
+        finally{SightProbe.Range(__instance,true,asked,__3);}
     }
     static bool IsPowerOfTen(long v){while(v>=10&&v%10==0)v/=10;return v==1;}
     static readonly Regex Metres=new(@"\d[\d\s.,]*\s*m\b");
