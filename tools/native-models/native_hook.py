@@ -18,7 +18,7 @@ Release and RC builds (Lateralus 12 Dec 2026 15:2x: "I will be releasing 0.9.13 
 (272 of 349 in 0.2.165); a release has neither, and the full set would add 8.9 GB nobody could use.
 Native files are not pinned in payload-manifest.json, pla-package-manifest.json or the FAAssets manifest (as in 0.9.13-dev.6-native.1):
 the game would hash 6 GB at every start, and FANative reads them through the game's own Addressables."""
-import json, sys, zlib
+import os, json, sys, zlib
 from pathlib import Path
 sys.path.append(str(Path(__file__).resolve().parents[1] / 'pla-specs'))   # unit_status
 
@@ -38,6 +38,8 @@ UNITS, MODELS, DONORS = 'UserData/FreedomArrow/constants/units.json', 'UserData/
 def newest_set(release=False):
     sets = sorted((d for d in SETS.iterdir() if d.is_dir() and (d / 'native-map.json').is_file()),
                   key=lambda d: tuple(int(x) for x in d.name.split('.')))
+    # a hotfix of an old release takes the set its Models & music was made with: BA_NATIVE_SET=0.2.194
+    if os.environ.get('BA_NATIVE_SET'): sets = [d for d in sets if d.name == os.environ['BA_NATIVE_SET']]
     assert sets, f'no native set in {SETS}'
     if not release: return sets[-1]
     r = sets[-1] / 'release'
