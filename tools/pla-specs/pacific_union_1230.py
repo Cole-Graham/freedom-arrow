@@ -13,7 +13,7 @@ PUBLIC = False
 COUNTRY, OLD, TEMPLATE = 6, 23, 90   # OLD: Blue Dragon; TEMPLATE: Italy (Preview), battlegroup size 0
 MARINES, ARMORED, MECH, SOG = 110, 111, 112, 113
 SPECS = {   # id: (internal name, shown name, icon, description)
-    MARINES: ('PU Korea Marines Preview', 'Korea: 2nd Marine Division "Blue Dragon" (Preview)', 'FA_US_BLUE_DRAGON', 'PREVIEW. Republic of Korea Marine Corps with Army, Navy and Air Force support; stats, models and prices are a first proposal.'),
+    MARINES: ('PU Korea Marines Preview', 'Korea: 2nd Marine Division (Preview)', 'FA_KR_MARINES', 'PREVIEW. Republic of Korea Marine Corps with Army, Navy and Air Force support; stats, models and prices are a first proposal.'),
     ARMORED: ('PU Korea Armored Preview', 'Korea: Capital Mechanized Infantry Division (Preview)', 'FA_KR_ARMORED', 'PREVIEW. Korean tanks and infantry fighting vehicles; stats, models and prices are a first proposal.'),
     MECH: ('PU Japan Mechanized Preview', 'Japan: 2nd Division (Preview)', 'FA_JP_MECH', 'PREVIEW. Japanese mechanized and motorized infantry with light tanks; stats, models and prices are a first proposal.'),
     SOG: ('PU Japan Special Forces Preview', 'Japan: Special Operations Group (Preview)', 'FA_JP_SOG', 'PREVIEW. Japanese special forces, amphibious and airborne troops; stats, models and prices are a first proposal.'),

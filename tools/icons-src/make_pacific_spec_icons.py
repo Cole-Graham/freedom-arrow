@@ -2,7 +2,8 @@
 - FA_KR_ARMORED: the taegeuk in a tank's road wheel (Korea, armour).
 - FA_JP_MECH: the cherry blossom of the Ground Self-Defense Force's badge.
 - FA_JP_SOG: sword, wings and cherry blossom, the signs on the badge of the Special Operations Group.
-The Korean marines keep the dragon (FA_US_BLUE_DRAGON): "Blue Dragon" is the name of their 2nd Division.
+- FA_KR_MARINES: star on a leaning anchor, from the emblem of the Republic of Korea Marine Corps (eagle, star, anchor). Not the dragon of the old spec (Osama 30 Dec 2026 02:04:
+  "we're not using the blue dragons anymore right? so you gotta change the spec icon").
 Usage: make_pacific_spec_icons.py OUTDIR"""
 from math import cos, pi, sin
 import sys
@@ -39,6 +40,21 @@ def blossom(d, x, y, r, line=1.0):
     disc(d, x, y, .12 * r, 0)
 
 
+# Korea Marines
+im, d = new(); T = -.42; r = lambda x, y: (64 + 1.12 * (x * cos(T) - y * sin(T)), 62 + 1.12 * (x * sin(T) + y * cos(T)))   # the anchor leans to the left
+def anchor(f, g):
+    """f = grey value, g = how much bolder"""
+    a = lambda *p: poly(d, [r(x, y) for x, y in p], f); c = r(0, -44); disc(d, *c, 9.5 + g, f)
+    if f: disc(d, *c, 4.6, 0)
+    a((-4 - g, -36), (4 + g, -36), (4 + g, 44), (-4 - g, 44)); a((-21 - g, -31 - g), (21 + g, -31 - g), (21 + g, -24 + g), (-21 - g, -24 + g))
+    for sx in (-1, 1):
+        out = [(sx * (37 + g) * sin(q * pi / 180), 11 + (37 + g) * cos(q * pi / 180)) for q in range(0, 77, 4)]; inn = [(sx * (28.5 - g) * sin(q * pi / 180), 9 + (28.5 - g) * cos(q * pi / 180)) for q in range(76, -1, -4)]; a(*out, *inn)
+        a((sx * (22 - g), 22 + g), (sx * (47 + g), 24 + g), (sx * (38 + g), -6 - 2 * g))
+    a((-6 - g, 42), (6 + g, 42), (0, 55 + g))
+anchor(255, 0)
+star = lambda q, k: [(64 + q * (1 if i % 2 == 0 else k) * sin(i * pi / 5), 62 - q * (1 if i % 2 == 0 else k) * cos(i * pi / 5)) for i in range(10)]
+poly(d, star(35, .44), 0); poly(d, star(28, .40), 255)
+save(im, 'FA_KR_MARINES')
 # Korea Armored
 im, d = new()
 disc(d, 64, 64, 57, 255); disc(d, 64, 64, 47, 0)
