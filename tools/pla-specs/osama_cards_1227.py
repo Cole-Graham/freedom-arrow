@@ -28,7 +28,8 @@ def apply(t, g, ok, rec):
         ok(all(os.path.isfile(os.path.join(ICONS, icon + e)) for e in ('.png', '_OUTLINE.png')), (icon, 'in runtime-qa/icons'))
     for name, icon in VARIANTS.items():
         mine = [o['Id'] for o in t['OptionsJson'].values() if o and o['Name'] == name]
-        ok(len(mine) == 1, (name, 'one option', mine)); g.put('OptionsJson', mine[0], {'ThumbnailOverride': icon})
+        ok(mine, (name, 'the loadout option exists'))   # more than one: a copy of the card has it too (dev-only units)
+        for o in mine: g.put('OptionsJson', o, {'ThumbnailOverride': icon})
     for i, icon in LABELS.items():
         g.put('Units', i, {'ThumbnailFileName': icon})
     rec['osama_cards_1227'] = {'cards': len(CARDS), 'before': old, 'labels': LABELS, 'variants': VARIANTS}
