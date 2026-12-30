@@ -224,7 +224,7 @@
   },
   "TEST UK Archer": {
    "slug": "archer",
-   "mounts": "turret_0=-0,1.7198,-5.055;turret_0/weapon_0=-0,1.9498,-5.055;recoil_0=-0,3.7777,2.9368;body/turret_0/weapon_0/shell_spawn_0=-0,3.7777,2.9368",
+   "mounts": "turret_0=-0,1.7198,-5.0622;turret_0/weapon_0=-0,1.9498,-5.0622;recoil_0=-0,3.7777,2.9296;body/turret_0/weapon_0/shell_spawn_0=-0,3.7777,2.9296",
    "parts": "",
    "turrets": []
   },
