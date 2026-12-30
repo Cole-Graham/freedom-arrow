@@ -297,8 +297,9 @@ CARDS = {
     # "YOU create those squads"; 03:21 on Virgil's plan: "Scots Guards sounds good lets add that one", "NLMARSOF M-Squadron are good add those". Last in the list, so that no unit number moves.
     # Scots Guards: a real armoured infantry battalion on Warrior (1st Battalion), seven men so that they fit it. Elite armour and machine guns. Osama 29 Dec 2026 13:3x: "scotsguard get L403A1 rifles":
     # the four L85A3 are L403A1 (the elite round, 500 m on the card as on every L403A1); the grenade launcher stays on the first. 13:51: "scots guard give them Carl Gustavs with 6 ammo tandem":
-    # one rifleman carries the Carl Gustaf M4 with six tandem rounds in place of his NLAW, as in the Paras and the Mariniers; two NLAW stay.
-    'EU UK Scots Guards': (S80, 'Scots Guards', 57, 80, 4, ELITE, None, ARMY, [(1, 'KS1', 'L123'), (1, 'KS1', 'CG4'), (2, 'KS1', 'NLAW'), (2, 'L7', None), (1, 'L129', None)]),
+    # one rifleman carries the Carl Gustaf M4 with six tandem rounds in place of his NLAW, as in the Paras and the Mariniers.
+    # 30 Dec 2026 02:48: "scotsguard remove lnaw": the two men with the NLAW carry the L403A1 alone. The Carl Gustaf stays; 80 points and 4 cards as before.
+    'EU UK Scots Guards': (S80, 'Scots Guards', 57, 80, 4, ELITE, None, ARMY, [(1, 'KS1', 'L123'), (1, 'KS1', 'CG4'), (2, 'KS1', None), (2, 'L7', None), (1, 'L129', None)]),
     # M-Squadron: NLMARSOF's counter-terror squadron, the close-quarter team of the marine spec. Shotguns, P90 and MCX at 100 to 400 m on the card, one flashbang, no anti-tank weapon.
     'EU NL M-Squadron': (S92, 'NLMARSOF M-Squadron', 150, 80, 2, ELITE, 'smoke4', DELTA, [(2, 'M590', None), (2, 'P90', None), (2, 'MCX', None), (1, 'MCX', 'FLASH'), (1, 'MINIPARA', None)]),
     # Osama 30 Dec 2026 01:0x: "Italy gets a Spike LR2 that has the atgms as normal but also has an HE round 4 man team", "4 ATGM 4 Multipurpose (HE)": the second round comes in osama_spike_it_1230.py.
