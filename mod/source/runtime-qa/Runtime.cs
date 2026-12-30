@@ -389,7 +389,7 @@ public class Runtime : MelonMod
         try { QuietSpotted.Install(HarmonyInstance); } catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_QUIET_SPOTTED_FAILED install: " + e.Message); }
         SightWatch.Install();
         StaleTables.Install();
-        SightProbe.GameErrors();
+        SightProbe.Install(HarmonyInstance);
         try { VfxImpactSwap.Install(); } catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_VFX_SWAP_FAILED install: " + e.Message); }
         try { CardIcons.Install(HarmonyInstance); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_CARD_ICONS_FAILED: not installed; vanilla card icons. "+e.Message); }

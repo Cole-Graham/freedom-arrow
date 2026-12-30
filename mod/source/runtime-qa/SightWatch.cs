@@ -49,7 +49,7 @@ static class SightWatch
         try
         {
             var w=ShootingSystem._gameContext;if(w==null||w._isDisposed)return;
-            if(w.Pointer!=world){world=w.Pointer;sides.Clear();hits.Clear();checks.Clear();armed=false;native=null;SightProbe.Forget();MelonLogger.Msg("FREEDOM_ARROW_SIGHT_WATCH battle starts: "+SightProbe.Code());}
+            if(w.Pointer!=world){world=w.Pointer;sides.Clear();hits.Clear();checks.Clear();armed=false;native=null;SightProbe.Forget();MelonLogger.Msg("FREEDOM_ARROW_SIGHT_WATCH battle starts: "+SightProbe.NewBattle()+" | "+SightProbe.Code());}
             if(On)SightProbe.Release(Workers(sideOf,out _),now);
             void Hurt(string side,int hit,int lost){var s=Get(side);if(s.First<0||now-s.Last>Quiet){s.First=now;s.Hits=s.Lost=0;}s.Last=now;s.Hits+=hit;s.Lost+=lost;}
             while(hits.TryDequeue(out var e)){string side=sideOf(e);if(side!="")Hurt(side,1,0);}
@@ -89,7 +89,7 @@ static class SightWatch
         }).ToList();
         string seen=s.Seen<0?"never in this match":$"{now-s.Seen:0} s ago";float up=Time.realtimeSinceStartup;
         MelonLogger.Warning($"FREEDOM_ARROW_SIGHT_WATCH {side} takes hits and sees nobody, line {s.Lines}: {s.Hits} hits and {s.Lost} units lost in {now-s.First:0} s, last enemy seen {seen} | game session {(int)up/3600}:{(int)up/60%60:00} h, match {Conquest.Prototype.MatchesSeen} of it, game time {Time.time:0} s | "
-            +$"{own.Count} units against {foes.Count}; vision checks in {span:0} s: {c} of this side (mean range {(c>0?r/c:0):0}), {co} of the others | {Engine(sideOf)} | {States(side,own.Select(x=>x.e))} | hooks: {Hooks()} | {SightProbe.ErrorCount()} | {SightProbe.Code()} | {string.Join("; ",five)}");SightProbe.Forget();
+            +$"{own.Count} units against {foes.Count}; vision checks in {span:0} s: {c} of this side (mean range {(c>0?r/c:0):0}), {co} of the others | {Engine(sideOf)} | {States(side,own.Select(x=>x.e))} | hooks: {Hooks()} | {SightProbe.Service()} | {SightProbe.ErrorCount()} | {SightProbe.Code()} | {string.Join("; ",five)}");SightProbe.Forget();
     }
     // what else could silence a whole side: units told to hold fire, whose units they are, how the teams stand to each other, the game's own debug views
     static string States(string side,IEnumerable<Entity> own)
@@ -121,7 +121,7 @@ static class SightWatch
         catch(Exception e){return"fog system not readable: "+e.GetBaseException().Message;}
     }
     // FogOfWarSystem._teamsFogWorkers, (TeamData, IFogOfWarWorker)[]: 16 bytes each, from 0x20. The game makes them anew for every battle and calls them one after the other on the main thread (build 27569374)
-    static unsafe List<(FogOfWarWorker w,string side)> Workers(Func<Entity,string> sideOf,out string why)
+    internal static unsafe List<(FogOfWarWorker w,string side)> Workers(Func<Entity,string> sideOf,out string why)
     {
         var all=new List<(FogOfWarWorker,string)>();why="no workers";var f=FogOfWarSystem.Instance;if(f==null)return all;
         var field=IL2CPP.il2cpp_class_get_field_from_name(IL2CPP.il2cpp_object_get_class(f.Pointer),"_teamsFogWorkers");if(field==IntPtr.Zero){why="workers not readable";return all;}

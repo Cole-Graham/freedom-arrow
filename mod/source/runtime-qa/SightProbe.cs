@@ -54,26 +54,105 @@ static unsafe class SightProbe
     }
 
     // ---- repair: units that wait for an answer that will not come. Every 2 s, all sides, on the PC that runs the bots ----
-    static int freedAll,freedLines;
+    // Six seconds later a second line says whether their next question was answered: none answered = the service itself is stuck, not the units (Virgil, V381)
+    static int freedAll,freedLines;static readonly List<(float at,string side,List<FogOfWarUnit> units)> freed=new();
     public static void Release(IEnumerable<(FogOfWarWorker w,string side)> workers,float now)
     {
+        for(int i=freed.Count-1;i>=0;i--)
+        {
+            var (at,side,units)=freed[i];if(Time.time-at<6f)continue;freed.RemoveAt(i);int answered=0,none=0,silent=0,dead=0;
+            foreach(var u in units){if(!u.IsAlive)dead++;else if(u._lastScan<=at)silent++;else if(u._awaitingRaycastResult&&Time.time-u._lastScan>2f)none++;else answered++;}
+            if(freedLines<=20||none>0&&freedLines%10==0)MelonLogger.Msg($"FREEDOM_ARROW_SIGHT_RELEASE {side}: of {units.Count} units freed {Time.time-at:0} s ago {answered} got an answer since, {none} asked and got none, {silent} did not ask, {dead} are dead | {Service()}");
+        }
         foreach(var (w,side) in workers)
         {
-            if(w?._teamUnits==null)continue;int freed=0;string who="";
+            if(w?._teamUnits==null)continue;var units=new List<FogOfWarUnit>();string who="";
             foreach(var u in w._teamUnits)
             {
                 if(u==null||!u._awaitingRaycastResult||!u.IsAlive||Time.time-u._lastScan<=Math.Max(5f,3f*u._scanPeriod))continue;
-                u._awaitingRaycastResult=false;freed++;
-                if(freed<=3)try{who+=(who==""?"":", ")+NativeEcs.Read<Il2CppBrokenArrow.Shared.Ecs.Components.UnitComponent>(u.UnitEntity)?.UnitData?.Name?.Trim();}catch{}
+                u._awaitingRaycastResult=false;units.Add(u);if(units.Count<=3)who+=(who==""?"":", ")+Name(u.UnitEntity);
             }
-            if(freed==0)continue;freedAll+=freed;
-            if(++freedLines<=20||freedLines%50==0)MelonLogger.Warning($"FREEDOM_ARROW_SIGHT_RELEASE {side}: {freed} of {w._teamUnits.Count} units had waited over 5 s for the game's line-of-sight answer and were blind; they scan again ({who}). {freedAll} so far in this session, match {Conquest.Prototype.MatchesSeen}, game time {Time.time:0} s");
+            if(units.Count==0)continue;freedAll+=units.Count;if(freed.Count<20)freed.Add((Time.time,side,units));
+            if(++freedLines<=20||freedLines%50==0)MelonLogger.Warning($"FREEDOM_ARROW_SIGHT_RELEASE {side}: {units.Count} of {w._teamUnits.Count} units had waited over 5 s for the game's line-of-sight answer and were blind; they scan again ({who}). {freedAll} so far in this session, match {Conquest.Prototype.MatchesSeen}, game time {Time.time:0} s");
         }
+    }
+    static string Name(Entity e){try{return e.IsAlive?NativeEcs.Read<Il2CppBrokenArrow.Shared.Ecs.Components.UnitComponent>(e)?.UnitData?.Name?.Trim()??"?":"dead unit";}catch{return"?";}}
+
+    // ---- the loop itself: RaycastBatchService.CompletePending (Virgil, V381: "no single answer may end the loop") ----
+    // The service has ONE list for both teams. Its loop calls the answers one after the other; an error leaves the loop, the game's own clean-up empties the list and the flag, and EcsLoader.Update stops for that frame.
+    // The answers take a Span, which a hook cannot pass on safely, so the hook sits on CompletePending: before it the list is noted (owner and callback of each request), after an error every unit whose answer was still to
+    // come asks again at once, the one that failed waits 5 s (Release), and the error ends here, so that the frame goes on. Runs once a frame, for all units; without an error it changes nothing.
+    static ulong[] owners=new ulong[256];static IntPtr[] targets=new IntPtr[256];static int noted,batches,broken,brokenLines;static bool wasFlying,loopOff;static float lastBatch=-1;static IntPtr lastService;
+    public static void Install(HarmonyLib.Harmony h)
+    {
+        GameErrors();
+        try
+        {
+            h.Patch(HarmonyLib.AccessTools.Method(typeof(RaycastBatchService),nameof(RaycastBatchService.CompletePending)),prefix:new HarmonyLib.HarmonyMethod(typeof(SightProbe),nameof(Before)),finalizer:new HarmonyLib.HarmonyMethod(typeof(SightProbe),nameof(After)));
+            MelonLogger.Msg("FREEDOM_ARROW_SIGHT_LOOP installed on RaycastBatchService.CompletePending (once a frame, all units): an error in one unit's line-of-sight answer no longer takes the answers of the others");
+        }
+        catch(Exception e){loopOff=true;MelonLogger.Error("FREEDOM_ARROW_SIGHT_LOOP_FAILED: not installed. "+e.Message);}
+    }
+    public static void Before(RaycastBatchService __instance)
+    {
+        noted=0;wasFlying=false;if(loopOff)return;
+        try
+        {
+            if(!__instance._hasScheduledBatch)return;wasFlying=true;var a=__instance._scheduledRequestsBuffer;int n=__instance._scheduledRequestsCount;if(a==null||n<=0)return;
+            byte* p=(byte*)a.Pointer;if(n>*(long*)(p+0x18))return;if(owners.Length<n){owners=new ulong[n*2];targets=new IntPtr[n*2];}
+            for(int i=0;i<n;i++){byte* q=p+0x20+i*24L;owners[i]=*(ulong*)q;var c=*(IntPtr*)(q+16);targets[i]=c==IntPtr.Zero?IntPtr.Zero:*(IntPtr*)(c+0x20);}      // RaycastBatchData: owner 0, start 8, count 12, callback 16; delegate: its object at 0x20
+            noted=n;
+        }
+        catch(Exception e){loopOff=true;MelonLogger.Error("FREEDOM_ARROW_SIGHT_LOOP_FAILED: off for this session, the game's loop runs as before. "+e);}
+    }
+    public static Exception After(Exception __exception,RaycastBatchService __instance)
+    {
+        if(loopOff)return __exception;
+        try
+        {
+            if(wasFlying&&!__instance._hasScheduledBatch){batches++;lastBatch=Time.time;}
+            if(__exception==null)return null;broken++;
+            var units=new Dictionary<ulong,FogOfWarUnit>();foreach(var (w,_) in SightWatch.Workers(_=>"",out string _))if(w._teamUnits!=null)foreach(var u in w._teamUnits)if(u!=null)units[Key(u.UnitEntity)]=u;
+            // answered = OnRayCastResult ran to its end and set _filterTaskCreatingTick. The first unit without it is the one that failed, or a ground check that was called just before it
+            int first=-1,again=0,ground=0;string failed="";
+            for(int i=0;i<noted;i++)
+            {
+                if(!units.TryGetValue(owners[i],out var u))continue;
+                if(targets[i]!=u.Pointer){if(first<0)ground++;continue;}
+                if(!u._awaitingRaycastResult||u._filterTaskCreatingTick){if(first<0)ground=0;continue;}
+                if(first<0){first=i;failed=Name(u.UnitEntity);continue;}
+                u._awaitingRaycastResult=false;again++;
+            }
+            if(++brokenLines<=20||brokenLines%100==0)MelonLogger.Warning($"FREEDOM_ARROW_SIGHT_LOOP error {broken} in this session: answer {first+1} of {noted} failed ({(failed==""?"no unit":failed)}{(ground>0?$", or one of {ground} ground checks before it":"")}); {again} units behind it ask again at once, before they would have been blind | match {Conquest.Prototype.MatchesSeen}, game time {Time.time:0} s | {(__exception.Message??"").Split('\n')[0]} | {string.Join(" < ",(__exception.StackTrace??"").Split('\n').Select(x=>x.Trim()).Where(x=>x!="").Take(4))}");
+            return null;
+        }
+        catch(Exception e){loopOff=true;MelonLogger.Error("FREEDOM_ARROW_SIGHT_LOOP_FAILED: off for this session, the game's loop runs as before. "+e);return __exception;}
+    }
+    static RaycastBatchService Current(){try{return FogOfWarSystem.Instance?._raycastBatchService;}catch{return null;}}
+    public static string Service()
+    {
+        try
+        {
+            var s=Current();if(s==null)return"line-of-sight service: none";
+            return$"line-of-sight service: {s._requestsCount} questions waiting, {s._scheduledRequestsCount} in work (in flight: {(s._hasScheduledBatch?"yes":"no")}), last answers {(lastBatch<0?"never":(Time.time-lastBatch).ToString("0.0")+" s ago")}, {batches} rounds, {broken} with an error";
+        }
+        catch(Exception e){return"line-of-sight service not readable: "+e.GetBaseException().Message;}
+    }
+    // a new battle: is it the service of the battle before? Then it starts empty; units that wait for one of the dropped answers are freed by Release
+    public static string NewBattle()
+    {
+        try
+        {
+            freed.Clear();var s=Current();if(s==null)return Service();bool same=s.Pointer==lastService;string t=Service();lastService=s.Pointer;
+            if(!same)return t+", a new one for this battle";
+            s.CompleteScheduledJobs();s._hasScheduledBatch=false;s._scheduledRequestsCount=s._scheduledCastsCount=s._requestsCount=s._castsCount=0;return t+", THE SAME as in the battle before: emptied";
+        }
+        catch(Exception e){return"line-of-sight service not readable: "+e.GetBaseException().Message;}
     }
 
     // ---- the game's own errors: the first of each kind, then a count ----
     static readonly Dictionary<string,int> errors=new();static Application.LogCallback callback;static bool inCallback;
-    public static void GameErrors()
+    static void GameErrors()
     {
         try
         {
