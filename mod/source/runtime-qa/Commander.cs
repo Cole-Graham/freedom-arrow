@@ -945,7 +945,7 @@ internal static partial class Commander
             if (r == Role.Armor) i.Tanks++; else if (r is Role.Inf or Role.AT && b.Infantry.Contains(u)) i.Squads++; if (r is not (Role.Supply or Role.Transport or Role.Other)) i.Fighting++; if (r is Role.AA or Role.Arty && !b.Infantry.Contains(u)) i.Rear++;
         }
         // planes lost in the last 5 min: no new one for 100 s after the last loss per plane lost (100, 200, 300 s)
-        b.PlanesLost.RemoveAll(t => now - t > 300f); i.NoPlanes = b.PlanesLost.Count > 0 && now - b.PlanesLost[^1] < Math.Min(300f, 100f * b.PlanesLost.Count); i.NoStrike = now - b.NoStrikeAt < PlaneRules.NoRebuy; i.PlanesAbout = now - planeSeenAt.GetValueOrDefault(b.Side, -999f) < 180f; i.SamsKnown = samsKnown.Count;
+        b.PlanesLost.RemoveAll(t => now - t > 300f); i.NoPlanes = b.PlanesLost.Count > 0 && now - b.PlanesLost[^1] < Math.Min(300f, 100f * b.PlanesLost.Count); i.NoStrike = now - b.NoStrikeAt < PlaneRules.NoRebuy; i.PlanesAbout = now - planeSeenAt.GetValueOrDefault(b.Side, -999f) < 180f; i.SamsKnown = samsKnown.Count; i.PlanesUp = b.Units.Count(k => k.Value == Role.Air);
         var g = Groups(b); i.Enemies = g.Count; i.ArmourGroups = g.Count(x => x.armour); foreach (var x in g) i.BigTarget = Math.Max(i.BigTarget, x.cost);
         if (AiRules.BuyingPicture.On(b.Group.Plus)) foreach (var o in bots.Where(o => o.TeamUid == b.TeamUid))
         {
@@ -959,6 +959,7 @@ internal static partial class Commander
             var team = bots.Where(o => o.TeamUid == b.TeamUid).ToList(); i.FighterNow = now - planeSeenAt.GetValueOrDefault(b.Side, -999f) < 60f && team.All(o => now - o.FighterAt > Tune.FighterEvery.For(b.Uid) && o.CoverPlanes.Count == 0) && team.All(o => o == b || Money(bus, o) <= Money(bus, b)); }
         // the zone the group is at: ours = defends, the enemy's or a push deeper = attacks; a zone nobody holds counts as an attack after the opening
         if (AiRules.BuyingLean.On(b.Group.Plus)) { var bg = b.Group; b.Plan.Leans(bg.Zone < 0 || i.Age < 0f ? 0 : bg.Owner == 1 ? -1 : bg.Owner == -1 || bg.PushesDeeper || i.Age > 180f ? 1 : 0, i.Age); }
+        foreach (string none in b.Plan.RolesOut()) { S(b, "role_used_up"); Log($"bot {b.Uid} t={i.Age:0}: NOTHING LEFT to buy in the role {none}. Every unit of it is used up; the money goes to other roles"); }
         b.Plan.Aside = (rule, would) => AsideBot(rule, b, would); var buy = b.Plan.Decide(i); if (b.Plan.HisBuys > 0) { S(b, "his_buys_always", b.Plan.HisBuys); b.Plan.HisBuys = 0; } if (buy != null) { if (AiRules.BuyingLean.On(b.Group.Plus)) S(b, b.Plan.Stance >= 0.5f ? "bought_attacking" : b.Plan.Stance <= -0.5f ? "bought_defending" : "bought_between"); Spawn(bus, b, buy, i.Age); if (buy.Card.Sead) foreach (var o in bots) if (o.TeamUid == b.TeamUid && o.Plan != null) o.Plan.SeadAsk = false; if (buy.Card.R == Role.Air && AiRules.PlaneBudget.On(b.Group.Plus)) Log($"bot {b.Uid} t={i.Age:0}: plane budget {b.Plan.PlaneFund:0} left after {buy.Card.U.Name} ({buy.Cost})"); }
         else if (i.Money > 700f && now - b.IdleLog > 60f) { b.IdleLog = now; Log($"bot {b.Uid}: {i.Money:0} points, saving for {(b.Plan.Saving is { } line && line.StartsWith("your list") ? line : b.Plan.Next == null ? "nothing (no card it may buy)" : $"{b.Plan.Next.Card.U.Name} ({b.Plan.Next.Cost})")}"); }
     }

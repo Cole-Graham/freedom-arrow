@@ -14,7 +14,7 @@ internal static class PurseCheck
     static AiBuy.Request Ask(string name, float t, int n = 1) => new() { Name = name, Count = n, At = t };
     internal static int Run(List<(int id, int country, string name)> specs, Func<int, int, List<AiCard>> build, bool v)
     {
-        verbose = v; passed = failed = 0; var shares = new List<float>(); int decks = 0;
+        verbose = v; passed = failed = 0; var shares = new List<float>(); int decks = 0, most = 0;
         foreach (var s in specs) foreach (float first in new[] { 0f, 0.5f }) foreach (int always in new[] { 0, 1 })
         {
             var deck = build(s.id, s.country); Tune.Reset(); Tune.HisBuysFirst.Value = first; Tune.HisBuysAlways.Value = always; string d = $"spec {s.id} {s.name}, his_buys_first {first}, always {always}"; var planes = deck.Where(c => c.R == AiRole.Air).ToList();
@@ -41,11 +41,17 @@ internal static class PurseCheck
             {   // P5 the plane is too dear now: the ground unit after it on the list is bought all the same
                 var b = New(deck); b.Decide(In(0f, 400f, 0f)); b.Ask(new[] { Named(), Ask(tank.U.Name.Trim(), 401f) }, 401f); float money = 300f; if (st.Cost > 330) { AiBuy.Buy q = null; for (float t = 403f; t < 480f && q == null; t += 3f) { q = b.Decide(In(money, t, 0f)); money += 3f; } Check("P5 the ground list goes on", q != null && q.Card.R != AiRole.Air, $"{d}: {q?.Card.U.Name}, saving for {b.Saving}"); }
             }
+            {   // P9 the unit limits: the last one is bought, the next is refused with the reason, a role with nothing left is said once; planes all used up and none in the air: the purse opens
+                var used = new Dictionary<int, int>(); var b = New(deck); b.Limit = u => (used.GetValueOrDefault(u), 1); float money = 9000f; int over = 0; var gone = new List<string>(); for (float t = 0f; t < 3000f; t += 3f) { money = Math.Max(money, 3000f); gone.AddRange(b.RolesOut()); if (tank != null && t % 30 == 0) b.Ask(new[] { Ask(tank.U.Name.Trim(), t, 2) }, t); var q = b.Decide(In(money, t, 0f)); if (q == null) continue; foreach (var c in q.Extra.Prepend(q.Card)) { used[c.U.Id] = used.GetValueOrDefault(c.U.Id) + 1; if (used[c.U.Id] > 1) over++; } }
+                Check("P9 never over the limit", over == 0, $"{d}: {over} units over"); Check("P9 each role is said once", gone.Count == gone.Distinct().Count(), $"{d}: {gone.Count}"); if (tank != null) Check("P9 he is told", b.Answers.Any(a => a.what.Contains("none left")) || used.GetValueOrDefault(tank.U.Id) == 0, $"{d}: {tank.U.Name}");
+                string text = AiGeneral.DeckText(deck, true, u => 13), plain = AiGeneral.DeckText(deck, true); Check("P9 the deck text has the limits and stays short enough for the bridge (6,000)", text.Contains(" max 13") && text.Length < 6000 && !plain.Contains(" max "), $"{d}: {plain.Length} -> {text.Length}"); most = Math.Max(most, text.Length);
+                var none = New(deck); none.Limit = u => (1, planes.Any(c => c.U.Id == u) ? 1 : 9); none.Decide(In(0f, 60f, 0f)); none.Decide(In(500f, 90f, 0f)); Check("P9 no plane left: the purse is open", !none.Locked && none.PlaneFund == 0f, $"{d}: {none.PlaneFund:0}"); var up = In(500f, 120f, 0f); up.PlanesUp = 1; none.Decide(up); Check("P9 one in the air: it stays", none.Locked, d);
+            }
             {   // P8
                 var b = New(deck); int price = b.SeadPlanes().Min(p => p.price); float money = 0f; AiBuy.Buy q = null; for (float t = 200f; t < 2600f; t += 3f) { money += 15f; var i = In(money, t, 0f); i.SamsKnown = 1; i.DropTarget = i.MissileTarget = i.GuidedTarget = 0; var x = b.Decide(i); if (x == null) continue; money -= x.Cost; if (x.Card.R == AiRole.Air) { q = x; break; } }
                 Check("P8 a flight against the SAM", q != null && q.Extra.Count >= 1 && AiBuy.Escorts(q.Card) && q.Cost == (1 + q.Extra.Count) * q.Card.Cost, $"{d}: {1 + (q?.Extra.Count ?? 0)} x {q?.Card.U.Name} for {q?.Cost}");
             }
         }
-        Tune.Reset(); Console.WriteLine($"purse-test: {passed} of {passed + failed} passed, {decks} decks; money for planes against a quarter of the income: least {shares.DefaultIfEmpty(0f).Min():0.00}, median {shares.OrderBy(x => x).ElementAtOrDefault(shares.Count / 2):0.00}, most {shares.DefaultIfEmpty(0f).Max():0.00} (refunds are spent again)"); return failed > 0 ? 1 : 0;
+        Tune.Reset(); Console.WriteLine($"purse-test: {passed} of {passed + failed} passed, {decks} decks; money for planes against a quarter of the income: least {shares.DefaultIfEmpty(0f).Min():0.00}, median {shares.OrderBy(x => x).ElementAtOrDefault(shares.Count / 2):0.00}, most {shares.DefaultIfEmpty(0f).Max():0.00} (refunds are spent again); longest deck text {most}"); return failed > 0 ? 1 : 0;
     }
 }

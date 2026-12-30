@@ -25,7 +25,7 @@ internal sealed class AiBuy
     internal struct In
     {
         public bool FighterNow, MateSead, SeadWanted, NoStrike; public int NeedAt; public float PlanePaid, Money, Age, RearNeed, OnHand; public Dictionary<AiRole, float> Value; public int LrSams, Spaags, Scouts, TeamScoutHelis, FrontAas, AaHelis, BigTarget, DropTarget, MissileTarget, GuidedTarget, EnemyPlanes, TeamStrikes, TeamGuns, TeamGunships, BigGuns, Mortars, Gunships, Strikes, Seads, Covers, Helis, CoverHelis, Tanks, Squads, Fighting, Rear, Enemies, ArmourGroups; public int LightTanks; public float LightValue; public int[] LightIn;   // the light tanks among Tanks and Value, and how many each group has
-        public bool EnemyArtillery, NoPlanes, PlanesAbout; public int SamsKnown;   // PlanesAbout: an enemy plane was seen in the last 3 min. SamsKnown: long-range SAMs of the enemy known alive
+        public bool EnemyArtillery, NoPlanes, PlanesAbout; public int SamsKnown, PlanesUp;   // PlanesAbout: an enemy plane was seen in the last 3 min. SamsKnown: long-range SAMs of the enemy known alive
            // NoPlanes: the bot lost planes a short while ago
     }
     internal sealed class Buy { public AiCard Card; public bool Must, Guard, Sent; public AiUnit Ride; public int RidePrice; public (int mod, int opt) RideItem; public bool RideArmed; public List<AiCard> Extra = new(); public int Cost; public float SupplyKg; public string Why = ""; public bool Scout, FrontAa; public int For, Got = 1; public Request Req; }   // Got: how many of the request it brings
@@ -151,13 +151,16 @@ internal sealed class AiBuy
     // unit limits (CommanderLimits.cs): how many of this card's unit the bot may still bring
     internal Func<int, (int used, int most)> Limit; int Left(AiCard c) => Limit == null ? int.MaxValue : Limit(c.U.Id) is var l && l.most <= 0 ? int.MaxValue : l.most - l.used;
     static int Within(Buy b, AiCard c) => (b.Card.U.Id == c.U.Id ? 1 : 0) + b.Extra.Count(x => x.U.Id == c.U.Id);
-    // what the general is told: of each limited unit he has bought, how many are left
+    // what the general is told: of each limited unit he has bought, how many are left; the limits themselves stand in the deck text (AiGeneral.DeckText)
     internal Dictionary<string, string> LimitsTold()
     {
         if (Limit == null) return null; var d = new Dictionary<string, string>();
         foreach (var g in cards.GroupBy(c => c.U.Id)) if (Limit(g.Key) is { most: > 0, used: > 0 } l) d.TryAdd(g.First().U.Name.Trim() + (cards.Any(c => c.U.Id != g.Key && c.U.Name.Trim() == g.First().U.Name.Trim()) ? $" ({g.Key})" : ""), l.used >= l.most ? $"{l.used} of {l.most} used, NONE LEFT" : $"{l.used} of {l.most} used, {l.most - l.used} left");
         return d.Count == 0 ? null : d;
     }
+    // the roles in which the deck has nothing left, each told once until something comes back: for the log (Virgil V393: "I want to see that in the first match, not guess it")
+    readonly HashSet<AiRole> out_ = new();
+    internal List<string> RolesOut() { var l = new List<string>(); if (Limit == null) return l; foreach (var g in cards.GroupBy(c => c.R)) if (g.Any(c => Left(c) > 0)) out_.Remove(g.Key); else if (out_.Add(g.Key)) l.Add($"{g.Key}: {string.Join(", ", g.GroupBy(c => c.U.Id).Select(q => $"{q.First().U.Name.Trim()} {Limit(q.Key).most}").Take(12))}"); return l; }
     // before every decision: what he asks for and cannot have any more goes off his list, once, with the reason
     void UsedUp(In i)
     {
@@ -303,8 +306,8 @@ internal sealed class AiBuy
         PlaneFund = Math.Clamp(PlaneFund + paid + (i.Age >= 60f ? PlaneShare * came : 0f), 0f, Math.Min(fundCap, Math.Max(0f, i.Money))); Wishes(i, came);
     }
     // the purse for planes (air_share). While it is locked, In.Money is the ground money in all of this file: what the bot has less the purse. A plane is paid from the purse; what is missing comes from the ground money only for a plane the general named and for
-    // the SEAD plane behind it, never for one of the staff. Not locked: a bot that can never buy a plane (no spawn point for planes: the Commander takes the cards out; no plane in its deck)
-    internal bool Locked => AiRules.AirPurse.On(Plus) && Tune.AirShare.For(Bot) > 0f && cards.Any(c => c.R == AiRole.Air); float purseAt = -1f, lastSpend = -999f, hisPlaneAt = -999f; internal float PaidPlanes;
+    // the SEAD plane behind it, never for one of the staff. Not locked: a bot that can never buy a plane again (no spawn point for planes: the Commander takes the cards out; no plane in its deck; every plane of its deck used up and none in the air that could come back)
+    internal bool Locked => AiRules.AirPurse.On(Plus) && Tune.AirShare.For(Bot) > 0f && (airUp || cards.Any(c => c.R == AiRole.Air && Left(c) > 0)); bool airUp; float purseAt = -1f, lastSpend = -999f, hisPlaneAt = -999f; internal float PaidPlanes;
     float Cash(In i, AiCard c) => i.Money + (Locked && c.R == AiRole.Air ? PlaneFund : 0f);
     // what is bought from the purse now: the SEAD plane behind a strike plane, then what the general named (with his_buys_always: Listed), then the staff's choice. waitsAir: what he named and the purse does not cover yet
     string waitsAir;
@@ -677,7 +680,7 @@ internal sealed class AiBuy
     // the next purchase the bot can pay now, or null (saving up)
     internal Buy Decide(In i)
     {
-        UsedUp(i); Budget(i); if (Locked) i.Money = Math.Max(0f, i.Money - PlaneFund); Fact(i); waits = null;
+        UsedUp(i); airUp = i.PlanesUp > 0; Budget(i); if (Locked) i.Money = Math.Max(0f, i.Money - PlaneFund); Fact(i); waits = null;
         if (Orders.Count > 0 && Ordered(i) is { } ordered) return ordered;
         if (FlightAsked(i, out bool saves) is { } together) return Pay(i, together); if (saves) return null; if (Locked && HisPlanes(i) is { } plane) return plane;
         if (Always)
