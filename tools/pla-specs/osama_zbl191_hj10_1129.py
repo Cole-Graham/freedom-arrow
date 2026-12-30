@@ -14,10 +14,13 @@ thats for next patch").
   ZSD-05 HJ-10 (6006) 140 -> 120, the HJ-10's price.
 - Next patch only (next_patch.py): loads in 0.9.9 builds and later, never in a 0.9.8 build or RC.
 - Not yet tested in a game."""
+import os
 import next_patch
 HJ10, ZBL191, ZSDHJ, MEDIUM = 936, 979, 6006, 21
 ZBL_ARMOR, ZBL_WHEELS = 2010315, 2010317
 NAME, HUD = 'PLA ZBL-191 HJ-10', 'ZBL-191 HJ-10'
+ICON = 'FA_PLA_VEH_ZBL191HJ10'
+ICONS = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'mod', 'source', 'runtime-qa', 'icons')
 
 
 def _rows(t):
@@ -61,7 +64,9 @@ def finish(t, g, ok, rec, version):
     U, SA, AR, MO = t['Units'], t['SpecializationAvailabilitiesJson'], t['ArmorsJson'], t['MobilityJson'];rows = _rows(t)
     r = rec['osama_zbl191_hj10_1129'];uid, nc = r['unit'], r['card']
     (card,) = rows('SpecializationAvailabilitiesJson', UnitId=HJ10)
-    g.put('Units', uid, {'Cost': U[HJ10]['Cost']})
+    # its own white icon, from its own model: eight wheels, not the tracked HJ-10 (Osama 29 Dec 2026 21:14: "unit card should reflect the new unit")
+    ok(all(os.path.isfile(os.path.join(ICONS, ICON + e)) for e in ('.png', '_OUTLINE.png')), (ICON, 'in runtime-qa/icons'))
+    g.put('Units', uid, {'Cost': U[HJ10]['Cost'], 'ThumbnailFileName': ICON})
     g.put('SpecializationAvailabilitiesJson', nc, {'MaxAvailabilityXp0': card['MaxAvailabilityXp0']})
     mine, theirs = _opts(t, uid), _opts(t, HJ10)
     ok(len(mine) == len(theirs) == 2 and [o['Turret0Id'] for o in mine] == [o['Turret0Id'] for o in theirs], 'loadout rows line up with the HJ-10')
