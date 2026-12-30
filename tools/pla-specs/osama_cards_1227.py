@@ -9,7 +9,7 @@ CARDS = {1309: 'ZTZ-98', 948: 'ZTZ-99G', 6000: 'HQ-22', 6024: 'PHZ-11', 1063: 'Z
          6023: 'ZBL-191 HJ-10', 944: 'J-50'}
 NO_MODEL = {1235: 'US_HEMTT', 1247: 'US_HEMTT', 1269: 'US_LMTV'}
 CHINA = 4
-LABELS = {1232: 'FA_PLA_VEH_ZSL92MG', 911: 'FA_PLA_VEH_HQ9B'}   # white unit icons from our own models: the ZSL-92 still had the BTR-82's (Osama 29 Dec 2026 22:10); the HQ-9B the S-400's
+LABELS = {1232: 'FA_PLA_VEH_ZSL92MG', 911: 'FA_PLA_VEH_HQ9B', 1273: 'FA_PLA_VEH_HHQ10'}   # white unit icons from our own models: the ZSL-92 still had the BTR-82's (Osama 29 Dec 2026 22:10); the HQ-9B the S-400's; the HHQ-10 the C-RAM's (Osama 30 Dec 2026 14:00)
 # loadout options that change the model change the icon too ("there's variants too please make sure the variants get the right icon", Osama 22:16): option Name -> icon
 VARIANTS = {'MainTurret ZSL-92 ZSL-92B': 'FA_PLA_VEH_ZSL92AC', 'MainTurret ZSL-92 ZSL-92B HJ-73D': 'FA_PLA_VEH_ZSL92AC',
             'PLA ZTZ-99A GL-6 APS (ZTZ-99B)': 'FA_PLA_VEH_ZTZ99B', 'PLA ZTZ-99A LSDW + GL-6 APS (ZTZ-99B)': 'FA_PLA_VEH_ZTZ99B', 'PLA ZTZ-99A Full Upgrade Package (ZTZ-99B2)': 'FA_PLA_VEH_ZTZ99B2',
