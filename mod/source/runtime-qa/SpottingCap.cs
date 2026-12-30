@@ -31,7 +31,7 @@ static class SpottingCap
     // each time before); the observer cap is read without allocating a lambda per call.
     static readonly ConcurrentDictionary<ulong,bool> airTargets=new();
     static IntPtr hasFog,getFog,getFogCode,hasAircraft,hasHeli,hasFuse;
-    static bool capBroken,cardBroken;
+    static bool capBroken,cardBroken;public static bool Off=>capBroken;
     static long calls,capped,airSkipped;
     static int unknownLogged,cardLogged;
     internal static IntPtr Store(string name,Type component)
@@ -124,6 +124,7 @@ static class SpottingCap
     }
     public static void CapBefore(FogOfWarUnit __instance,Entity __0,UnityEngine.Vector3 __1,UnityEngine.Vector3 __2,ref float __3)
     {
+        SightWatch.Check(__instance,__3);
         if(capBroken||!Runtime.IsApplied)return;
         try
         {

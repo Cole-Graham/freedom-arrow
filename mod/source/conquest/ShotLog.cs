@@ -18,7 +18,7 @@ public sealed partial class Prototype
     static StreamWriter shotFile;internal static string ShotPath="";   // LogUpload sends it from the host of a Player vs. AI match
     static int shotLines;
     static bool shotOff,editorBound,shotRunActive;
-    static int shotRun;
+    static int shotRun;internal static int MatchesSeen=>shotRun;
     static string editorScene,lastEditorFlags;static bool restartNoted;static int editorFlagLogs;
     static float nextShotFlush;
     static PropertyInfo editorInstance,editorLaunched,editorMode;
@@ -137,6 +137,7 @@ public sealed partial class Prototype
     static void LogHit(Entity target,Il2CppBrokenArrow.DataBase.Models.Ammunitions a,Il2CppBrokenArrow.Client.Ecs.BattleSystem.ArmorSides side,float damage,float penetration,bool forceTop,float distance)
     {
         if(shotFile==null)return;
+        SightWatch.Hit(target);
         float hp=0;try{if(target.IsAlive&&target.Has<HealthComponent>())hp=NativeEcs.Field<HealthComponent,float>(target,"_health");}catch{}
         SeadLog.Hit(target,a.Name,damage,hp);
         int armor=-1,unit=0;

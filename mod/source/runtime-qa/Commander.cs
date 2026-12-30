@@ -510,7 +510,7 @@ internal static partial class Commander
                 if (!e.Has<Il2CppBrokenArrow.Client.Ecs.FogOfWar.Components.FogOfWarComponent>()) continue;
                 var to = NativeEcs.Read<Il2CppBrokenArrow.Client.Ecs.FogOfWar.Components.FogOfWarComponent>(e).VisibleTo; if (to == null || to.Count == 0) continue;
                 string by = ""; foreach (var o in to) { var oe = o; if (!oe.IsAlive) continue; var oi = Info(oe, System.Runtime.CompilerServices.Unsafe.As<Il2CppDefaultEcs.Entity, long>(ref oe)); if (oi.side != "" && oi.side != u.side) { by = oi.side; break; } }
-                if (by == "") continue; if (by == llmSide) Spotted(e, k, u, now);
+                if (by == "") continue; SightWatch.Saw(by, now); if (by == llmSide) Spotted(e, k, u, now);
                 if (u.type >= 8) { if (u.type == 16) planeSeenAt[by] = now; var sky = u.type == 8 ? helos : jets; if (!sky.TryGetValue(by, out var hd)) sky[by] = hd = new(); var card = u.type == 16 ? NativeEcs.Read<Il2CppBrokenArrow.Shared.Ecs.Components.UnitComponent>(e)?.UnitData : null; hd[k] = new Seen { At = NativeEcs.Property<Il2CppBrokenArrow.Shared.Ecs.Components.TransformComponent, Vector3>(e, "Position"), T = now, Cost = u.cost, Role = u.role, Type = u.type, Unit = card?.Id ?? 0, Name = card?.HUDName ?? "" }; continue; }   // helicopters and planes apart: only the LLM's team reads them
                 spotted++;
                 if (!seen.TryGetValue(by, out var d)) seen[by] = d = new();
@@ -518,7 +518,7 @@ internal static partial class Commander
                 d[k] = new Seen { At = pos, Vel = vel, T = now, Cost = u.cost, Role = u.role, Uid = uidByEnt.GetValueOrDefault(k), Type = u.type };
             }
             var alive = new HashSet<long>(); for (int i = 0; i < n; i++) { var e = list[i]; if (e.IsAlive) alive.Add(System.Runtime.CompilerServices.Unsafe.As<Il2CppDefaultEcs.Entity, long>(ref e)); }
-            SpotsEnd(now, alive);
+            SpotsEnd(now, alive); SightWatch.Tick(now, unitSet, e => unitInfo.TryGetValue(System.Runtime.CompilerServices.Unsafe.As<Il2CppDefaultEcs.Entity, long>(ref e), out var i) ? i.side : "");
             foreach (var hd in helos.Values.Concat(jets.Values)) foreach (var k in hd.Where(x => now - x.Value.T > 20f || !alive.Contains(x.Key)).Select(x => x.Key).ToList()) hd.Remove(k);
             foreach (var (side, d) in seen)
             {
