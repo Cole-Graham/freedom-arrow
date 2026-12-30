@@ -33,6 +33,7 @@ prints any page missing from this list (Lateralus, 10 Dec 2026). Run it yourself
 - [Spotted penalty and weapon flash](spotted-penalty.md) explains max(flash, spotted penalty) in spotting range and FA's quiet 1.2 rule.
 - [Lua map scripts](lua-scripts.md): why an order to a dead unit ends the AI script, FA's LuaUnit guard and the Lua call timing.
 - [map-pings.md](map-pings.md): how map pings work (types, network message, limits, minimap) and how bots mark their targets in the deployment phase
+- [Zone sounds](zone-sounds.md): when a zone falls (also while contested), the game's three zone alerts, and the five Freedom Arrow sounds that replace them.
 - [Zones on the minimap](minimap-zones.md): real size, shape and angle of each zone, and how the game colours the markers.
 - [Plane mounts without a model](bay-mounts.md): why the F-35 could not fire a weapon it carried in both bays, and the rule for such mounts.
 - [The bar with an order's name](order-name-bar.md): where the game puts it, and why the AIR DEFENCE TARGETS panel jumped, and how the plane cards go up over that panel.
