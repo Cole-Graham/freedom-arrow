@@ -10,6 +10,8 @@ Before that it was in dev builds only, his own condition of 9 Dec (bugs thread 1
 - 29 Dec 2026: rebuilt against BA 27569374 with Bots.cs, the way in for the bots of the general (Osama 28 Dec 15:09: "let deepseek tow units that are imobilized back to fobs"; CommanderTow.cs calls it by reflection, always on).
   A pair of two bots' units of one side, both moved by this PC, is kept like a player's; no text or sound for it here, and its rope is drawn only while both labels are shown (an enemy bot's rope would give it away in the fog). Towing by players is unchanged.
   sha256 592a37953f741c25061e0663c23d7455b45c67c5beb4710b550a3a40e5efd6dc. No Harmony patch added. Not run in a match.
+- 29 Dec 2026, 23:0x: any ally's immobilised vehicle can be towed without its owner allowing it first (Osama 22:57: "by default it is on, you can tow anyones vehicles"): AlliesMayTow defaults to "always". A stored "ask", the old default, becomes "always" once
+  (entry AlliesMayTowDefault = 2); who sets "ask" after that keeps it, "never" stays. The leave still comes from the owner's client (crit key 78), so a client without the mod is never towed. sha256 f5c4e7d8253c6235e91606176e6812c78a3d30e809c1bb18b04a0474b8af1e91. No Harmony patch. Not run in a match.
 - Not run in game in this version (Aurka's README: players used 0.4.2).
 
 ## For the vetting pass (Lateralus)

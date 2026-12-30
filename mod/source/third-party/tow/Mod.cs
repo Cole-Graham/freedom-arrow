@@ -149,7 +149,15 @@ namespace Tow
             cat.SetFilePath("UserData/FreedomArrow/ThirdParty/Tow.cfg");   // FA: third-party settings live in UserData/FreedomArrow/ThirdParty
             _showMessages = cat.CreateEntry("TopMessages", false, description: "Also show the mod's messages as a line at the top of the screen (0.4.0: they are shown over the unit, the way the game shows «IMMOBILIZED»)");
             _popupLang = cat.CreateEntry("PopupText", "en", description: "The language of the texts over a unit (HITCHING, IN TOW, UNHITCHED…): en — as the game's own, which are English in every language; ru — Russian");
-            _allies = cat.CreateEntry("AlliesMayTow", "ask", description: "May allies tow my immobilised vehicles: ask (only a vehicle I allowed with the tow button on it; the default), always (any of them; cutting an ally's rope with the button forbids that vehicle until I allow it again), never");
+            _allies = cat.CreateEntry("AlliesMayTow", "always", description: "May allies tow my immobilised vehicles: always (any of them; the default; cutting an ally's rope with the button forbids that vehicle until I allow it again), ask (only a vehicle I allowed with the tow button on it), never");
+            // FA (Osama 29 Dec 2026, 22:57: "by default it is on, you can tow anyones vehicles"): the default was "ask" until 1.0.0 and stands in every player's file. It becomes "always" once; who sets "ask" after that keeps it
+            var allies2 = cat.CreateEntry("AlliesMayTowDefault", 1, description: "Which default of AlliesMayTow this file has seen; 2 = always (1.0.1). Not a setting");
+            if (allies2.Value < 2)
+            {
+                bool old = (_allies.Value ?? "").Trim().ToLowerInvariant() == "ask"; if (old) _allies.Value = "always"; allies2.Value = 2;
+                try { cat.SaveToFile(false); } catch (Exception ex) { LoggerInstance.Warning("Tow.cfg not saved: " + ex.Message); }
+                LoggerInstance.Msg("AlliesMayTow: " + (old ? "was the old default \"ask\", now \"always\": allies may tow my immobilised vehicles" : _allies.Value));
+            }
             _logTow = cat.CreateEntry("LogTow", false, description: "Write every towing step into MelonLoader's log (for testing; the rules are in UserData/MLDatabaseMod/<folder>/" + FileName + ")");
             _keyName = cat.CreateEntry("Key", "auto", description: "The key that does what the panel button does. auto = the mod takes the first key the game does not use itself (K, U, Y, L…) and shows it in the button's hint; a keyboard key name (K, T, F7…) = that key, if the game does not use it; none = no key");
             _ropeLook = cat.CreateEntry("Rope", "cable", description: "What the tow rope looks like: cable (a steel wire rope with cast eyes, as tanks carry) or chain. Looks only; read when the game starts");
@@ -851,7 +859,7 @@ namespace Tow
         // unit's OWNER (each of our keys has one client that keeps it right): 3 = allowed, 2 = not (never 0: a zero does
         // not travel). The tower's owner reads it before hitching and while towing; the owner's own client is the one
         // that really decides — it lets an ally's mark stand only on a unit it allows (View.Scan), else it answers
-        // «let go». Tow.cfg AlliesMayTow: ask (the default) — only the vehicles I allowed with the button on them (allies
+        // «let go». Tow.cfg AlliesMayTow: ask (the default until FA 1.0.1, now always) — only the vehicles I allowed with the button on them (allies
         // then see a dim chain icon on them); always — every immobilised vehicle of mine, and cutting an ally's rope with
         // the button forbids that vehicle until I allow it again; never.
         internal static readonly CriticalEffectTypes PermitKey = (CriticalEffectTypes)78;
@@ -863,8 +871,8 @@ namespace Tow
         {
             get
             {
-                string m = _allies == null ? "ask" : (_allies.Value ?? "").Trim().ToLowerInvariant();
-                return m == "always" || m == "never" ? m : "ask";
+                string m = _allies == null ? "always" : (_allies.Value ?? "").Trim().ToLowerInvariant();
+                return m == "ask" || m == "never" ? m : "always";
             }
         }
 
