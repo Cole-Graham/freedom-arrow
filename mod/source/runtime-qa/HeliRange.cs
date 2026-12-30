@@ -164,7 +164,7 @@ static class HeliRange
     public static unsafe void OpticsBefore(FogOfWarUnit __instance,Entity __0,ref float __3)
     {
         if(opticsBroken||!Runtime.IsApplied||SightWatch.Native(__instance))return;
-        long t0=Stopwatch.GetTimestamp();
+        long t0=Stopwatch.GetTimestamp();float asked=__3;
         try
         {
             Interlocked.Increment(ref opticsCalls);
@@ -188,7 +188,7 @@ static class HeliRange
             if(Interlocked.Increment(ref logged)<=MaxLog)MelonLogger.Msg($"FREEDOM_ARROW_HELI_RANGE optics vs helicopter: {before:0.#} -> {__3:0.#} (x{ratio:0.###})");
         }
         catch(Exception e){opticsBroken=true;MelonLogger.Error("FREEDOM_ARROW_HELI_RANGE_FAILED: optics part off for this session. "+e.Message);}
-        finally{Interlocked.Add(ref opticsTicks,Stopwatch.GetTimestamp()-t0);Report();}
+        finally{SightProbe.Range(__instance,false,asked,__3);Interlocked.Add(ref opticsTicks,Stopwatch.GetTimestamp()-t0);Report();}
     }
     static void Report()
     {
