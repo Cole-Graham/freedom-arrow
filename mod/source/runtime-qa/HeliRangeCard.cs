@@ -237,7 +237,7 @@ static class HeliRangeCard
                 if(HeliRange.radarLabel.TryGetValue((a.RadarLowAltOpticsModifier,a.RadarHighAltOpticsModifier,a.RadarLowAltWeaponRangeModifier,
                     a.RadarHighAltWeaponRangeModifier,a.RadarSwitchCooldown,a.IsRadarStatic),out var lab)&&!string.IsNullOrEmpty(lab.title))
                     data.TitleLocKey=zh&&!string.IsNullOrEmpty(lab.titleZh)?lab.titleZh:lab.title;
-                tip.Data=data;found=true;
+                TipText.Put(tip,data);found=true;
                 Log($"radar tooltip {__0.HUDName}: {data.TextLocKey.Replace("\n"," | ")}");
             }
             if(!found)Log($"radar tooltip {__0.HUDName}: no tooltip with a '{low}: x' line");
@@ -269,7 +269,7 @@ static class HeliRangeCard
                 if(at<0){Log($"optics tooltip {__0.HUDName}: no '{low}' line in '{text.Replace("\n"," | ")}'");continue;}
                 float shown=Number(lines[at]);float scale=shown>0?shown/l:2f;
                 lines.Insert(at,$"Helicopter Range: {MathF.Round(heli*scale):0} m");
-                data.TextLocKey=string.Join("\n",lines);tip.Data=data;
+                data.TextLocKey=string.Join("\n",lines);TipText.Put(tip,data);
                 Log($"optics tooltip {__0.HUDName}: {data.TextLocKey.Replace("\n"," | ")}");
             }
         }

@@ -63,7 +63,7 @@ static class KdIncomeHud
                 var d = tip.Data;
                 d.TitleLocKey = Zh() ? $"劣势补贴 +{n}/分钟" : $"Comeback income +{n}/min";
                 d.TextLocKey = Zh() ? $"团队K/D {st.kd:0.00} · {KdState.KdFull:0.00}时满额+{KdState.KdBonusMax:0} · {KdState.KdNone:0.00}时为0" : $"Team K/D {st.kd:0.00} · full +{KdState.KdBonusMax:0} at {KdState.KdFull:0.00} · none at {KdState.KdNone:0.00}";
-                tip.Data = d;
+                TipText.Put(tip,d);
             }
             if (!saidTag) { saidTag = true; DiagnosticLog.Write("kd_hud_tag", new { text, kd = st.kd, team = __0.TeamSide.ToString(), tooltip = tip != null }); }
         }
@@ -76,7 +76,7 @@ static class KdIncomeHud
         foreach (var t in UnityEngine.Object.FindObjectsOfType<UiTooltip>(true)) if (t != null && t.gameObject != go) { template = t; break; }
         if (template == null) { DiagnosticLog.Write("kd_hud_no_tooltip", new { reason = "no UiTooltip in the scene to copy" }); return null; }
         var tip = go.GetComponent<UiTooltip>() ?? go.AddComponent<UiTooltip>();
-        var d = template.Data; d.Payload = null; d.FollowCursor = true; tip.Data = d;
+        var d = template.Data; d.Payload = null; d.FollowCursor = true; TipText.Put(tip,d);
         return tip;
     }
     static void ListAfter(PlayersListPanel __instance)

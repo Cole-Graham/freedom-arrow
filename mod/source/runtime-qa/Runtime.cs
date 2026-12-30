@@ -130,6 +130,7 @@ public class Runtime : MelonMod
         EnemySurrenderVote.Reset(); SurrenderVoteLog.Reset();
         InBattle = sceneName != "Hangar_Scene" && sceneName != "Void" && sceneName != "EntryPoint";
         try { LogUpload.SceneLoaded(sceneName); } catch (Exception e) { MelonLogger.Warning("FREEDOM_ARROW_LOG_UPLOAD scene: "+e.Message); }
+        TipText.SceneChanged();
         try { CrashHandler.Scene(sceneName); } catch (Exception e) { MelonLogger.Warning("FREEDOM_ARROW_CRASH_HANDLER scene: "+e.Message); }
         if(InBattle)StaleTables.BattleStarts(sceneName);
         GroundAaLog.SceneChanged();
@@ -337,6 +338,8 @@ public class Runtime : MelonMod
         catch (Exception ex) { MelonLogger.Error("FREEDOM_ARROW_SKIN_DONORS not installed: " + ex.Message); }
         try { Dazzler.Install(HarmonyInstance,Root); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_DAZZLER_FAILED: not installed; ZTZ-99A APS is a vanilla point-blank APS. "+e.Message); }
+        try { TipText.Install(HarmonyInstance); }   // 30 Dec 2026: crash of 1.0.0 on tooltips, texts the collector did not know about
+        catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_TIP_TEXT_FAILED: no guard on tooltips. "+e.Message); }
         PlaneSpawnAltitude.Install(HarmonyInstance);
         PlaneSpawnInterval.Install(HarmonyInstance);
         try { PlaneSale.Install(HarmonyInstance,Root); }

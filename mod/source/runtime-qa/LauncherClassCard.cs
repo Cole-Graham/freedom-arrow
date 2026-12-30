@@ -57,7 +57,7 @@ static class LauncherClassCard
                 var tip=items[i]?.Tooltip;if(tip==null)continue;
                 var d=tip.Data;if(d.TitleLocKey!=__1)continue;
                 int cut=__1.IndexOf('\n');
-                d.TitleLocKey=cut<0?__1:__1.Substring(0,cut).TrimEnd();d.TextLocKey=cut<0?"":__1.Substring(cut+1);tip.Data=d;
+                d.TitleLocKey=cut<0?__1:__1.Substring(0,cut).TrimEnd();d.TextLocKey=cut<0?"":__1.Substring(cut+1);TipText.Put(tip,d);
                 if(titleLogs<6){titleLogs++;MelonLogger.Msg($"FREEDOM_ARROW_TRAIT_TITLE '{d.TitleLocKey}', text of {d.TextLocKey.Length} characters");}
                 return;
             }
