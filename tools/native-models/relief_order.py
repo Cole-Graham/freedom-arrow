@@ -79,6 +79,8 @@ if __name__ == '__main__':
         with ProcessPoolExecutor(3) as ex: R = {n: [*r, p] for n, r, p in ex.map(_scan, F.values(), chunksize=4)}
         json.dump(R, open(sys.argv[2], 'w'), indent=0); print(len(R), {n: sum(r[0] == n and clear(r) for r in R.values()) for n in NAMES}, 'unclear', sum(not clear(r) for r in R.values()))
     elif sys.argv[1] == 'fix':
+        sys.exit('STOPPED (Osama 30 Dec 2026): this pass put black texels into 184 models of 1.0.1-dev.3. turn() leaves the two end colours of a BC3 block in the old order; the crunch step then reads one of the four values as black. '
+                 'No relief map is turned until one model was seen in the game and Osama said yes, and never on a model he did not name')
         R, out = json.load(open(sys.argv[2])), sys.argv[3]; os.makedirs(out, exist_ok=True); L = [(r[4], out, ab.hdr(r[4])[2] == 29) for r in R.values() if r[0] == 'flipped' and clear(r)]; bad = []; crunch = []
         with ProcessPoolExecutor(3) as ex:
             for n, r, c in ex.map(_fix, L, chunksize=2):
