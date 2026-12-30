@@ -1,4 +1,3 @@
-        Check("S9 strike plane behind a mate", behind > 0, $"{behind} decks without a SEAD plane buy one with the number on");
 // sead-test: the money for what the general and the server ask for by name. Osama 27 Dec 2026: "the AI should buy as many SEAD planes as he can whatever he's floating"; "I want you to be able to override and control everything".
 // S1 a SEAD plane asked for by name is paid from all the money, also right after losses; S2 it does not move the army's money into the plane fund; S3 the deck text marks SEAD planes; S4 strike planes as before; S5 "force"; S6 a flight of SEAD planes; S7 a strike plane behind it; S8 float_cap. usage: ai-sim TABLES SPAAG sead-test [-v]
 using System; using System.Collections.Generic; using System.Linq;
@@ -68,6 +67,7 @@ internal static class SeadCheck
             var any = strike ?? deck.First(c => c.R == AiRole.Armor); { var b = New(deck); b.Decide(In(0f, 100f)); b.Orders.Add(new AiBuy.Order { Id = "o1", Name = any.U.Name.Trim(), Count = 2 }); var q = b.Decide(In(5000f, 103f, 0f, true)); var q2 = b.Decide(In(5000f, 106f, 0f, true)); Check("S5 force", q?.Card.U.Name.Trim() == any.U.Name.Trim() && q2?.Card.U.Name.Trim() == any.U.Name.Trim() && b.Orders.Count == 0 && b.Outcomes.Count == 1 && b.Outcomes[0].state == "done", $"{d}: 2 {any.U.Name.Trim()} in the third minute after losses: {string.Join(" / ", b.Outcomes)}"); }
             { var b = New(deck); b.Decide(In(0f, 100f)); b.Orders.Add(new AiBuy.Order { Id = "o2", Name = any.U.Name.Trim() }); b.Orders.Add(new AiBuy.Order { Id = "o3", Name = "Death Star" }); b.Orders.Add(new AiBuy.Order { Id = "o4", Name = any.U.Name.Trim(), Loadout = "no such thing" }); b.Decide(In(5f, 103f)); Check("S5 force refused", b.Orders.Count == 0 && b.Outcomes.Count == 3 && b.Outcomes.All(o => o.state == "refused") && b.Outcomes[0].why.Contains("not enough money") && b.Outcomes[1].why.Contains("not in the deck") && b.Outcomes[2].why.Contains("no loadout"), $"{d}: {string.Join(" / ", b.Outcomes)}"); }
         }
+        Check("S9 strike plane behind a mate", behind > 0, $"{behind} decks without a SEAD plane buy one with the number on");
         Check("S0 decks", decks >= 5, $"{decks} specs with a SEAD plane"); Console.WriteLine($"sead-test: {passed} of {passed + failed} passed"); return failed > 0 ? 1 : 0;
     }
 }
