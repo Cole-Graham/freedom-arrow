@@ -122,6 +122,21 @@ for _n in ({}, {'unit_limits': 1}):
         _st = lim(**_k); _r = _ask(_st); _g = json.loads(_ear.got[-1]); _on = _k.get('unit_limits') == _caps
         check(f'unit_limits {_k} with {_n}: {_r}', _r[0] == 200 and [(q['bot'], q['unit'], q['count']) for q in _r[1]['buy']] == [(8, 'PLA ZTZ-100', 9)] and (_g.pop('unit_limits_rule', None) == b.LIMITS if _on else _ear.got[-1] == json.dumps(_st)) and _g == _st)
 b.make = _was; b.tune = _own
+# the public 1.0.0, counted on the server (limits.py, V394): its own switch, never sent to the game; off: nothing at all changes. A match of three questions through the server
+import limits, limits_test; bad += limits_test.bad; _none = lambda path=None: {}
+class _Buyer:
+    def __init__(self): self.got = []
+    def ask(self, text): self.got.append(json.loads(text)); return json.dumps({'buy': [dict(bot=8, unit='PLA ZTZ-100', count=3), dict(bot=8, unit='PLA HQ-7B', count=1), dict(bot=8, unit='PLA PGZ-95', count=1), dict(bot=8, unit='PLA VN-3', count=1)]}), dict(usd=0)
+    def close(self): pass
+def _pub(t, req=(), **k): s = state(0, False) | dict(build=609, t=t, phase='deployment' if t < 0 else 'battle'); s['bots'] = [dict(bot=8, specs=[21, 18], money=500, requests=list(req)) | k]; return s
+_was = b.make; _one = '1 PLA ZTZ-100 bought for A'
+for _num in ({}, {'unit_limits_server': 0}, {'unit_limits': 1}):
+    _h = _Buyer(); b.make = lambda spec, level, a: _h; b.tune = lambda path=None: dict(_num); _m = _id(); _r = _ask(_pub(-5, deck='tank = PLA ZTZ-100 345'), _m); _rec = json.loads(open(_log).readlines()[-1]); check(f'limits off {_num}: everything as it came', _h.got[-1] == _pub(-5, deck='tank = PLA ZTZ-100 345') and [q['count'] for q in _r[1]['buy']] == [3, 1, 1, 1] and _r[1].get('tune') == ({'unit_limits': 1} if 'unit_limits' in _num else None) and 'limits' not in _rec)
+_h = _Buyer(); b.tune = lambda path=None: {'unit_limits_server': 1, 'known_factor': 2}; _m = _id(); _r = _ask(_pub(-5, deck='tank = PLA ZTZ-100 345, PLA J-31 310'), _m); check(f'limits on: the deck says max 2, three become two, no stamp yet, the switch stays here {_r}', _h.got[-1]['bots'][0]['deck'] == 'tank = PLA ZTZ-100 345 max 2, PLA J-31 310' and _h.got[-1]['unit_limits_rule'] == limits.RULE and [(q['unit'], q['count']) for q in _r[1]['buy']][0] == ('PLA ZTZ-100', 2) and len(_r[1]['buy']) == 4 and _r[1]['tune'] == {'known_factor': 2, 'buys_per_answer': 4})
+_time.sleep(3.2); _r = _ask(_pub(30, [_one]), _m); check(f'one is bought: one more, a stamp before his three {_r}', _h.got[-1]['bots'][0]['unit_limits'] == {'PLA ZTZ-100': '1 of 2 used, 1 left'} and '~' in _r[1]['buy'][0]['unit'] and _r[1]['buy'][0]['flight'] is True and [q['count'] for q in _r[1]['buy']] == [1, 1, 1, 1])
+_time.sleep(3.2); _r = _ask(_pub(41, [_one, f"flight of {_r[1]['buy'][0]['unit']}: no SEAD plane of that name in the deck", _one]), _m); _rec = json.loads(open(_log).readlines()[-1]); check(f'the second, the same words: counted, none left, his line goes {_r}', 'PLA ZTZ-100' not in [q['unit'] for q in _r[1]['buy']] and _h.got[-1]['bots'][0]['unit_limits'] == {'PLA ZTZ-100': '2 of 2 used, NONE LEFT'} and '~' not in json.dumps(_h.got[-1]['bots']) and _rec['limits']['used'] == {'8': {'pla ztz-100': 2}} and _rec['over_limit'][0]['left'] == 0)
+_file = limits.FILE; limits.FILE = _file + '.none'; _h = _Buyer(); _m = _id(); _r = _ask(_pub(-5), _m); _rec = json.loads(open(_log).readlines()[-1]); check(f'no table: the question is answered as if there were no limits, the log says why {_rec.get("limits")}', _r[0] == 200 and _h.got[-1] == _pub(-5) and [q['count'] for q in _r[1]['buy']] == [3, 1, 1, 1] and 'No such file' in _rec['limits']['off']); limits.FILE = _file
+_s = _pub(-5) | dict(build=611); _s['bots'][0]['air_share'] = 0.25; _r = _ask(_s, _id()); check('a game that counts itself: nothing is touched', _h.got[-1] == _s and len(_r[1]['buy']) == 4 and 'buys_per_answer' not in _r[1]['tune']); b.make = _was; b.tune = _own
 # "score" and "taker" (score_told and cap_home, Virgil's NOTE196 of 28 Dec 2026). The real enemy army is never sent: Osama 28 Dec 2026, "No don't let Deepseek see the whole army"
 def told(**k):
     s = state(0, False); s['zones'][0] |= dict(owner='nobody', taker='Ifv of bot 8, 1.2 km away')
@@ -138,7 +153,7 @@ check(f'the lanes of Parnu as in the mod {_w}', _w==dict(Lima='Delta 4',Kilo='Ch
 check('a group on its zone stands in the lane of that zone, another one by its place', [g['lane'] for g in _p['groups']]==['Charlie','Bravo']); _q=parnu(); _q['zones'][0]['lane']='X'; b.lanes(_q); check('a state that has lanes is left alone', 'lane' not in _q['zones'][1])
 # the locked purse for planes (air_share, build 611)
 _w = '"your_fund"'; check('air_share: the gate takes the number and nothing else', gate(_b(air_share=0.25, plane_fund=120)) and not gate(_b(air_share='0.25')) and not gate(_b(air_share=True)))
-_k = [k for k in b.SYSTEM if k.startswith('general2free') and not k.endswith('+air')]; check('air_share: every text of his has a twin that says so', len(_k) >= 10 and all('planes (the staff buys them)' in b.SYSTEM[k] and 'the staff buys them' not in b.SYSTEM[k + '+air'] and 'no word of yours opens it' in b.SYSTEM[k + '+air'] and 'no word of yours' not in b.SYSTEM[k] for k in _k))
+_k = [k for k in b.SYSTEM if k.startswith('general2free') and not k.endswith('+air')]; check('air_share: every text of his has a twin that says so', len(_k) >= 10 and all('planes (the staff buys them)' in b.SYSTEM[k] and 'the staff buys them' not in b.SYSTEM[k + '+air'] and 'no word of yours opens it' in b.SYSTEM[k + '+air'] and 'no word of yours' not in b.SYSTEM[k] and 'three planes or more in one line' in b.SYSTEM[k + '+air'] and 'three planes or more' not in b.SYSTEM[k] for k in _k))
 # TARS #862 B. Only bots[*].unit_limits can carry the map of short descriptions.
 for _map in ({'x': 'x' * 200}, {'x': 'ok'}):
     _nested = {'unit_limits': _map}

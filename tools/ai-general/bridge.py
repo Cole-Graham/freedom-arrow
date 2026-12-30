@@ -6,6 +6,8 @@ gpt:<id>[@effort] = OpenAI's API, paid per use, key in --gpt-key; openai:<id> = 
 POST /new {"match": "..."} starts fresh sessions; POST /general and /officer take the state and return the orders."""
 import argparse, hashlib, json, math, os, re, subprocess, tempfile, threading, time, urllib.error, urllib.request, uuid
 from concurrent.futures import ThreadPoolExecutor
+try: import limits   # beside this file: the unit limits for the public 1.0.0
+except Exception as e: limits = None; print(f'UNIT LIMITS OFF, limits.py: {e!r}', flush=True)
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 GAME = """This is Broken Arrow, a real-time tactics game (modern combined arms). Your team holds zones on a map; every zone you own gives its points all the time, so the
@@ -243,9 +245,9 @@ for _l in [k for k in SYSTEM if k.startswith('general2free')]: SYSTEM[_l + '+own
 PURSE = [
 ("""After the first minute half of what each bot earns is yours: "your_fund".""", """A fixed share of what each bot earns ("air_share"), and all that planes pay back when they come home, goes into its purse for planes, "plane_fund". It can be spent on planes and on nothing else, for the whole match: no word of yours opens it, and
 "no_planes" does not stop it. "money" is the ground money. After the first minute half of what comes in for the ground is yours: "your_fund"."""),
-("""The staff of each bot spends the rest: a quarter of the income on planes (bombers with their escort, a fighter), the other quarter on a supply truck""", """The staff of each bot spends the rest: from the purse what you have not asked for in the last two minutes (a strike plane with its SEAD plane, SEAD planes against a long-range SAM, a fighter), and the other half of the ground money on a supply truck"""),
-("""big artillery in the first 5 minutes, and planes (the staff buys them).""", """big artillery in the first 5 minutes. PLANES are yours to ask for by name, in "buy" like any unit: a full purse wins nothing, so use it every few minutes, best as a flight: the strike plane together with a SEAD plane, on enemies packed at one place or one dear
-target; SEAD planes against a long-range SAM; a fighter when his planes hurt us. They are paid from the purse; for a plane you name the ground money pays what is missing. Refused: a strike plane in the first 3 minutes or while no enemy is known, and any plane right after planes were shot down."""),
+("""The staff of each bot spends the rest: a quarter of the income on planes (bombers with their escort, a fighter), the other quarter on a supply truck""", """The staff of each bot spends the rest: from the purse what you have not asked for in the last two minutes (three or more SEAD planes together when a long-range SAM is known, else a strike plane with its SEAD plane, a fighter), and the other half of the ground money on a supply truck"""),
+("""big artillery in the first 5 minutes, and planes (the staff buys them).""", """big artillery in the first 5 minutes. PLANES are yours to ask for by name, in "buy" like any unit: a full purse wins nothing, so use it. SEAD goes in strength, three planes or more in one line ("count": 3), and a known long-range SAM is answered that way before any strike plane is sent; a strike plane together with its SEAD planes, on enemies packed at one place or one dear
+target; a fighter when his planes hurt us. They are paid from the purse; for a plane you name the ground money pays what is missing. Refused: a strike plane in the first 3 minutes or while no enemy is known, and any plane right after planes were shot down."""),
 ]
 def purse(t):
     for old, new in PURSE:
@@ -665,7 +667,13 @@ def main():
     p.add_argument('--url', default='https://opencode.ai/inference/go/openai/v1'); p.add_argument('--key-file', default='~/.config/ba-codex/opencode.key'); p.add_argument('--log', default='/tmp/ai-general.jsonl');
     p.add_argument('--gpt-key', default='~/.config/ba-codex/openai.key'); p.add_argument('--public', action='store_true', help='questions come from any host: Gate'); p.add_argument('--day-usd', type=float, default=150.0, help='emergency stop for abuse, not a budget'); p.add_argument('--stop-at', type=int, default=0, choices=[0, *range(50, 96)], metavar='0 or 50-95', help='0, the default: never stop (Osama 26 Dec 2026: "take off all limits"). 50-95: ask nothing once a limit of the OpenCode plan is this many %% used; other work runs on that plan'); a = p.parse_args(); OpenAI.stop = a.stop_at
     live, lock = {}, threading.Lock(); gate = Gate(os.path.join(os.path.dirname(os.path.abspath(a.log)), 'STOP'), a.day_usd) if a.public else None
-    began = set()
+    began = set(); books = {}
+    def book(match):
+        with lock:
+            if match not in books:
+                for k in list(books)[:-40]: books.pop(k)      # old matches that were never ended
+                books[match] = limits.Limits()
+            return books[match]
     def opening(match, st):
         if 'open_group' in st and tune().get('open_group', 0) > 0:
             with lock: began.add(match)
@@ -687,7 +695,7 @@ def main():
                 if path == 'end':
                     with lock:
                         for k in [k for k in live if k[0] == match]: live.pop(k).close()
-                        began.discard(match)
+                        began.discard(match); books.pop(match, None)
                 else:
                     if gate:
                         with lock: gs = gate.check(match, text)
@@ -696,7 +704,10 @@ def main():
                             began.intersection_update(gate.seen)
                     st = json.loads(text); level = ('general2free' if st.get('free') else 'general2') + ('+memory' if st.get('memory') else '' if st.get('one_group') and st.get('free') else '+dev8' if gate else '') + ('+one' if st.get('one_group') and st.get('free') else '') + ('+open' if st.get('one_group') and st.get('free') and opening(match, st) else '') + ('+unknown' if st.get('unknown') and st.get('free') else '') + ('+own' if st.get('own_zones') and st.get('free') else '') + ('+air' if st.get('free') and any(0 < (b.get('air_share') or 0) <= 1 for b in st['bots']) else '') if path == 'general' and st.get('v') == 2 else path
                     if path == 'general' and st.get('v') == 2 and any(b.get('unit_limits') for b in st['bots']): text = json.dumps({**st, 'unit_limits_rule': LIMITS}, ensure_ascii=False)
-                    raw, use = model(match, level, st.get('group', '') if level == 'officer2' else '').ask(text); m = re.search(r'\{.*\}', raw, re.S); ans = json.loads(m.group(0)); ans.pop('tune', None); ans.update({'tune': own} if (own := tune()) else {}); out = json.dumps(Gate.clean(gs, ans) if gate else ans)
+                    own = tune(); lim = book(match) if own.pop('unit_limits_server', 0) > 0 and limits and path == 'general' and st.get('v') == 2 else None      # the public 1.0.0 does not count itself (limits.py; its own switch, never sent to the game)
+                    if lim: text = text if (seen := lim.see(st)) is st else json.dumps(seen, ensure_ascii=False)
+                    if lim and not lim.off: lim.lines_most = max(1, int(own.get('buys_per_answer', 3))); own['buys_per_answer'] = lim.lines_most + 1      # one more, for the stamp
+                    raw, use = model(match, level, st.get('group', '') if level == 'officer2' else '').ask(text); m = re.search(r'\{.*\}', raw, re.S); ans = json.loads(m.group(0)); ans.pop('tune', None); ans.update({'tune': own} if own else {}); ans = Gate.clean(gs, ans) if gate else ans; over = lim.cut(st, ans) if lim else []; rec.update(({'limits': lim.record()} if lim else {}) | ({'over_limit': over} if over else {})); out = json.dumps(ans)
                     if gate:
                         with lock: gate.paid(use.get('usd', 0))
                     rec.update(rulebook=level, rules=rules_id(level, os.path.dirname(os.path.abspath(a.log))) if level in SYSTEM else None, state=st, answer=json.loads(out), reminders=list(getattr(model(match, level), 'now', ())) if st.get('v') == 2 else [], **({'command': c} if (c := getattr(model(match, level), 'order', '')) else {}), **use)
