@@ -45,6 +45,8 @@ public static class HostedDistribution
     /// <summary>A try that brought at least this much was a working connection that broke off, not a dead route.</summary>
     internal static long GoodTry = 8L<<20;
     const int PoorTries = 6;
+    /// <summary>A connection that only drips is as good as dead: less than this in one StallTimeout is given up like silence (about 5 KB/s).</summary>
+    internal static long MinBytes = 100L<<10;
     private static readonly JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase, WriteIndented = true };
     public static DistributionRelease Active { get; private set; } = new("0.7.0-dev.45",
         new("freedomarrow.gameplay", "0.7.0-dev.45", "FreedomArrow-0.7.0-dev.45.bamod", "https://drive.google.com/uc?export=download&id=1Ks7wj3aT5WPL0vA8RH9tg0PtApi8wuQK",121358977,"33323fc1c760acabcc87cc1e237e99251d2d2495a14c858977791b0cf7d2ab5d"),
@@ -116,7 +118,8 @@ public static class HostedDistribution
         progress?.Report(new(Loc.T("Downloading the file list for {0}",p.Filename),Stage:LaunchStage.Mod));
         // 1.1.27: through FetchAsync. Until then this read had no time limit, so a silent connection could hold it for ever.
         var raw=dest+".dl";if(File.Exists(raw))File.Delete(raw);
-        await FetchAsync(client,p.Index.Url,raw,p.Index.Size,null,(_,note)=>progress?.Report(new(Loc.T("Downloading the file list for {0}",p.Filename),Stage:LaunchStage.Mod,Note:note)),ct);
+        void Show(long n,string? note)=>progress?.Report(new(Loc.T("Downloading the file list for {0}",p.Filename),(double)n/p.Index.Size,LaunchStage.Mod,n,p.Index.Size,Note:note));
+        await FetchAsync(client,p.Index.Url,raw,p.Index.Size,n=>Show(n,null),(n,note)=>Show(n,note),ct);
         var bytes=await File.ReadAllBytesAsync(raw,ct);File.Delete(raw);
         if(!Valid(bytes))throw new InvalidDataException("File list checksum failed; the game will not start.");
         // 1.1.13: written with write-through, flushed and read back before it replaces the cached copy (Beep 20 Nov 2026, Linux:
@@ -225,12 +228,17 @@ public static class HostedDistribution
                 await using(var src=await r.Content.ReadAsStreamAsync(stall.Token))
                 await using(var dst=new FileStream(part,resume?FileMode.Append:FileMode.Create,FileAccess.Write,FileShare.None,131072,true))
                 {
-                    var buffer=new byte[131072];long done=offset;int read;var last=DateTime.MinValue;
+                    var buffer=new byte[131072];long done=offset,mark=offset;int read;var last=DateTime.MinValue;var since=System.Diagnostics.Stopwatch.StartNew();
                     while(true)
                     {
                         stall.CancelAfter(StallTimeout);   // restarts the stall clock for every read
                         if((read=await src.ReadAsync(buffer,stall.Token))<=0)break;
                         done+=read;if(size is long max && done>max)throw new InvalidDataException("The download is larger than its list entry.");
+                        if(since.Elapsed>=StallTimeout)
+                        {
+                            if(done-mark<MinBytes && done!=want)throw new IOException(Loc.T("only {0} KB in {1} s",(done-mark)>>10,(int)since.Elapsed.TotalSeconds));
+                            mark=done;since.Restart();
+                        }
                         disk=true;await dst.WriteAsync(buffer.AsMemory(0,read),ct);disk=false;   // a full disk is no network fault: not retried
                         if((DateTime.UtcNow-last).TotalMilliseconds>250 || done==want){onBytes?.Invoke(done);last=DateTime.UtcNow;}
                     }

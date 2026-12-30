@@ -247,3 +247,5 @@ thirdparty-tools/BAModManager-main/bin/
 thirdparty-tools/BAModManager-main/obj/
 thirdparty-tools/BAModManager-main/publish/
 thirdparty-tools/BAModManager-main/release/
+tools/launcher-*/bin/
+tools/launcher-*/obj/

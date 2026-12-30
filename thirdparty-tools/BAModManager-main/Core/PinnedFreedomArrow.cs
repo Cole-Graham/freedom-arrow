@@ -146,12 +146,21 @@ public static class PinnedFreedomArrow
     }
 
     // Called on the worker thread. Read-only checks cover all bundled payload files, including disabled copies.
-    public static bool PayloadMatches(string gameDir, string archive, CancellationToken ct)
+    // 1.1.27: reports how far it is; on a slow disk or with a busy virus scanner it takes minutes and looked frozen (Osama 30 Dec 2026).
+    public static bool PayloadMatches(string gameDir, string archive, CancellationToken ct, IProgress<LaunchProgress>? progress = null,
+        LaunchStage stage = LaunchStage.Verify)
     {
         using var zip = ZipFile.OpenRead(archive);
+        int done = 0; var shown = DateTime.MinValue;
         foreach (var entry in zip.Entries)
         {
             ct.ThrowIfCancellationRequested();
+            if (progress != null && (DateTime.UtcNow - shown).TotalMilliseconds >= 250)
+            {
+                shown = DateTime.UtcNow;
+                progress.Report(new LaunchProgress(Loc.T("Checking mod files… {0} / {1} files", done, zip.Entries.Count), (double)done / zip.Entries.Count, stage));
+            }
+            done++;
             var rel = entry.FullName.Replace('\\', '/');
             if (!new[] { "Mods/", "Plugins/", "UserData/", "UserLibs/" }.Any(rel.StartsWith) || rel.EndsWith('/')) continue;
             var path = PathUtil.ToFull(gameDir, rel);
@@ -184,7 +193,7 @@ public static class PinnedFreedomArrow
         // 1.1.14: switch Freedom Arrow's DLLs back on if "Play vanilla" switched them off (the payload check accepts .disabled files).
         ForeignMods.EnableOwn(gameDir, (launcher.FindPack(Manifest.Load(gameDir))?.Files ?? new List<string>()).Concat(AssetsGamePaths()), log);
         var pack = launcher.FindPack(Manifest.Load(gameDir));
-        if (pack?.Info?.Version != Version || !PayloadMatches(gameDir, ArchivePath, ct))
+        if (pack?.Info?.Version != Version || !PayloadMatches(gameDir, ArchivePath, ct, progress, LaunchStage.Mod))
         {
             ct.ThrowIfCancellationRequested();
             progress?.Report(new LaunchProgress(Loc.T("Installing Freedom Arrow {0}…", Version), Stage: LaunchStage.Mod));
@@ -203,7 +212,7 @@ public static class PinnedFreedomArrow
         manifest = Manifest.Load(gameDir);
         pack = launcher.FindPack(manifest) ?? throw new InvalidDataException("dev.45 installation record is missing.");
         progress?.Report(new LaunchProgress(Loc.T("Checking mod files…"), Stage: LaunchStage.Verify));
-        if (pack.Info?.Version != Version || !PayloadMatches(gameDir, ArchivePath, ct))
+        if (pack.Info?.Version != Version || !PayloadMatches(gameDir, ArchivePath, ct, progress))
             throw new InvalidDataException("dev.45 payload verification failed. The game will not start.");
         log("Verified Freedom Arrow " + Version + " with Models + Music/Voices.");
         ForeignMods.Park(gameDir, pack.Files.Concat(AssetsGamePaths()), log);   // 1.1.6: other mods' DLLs (ActualArrow etc.) wait outside Mods during a Freedom Arrow game

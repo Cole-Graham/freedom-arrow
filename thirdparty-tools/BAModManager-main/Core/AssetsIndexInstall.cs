@@ -142,7 +142,7 @@ public static class AssetsIndexInstall
                 await using (var src = new GZipStream(await r.Content.ReadAsStreamAsync(stall.Token), CompressionMode.Decompress))
                 await using (var dst = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None, 131072, true))
                 {
-                    var buffer = new byte[131072]; int read;
+                    var buffer = new byte[131072]; int read; long mark = done; var since = System.Diagnostics.Stopwatch.StartNew();
                     while (true)
                     {
                         stall.CancelAfter(StallTimeout);   // restart the stall clock for every read
@@ -150,6 +150,11 @@ public static class AssetsIndexInstall
                         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
                         { throw new IOException("No data for " + StallTimeout.TotalSeconds + " s: " + f.Path); }
                         if (read <= 0) break;
+                        if (since.Elapsed >= StallTimeout)
+                        {   // 1.1.27: a line that only drips is as good as dead; eight downloads share it, so the limit for one is low
+                            if (done - mark < 20 << 10) throw new IOException($"Only {(done - mark) >> 10} KB in {since.Elapsed.TotalSeconds:0} s: " + f.Path);
+                            mark = done; since.Restart();
+                        }
                         done += read; onBytes?.Invoke(read);
                         if (done > f.Size) throw new InvalidDataException("Asset file is larger than its list entry: " + f.Path);
                         sha.TransformBlock(buffer, 0, read, null, 0);
@@ -198,7 +203,7 @@ public static class AssetsIndexInstall
                     await using (var src = await r.Content.ReadAsStreamAsync(stall.Token))
                     await using (var dst = new FileStream(zip, FileMode.Create, FileAccess.Write, FileShare.None, 131072, true))
                     {
-                        var buffer = new byte[131072]; int read;
+                        var buffer = new byte[131072]; int read; long mark = done; var since = System.Diagnostics.Stopwatch.StartNew();
                         while (true)
                         {
                             stall.CancelAfter(StallTimeout);
@@ -206,6 +211,11 @@ public static class AssetsIndexInstall
                             catch (OperationCanceledException) when (!ct.IsCancellationRequested)
                             { throw new IOException("No data for " + StallTimeout.TotalSeconds + " s: bundle " + bundle.Id[..12]); }
                             if (read <= 0) break;
+                            if (since.Elapsed >= StallTimeout)
+                            {   // 1.1.27: a line that only drips is as good as dead; eight downloads share it, so the limit for one is low
+                                if (done - mark < 20 << 10) throw new IOException($"Only {(done - mark) >> 10} KB in {since.Elapsed.TotalSeconds:0} s: " + "bundle " + bundle.Id[..12]);
+                                mark = done; since.Restart();
+                            }
                             done += read; onBytes?.Invoke(read);
                             if (done > bundle.Size) throw new InvalidDataException("Bundle is larger than its list entry: " + bundle.Id[..12]);
                             sha.TransformBlock(buffer, 0, read, null, 0);

@@ -1,5 +1,6 @@
 """CONNECT proxy for the route tests. RULES (JSON in the environment): host -> list of byte limits, one per connection in order (the last one repeats);
-null = no limit, 0 = never answers. A connection at its limit stays open and sends nothing more."""
+null = no limit, 0 = never answers. A connection at its limit stays open and sends nothing more;
+a negative limit: after that many bytes it only drips (2 KB every 3 s)."""
 import asyncio, collections, json, os, sys
 RULES, seen = json.loads(os.environ['RULES']), collections.Counter()
 
@@ -7,7 +8,11 @@ async def pipe(r, w, limit=None):
     n = 0
     try:
         while data := await r.read(65536):
-            if limit is not None and n + len(data) > limit:
+            if limit is not None and limit < 0:
+                if n > -limit:
+                    for i in range(0, len(data), 2048): w.write(data[i:i + 2048]); await w.drain(); await asyncio.sleep(3)
+                    n += len(data); continue
+            elif limit is not None and n + len(data) > limit:
                 w.write(data[:max(0, limit - n)]); await w.drain(); await asyncio.sleep(3600)
             n += len(data); w.write(data); await w.drain()
     except (ConnectionError, asyncio.CancelledError): pass

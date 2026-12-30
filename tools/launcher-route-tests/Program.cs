@@ -11,6 +11,15 @@ var progress = new Direct<LaunchProgress>(p =>
     done = p.Done ?? done;
     if (p.Text.Contains("Assets") && p.Done > 30 << 20) { pack = true; cts.Cancel(); }   // the full pack from Google Drive has begun: enough
 });
+if (name == "payload")   // PROGRAM payload PACK.bamod GAMEDIR(pack unzipped): the last check before the start tells how far it is
+{
+    var seen = new List<double>(); var tell = new Direct<LaunchProgress>(p => { seen.Add(p.Fraction ?? -1); Console.WriteLine("  " + p.Text); });
+    bool ok = PinnedFreedomArrow.PayloadMatches(args[2], args[1], CancellationToken.None, tell);
+    Check(ok && seen.Count > 1 && seen[0] == 0 && seen.SequenceEqual(seen.Order()) && seen[^1] <= 1, $"payload: every file matches, {seen.Count} reports in {clock.Elapsed.TotalSeconds:0.0} s");
+    File.AppendAllText(Path.Combine(args[2], "Mods", "FreedomArrow.Runtime.dll"), "x");
+    Check(!PinnedFreedomArrow.PayloadMatches(args[2], args[1], CancellationToken.None, tell), "payload: a changed file is still found");
+    return;
+}
 if (Directory.Exists(HostedDistribution.CacheRoot)) throw new Exception("not an empty launcher folder: " + Path.GetFullPath(HostedDistribution.CacheRoot));
 void Check(bool ok, string label) { Console.WriteLine((ok ? "PASS " : "FAIL ") + label); if (!ok) Environment.ExitCode = 1; }
 try { await HostedDistribution.PrepareAsync(progress, cts.Token); } catch (OperationCanceledException) when (pack) { }
