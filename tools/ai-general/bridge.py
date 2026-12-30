@@ -525,11 +525,12 @@ class Gate:
     KINDS = ('Armor', 'Ifv', 'Inf', 'AT', 'Recon'); ROLES = ('Armor', 'Ifv', 'Inf', 'AT', 'AA', 'Arty', 'Recon', 'Heli', 'Air', 'AirAssault'); STANCES = ('push', 'attack', 'hold', 'gather', 'retreat')
     TEXT = {'deck_name', 'name', 'coming', 'free_to_move', 'phase', 'plan', 'report', 'zone', 'owner', 'place', 'group', 'going_for', 'side', 'state', 'order', 'saving_for', 'deck', 'army', 'events', 'left_behind', 'requests', 'still_to_buy', 'refused', 'staff_wants', 'what', 'taker', 'lane', 'words', 'rule', 'whom'}; TASKS = ('take', 'hold', 'fall_back', 'join')
     @classmethod
-    def numbers(cls, v, key=''):
+    def numbers(cls, v, key='', path=()):
         """text only where the format has text: no long text in a number field, and no NaN or Infinity (the game never sent one in 7,000 states)"""
-        if key == 'unit_limits' and isinstance(v, dict): return all(isinstance(x, str) for x in v.values())      # unit name -> "2 of 2 used, NONE LEFT" (build 611)
-        if isinstance(v, dict): return all(cls.numbers(x, k) for k, x in v.items())
-        if isinstance(v, list): return all(cls.numbers(x, key) for x in v)
+        if key == 'unit_limits' and isinstance(v, dict):
+            return path == ('bots', None, 'unit_limits') and all(isinstance(x, str) for x in v.values())      # unit name -> "2 of 2 used, NONE LEFT" (build 611)
+        if isinstance(v, dict): return all(cls.numbers(x, k, path + (k,)) for k, x in v.items())
+        if isinstance(v, list): return all(cls.numbers(x, key, path + (None,)) for x in v)
         if isinstance(v, float) and not math.isfinite(v): return False
         return key in cls.TEXT or not isinstance(v, str) or key == 'known_enemy' and v == 'unknown'
     @classmethod
@@ -693,7 +694,7 @@ def main():
                         with lock:
                             for k in [k for k in live if k[0] not in gate.seen]: live.pop(k).close()
                             began.intersection_update(gate.seen)
-                    st = json.loads(text); level = ('general2free' if st.get('free') else 'general2') + ('+memory' if st.get('memory') else '' if st.get('one_group') and st.get('free') else '+dev8' if gate else '') + ('+one' if st.get('one_group') and st.get('free') else '') + ('+open' if st.get('one_group') and st.get('free') and opening(match, st) else '') + ('+unknown' if st.get('unknown') and st.get('free') else '') + ('+own' if st.get('own_zones') and st.get('free') else '') + ('+air' if st.get('free') and any('air_share' in b for b in st['bots']) else '') if path == 'general' and st.get('v') == 2 else path
+                    st = json.loads(text); level = ('general2free' if st.get('free') else 'general2') + ('+memory' if st.get('memory') else '' if st.get('one_group') and st.get('free') else '+dev8' if gate else '') + ('+one' if st.get('one_group') and st.get('free') else '') + ('+open' if st.get('one_group') and st.get('free') and opening(match, st) else '') + ('+unknown' if st.get('unknown') and st.get('free') else '') + ('+own' if st.get('own_zones') and st.get('free') else '') + ('+air' if st.get('free') and any(0 < (b.get('air_share') or 0) <= 1 for b in st['bots']) else '') if path == 'general' and st.get('v') == 2 else path
                     if path == 'general' and st.get('v') == 2 and any(b.get('unit_limits') for b in st['bots']): text = json.dumps({**st, 'unit_limits_rule': LIMITS}, ensure_ascii=False)
                     raw, use = model(match, level, st.get('group', '') if level == 'officer2' else '').ask(text); m = re.search(r'\{.*\}', raw, re.S); ans = json.loads(m.group(0)); ans.pop('tune', None); ans.update({'tune': own} if (own := tune()) else {}); out = json.dumps(Gate.clean(gs, ans) if gate else ans)
                     if gate:

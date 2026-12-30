@@ -139,6 +139,13 @@ check('a group on its zone stands in the lane of that zone, another one by its p
 # the locked purse for planes (air_share, build 611)
 _w = '"your_fund"'; check('air_share: the gate takes the number and nothing else', gate(_b(air_share=0.25, plane_fund=120)) and not gate(_b(air_share='0.25')) and not gate(_b(air_share=True)))
 _k = [k for k in b.SYSTEM if k.startswith('general2free') and not k.endswith('+air')]; check('air_share: every text of his has a twin that says so', len(_k) >= 10 and all('planes (the staff buys them)' in b.SYSTEM[k] and 'the staff buys them' not in b.SYSTEM[k + '+air'] and 'no word of yours opens it' in b.SYSTEM[k + '+air'] and 'no word of yours' not in b.SYSTEM[k] for k in _k))
+# TARS #862 B. Only bots[*].unit_limits can carry the map of short descriptions.
+for _map in ({'x': 'x' * 200}, {'x': 'ok'}):
+    _nested = {'unit_limits': _map}
+    check('no limits map inside a numeric field', not gate(lim(money=_nested)) and not gate(lim() | dict(we_lost=_nested)))
+for _share, _air in ((None, False), (0, False), (-0.25, False), (0.25, True), (0.6, True), (2, False)):
+    _r = _ask(lim(air_share=_share))
+    check(f'active air share {_share}', _r[0] == 200 and _level().endswith('+air') == _air)
 # what TARS found on 28 Dec 2026 (#860): each field only as the game writes it, and lanes() all or nothing
 def with_(where, key, v):
     s = state(0, False); (s if where == 'score' else s[where][0])[key] = v; return s
