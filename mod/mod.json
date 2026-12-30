@@ -1,8 +1,8 @@
 {
   "id": "freedomarrow.gameplay",
   "name": "Freedom Arrow — 0.9 (China)",
-  "version": "1.0.1-dev.1",
+  "version": "1.0.1-dev.2",
   "type": "modpack",
-  "description": "Freedom Arrow 1.0.1-dev.1: dev build. British and Boxer vehicles with new models: Ajax, Ares, Warrior, Bulldog, Scimitar, Stormer, Boxer, Schakal, Skyranger, RCH 155, Archer; choices of armour and weapon station; everything of 1.0.0.",
+  "description": "Freedom Arrow 1.0.1-dev.2: dev build. New, sharper textures on 14 British and Boxer vehicles, fine armour kits in the Armory, a reworked CSZ-181, own icons for the ZSL-92 and other variants; the DeepSeek general spends a quarter of his income on planes; new cards and loadout changes for European squads, zone sounds, and everything of 1.0.1-dev.1.",
   "repo": "Cole-Graham/freedom-arrow"
 }
