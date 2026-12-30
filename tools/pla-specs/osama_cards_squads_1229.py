@@ -19,6 +19,7 @@ PICTURES = {
     'NLMARSOF': ('EU NL MARSOF', 'EU NL M-Squadron'),   # special forces look; 30 Dec 01:10 "NLMARSOF M squad is missing their unit card, there already is one for the LMARSOF"
     'MARINIERS': ('EU NL Mariniers',),   # special forces look
     'NLSPIKE': ('EU NL Spike',),
+    'NLSTING': ('EU NL Stinger',),   # 30 Dec 01:11 "Netherlands stinger": his photo shows US Marines, painted in the Dutch NFP pattern
     'SCHERPSCHUTTERS': ('EU NL Scherpschutters',),
     'KUESTENEINSATZ': ('EU DE Kuesteneinsatz', 'EU DE Bordeinsatz'),
     # 03:30: "Hiematschutzen", "Panzergrenadiers but you'll need to give this image color"
@@ -61,7 +62,6 @@ PICTURES = {
 # 30 Dec 00:49: "I don't want to see anymore other faction unit cards after this set of cards". Until these squads have a photo of their own they show a card of their own nation. Move a name up when its picture is made.
 STAND_IN = {
     'KUESTENEINSATZ': ('EU DE Kampfschwimmer',),
-    'NLRECON': ('EU NL Stinger',),
     'SABRE': ('EU UK SBS',),
     'RECON': ('EU UK Sniper Pair',),
     'ITINF': ('EU IT Spike',),
