@@ -112,6 +112,15 @@ Lateralus: "Yes if its an easy fix".
 - The game (`EndMatchReasonPanel`) cuts a number that is wider than its text field: 148 fits, 300 became "3...".
 - The numbers may now fill 92 % of the coloured box. Only when one is still too wide do both get the same smaller size. No hook; twice a second while the screen is up. Log: `FREEDOM_ARROW_END_SCORE`.
 
+## Play tab: row off the right side (29 Dec 2026)
+
+**Short answer:** the row is placed again when the width of the menu changes. Not seen in a game yet.
+
+- **Cause:** for a moment after the menu loads its width is the screen in pixels (2560), not in the game's own units (1920). A row placed in that moment is centred for a menu that is too wide. Log of a player on 2560x1440 (1.0.0): `parent 2560`, padding 394, `row starts at 621 px, centre 193 px`; the next menu load in the same session had `parent 1920` and was right.
+- **How often:** 2 of 40 first menu loads in the 1.0.0 logs of 29 Dec, both of one player; no later load. Only on screens of more than 1080 lines.
+- **Fix:** `RankedMenu.Centre` compares the width each frame (`MenuWidth`). Log: `menu width 2560 -> 1920: row placed again`.
+- Never keep a position that was calculated once from the canvas width: use anchors, or watch the width.
+
 ## Document change log
 
 - 2026-12-20 16:19 PST (America/Los_Angeles) — Added the Play tab's four cards (Player vs. AI card, offline Skirmish text, Skirmish redirect removed) and corrected the "Show in Mod Lobbies list" exception.
@@ -124,3 +133,4 @@ Lateralus: "Yes if its an easy fix".
 - 2026-12-27 00:4x PST (America/Los_Angeles) — DeepSeek lobbies can be in the Mod Lobbies list, with the same box as a PvP lobby (Osama).
 - 2026-12-27 00:4x PST (America/Los_Angeles) — The FIND MATCH panel and the map box are inside the lobby screen, no longer on a layer over the whole menu (Osama).
 - 2026-12-29 16:34 PST (America/Los_Angeles) — Final score after a match in full (Lateralus).
+- 2026-12-29 16:55 PST (America/Los_Angeles) — Play tab row off the right side: cause and fix (Lateralus).

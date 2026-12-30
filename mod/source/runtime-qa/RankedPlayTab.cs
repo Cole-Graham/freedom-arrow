@@ -157,10 +157,14 @@ static partial class RankedMenu
     // centre) and logged; if they still disagree the card is put on the layout position once (logged), so a wrong guess costs one pop,
     // not one per opening.
     static bool wasOpen,checkedOpen;static float openedAt,nextText;static int openings,fixes;
-    static float padL=float.NaN;static bool placed;
+    // Row off the right side of the screen (a player's screenshot from Lateralus, 29 Dec 2026, 1.0.0 on 2560x1440: the row starts at 621 px, the centre is 193). The width of the menu is that of the screen in pixels until the game
+    // scales it to its own 1080 units, a moment after the menu loads. On screens of more than 1080 lines a row placed before that is centred for a menu that is too wide, and it stayed there until the next match. Now the row is
+    // placed again whenever that width changes (Centre, every frame, also while the tab is closed), so also after a change of resolution.
+    static float padL=float.NaN,placedFor;static bool placed;static int placedAgain;
+    static float MenuWidth(){var p=cContent.parent?.GetComponent<RectTransform>();return p==null?0f:p.rect.width;}
     static void Place()
     {
-        placed=true;
+        placed=true;placedFor=MenuWidth();bool again=row.All(c=>c.Flies!=null);
         var par=cContent.parent?.GetComponent<RectTransform>();
         if(par==null)return;
         int n=row.Count;float w=LayoutWidth(row[0].T),sp=cHlg.spacing,W=par.rect.width;
@@ -172,7 +176,7 @@ static partial class RankedMenu
         for(int i=0;i<n;i++)SetRest(row[i].Rt,padL+i*(w+sp),w);
         LayoutRebuilder.MarkLayoutForRebuild(cContent);
         if(cContent.gameObject.activeInHierarchy)LayoutRebuilder.ForceRebuildLayoutImmediate(cContent);   // open already: the layout's place, not one on the way
-        foreach(var c in row){c.Flies=Flies(c.T,c.Rt);c.Rest=c.Rt.anchoredPosition;c.Group=c.T.GetComponent<CanvasGroup>();}
+        foreach(var c in row){var at=c.Rt.anchoredPosition;c.Flies=Flies(c.T,c.Rt);c.Rest=again?new Vector2(at.x,c.Rest.y):at;c.Group=c.T.GetComponent<CanvasGroup>();}
         MelonLogger.Msg($"FREEDOM_ARROW_PLAY_TAB row placed ({n} cards): padding {origPad} -> {padL:0}, {string.Join(", ",row.Select(c=>$"{c.Label} x {c.Rt.anchoredPosition.x:0} y {c.Rest.y:0} (fly-ins {c.Flies.Count})"))} (card {w:0}, spacing {sp:0}, parent {W:0}, Content left {left:0}, align {cHlg.childAlignment})");
     }
     // the position HorizontalLayoutGroup gives a child at inset x from the Content's left edge (SetInsetAndSizeFromParentEdge, Left)
@@ -204,6 +208,12 @@ static partial class RankedMenu
     static void Centre()
     {
         if(!placed)Place();
+        else if(Mathf.Abs(MenuWidth()-placedFor)>1f)
+        {
+            // fixes=1: a fly-in that is under way still names the old place, and the one correction of an opening must not go back to it
+            if(placedAgain++<10)MelonLogger.Msg($"FREEDOM_ARROW_PLAY_TAB menu width {placedFor:0} -> {MenuWidth():0}: row placed again");
+            padL=float.NaN;fixes=1;Place();
+        }
         if(row.Any(c=>c.Flies==null))return;
         bool open=cContent.gameObject.activeInHierarchy;
         float now=Time.unscaledTime;
