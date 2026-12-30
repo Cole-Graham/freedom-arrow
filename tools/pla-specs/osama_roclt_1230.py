@@ -26,6 +26,7 @@ def apply(t, g, ok, rec, dev):
     g.add('SpecializationAvailabilitiesJson', card, {'UnitId': lt, 'MaxAvailabilityXp0': CARDS})
     (mob,) = rows('UnitPropulsionsJson', UnitId=lt); M = t['MobilityJson'][mob['MobilityId']]; ok({r['UnitId'] for r in rows('UnitPropulsionsJson', MobilityId=mob['MobilityId'])} == {lt}, 'the ROCLT has a speed row of its own')
     before = M['MaxSpeedRoad'], M['MaxSpeedReverse']; g.put('MobilityJson', mob['MobilityId'], {'MaxSpeedRoad': ROAD, 'MaxSpeedReverse': REVERSE})
+    g.put('Units', lt, {'PortraitFileName': 'FA_ROC_VEH_ROCLT-Portrait'})   # its own card picture (Virgil V509); it showed the M41D's
     # readback
     bare = lambda s: [{k: v for k, v in o.items() if k not in ('Id', 'ModificationId')} for o in options(s)]; carried = lambda u: {r['AbilityId'] for r in rows('UnitAbilitiesJson', UnitId=u)}
     ok(bare(slots(lt)[SMOKE]) == bare(a[SMOKE]) and carried(lt) == carried(m) and [o['UIName'] for o in options(a[SLOT])] == [std['UIName'], 'Fire Control and Optics Upgrade'] and all(U[lt][k] == U[m][k] for k in ('CategoryType', 'Role', 'CountryId'))

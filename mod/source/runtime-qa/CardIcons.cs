@@ -214,6 +214,9 @@ static class CardIcons
         ("FA_ROC_VEH_M41D-Portrait","FA_ROC_VEH_M41D-Portrait.png"),
         ("FA_ROC_VEH_M41D-Portrait_BASIC","FA_ROC_VEH_M41D-Portrait.png"),
         ("FA_ROC_VEH_M41D-Portrait_HOVER","FA_ROC_VEH_M41D-Portrait.png"),
+        ("FA_ROC_VEH_ROCLT-Portrait","FA_ROC_VEH_ROCLT-Portrait.png"),   // Virgil V509, 30 Dec 2026: it showed the M41D
+        ("FA_ROC_VEH_ROCLT-Portrait_BASIC","FA_ROC_VEH_ROCLT-Portrait.png"),
+        ("FA_ROC_VEH_ROCLT-Portrait_HOVER","FA_ROC_VEH_ROCLT-Portrait.png"),
         ("FA_ROC_VEH_M60A3-Portrait","FA_ROC_VEH_M60A3-Portrait.png"),
         ("FA_ROC_VEH_M60A3-Portrait_BASIC","FA_ROC_VEH_M60A3-Portrait.png"),
         ("FA_ROC_VEH_M60A3-Portrait_HOVER","FA_ROC_VEH_M60A3-Portrait.png"),
