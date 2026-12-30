@@ -2,7 +2,7 @@
 The original FA fills point right and the outlines left. The weapon list mirrors BOTH.
 ChinaUi compensates at decode time, using the same reviewed set checked here.
 """
-import hashlib
+import hashlib, json
 from pathlib import Path
 from PIL import Image
 ICONS = Path(__file__).resolve().parents[3] / 'mod/source/runtime-qa/icons'
@@ -11,6 +11,7 @@ SKIP = {'FA_PLA_OPT_MIRROR'}   # a paint-coating option picture, not a weapon
 # The weapon list mirrors both states, so both files face left. The loadout button does not mirror a custom picture, so both face right.
 # Values: the first 16 hexadecimal characters of the SHA-256 of each alpha channel (fill, outline). Look at both states before changing one.
 LIST_LEFT = {
+             'FA_PLA_HJ73': ('0d3d41ec9bb7705a', '6f5894905122f733'), 'FA_PLA_HJ73D': ('54c197c122cf31c3', '287ba790ac84cdda'),   # HJ-73 and HJ-73D on a turret rail (Osama 30 Dec 2026; gear_icons.py)
              'FA_PLA_ASMPA': ('4d00220853239a48', '546b671687e0ef01'),   # ASMP-A of the Rafale B, with the nuclear sign (Osama 30 Dec 2026; gear_icons.py)
              'FA_PLA_TW_WANCHIEN': ('dc2db7067f64ac1e', 'fc663c4ddf41f6a0'),   # Wan Chien of the F-CK-1 (Osama 30 Dec 2026; taiwan_icons.py)
              'FA_PLA_TW_TK3': ('7ecac8297f108646', '2e3ff90711808a99'),   # Tien Kung III launcher (Osama 30 Dec 2026; taiwan_icons.py)
@@ -25,7 +26,8 @@ LIST_LEFT = {
              'FA_PLA_HJ16': ('894889da8068d9b7', '9afae3097cf9d4c0'),   # HJ-16 launcher (Osama 27 Dec 2026; tools/icons-src/make_cn_launchers.py)
              'FA_PLA_AIM424': ('ca9470ee4d410b29', 'c024eac3a3533f58'),   # AIM-424 Malice (Osama 26 Dec 2026; tools/icons-src/make_aim424.py)
              'FA_PLA_AARGMER': ('c57c2582d353c7e3', 'f1d58f23d7a4de21')}   # AGM-88G AARGM-ER (27 Dec 2026; tools/icons-src/make_aargmer.py)
-LOADOUT_RIGHT = {'FA_PLA_LOADOUT_ASMPA': ('9938a8993bf88f88', '862addc4d836655b'),   # nuclear strike package of the Rafale B (Osama 30 Dec 2026; gear_icons.py)
+LOADOUT_RIGHT = {'FA_PLA_LOADOUT_HJ73': ('5e124b1c6c1e0d54', '991f2e8d8f6e4bcf'), 'FA_PLA_LOADOUT_HJ73D': ('8e8ca71347b04598', '9577eb8714506d2e'),   # HJ-73 and HJ-73D (Osama 30 Dec 2026; gear_icons.py)
+                 'FA_PLA_LOADOUT_ASMPA': ('9938a8993bf88f88', '862addc4d836655b'),   # nuclear strike package of the Rafale B (Osama 30 Dec 2026; gear_icons.py)
                  'FA_PLA_LOADOUT_WANCHIEN': ('5ed787b45792702a', '0446fd26315aec9e'),   # Wan Chien of the F-CK-1 (Osama 30 Dec 2026; taiwan_icons.py)
                  'FA_PLA_LOADOUT_HF2E': ('22e7529c2390db85', 'c36456d0d1a6e963'),   # Hsiung Feng IIE launcher (Osama 30 Dec 2026; taiwan_icons.py)
                  'FA_PLA_LOADOUT_MARTLET': ('0300360cd885992f', 'c18946d63c1d05b6'),
@@ -49,7 +51,7 @@ FA_PLA_WP_LSDW_DAZZLER
 
 OLD_UNIT = {'FA_PLA_INF_WPN_QTS11'}   # cropped picture from before the rule; no unit uses it
 # Tripod weapons may be higher (Lateralus 28 Dec 2026); TallIcons.cs gives them the room in the weapon list.
-TALL = {'FA_PLA_WP_PF98T', 'FA_PLA_WP_FHJ02', 'FA_PLA_WP_HJ8E', 'FA_PLA_WP_HJ8H',
+TALL = {'FA_PLA_WP_PF98T', 'FA_PLA_WP_FHJ02', 'FA_PLA_WP_HJ8E', 'FA_PLA_WP_HJ8H', 'FA_PLA_WP_HJ73D',
         'FA_PLA_WP_EU_GMW', 'FA_PLA_WP_EU_MG3L', 'FA_PLA_WP_EU_AKERON', 'FA_PLA_WP_EU_MISTRAL', 'FA_PLA_WP_EU_LGI'}
 
 def _mask(im, solid=200):
@@ -62,7 +64,7 @@ def _iou(x, y):
     inter = ImageChops.multiply(x, y).histogram()[255]; union = ImageChops.lighter(x, y).histogram()[255]
     return inter / max(1, union)
 
-def check(t, ok):
+def check(t, ok, vanilla=None):
     from mtl30_1208 import ICON, LOADOUT
     hud = {r.get('HUDIcon') for r in t['WeaponsJson'].values() if isinstance(r, dict)}
     options = {r.get('OptionPicture') for r in t['OptionsJson'].values() if isinstance(r, dict)}
@@ -96,6 +98,12 @@ def check(t, ok):
         if mod.get('UnitId') in units or option.get('ReplaceUnitId') in units:
             ok(option['OptionPicture'] == LOADOUT, ('unreviewed infantry loadout', option['Id']))
     ok(not options.intersection(LIST_LEFT) and not hud.intersection(LOADOUT_RIGHT), 'weapon-list pictures on weapons only, loadout pictures on options only')
+    if vanilla:
+        # A picture name that nobody has gives a white box in the Arsenal (MALYUTKA, ZBL-08, Osama 30 Dec 2026). Known names: those that the game's own rows use, and our files.
+        rows = [(tab, f, r.get(f)) for tab, f in (('WeaponsJson', 'HUDIcon'), ('OptionsJson', 'OptionPicture')) for r in json.loads((Path(vanilla) / f'{tab}.json').read_text())]
+        known = {n for *_, n in rows} | {p.stem for p in ICONS.glob('FA_*.png')} | {LOADOUT}   # LOADOUT: ChinaUi makes it out of the weapon's files
+        lost = sorted((tab, r['Id'], r.get(f)) for tab, f in (('WeaponsJson', 'HUDIcon'), ('OptionsJson', 'OptionPicture')) for r in t[tab].values() if r and r.get(f) not in known)
+        ok(not lost, ('weapons and options with a picture that does not exist', lost))
     used = sorted(a for a in hud | options if isinstance(a, str) and a.startswith('FA_') and a not in (SKIP | {LOADOUT}))
     for a in used:
         f, o = ICONS / f'{a}.png', ICONS / f'{a}_OUTLINE.png'

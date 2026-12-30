@@ -139,6 +139,15 @@ Keep FA infantry source fills solid pale and facing right. Keep their outlines f
 - The weapons that borrowed it: CH-901 of the Blood Wolves `FA_PLA_WP_CH901` (infantry pair), CH-901 of the Type 100 CSV `FA_PLA_CH901` and QN-502 of the QN-506 `FA_PLA_QN502` (vehicle weapon list, both files left).
 - Generator and photo source: `tools/icons-src/make_qn202.py`. Not seen in a game. In battle the soldier still holds the game's Javelin model (`ModelFileName`).
 
+## HJ-73 and HJ-73D (30 Dec 2026)
+
+**Short answer: every HJ-73 now has its own picture, and the build stops on a picture name that does not exist.** Osama, with a screenshot of the ZBL-08: "we need a icon for the malyutka on the zbl-08, we want to cover all the weapon icons".
+
+- Before: four buttons pointed at `MALYUTKA`. The game has no such picture, so the Arsenal drew a white box. The other HJ-73D buttons showed a Konkurs or a Javelin.
+- Vehicles: `FA_PLA_HJ73`, `FA_PLA_HJ73D` in the weapon list, `FA_PLA_LOADOUT_HJ73`, `FA_PLA_LOADOUT_HJ73D` on the buttons. Infantry: `FA_PLA_WP_HJ73D` (234 x 108). Unit icon of the HJ-73D Team: `FA_PLA_INF_WPN_HJ73D`.
+- Check (`weapon_icons_1210.py`): each `HUDIcon` and `OptionPicture` must be a name that the game's own rows use, or one of our files.
+- Data: `tools/pla-specs/osama_hj73_icons_1230.py`. Drawings: `gear_icons.py`, `unit_icons.py`. Not seen in a game.
+
 ## How our pictures get into the game's picture cache (29 Dec 2026)
 
 **Short answer:** all our icons are written once into the game's cache (`IconsLoader._sprites`), and again only after the game empties it.
@@ -170,3 +179,4 @@ Keep FA infantry source fills solid pale and facing right. Keep their outlines f
 - 2026-12-28 14:55:29 PST (America/Los_Angeles) — Missiles, vehicle launchers and the two Abrams buttons redrawn to the standard (`gear_icons.py`); sights on RM338 and both Evolys (Lateralus).
 - 2026-12-28 15:00:38 PST (America/Los_Angeles) — Brimstone 3 gets its own picture; plane missiles are drawn without a rack (Lateralus).
 - 2026-12-29 13:58 PST (America/Los_Angeles) — Our pictures are written to the game's cache once, not on every load (Lateralus).
+- 2026-12-30 14:05:00 PST (America/Los_Angeles) — HJ-73 and HJ-73D pictures; check for picture names that do not exist (Osama).

@@ -206,7 +206,47 @@ def ASMPA():
     return p
 
 
-DRAW={'AARGMER':AARGMER,'PL17':PL17,'AIM424':AIM424,'HJ10':HJ10,'PL21':PL21,'CH901':CH901,'HJ16':HJ16,'HJ8H':HJ8V,'QN502':QN502,'LOADOUT_HJ10':LAUNCH10,'ABRAMSX':ABRAMSX,'M1E3':M1E3,'BRIMSTONE':BRIMSTONE,'MARTLET':MARTLET,'ASMPA':ASMPA}
-LIST={f'FA_PLA_{n}' for n in 'AARGMER PL17 AIM424 HJ10 PL21 CH901 HJ16 HJ8H QN502 BRIMSTONE MARTLET ASMPA'.split()}
-LOADOUT={f'FA_PLA_LOADOUT_{n}' for n in 'AARGMER PL17 AIM424 CH901 HJ16 HJ8H HJ10 ABRAMSX M1E3 BRIMSTONE MARTLET ASMPA'.split()}
-ICONS={n:DRAW.get(n.removeprefix('FA_PLA_')) or DRAW[n.removeprefix('FA_PLA_LOADOUT_')] for n in LIST|LOADOUT}
+def sagger(p, probe, tip=True):
+    """HJ-73 in mm, tail at 0, 125 mm thick: the HJ-73D with the long nose probe after the side photo of the 9M14-2T "Super Malyutka" (Wikimedia Commons, Malyutka.JPG), the HJ-73 with the
+    pointed nose after the 9M14 on its suitcase (auction photo) and on a turret rail (Wikimedia Commons, 9M14 Malyutka Kecel 1.jpg). Four fins seen from the side: two up, two down.
+    tip=False: no lines on the thin probe, for the unit icon with its thick lines"""
+    nose=[(638,-63),(756,-31),(770,-29),(836,-20),(842,-17),(944,-17),(944,-11),(966,-10),(974,-5),(974,0)] if probe else [(610,-63),(642,-60),(812,-21),(822,-17),(838,-17),(850,-11),(853,0)]
+    body=[(0,-46),(12,-52),(56,-56),(56,-59),(420,-59),(424,-63),*nose]; p.front(*body,*[(x,-y) for x,y in reversed(body)])
+    p.add((398,-70),(446,-70),(446,-60),(398,-60)).joint(56,58).joint(424,60).joint(nose[0][0]-4,60)
+    if probe:
+        p.joint(756,29)
+        if tip: p.joint(840,17).joint(944,15)
+    else: p.joint(816,18)
+    p.win(*[(436+36*np.cos(t),1+11*np.sin(t)) for t in np.linspace(0,2*np.pi,24,endpoint=False)]).bar(500,-26,582,-14)
+    for v in (-1,1): p.front((286,40*v),(204,140*v),(62,140*v),(132,40*v))
+    return p
+
+
+def HJ73(probe=False):
+    # on the launch rail of a turret: long channel under the missile, stand at its rear end (rail photos of the BMP-1)
+    k=.222 if probe else .235; p=Gear(k,12.5 if probe else 17,41 if probe else 40.4,deg=7)
+    p.add((-34,74),(706,74),(716,82),(716,112),(706,118),(-34,118)).add((-46,66),(-18,66),(-18,126),(-46,126)).add((330,60),(372,60),(372,76),(330,76)).add((90,60),(130,60),(130,76),(90,76))
+    p.ln((-18,97),(716,97)).ln((-18,72),(-18,120))
+    q=p.t; p.t=(k,q[1],q[2],0.); p.add((66,96),(300,70),(262,150),(262,164),(40,164),(40,150)).add((10,160),(306,160),(306,200),(10,200),r=1).ln((10,162),(306,162)).rub((112,122),(214,112),(192,146),(112,146),warp=0).dot(40,181,.9).dot(276,181,.9); p.t=q
+    return sagger(p,probe)
+
+
+def HJ73D(): return HJ73(True)
+
+
+def WP_HJ73D(tip=True):
+    # on the ground: the carrying case is the launch stand (photo of the Super Malyutka on its case); tall picture as the other tripod weapons
+    k=.179; p=Gear(k,30,30.8,deg=7,h=108)
+    p.t=(k,30,30.8,0.); p.add((-26,196),(574,196),(574,402),(-26,402),r=5).add((40,184),(520,184),(520,200),(40,200)).add((20,90),(96,90),(110,190),(20,190))
+    p.add((424,56),(442,54),(492,188),(474,190)).add((458,180),(520,180),(520,190),(458,190)).add((40,398),(100,398),(100,412),(40,412)).add((448,398),(508,398),(508,412),(448,412))
+    p.ln((-26,280),(574,280)).ln((40,199),(520,199),w=.8)
+    for x in (84,412): p.win((x,258),(x+50,258),(x+50,268),(x,268)).win((x+6,290),(x+44,290),(x+44,334),(x+6,334))
+    p.ln((200,296),(200,322),(346,322),(346,296),w=1.3)
+    p.t=(k,30,30.8,np.radians(7)); p.add((-20,74),(462,74),(462,106),(-20,106)).add((-36,58),(-10,58),(-10,116),(-36,116)).add((330,58),(372,58),(372,76),(330,76)).ln((-10,72),(-10,112))
+    return sagger(p,True,tip)
+
+
+DRAW={'AARGMER':AARGMER,'PL17':PL17,'AIM424':AIM424,'HJ10':HJ10,'PL21':PL21,'CH901':CH901,'HJ16':HJ16,'HJ8H':HJ8V,'QN502':QN502,'LOADOUT_HJ10':LAUNCH10,'ABRAMSX':ABRAMSX,'M1E3':M1E3,'BRIMSTONE':BRIMSTONE,'MARTLET':MARTLET,'ASMPA':ASMPA,'HJ73':HJ73,'HJ73D':HJ73D}
+LIST={f'FA_PLA_{n}' for n in 'AARGMER PL17 AIM424 HJ10 PL21 CH901 HJ16 HJ8H QN502 BRIMSTONE MARTLET ASMPA HJ73 HJ73D'.split()}
+LOADOUT={f'FA_PLA_LOADOUT_{n}' for n in 'AARGMER PL17 AIM424 CH901 HJ16 HJ8H HJ10 ABRAMSX M1E3 BRIMSTONE MARTLET ASMPA HJ73 HJ73D'.split()}
+ICONS={n:DRAW.get(n.removeprefix('FA_PLA_')) or DRAW[n.removeprefix('FA_PLA_LOADOUT_')] for n in LIST|LOADOUT}|{'FA_PLA_WP_HJ73D':WP_HJ73D}   # the last one is an infantry weapon: build.py turns only its outline

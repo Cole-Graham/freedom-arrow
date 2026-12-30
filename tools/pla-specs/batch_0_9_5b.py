@@ -1862,8 +1862,10 @@ import unit_status;print('UNIT NAMES without DEV / TEST:',unit_status.check_name
 rec['weapon_coverage_rows_final']=weapon_coverage_check.check(t,patches,ok)
 ok(unit_standards.check(t,ok,rec)==squad_reload, 'PLA balance preserves disposable squad reloads')
 balance_150.verify(t,squad_reload,ok,dev=roc_hook.dev_version(V))
+# HJ-73 and HJ-73D: pictures of their own instead of a white box, a Konkurs or a Javelin (Osama 30 Dec 13:48). See osama_hj73_icons_1230.py.
+import osama_hj73_icons_1230;print('HJ-73 ICONS 1230',json.dumps(osama_hj73_icons_1230.apply(t,g,ok,rec)))
 # ---------- Weapon icon rules (Lateralus 10 Dec 16:0x): FA_PLA_ files, solid white fill, fill/outline face opposite ways, 2.6:1. See lateralus/weapon_icons_1210.py.
-import weapon_icons_1210;print('WEAPON ICONS',len(weapon_icons_1210.check(t,ok)))
+import weapon_icons_1210;print('WEAPON ICONS',len(weapon_icons_1210.check(t,ok,a.vanilla)))
 # Aircraft loadout names "Role (main weapon)", no quantities (Osama 24 Dec 21:02 'Clean up all the loadout names'): last, on the final tables.
 import osama_loadout_names_1224;print('LOADOUT NAMES 1224',osama_loadout_names_1224.apply(t,g,ok))
 # No stealth above 3 (Lateralus 28 Dec 2026): on the final tables.
