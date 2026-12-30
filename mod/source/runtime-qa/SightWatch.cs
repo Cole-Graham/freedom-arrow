@@ -87,12 +87,12 @@ static class SightWatch
         }).ToList();
         string seen=s.Seen<0?"never in this match":$"{now-s.Seen:0} s ago";float up=Time.realtimeSinceStartup;
         MelonLogger.Warning($"FREEDOM_ARROW_SIGHT_WATCH {side} takes hits and sees nobody, line {s.Lines}: {s.Hits} hits and {s.Lost} units lost in {now-s.First:0} s, last enemy seen {seen} | game session {(int)up/3600}:{(int)up/60%60:00} h, match {Conquest.Prototype.MatchesSeen} of it, game time {Time.time:0} s | "
-            +$"{own.Count} units against {foes.Count}; vision checks in {span:0} s: {c} of this side (mean range {(c>0?r/c:0):0}), {co} of the others | {Engine()} | hooks: {Hooks()} | {string.Join("; ",five)}");
+            +$"{own.Count} units against {foes.Count}; vision checks in {span:0} s: {c} of this side (mean range {(c>0?r/c:0):0}), {co} of the others | {Engine(sideOf)} | hooks: {Hooks()} | {string.Join("; ",five)}");
     }
     static string Hooks()=>$"spotting cap {(SpottingCap.Off?"OFF":"on")}, helicopter sight {(HeliRange.Off?"OFF":"on")}, quiet spotted {(QuietSpotted.Off?"OFF":"on")}, nlos {(!NlosTrait.FireInstalled?"not installed":NlosTrait.FireBroken?"OFF":"on")}, "
         +$"overkill {(OverkillHooks.Modules.Length==0?"OFF":OverkillHooks.Modules)}, pilot targets {(Conquest.Prototype.PilotTargetsOff?"OFF":"on")}";
     // The game's own fog of war: is it the one of this battle, and what do its workers (one for each team) hold
-    static unsafe string Engine()
+    static unsafe string Engine(Func<Entity,string> sideOf)
     {
         try
         {
@@ -104,9 +104,10 @@ static class SightWatch
             {
                 var p=*(IntPtr*)(array+0x20+i*16+8);if(p==IntPtr.Zero){t+=$", worker {i} none";continue;}
                 if(IL2CPP.il2cpp_object_get_class(p)!=Il2CppClassPointerStore<FogOfWarWorker>.NativeClassPtr){t+=$", worker {i} of another kind";continue;}
-                var w=new FogOfWarWorker(p);int alive=0,neutral=0,late=0;float period=-1;
-                if(w._teamUnits!=null)foreach(var u in w._teamUnits){if(u==null)continue;if(u.IsAlive)alive++;if(u.IsNeutral)neutral++;period=Math.Max(period,u._scanPeriod);if(Time.time-u._lastScan>u._scanPeriod+5f)late++;}
-                t+=$", worker {i}: {w._teamUnits?.Count??-1} units ({alive} alive, {neutral} neutral, {late} not scanned for 5 s, period up to {period:0.##}) against {w._enemyUnits?.Count??-1}";
+                var w=new FogOfWarWorker(p);int alive=0,neutral=0,late=0,waits=0;float period=-1,last=-1;string team="";
+                if(w._teamUnits!=null)foreach(var u in w._teamUnits){if(u==null)continue;if(u.IsAlive)alive++;if(u.IsNeutral)neutral++;if(u._awaitingRaycastResult)waits++;last=Math.Max(last,u._lastScan);if(team=="")team=sideOf(u.UnitEntity);period=Math.Max(period,u._scanPeriod);if(Time.time-u._lastScan>u._scanPeriod+5f)late++;}
+                // FogOfWarUnit.Update, called by the worker each frame, sets _lastScan when it starts a scan, and starts none while it waits for a raycast. So: the newest scan = when the worker last ran
+                t+=$", worker of {(team==""?"?":team)} {(last<0?"NEVER RAN":Time.time-last<=5f?"runs":"STOPPED")}, last scan {(last<0?"-":(Time.time-last).ToString("0.0"))} s ago: {w._teamUnits?.Count??-1} units ({alive} alive, {neutral} neutral, {late} not scanned for 5 s, {waits} waiting for a raycast, period up to {period:0.##}) against {w._enemyUnits?.Count??-1}";
             }
             return t;
         }
