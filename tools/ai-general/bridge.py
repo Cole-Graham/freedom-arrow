@@ -4,7 +4,7 @@
 MODEL: claude:<id>[@effort] = the Claude Code login of this machine; codex:<id>[@effort] = its ChatGPT login (Codex);
 gpt:<id>[@effort] = OpenAI's API, paid per use, key in --gpt-key; openai:<id> = an OpenAI-style API (OpenCode: --url, key in --key-file).
 POST /new {"match": "..."} starts fresh sessions; POST /general and /officer take the state and return the orders."""
-import argparse, hashlib, json, os, re, subprocess, tempfile, threading, time, urllib.error, urllib.request, uuid
+import argparse, hashlib, json, math, os, re, subprocess, tempfile, threading, time, urllib.error, urllib.request, uuid
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -337,19 +337,23 @@ def facts(s):
 # it stands in. A state that has a "lane" already is left alone; whatever goes wrong here, the state goes on without lanes
 def lanes(s):
     try:
-        if s.get('v') != 2 or any('lane' in z for z in s['zones']): return
+        if s.get('v') != 2: return
+        zs, gs = s['zones'], s['groups']
+        if any(x.get(k) is not None for x in zs + gs for k in ('lane', 'lane_order')) or any(len({x[k] for x in l}) < len(l) for l, k in ((zs, 'zone'), (gs, 'group'))): return   # two of one name: nobody can say which one is meant (TARS #860)
         a, b = s['our_spawn'], s['enemy_spawn']; dx, dz = b[0] - a[0], b[1] - a[1]; n = (dx * dx + dz * dz) ** .5
         if n < 0.5: return
         on = lambda p: ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / n; across = lambda p: (-(p[0] - a[0]) * dz + (p[1] - a[1]) * dx) / n; names = []
-        for x, name in sorted((across(z['pos']), z['zone']) for z in s['zones'] if z['place'] == 'middle'):
+        for x, name in sorted((across(z['pos']), z['zone']) for z in zs if z['place'] == 'middle'):
             if not names or x - names[-1][0] >= 0.3: names.append((x, name))
         if not names: return
         at = lambda p: min(names, key=lambda q: abs(q[0] - across(p)))[1]; by = {}
-        for z in s['zones']: by.setdefault(at(z['pos']), []).append(z)
-        new = {z['zone']: (l, i) for l, zs in by.items() for i, z in enumerate(sorted(zs, key=lambda z: on(z['pos'])), 1)}; here = {z['zone']: z['pos'] for z in s['zones']}; near = lambda g: (h := here.get(g.get('going_for'))) and ((h[0] - g['pos'][0]) ** 2 + (h[1] - g['pos'][1]) ** 2) ** .5 < 0.6; where = {g['group']: new[g['going_for']][0] if near(g) else at(g['pos']) for g in s['groups'] if g.get('points')}   # a group that has reached its zone (within 600 m) stands in that zone's lane
-        for z in s['zones']: z['lane'], z['lane_order'] = new[z['zone']]
-        for g in s['groups']:
-            if g['group'] in where: g['lane'] = where[g['group']]
+        for z in zs: by.setdefault(at(z['pos']), []).append(z)
+        new = {z['zone']: (l, i) for l, q in by.items() for i, z in enumerate(sorted(q, key=lambda z: on(z['pos'])), 1)}; here = {z['zone']: z['pos'] for z in zs}; near = lambda g: (h := here.get(g.get('going_for'))) and ((h[0] - g['pos'][0]) ** 2 + (h[1] - g['pos'][1]) ** 2) ** .5 < 0.6   # a group that has reached its zone (within 600 m) stands in that zone's lane
+        where = [(new[g['going_for']][0] if near(g) else at(g['pos'])) if g.get('points') else None for g in gs]
+        # everything is worked out: only now is the state touched
+        for z in zs: z['lane'], z['lane_order'] = new[z['zone']]
+        for g, l in zip(gs, where):
+            if l: g['lane'] = l
     except Exception as e: print(f'LANES NOT WORKED OUT: {e!r}', flush=True)
 def reminders(s, known=None):
     """the lessons that fit this moment, by name, with the place (Osama 23 Dec 2026: "is the AI actually actively using its lessons or skills?"). Match g32: of 6 warnings that the points were uneven one changed his
@@ -365,7 +369,7 @@ class Remind:
     remind = True; told = None; now = (); known = None
     def lessons(self, st):
         """puts the reminders into the state: two at most, each one once a minute: what is there every time is not read"""
-        lanes(st); self.known = skills(whole=whole(st)) if self.known is None else self.known; st.pop('free', None); st.pop('unknown', None); st.pop('own_zones', None); st.pop('memory', None); st.pop('one_group', None); st.pop('open_group', None); st.pop('even_share', None); st.update({'events': [e for e in st['events'] if not str(e).startswith('uneven:')]} if isinstance(st.get('events'), list) else {}); self.told = self.told or {}; self.now = [x for x in reminders(st, self.known) if st['t'] - self.told.get(x.split(':')[0], -999) >= 60][:2] if self.remind and st.get('v') == 2 else []
+        lanes(st); self.known = skills(whole=whole(st)) if self.known is None else self.known; st.pop('build', None); st.pop('words', None); st.pop('free', None); st.pop('unknown', None); st.pop('own_zones', None); st.pop('memory', None); st.pop('one_group', None); st.pop('open_group', None); st.pop('even_share', None); st.update({'events': [e for e in st['events'] if not str(e).startswith('uneven:')]} if isinstance(st.get('events'), list) else {}); self.told = self.told or {}; self.now = [x for x in reminders(st, self.known) if st['t'] - self.told.get(x.split(':')[0], -999) >= 60][:2] if self.remind and st.get('v') == 2 else []
         for x in self.now: self.told[x.split(':')[0]] = st['t']
         if self.now: st['lessons_that_apply_now'] = self.now
         self.command(st)
@@ -501,27 +505,29 @@ class Gate:
     ZONE2 = {'zone', 'taker', 'lane', 'lane_order', 'points', 'owner', 'place', 'pos', 'forest', 'buildings', 'looked_seconds_ago', 'contested', 'our_points_going', 'our_points_here', 'no_group', 'enemy_inside', 'known_enemy', 'enemy_units', 'remembered', 'coming'}; BOT2 = {'bot', 'deck_name', 'specs', 'plane_fund', 'refund_coming', 'refund_per_minute', 'air', 'sead_planes', 'money', 'saving_for', 'requests', 'support', 'deck', 'still_to_buy', 'your_fund', 'staff_wants'}
     GROUP2 = {'group', 'lane', 'aa', 'ready', 'on_the_road', 'units', 'points', 'can_move', 'in_wave', 'pos', 'enemy_near', 'friends_near', 'left_behind', 'quiet_seconds', 'going_for', 'side', 'state', 'order', 'seconds_on_zone', 'committed', 'arrives_in', 'refused'}
     KINDS = ('Armor', 'Ifv', 'Inf', 'AT', 'Recon'); ROLES = ('Armor', 'Ifv', 'Inf', 'AT', 'AA', 'Arty', 'Recon', 'Heli', 'Air', 'AirAssault'); STANCES = ('push', 'attack', 'hold', 'gather', 'retreat')
-    TEXT = {'words', 'rule', 'whom', 'deck_name', 'name', 'coming', 'free_to_move', 'phase', 'plan', 'report', 'zone', 'owner', 'place', 'group', 'going_for', 'side', 'state', 'order', 'saving_for', 'deck', 'army', 'events', 'left_behind', 'requests', 'still_to_buy', 'refused', 'staff_wants', 'what', 'taker', 'lane'}; TASKS = ('take', 'hold', 'fall_back', 'join')
+    TEXT = {'deck_name', 'name', 'coming', 'free_to_move', 'phase', 'plan', 'report', 'zone', 'owner', 'place', 'group', 'going_for', 'side', 'state', 'order', 'saving_for', 'deck', 'army', 'events', 'left_behind', 'requests', 'still_to_buy', 'refused', 'staff_wants', 'what', 'taker', 'lane', 'words', 'rule', 'whom'}; TASKS = ('take', 'hold', 'fall_back', 'join')
     @classmethod
     def numbers(cls, v, key=''):
-        """text only where the format has text: no long text in a number field"""
+        """text only where the format has text: no long text in a number field, and no NaN or Infinity (the game never sent one in 7,000 states)"""
         if isinstance(v, dict): return all(cls.numbers(x, k) for k, x in v.items())
         if isinstance(v, list): return all(cls.numbers(x, key) for x in v)
+        if isinstance(v, float) and not math.isfinite(v): return False
         return key in cls.TEXT or not isinstance(v, str) or key == 'known_enemy' and v == 'unknown'
     @classmethod
     def score(cls, s, num):
         """score (score_told), NOTE196 of 28 Dec 2026; not there while its number is 0"""
-        c = s.get('score'); return c is None or isinstance(c, dict) and set(c) <= {'ours', 'theirs', 'wins_at', 'round', 'next_payout_in', 'payout_every', 'our_zone_points', 'their_zone_points', 'only_the_lead_pays', 'seconds_left'} and all(v is None or num(v) or v is True for v in c.values())
+        c = s.get('score'); return c is None or isinstance(c, dict) and set(c) <= {'ours', 'theirs', 'wins_at', 'round', 'next_payout_in', 'payout_every', 'our_zone_points', 'their_zone_points', 'only_the_lead_pays', 'seconds_left'} and all(v is None or (v is True if k == 'only_the_lead_pays' else num(v)) for k, v in c.items())
     @classmethod
     def state2(cls, s, word):
         """the state of the four-group version; every text in it is short"""
         num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool); pos = lambda v: isinstance(v, list) and len(v) == 2 and all(map(num, v)); count = lambda v: v is None or isinstance(v, dict) and len(v) <= cls.TYPES and all(word(k, 24) and num(n) for k, n in v.items())
-        rows = lambda v, n, keys: isinstance(v, list) and len(v) <= n and all(isinstance(x, dict) and set(x) <= keys for x in v)
+        rows = lambda v, n, keys: isinstance(v, list) and len(v) <= n and all(isinstance(x, dict) and set(x) <= keys for x in v); there = lambda v, n: v is None or word(v, n)
         return (set(s) <= cls.TOP2 and cls.score(s, num) and isinstance(s.get('t'), int) and word(s['phase'], 12) and word(s['plan'], 400) and isinstance(s['events'], list) and len(s['events']) <= 60 and all(word(e, 180) for e in s['events']) and pos(s['our_spawn']) and pos(s['enemy_spawn'])
-            and rows(s['zones'], 20, cls.ZONE2) and s['zones'] and all(word(z['zone'], 24) and z['owner'] in ('ours', 'nobody', 'enemy') and z['place'] in ('our side', 'enemy side', 'middle') and pos(z['pos']) and count(z.get('enemy_units')) and word(z.get('coming') or '', 40) and z.get('no_group') in (None, True) and word(z.get('taker') or '', 60) and word(z.get('lane') or '', 24) and (z.get('lane_order') is None or num(z['lane_order'])) and (z.get('our_points_here') is None or num(z['our_points_here'])) and (z.get('remembered') is None or isinstance(z['remembered'], dict) and set(z['remembered']) <= {'points', 'seconds_ago', 'units'} and count(z['remembered'].get('units'))) for z in s['zones'])
+            and rows(s['zones'], 20, cls.ZONE2) and s['zones'] and all(word(z['zone'], 24) and z['owner'] in ('ours', 'nobody', 'enemy') and z['place'] in ('our side', 'enemy side', 'middle') and pos(z['pos']) and count(z.get('enemy_units')) and word(z.get('coming') or '', 40) and z.get('no_group') in (None, True) and there(z.get('taker'), 60) and there(z.get('lane'), 24) and (z.get('lane_order') is None or type(z['lane_order']) is int and 1 <= z['lane_order'] <= 20) and (z.get('our_points_here') is None or num(z['our_points_here'])) and (z.get('remembered') is None or isinstance(z['remembered'], dict) and set(z['remembered']) <= {'points', 'seconds_ago', 'units'} and count(z['remembered'].get('units'))) for z in s['zones'])
             and s.get('memory') in (None, True) and s.get('one_group') in (None, True) and (s.get('open_group') is None or num(s['open_group'])) and count(s.get('killed_us_unseen')) and count(s.get('planes_seen_5min')) and (s.get('enemy_army') is None or isinstance(s['enemy_army'], dict) and len(s['enemy_army']) <= cls.TYPES and all(word(k, 24) and isinstance(v, list) and len(v) == 3 and all(map(num, v)) for k, v in s['enemy_army'].items()))
-            and rows(s['groups'], 20, cls.GROUP2) and s['groups'] and all(isinstance(g['group'], str) and re.fullmatch(r'\d{1,9}[A-D]', g['group']) and count(g['units']) and all(g.get(k) is None or num(g[k]) for k in ('aa', 'ready', 'on_the_road')) and pos(g['pos']) and word(g.get('state') or '', 160) and word(g.get('going_for') or '', 24) and word(g.get('order') or '', 20) and word(g.get('side') or '', 8) and word(g.get('refused') or '', 140) and word(g.get('lane') or '', 24) and all(word(x, 24) for x in g.get('left_behind') or []) for g in s['groups'])
+            and rows(s['groups'], 20, cls.GROUP2) and s['groups'] and all(isinstance(g['group'], str) and re.fullmatch(r'\d{1,9}[A-D]', g['group']) and count(g['units']) and all(g.get(k) is None or num(g[k]) for k in ('aa', 'ready', 'on_the_road')) and pos(g['pos']) and word(g.get('state') or '', 160) and word(g.get('going_for') or '', 24) and word(g.get('order') or '', 20) and word(g.get('side') or '', 8) and word(g.get('refused') or '', 140) and there(g.get('lane'), 24) and all(word(x, 24) for x in g.get('left_behind') or []) for g in s['groups'])
             and rows(s['bots'], 5, cls.BOT2) and s['bots'] and all(isinstance(b['bot'], int) and word(b.get('deck_name') or '', 120) and isinstance(b.get('specs') or [], list) and len(b.get('specs') or []) <= 4 and all(map(num, b.get('specs') or [])) and all(b.get(k) is None or num(b[k]) for k in ('plane_fund', 'refund_coming', 'refund_per_minute')) and count(b.get('air')) and rows(b.get('sead_planes') or [], 12, {'name', 'price', 'missiles'}) and all(word(p.get('name'), 60) and num(p.get('price')) and num(p.get('missiles')) for p in b.get('sead_planes') or []) and word(b.get('saving_for') or '', 80) and word(b.get('staff_wants') or '', 200) and count(b.get('support')) and word(b.get('deck') or '', 6000) and len(b.get('still_to_buy') or []) <= 20 and all(word(x, 160) for x in b.get('still_to_buy') or []) and len(b.get('requests') or []) <= 40 and all(word(x, 160) for x in b.get('requests') or []) for b in s['bots'])
+            and (s.get('build') is None or type(s['build']) is int and 0 < s['build'] < 1000000) and (s.get('words') is None or isinstance(s['words'], list) and len(s['words']) <= 12 and all(word(x, 16) for x in s['words'])) and (s.get('rules_off') is None or rows(s['rules_off'], 40, {'rule', 'whom', 'seconds'}) and all(word(x.get('rule'), 32) and there(x.get('whom'), 40) and num(x.get('seconds')) for x in s['rules_off']))   # build 604 (BA Codex C253 to C255, 29 Dec 2026): its number in every state; the words of the general this game carries out and the staff rules he has set aside, both only while their numbers are on
             and s.get('free') in (None, True) and s.get('unknown') in (None, True) and s.get('own_zones') in (None, True) and rows(s.get('decide') or [], 20, {'group', 'what'}) and all(word(x['group'], 12) and word(x['what'], 400) for x in s.get('decide') or [])
             and all(word(g, 12) for g in s.get('free_to_move') or []) and len(s.get('free_to_move') or []) <= 20 and rows(s.get('fires') or [], 3, {'zone', 'state'}) and all(word(x['zone'], 24) and word(x['state'], 60) for x in s.get('fires') or []) and rows(s.get('long_range_sams') or [], 12, {'zone', 'x', 'z', 'seconds_ago'}) and all(word(x.get('zone') or '', 24) and all(num(x.get(k)) for k in ('x', 'z', 'seconds_ago')) for x in s.get('long_range_sams') or []) and rows(s['enemies_elsewhere'], 6, {'pos', 'points', 'units'}) and all(pos(x['pos']) and count(x.get('units')) for x in s['enemies_elsewhere']))
     @classmethod
@@ -538,18 +544,19 @@ class Gate:
             if isinstance(g.get('units'), dict): o['units'] = {k: int(v) for k, v in g['units'].items() if k in cls.KINDS and num(v)}
             out['groups'].append(o)
         # the general decides (state "free"): one job for each group that asks, and one override with its reason
+        new = type(s.get('build')) is int and s['build'] >= 604   # "go" and "loadout" leave only for a game that knows them (build 604 on); an older game gets its answer as before
         def job(g, tasks):
             m = re.fullmatch(r'(\d{1,9})([A-Da-d])', str(g.get('group', '')))
             if not m or int(m[1]) not in bs or g.get('zone') not in zs or g.get('task') not in tasks: return None
             o = {'group': m[0].upper(), 'zone': g['zone'], 'task': g['task']}
             if g.get('side') in ('front', 'left', 'right'): o['side'] = g['side']
             if isinstance(g.get('units'), dict): o['units'] = {k: int(v) for k, v in g['units'].items() if k in cls.KINDS and num(v)}
-            if g.get('go') in ('now', 'gather') or num(g.get('go')) and 0 <= g['go'] <= 600: o['go'] = g['go']   # his word for a "take" job (go_now): now, gather until he says now, or seconds to gather
+            if new and (g.get('go') in ('now', 'gather') or num(g.get('go')) and 0 <= g['go'] <= 600): o['go'] = g['go']   # his word for a "take" job (go_now): now, gather until he says now, or seconds to gather
             return o
         if s.get('free'):
             out['jobs'] = [o for o in (job(g, cls.TASKS) for g in rows('jobs')[:20]) if o]; ov = a.get('override'); ov = ov if isinstance(ov, dict) else {}; o = job(ov, cls.TASKS); out['override'] = {**o, 'because': str(ov.get('because') or '')[:200]} if o else None
         for b in rows('buy')[:60 if s['phase'] == 'deployment' else 15]:
-            if b.get('bot') in bs and isinstance(b.get('unit'), str): out['buy'].append({'bot': b['bot'], 'unit': b['unit'][:60], 'ride': str(b.get('ride') or '')[:60], **({'loadout': b['loadout'][:60]} if isinstance(b.get('loadout'), str) and b['loadout'] else {}), 'count': int(b['count']) if num(b.get('count')) else 1, 'group': str(b.get('group', 'A'))[-1:].upper() or 'A'})
+            if b.get('bot') in bs and isinstance(b.get('unit'), str): out['buy'].append({'bot': b['bot'], 'unit': b['unit'][:60], 'ride': str(b.get('ride') or '')[:60], **({'loadout': b['loadout'][:60]} if new and isinstance(b.get('loadout'), str) and b['loadout'] else {}), 'count': int(b['count']) if num(b.get('count')) else 1, 'group': str(b.get('group', 'A'))[-1:].upper() or 'A'})
         return out
     @staticmethod
     def clean(s, a):
