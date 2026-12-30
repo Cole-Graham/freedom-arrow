@@ -17,6 +17,8 @@ if(args.Contains("--live"))
  var m=HostedDistribution.Parse(SignedManifest.Open(env));
  Check(m.Serial>0,"live signed list verifies with the compiled-in key, serial "+m.Serial);
  Console.WriteLine(JsonSerializer.Serialize(new{m.Serial,m.Current,m.LockedVersion,m.Launcher,m.MelonLoader}));
+ var dm=HostedDistribution.Parse(SignedManifest.Open(await web.GetByteArrayAsync(SignedManifest.MirrorUrl)));
+ Check(dm.Current==m.Current&&dm.LockedVersion==m.LockedVersion,"the real Google Drive list is accepted and has the same release, serial "+dm.Serial);
  if(m.MelonLoader is {} ml){var z=await web.GetByteArrayAsync(ml.Url);Check(z.LongLength==ml.Size&&Sha(z)==ml.Sha256.ToLowerInvariant(),"live MelonLoader zip matches its signed SHA-256");}
  if(m.Launcher is {} l){var x=await web.GetByteArrayAsync(l.Url);Check(x.LongLength==l.Size&&Sha(x)==l.Sha256.ToLowerInvariant(),"live launcher exe "+l.Version+" matches its signed SHA-256");}
  return;
@@ -47,6 +49,7 @@ try{
  var swapped=JsonSerializer.Deserialize<Dictionary<string,string>>(good)!;swapped["manifest"]=Convert.ToBase64String(Encoding.UTF8.GetBytes(Manifest(100,launcherSha:new string('d',64))));
  await Throws<InvalidDataException>(()=>{SignedManifest.Open(JsonSerializer.SerializeToUtf8Bytes(swapped));return Task.CompletedTask;},"good signature with a swapped launcher checksum is refused");
  await Throws<InvalidDataException>(()=>{HostedDistribution.Parse(SignedManifest.Open(Envelope(Manifest(100,host:"evil.example"),key)));return Task.CompletedTask;},"launcher from another host is refused");
+ Check(HostedDistribution.Parse(SignedManifest.Open(Envelope(Manifest(100,host:"drive.usercontent.google.com"),key))).Launcher!=null,"launcher from Google Drive (the signed Drive list) is accepted");
  SignedManifest.TrustedKeys=realKeys;
  await Throws<InvalidDataException>(()=>{SignedManifest.Open(good);return Task.CompletedTask;},"real launcher key refuses the test-key list");
  SignedManifest.TrustedKeys=new[]{Convert.ToBase64String(key.ExportSubjectPublicKeyInfo())};

@@ -371,7 +371,7 @@ public sealed class LauncherService
             progress.Report(new LaunchProgress(label, 0, LaunchStage.Loader));
             long? mlSize = signed?.Size;
             await _ml.DownloadAsync(latest.Url, zip, new Progress<double>(f => progress.Report(
-                new LaunchProgress(label, f, LaunchStage.Loader, mlSize is long n ? (long)(f * n) : null, mlSize))), ct);
+                new LaunchProgress(label, f, LaunchStage.Loader, mlSize is long n ? (long)(f * n) : null, mlSize))), ct, mlSize);
             if (signed != null && !HostedDistribution.Matches(zip, signed.Size, signed.Sha256))
                 throw new InvalidDataException("The MelonLoader download failed its checksum, so it was not installed.");
             progress.Report(new LaunchProgress(T("Installing MelonLoader…"), Stage: LaunchStage.Loader));

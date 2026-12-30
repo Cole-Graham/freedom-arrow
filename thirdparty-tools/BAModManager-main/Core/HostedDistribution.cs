@@ -38,8 +38,13 @@ public static class HostedDistribution
 #endif
     public const string Channel = DevChannel ? "dev" : "live";
     const int MaxReleases = DevChannel ? 60 : 20;
-    /// <summary>1.1.14: a package body read with no data for this long is retried (same 60 s as AssetsIndexInstall.StallTimeout).</summary>
-    internal static TimeSpan StallTimeout = TimeSpan.FromSeconds(60);
+    /// <summary>1.1.14: a body read with no data for this long is given up and resumed. 1.1.27: 20 s (was 60), on the next route (MirrorHandler).</summary>
+    internal static TimeSpan StallTimeout = TimeSpan.FromSeconds(20);
+    /// <summary>Longest wait for the first answer of a server, connecting included.</summary>
+    internal static TimeSpan AnswerTimeout = TimeSpan.FromSeconds(30);
+    /// <summary>A try that brought at least this much was a working connection that broke off, not a dead route.</summary>
+    internal static long GoodTry = 8L<<20;
+    const int PoorTries = 6;
     private static readonly JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase, WriteIndented = true };
     public static DistributionRelease Active { get; private set; } = new("0.7.0-dev.45",
         new("freedomarrow.gameplay", "0.7.0-dev.45", "FreedomArrow-0.7.0-dev.45.bamod", "https://drive.google.com/uc?export=download&id=1Ks7wj3aT5WPL0vA8RH9tg0PtApi8wuQK",121358977,"33323fc1c760acabcc87cc1e237e99251d2d2495a14c858977791b0cf7d2ab5d"),
@@ -83,8 +88,9 @@ public static class HostedDistribution
     public const long MaxIndexSize=16<<20;
     public const long MaxLauncherSize=512L<<20;
     static bool Sha(string? s)=>Regex.IsMatch(s??"","^[a-fA-F0-9]{64}$");
-    // Launcher and MelonLoader downloads come only from our own host.
-    static bool Hosted(string? link)=>Uri.TryCreate(link,UriKind.Absolute,out var u) && u.Scheme=="https" && u.Host=="freedomarrow.app";
+    // Launcher and MelonLoader downloads come only from our own host, or from Google Drive in the signed Drive list. 1.1.27: since 10 Dec 2026 that
+    // list names Drive copies of both, and every launcher refused the whole list for it, so the Google Drive fallback did not work at all.
+    static bool Hosted(string? link)=>Uri.TryCreate(link,UriKind.Absolute,out var u) && u.Scheme=="https" && (u.Host=="freedomarrow.app" || u.Host=="drive.usercontent.google.com");
     /// <summary>True when the file has exactly this size and SHA-256.</summary>
     public static bool Matches(string file,long size,string sha256)
     {
@@ -108,23 +114,21 @@ public static class HostedDistribution
         bool Valid(byte[] b)=>b.LongLength==p.Index.Size && Convert.ToHexString(SHA256.HashData(b)).Equals(p.Index.Sha256,StringComparison.OrdinalIgnoreCase);
         if(File.Exists(dest) && Valid(await File.ReadAllBytesAsync(dest,ct))){progress?.Report(new(Loc.T("Using the saved file list for {0}",p.Filename),Stage:LaunchStage.Mod));return;}
         progress?.Report(new(Loc.T("Downloading the file list for {0}",p.Filename),Stage:LaunchStage.Mod));
+        // 1.1.27: through FetchAsync. Until then this read had no time limit, so a silent connection could hold it for ever.
+        var raw=dest+".dl";if(File.Exists(raw))File.Delete(raw);
+        await FetchAsync(client,p.Index.Url,raw,p.Index.Size,null,(_,note)=>progress?.Report(new(Loc.T("Downloading the file list for {0}",p.Filename),Stage:LaunchStage.Mod,Note:note)),ct);
+        var bytes=await File.ReadAllBytesAsync(raw,ct);File.Delete(raw);
+        if(!Valid(bytes))throw new InvalidDataException("File list checksum failed; the game will not start.");
+        // 1.1.13: written with write-through, flushed and read back before it replaces the cached copy (Beep 20 Nov 2026, Linux:
+        // the cached list had 0x00 bytes on every later launch).
         for(int attempt=0;;attempt++)
         {
-            try
-            {
-                using var r=await OpenAsync(client,p.Index.Url,0,ct);
-                if(r.Content.Headers.ContentLength>MaxIndexSize)throw new InvalidDataException("File list is too large.");
-                var bytes=await r.Content.ReadAsByteArrayAsync(ct);
-                if(!Valid(bytes))throw new InvalidDataException("File list checksum failed; the game will not start.");
-                // 1.1.13: written with write-through, flushed and read back before it replaces the cached copy (Beep 20 Nov 2026, Linux:
-                // the cached list had 0x00 bytes on every later launch).
-                using(var fs=new FileStream(dest+".part",FileMode.Create,FileAccess.Write,FileShare.None,1<<16,FileOptions.WriteThrough)){fs.Write(bytes);fs.Flush(true);}
-                if(!Valid(await File.ReadAllBytesAsync(dest+".part",ct)))throw new IOException("The file list did not read back correctly.");
-                File.Move(dest+".part",dest,true);return;
-            }
-            catch(Exception ex) when((ex is HttpRequestException || ex is IOException && ex is not InvalidDataException) && !ct.IsCancellationRequested && attempt<2)
-            { await Task.Delay(TimeSpan.FromSeconds(attempt+1),ct); }
+            using(var fs=new FileStream(dest+".part",FileMode.Create,FileAccess.Write,FileShare.None,1<<16,FileOptions.WriteThrough)){fs.Write(bytes);fs.Flush(true);}
+            if(Valid(await File.ReadAllBytesAsync(dest+".part",ct)))break;
+            if(attempt>=2)throw new IOException("The file list did not read back correctly.");
+            await Task.Delay(TimeSpan.FromSeconds(attempt+1),ct);
         }
+        File.Move(dest+".part",dest,true);
     }
     public static DistributionRelease Select(DistributionManifest m)=>
         (DevChannel && Chosen is string v ? m.Releases.FirstOrDefault(r=>r.Version==v) : null) ?? m.Releases.Single(r=>r.Version==(m.LockedVersion??m.Current));
@@ -191,49 +195,60 @@ public static class HostedDistribution
             File.Copy(bundled,dest+".part",true);File.Move(dest+".part",dest,true);return dest;
         }
         var part=dest+".part";
-        // 1.1.14 (Osama 21 Nov 2026, players unsure whether PLAY "is downloading something or stalling"): a body read with no data for
-        // StallTimeout (60 s) gives up and resumes from the .part file; 6 attempts, like the models and music files.
-        const int attempts=6;
-        for(int attempt=0;attempt<attempts;attempt++)
+        await FetchAsync(client,p.Url,part,p.Size,done=>progress?.Report(new(Loc.T("Downloading {0}",p.Filename),(double)done/p.Size,LaunchStage.Mod,done,p.Size)),
+            (have,note)=>progress?.Report(new(Loc.T("Downloading {0}",p.Filename),(double)have/p.Size,LaunchStage.Mod,have,p.Size,Note:note)),ct);
+        if(!ValidFile(part,p)){File.Delete(part);throw new InvalidDataException("Package checksum failed; the game will not start.");}
+        File.Move(part,dest,true);return dest;
+    }
+
+    /// <summary>1.1.27: the one download loop for packages, the file list, MelonLoader and the launcher itself. Resumes from <paramref name="part"/>,
+    /// gives up a silent connection after StallTimeout and goes on over the next route. After one dead try on each route it throws
+    /// StalledException (the caller then takes the Google Drive copy); a download that is not on our server gets PoorTries tries.
+    /// The caller checks the SHA-256. size = null: the server's own length is used.</summary>
+    internal static async Task FetchAsync(HttpClient client,string url,string part,long? size,Action<long>? onBytes,Action<long,string>? onRetry,CancellationToken ct)
+    {
+        int poor=0;
+        while(true)
         {
+            long offset=File.Exists(part)?new FileInfo(part).Length:0;
+            if(size is long full && offset>=full){File.Delete(part);offset=0;}
+            long start=offset,want=size??-1;int route=MirrorHandler.Route;Exception fail;bool disk=false;
+            using(var stall=CancellationTokenSource.CreateLinkedTokenSource(ct))
             try
             {
-                long offset=File.Exists(part)?new FileInfo(part).Length:0;
-                if(offset>=p.Size){File.Delete(part);offset=0;}
-                using var r=await OpenAsync(client,p.Url,offset,ct);
+                stall.CancelAfter(AnswerTimeout);
+                using var r=await OpenAsync(client,url,offset,stall.Token);
                 bool resume=r.StatusCode==HttpStatusCode.PartialContent && r.Content.Headers.ContentRange?.From==offset;
                 if(r.StatusCode==HttpStatusCode.PartialContent && !resume)throw new InvalidDataException("Invalid resumed package response.");
-                if(!resume)offset=0;
-                await using(var src=await r.Content.ReadAsStreamAsync(ct))
+                if(!resume)start=offset=0;
+                if(want<0 && r.Content.Headers.ContentLength is long rest)want=offset+rest;
+                await using(var src=await r.Content.ReadAsStreamAsync(stall.Token))
                 await using(var dst=new FileStream(part,resume?FileMode.Append:FileMode.Create,FileAccess.Write,FileShare.None,131072,true))
                 {
                     var buffer=new byte[131072];long done=offset;int read;var last=DateTime.MinValue;
-                    using var stall=CancellationTokenSource.CreateLinkedTokenSource(ct);
                     while(true)
                     {
                         stall.CancelAfter(StallTimeout);   // restarts the stall clock for every read
-                        try{read=await src.ReadAsync(buffer,stall.Token);}
-                        catch(OperationCanceledException) when(!ct.IsCancellationRequested)
-                        {throw new IOException(Loc.T("no data for {0} s",(int)StallTimeout.TotalSeconds));}
-                        if(read<=0)break;
-                        done+=read;if(done>p.Size)throw new InvalidDataException("Package is larger than its manifest size.");
-                        await dst.WriteAsync(buffer.AsMemory(0,read),ct);
-                        if((DateTime.UtcNow-last).TotalMilliseconds>250){progress?.Report(new(Loc.T("Downloading {0}",p.Filename),(double)done/p.Size,LaunchStage.Mod,done,p.Size));last=DateTime.UtcNow;}
+                        if((read=await src.ReadAsync(buffer,stall.Token))<=0)break;
+                        done+=read;if(size is long max && done>max)throw new InvalidDataException("The download is larger than its list entry.");
+                        disk=true;await dst.WriteAsync(buffer.AsMemory(0,read),ct);disk=false;   // a full disk is no network fault: not retried
+                        if((DateTime.UtcNow-last).TotalMilliseconds>250 || done==want){onBytes?.Invoke(done);last=DateTime.UtcNow;}
                     }
                 }
-                if(new FileInfo(part).Length!=p.Size)throw new IOException("Incomplete package download.");
-                if(!ValidFile(part,p)){File.Delete(part);throw new InvalidDataException("Package checksum failed; the game will not start.");}
-                File.Move(part,dest,true);return dest;
+                if(want<0 || new FileInfo(part).Length==want)return;
+                fail=new IOException("Incomplete download.");
             }
-            catch(Exception ex) when((ex is HttpRequestException || ex is IOException && ex is not InvalidDataException) && !ct.IsCancellationRequested && attempt<attempts-1)
-            {
-                long have=File.Exists(part)?new FileInfo(part).Length:0;
-                progress?.Report(new(Loc.T("Downloading {0}",p.Filename),(double)have/p.Size,LaunchStage.Mod,have,p.Size,
-                    Note:Loc.T("The download was interrupted ({0}). Trying again ({1} of {2})…",ex.Message,attempt+2,attempts)));
-                await Task.Delay(TimeSpan.FromSeconds(Math.Min(2*(attempt+1),10)),ct);
-            }
+            catch(OperationCanceledException) when(!ct.IsCancellationRequested){fail=new IOException(Loc.T("no data for {0} s",(int)StallTimeout.TotalSeconds));}
+            catch(Exception ex) when((ex is HttpRequestException || ex is IOException && ex is not InvalidDataException) && !disk && !ct.IsCancellationRequested){fail=ex;}
+            long have=File.Exists(part)?new FileInfo(part).Length:0;
+            poor=have-start>=GoodTry?0:poor+1;
+            bool ours=MirrorHandler.Stalled(url,route,have-start,fail.Message);
+            if(ours && poor>=MirrorHandler.Routes)throw new StalledException(Loc.T("The download from freedomarrow.app keeps stopping on this connection ({0}).",fail.Message),fail);
+            if(poor>=PoorTries)throw new IOException("The download did not finish: "+fail.Message,fail);
+            onRetry?.Invoke(have,ours ? Loc.T("The connection stalled ({0}). Trying another route ({1} of {2})…",fail.Message,Math.Max(poor,1)+1,MirrorHandler.Routes)
+                : Loc.T("The download was interrupted ({0}). Trying again ({1} of {2})…",fail.Message,Math.Max(poor,1)+1,PoorTries));
+            await Task.Delay(TimeSpan.FromSeconds(Math.Min(poor,5)),ct);
         }
-        throw new IOException("Package could not be downloaded.");
     }
 
     /// <summary>Reads and verifies the signed list; offline it uses the last verified cached one. Unsigned, damaged or older lists are refused.</summary>
@@ -297,13 +312,32 @@ public static class HostedDistribution
             await PrepareFromAsync(SignedManifest.MirrorUrl,progress,ct);
         }
     }
+    /// <summary>The package with its address in the signed Google Drive list, or null when that list cannot be read or has another file.</summary>
+    static async Task<DistributionPackage?> DriveCopyAsync(DistributionPackage p,CancellationToken ct)
+    {
+        try
+        {
+            var (list,_)=await ReadManifestAsync(Http,SignedManifest.MirrorUrl!,null,null,ct);
+            var same=list.Releases.Select(r=>r.Gameplay).FirstOrDefault(g=>g.Size==p.Size && g.Sha256.Equals(p.Sha256,StringComparison.OrdinalIgnoreCase));
+            NetDiagnostics.Append(same==null?"the Google Drive list has no copy of "+p.Filename:"going on with "+p.Filename+" from Google Drive");
+            return same==null?null:p with { Url=same.Url };
+        }
+        catch(Exception ex) when(!ct.IsCancellationRequested){NetDiagnostics.Append("the Google Drive list could not be read: "+NetDiagnostics.Describe(ex));return null;}
+    }
     static async Task PrepareFromAsync(string url,IProgress<LaunchProgress> progress,CancellationToken ct)
     {
         progress.Report(new(Loc.T("Checking the Freedom Arrow version list…"),Stage:LaunchStage.Mod));
         Directory.CreateDirectory(CacheRoot);
         var (manifest,envelope)=await ReadManifestAsync(Http,url,ManifestFile,progress,ct);
         var selected=Select(manifest);
-        await EnsurePackageAsync(selected.Gameplay,Http,CacheRoot,progress,ct);
+        try{await EnsurePackageAsync(selected.Gameplay,Http,CacheRoot,progress,ct);}
+        catch(StalledException) when(SignedManifest.MirrorUrl!=null && url!=SignedManifest.MirrorUrl)
+        {
+            // Every route to our server went silent: the same file (same SHA-256) from Google Drive, going on where it stopped.
+            var copy=await DriveCopyAsync(selected.Gameplay,ct);if(copy==null)throw;
+            progress.Report(new(Loc.T("freedomarrow.app keeps stalling on this connection; downloading from Google Drive…"),Stage:LaunchStage.Mod));
+            await EnsurePackageAsync(copy,Http,CacheRoot,progress,ct);
+        }
         // With a file list the Assets files are fetched one by one during install (AssetsIndexInstall); the full pack is not downloaded.
         if(selected.Assets.Index!=null)await EnsureIndexAsync(selected.Assets,Http,CacheRoot,progress,ct);
         else await EnsurePackageAsync(selected.Assets,Http,CacheRoot,progress,ct);

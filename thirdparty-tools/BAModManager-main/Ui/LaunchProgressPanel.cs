@@ -301,7 +301,7 @@ internal sealed class LaunchProgressPanel : Control
             int s = (int)quiet;
             if (quiet < QuietAfter) { dot = Theme.Good; text = T("Downloading: data is arriving."); }
             else if (quiet < WaitingAfter) { dot = Theme.Warn; text = T("No data for {0} s. Waiting for the server…", s); }
-            else if (quiet < ProblemAfter) { dot = Theme.Warn; text = T("No data for {0} s. Still waiting; the download restarts by itself at 60 s.", s); }
+            else if (quiet < ProblemAfter) { dot = Theme.Warn; text = T("No data for {0} s. If nothing arrives, the launcher tries another route by itself.", s); }
             else { dot = Theme.Bad; text = T("No data for {0} s. Check your internet or VPN. If you close the launcher and start again, finished files are kept.", s); }
         }
         else

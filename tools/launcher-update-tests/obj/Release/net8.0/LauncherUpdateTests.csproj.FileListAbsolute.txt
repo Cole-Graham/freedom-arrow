@@ -1,0 +1,15 @@
+/home/sam/tars/work/ba-dev/replicas/codex/work/launcher-mirror-wt/tools/launcher-update-tests/bin/Release/net8.0/LauncherUpdateTests
+/home/sam/tars/work/ba-dev/replicas/codex/work/launcher-mirror-wt/tools/launcher-update-tests/bin/Release/net8.0/LauncherUpdateTests.deps.json
+/home/sam/tars/work/ba-dev/replicas/codex/work/launcher-mirror-wt/tools/launcher-update-tests/bin/Release/net8.0/LauncherUpdateTests.runtimeconfig.json
+/home/sam/tars/work/ba-dev/replicas/codex/work/launcher-mirror-wt/tools/launcher-update-tests/bin/Release/net8.0/LauncherUpdateTests.dll
+/home/sam/tars/work/ba-dev/replicas/codex/work/launcher-mirror-wt/tools/launcher-update-tests/bin/Release/net8.0/LauncherUpdateTests.pdb
+/home/sam/tars/work/ba-dev/replicas/codex/work/launcher-mirror-wt/tools/launcher-update-tests/obj/Release/net8.0/LauncherUpdateTests.GeneratedMSBuildEditorConfig.editorconfig
+/home/sam/tars/work/ba-dev/replicas/codex/work/launcher-mirror-wt/tools/launcher-update-tests/obj/Release/net8.0/LauncherUpdateTests.AssemblyInfoInputs.cache
+/home/sam/tars/work/ba-dev/replicas/codex/work/launcher-mirror-wt/tools/launcher-update-tests/obj/Release/net8.0/LauncherUpdateTests.AssemblyInfo.cs
+/home/sam/tars/work/ba-dev/replicas/codex/work/launcher-mirror-wt/tools/launcher-update-tests/obj/Release/net8.0/LauncherUpdateTests.csproj.CoreCompileInputs.cache
+/home/sam/tars/work/ba-dev/replicas/codex/work/launcher-mirror-wt/tools/launcher-update-tests/obj/Release/net8.0/LauncherUpdateTests.sourcelink.json
+/home/sam/tars/work/ba-dev/replicas/codex/work/launcher-mirror-wt/tools/launcher-update-tests/obj/Release/net8.0/LauncherUpdateTests.dll
+/home/sam/tars/work/ba-dev/replicas/codex/work/launcher-mirror-wt/tools/launcher-update-tests/obj/Release/net8.0/refint/LauncherUpdateTests.dll
+/home/sam/tars/work/ba-dev/replicas/codex/work/launcher-mirror-wt/tools/launcher-update-tests/obj/Release/net8.0/LauncherUpdateTests.pdb
+/home/sam/tars/work/ba-dev/replicas/codex/work/launcher-mirror-wt/tools/launcher-update-tests/obj/Release/net8.0/LauncherUpdateTests.genruntimeconfig.cache
+/home/sam/tars/work/ba-dev/replicas/codex/work/launcher-mirror-wt/tools/launcher-update-tests/obj/Release/net8.0/ref/LauncherUpdateTests.dll

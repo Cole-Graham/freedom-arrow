@@ -109,23 +109,10 @@ public sealed class MelonLoaderService
         throw new InvalidOperationException(T("MelonLoader {0} has no {1} download.", tag, _cfg.MelonLoaderAsset));
     }
 
-    public async Task DownloadAsync(string url, string destination, IProgress<double>? progress, CancellationToken ct)
+    public async Task DownloadAsync(string url, string destination, IProgress<double>? progress, CancellationToken ct, long? size = null)
     {
-        using var resp = await Http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct);
-        resp.EnsureSuccessStatusCode();
-        var total = resp.Content.Headers.ContentLength;
-
-        await using var src = await resp.Content.ReadAsStreamAsync(ct);
-        await using var dst = File.Create(destination);
-        var buffer = new byte[81920];
-        long done = 0;
-        int read;
-        while ((read = await src.ReadAsync(buffer, ct)) > 0)
-        {
-            await dst.WriteAsync(buffer.AsMemory(0, read), ct);
-            done += read;
-            if (total > 0) progress?.Report((double)done / total.Value);
-        }
+        if (File.Exists(destination)) File.Delete(destination);
+        await HostedDistribution.FetchAsync(Http, url, destination, size, size > 0 ? n => progress?.Report((double)n / size.Value) : null, null, ct);
     }
 
     /// <summary>Extracts a MelonLoader zip into the game folder, replacing an older MelonLoader.</summary>

@@ -22,24 +22,12 @@ public static class SelfUpdate
     {
         if (release == null || !Version.TryParse(release.Version, out var listed) || listed <= Current) return false;
         var next = exe + ".new";
-        var label = Loc.T("Downloading launcher {0}…", release.Version); var shown = DateTime.MinValue;
+        var label = Loc.T("Downloading launcher {0}…", release.Version);
         progress?.Report(new LaunchProgress(label, 0, LaunchStage.Launcher, 0, release.Size));
-        using (var response = await HostedDistribution.OpenAsync(client, release.Url, 0, ct))
-        {
-            if (response.Content.Headers.ContentLength is long length && length != release.Size)
-                throw new InvalidDataException("The launcher download has the wrong size, so it was not installed.");
-            await using var src = await response.Content.ReadAsStreamAsync(ct);
-            await using var dst = new FileStream(next, FileMode.Create, FileAccess.Write, FileShare.None, 131072, true);
-            var buffer = new byte[131072]; long done = 0; int read;
-            while ((read = await src.ReadAsync(buffer, ct)) > 0)
-            {
-                done += read;
-                if (done > release.Size) throw new InvalidDataException("The launcher download is larger than listed, so it was not installed.");
-                await dst.WriteAsync(buffer.AsMemory(0, read), ct);
-                if ((DateTime.UtcNow - shown).TotalMilliseconds >= 250 || done == release.Size)
-                { shown = DateTime.UtcNow; progress?.Report(new LaunchProgress(label, (double)done / release.Size, LaunchStage.Launcher, done, release.Size)); }
-            }
-        }
+        if (File.Exists(next)) File.Delete(next);
+        await HostedDistribution.FetchAsync(client, release.Url, next, release.Size,
+            done => progress?.Report(new LaunchProgress(label, (double)done / release.Size, LaunchStage.Launcher, done, release.Size)),
+            (have, note) => progress?.Report(new LaunchProgress(label, (double)have / release.Size, LaunchStage.Launcher, have, release.Size, Note: note)), ct);
         if (!HostedDistribution.Matches(next, release.Size, release.Sha256))
         {
             File.Delete(next);

@@ -115,7 +115,8 @@ public static class AssetsIndexInstall
 
     // 1.1.11 (Osama 20 Nov 2026, Chinese players "stuck" on PLAY): a body read that gets no data for StallTimeout is retried.
     // HttpClient.Timeout does not cover body reads after ResponseHeadersRead, so a stalled connection could wait forever.
-    internal static TimeSpan StallTimeout = TimeSpan.FromSeconds(60);
+    // 1.1.27: 20 s, and every retry takes the next route to our server (MirrorHandler.Stalled).
+    internal static TimeSpan StallTimeout = TimeSpan.FromSeconds(20);
     private const int Attempts = 6;
 
     private static async Task DownloadAsync(AssetsIndex index, AssetsIndexFile f, string path, CancellationToken ct, Action<long>? onBytes = null,
@@ -128,6 +129,7 @@ public static class AssetsIndexInstall
         for (int attempt = 0; ; attempt++)
         {
             if (done > 0) { onBytes?.Invoke(-done); done = 0; }   // a retry starts the file again
+            int route = MirrorHandler.Route;
             try
             {
                 using var req = new HttpRequestMessage(HttpMethod.Get, url);
@@ -162,7 +164,7 @@ public static class AssetsIndexInstall
             }
             catch (Exception ex) when ((ex is HttpRequestException || ex is IOException && ex is not InvalidDataException ||
                                         ex is OperationCanceledException) && !ct.IsCancellationRequested && attempt < Attempts - 1)
-            { onRetry?.Invoke(attempt, ex); await Task.Delay(TimeSpan.FromSeconds(Math.Min(2 * (attempt + 1), 10)), ct); }
+            { MirrorHandler.Stalled(url, route, done, ex.Message); onRetry?.Invoke(attempt, ex); await Task.Delay(TimeSpan.FromSeconds(Math.Min(2 * (attempt + 1), 10)), ct); }
             finally { if (File.Exists(temp)) File.Delete(temp); }
         }
     }
@@ -183,6 +185,7 @@ public static class AssetsIndexInstall
             for (int attempt = 0; ; attempt++)
             {
                 if (done > 0) { onBytes?.Invoke(-done); done = 0; }
+                int route = MirrorHandler.Route;
                 try
                 {
                     using var req = new HttpRequestMessage(HttpMethod.Get, url);
@@ -217,7 +220,7 @@ public static class AssetsIndexInstall
                 catch (Exception ex) when ((ex is HttpRequestException { StatusCode: null or >= System.Net.HttpStatusCode.InternalServerError } ||
                                             ex is IOException && ex is not InvalidDataException || ex is OperationCanceledException) &&
                                            !ct.IsCancellationRequested && attempt < Attempts - 1)
-                { onRetry?.Invoke(attempt, ex); await Task.Delay(TimeSpan.FromSeconds(Math.Min(2 * (attempt + 1), 10)), ct); }
+                { MirrorHandler.Stalled(url, route, done, ex.Message); onRetry?.Invoke(attempt, ex); await Task.Delay(TimeSpan.FromSeconds(Math.Min(2 * (attempt + 1), 10)), ct); }
             }
             using var archive = ZipFile.OpenRead(zip);
             foreach (var (f, path) in wanted)
