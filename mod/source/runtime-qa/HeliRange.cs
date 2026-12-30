@@ -163,7 +163,7 @@ static class HeliRange
     }
     public static unsafe void OpticsBefore(FogOfWarUnit __instance,Entity __0,ref float __3)
     {
-        if(opticsBroken||!Runtime.IsApplied)return;
+        if(opticsBroken||!Runtime.IsApplied||SightWatch.Native(__instance))return;
         long t0=Stopwatch.GetTimestamp();
         try
         {

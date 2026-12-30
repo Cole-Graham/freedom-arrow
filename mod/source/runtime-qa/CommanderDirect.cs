@@ -40,6 +40,17 @@ internal static partial class Commander
         if (locks.Count == 0 || directNow || list == null) return false; var l = list.TryCast<Il2CppSystem.Collections.Generic.List<int>>(); if (l == null || l.Count == 0) return false;
         for (int i = l.Count - 1; i >= 0; i--) if (HeldOne(l[i], by)) l.RemoveAt(i); return l.Count == 0;
     }
+    // SightWatch: bots' units of a blind side that hold fire without an order of the server
+    internal static int FreeSide(string side, Il2CppDefaultEcs.EntitySet set)
+    {
+        var l = new List<int>(); var bus = theBus; if (bus == null) return 0;
+        if (bots.Any(b => b.Side == side)) foreach (var (u, x) in entByUid)
+        {
+            var e = x; if (!e.IsAlive || !e.Has<Il2CppBrokenArrow.Client.Ecs.BattleSystem.Components.HoldFireComponent>() || locks.TryGetValue(u, out var h) && h.Quiet) continue;
+            if (Info(e, System.Runtime.CompilerServices.Unsafe.As<Il2CppDefaultEcs.Entity, long>(ref e)).side == side && NativeEcs.Read<Il2CppBrokenArrow.Shared.Ecs.Components.UnitComponent>(e)?.Owner?.TryCast<Il2CppBrokenArrow.Client.Ecs.Utils.PlayerInfo>()?.IsBot == true) l.Add(u);
+        }
+        if (l.Count > 0) bus.Commands.HoldFireCommand.Invoke(Ints(l), false); return l.Count;
+    }
     static void CmdDrive(EcsEventBus bus, MoveComplexData d, [CallerMemberName] string by = "") { if (!Held(d.UnitList, by)) bus.Commands.MoveComplex.Invoke(d); }
     static void CmdUnload(EcsEventBus bus, UnloadCommandData d, [CallerMemberName] string by = "") { if (!Held(d.UnitsList, by)) bus.Commands.UnloadCommand.Invoke(d); }
     static void CmdRefund(EcsEventBus bus, NodeRefundData d, [CallerMemberName] string by = "") { if (!Held(d.UnitList, by)) bus.Commands.RefundCommand.Invoke(d); }
