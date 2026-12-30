@@ -19,6 +19,8 @@ N=$HOME/ba-native; ST=$N/build-sets.status; U=$HOME/Unity/Hub/Editor/6000.3.24f1
 case $CONF in dev|release) ;; *) echo "config must be dev or release" >&2; exit 2;; esac
 [ $# -gt 0 ] || { echo "no SET given" >&2; exit 2; }
 log(){ echo "$(date '+%F %T') $*" | tee -a $ST; }
+# ~/ba-native/cores: the cores of the PC this may use, e.g. 16-31, the efficiency cores: the game runs beside it (Osama 30 Dec 2026 01:23: "keep going I told you not to stop"). No file: all cores
+[ -s $HOME/ba-native/cores ] && taskset -a -pc "$(cat $HOME/ba-native/cores)" $$ >/dev/null
 pgrep -f 'Editor/Unity .*-batchmode' >/dev/null && { log "another Unity batch build is running: stop"; exit 3; }
 log "START config=$CONF sets=$*"
 rc=0
@@ -37,7 +39,7 @@ P
   rm -rf $N/fa-native/ServerData/FA_$set   # build output only; the assets in Assets/FA/$set stay
   L=$N/build-sets-$CONF-$low.log
   log "$set building ($(python3 -c "import json;print(len(json.load(open('$cfg'))['units']))" ) units)"
-  FA_SET=$set FA_UNITS=$cfg FA_IN=$N/in/$low timeout 5400 $U -batchmode -nographics -quit -buildTarget StandaloneWindows64 \
+  FA_SET=$set FA_UNITS=$cfg FA_IN=$N/in/$low timeout ${FA_UNITY_LIMIT:-14400} $U -batchmode -nographics -quit -buildTarget StandaloneWindows64 \
     -projectPath $N/fa-native -executeMethod FANative.BuildRocNative.Run -logFile $L
   r=$?
   # 28 Dec 2026 (1.0.0-dev.11): Unity threw (a stand-in prefab was not in the project) and still ended with 0, so the set looked built. No address list = not built.
