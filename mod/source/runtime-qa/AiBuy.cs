@@ -210,8 +210,11 @@ internal sealed class AiBuy
     AiCard Sead(In i)
     {
         if (!SeadOk(i)) return null;
-        return BestSead(cards.Where(c => c.Sead && (!c.Strike || !AiRules.PlaneBudget.On(Plus) && i.Age >= NoBombers)).ToList());   // the LLM's team: a SEAD plane with bombs flies strikes itself, it is no escort
+        // unit limits: one that is left; none left but one in the air: still told, for what hangs on it (bombers may go behind that one), but Cover buys none; none left and none in the air: as a deck without a SEAD plane
+        var l = cards.Where(c => c.Sead && (!c.Strike || !AiRules.PlaneBudget.On(Plus) && i.Age >= NoBombers)).ToList(); var left = l.Where(c => Left(c) > 0).ToList();
+        return BestSead(left.Count > 0 || i.Seads == 0 && !i.MateSead ? left : l);   // the LLM's team: a SEAD plane with bombs flies strikes itself, it is no escort
     }
+    AiCard Cover(In i) => Sead(i) is { } s && Left(s) > 0 ? s : null;   // the one to buy
     internal static bool Escorts(AiCard c) => c.R == AiRole.Air && c.Sead && !c.Strike;
     static AiCard BestSead(List<AiCard> l)
     {
@@ -379,8 +382,8 @@ internal sealed class AiBuy
         if (Grounded) return null;
         bool Can(AiCard c) => Allowed(c, i) && c.Cost <= max;
         // the SEAD cover of the bomber just bought
-        seadPrice = Sead(i)?.Cost ?? 0; if (coverFor != null) { var s = Sead(i); if (s == null) coverFor = null; else if (s.Cost <= max) return Make(s, $"SEAD cover for {coverFor.U.Name}"); }
-        if (i.SeadWanted && Sead(i) is { } forMate && forMate.Cost <= max) return Make(forMate, "SEAD cover for a strike plane of the team");
+        seadPrice = Sead(i)?.Cost ?? 0; if (coverFor != null) { var s = Cover(i); if (s == null) coverFor = null; else if (s.Cost <= max) return Make(s, $"SEAD cover for {coverFor.U.Name}"); }
+        if (i.SeadWanted && Cover(i) is { } forMate && forMate.Cost <= max) return Make(forMate, "SEAD cover for a strike plane of the team");
         if ((i.DropTarget >= 180 || i.MissileTarget >= 150 || i.GuidedTarget >= 150) && i.Age >= NoBombers && i.Strikes == 0 && i.TeamStrikes < 2 && i.Age - lastStrike > Tune.StrikeEvery.For(Bot))
         {
             var s = Sead(i); int cover = i.Seads > 0 || i.MateSead ? 0 : s?.Cost ?? 9999; var st = s == null ? new List<AiCard>() : cards.Where(c => c.R == AiRole.Air && c.Strike && !c.Sead && Allowed(c, i) && c.Cost + cover <= max).ToList();
@@ -462,7 +465,7 @@ internal sealed class AiBuy
         int want = i.Age >= Tune.ThirdSam.For(Bot) ? 3 : i.Age >= Tune.SecondSam.For(Bot) ? 2 : 1;   // long-range SAMs
         if (his) return Requests.Count > 0 ? Asked() : Lean.Count > 0 ? Mixed() : null;
         // the SEAD cover of the bomber just bought
-        if (!Fund(i) && coverFor != null) { var s = Sead(i); if (s == null) coverFor = null; else if (s.Cost <= max) return Make(s, $"SEAD cover for {coverFor.U.Name}"); }
+        if (!Fund(i) && coverFor != null) { var s = Cover(i); if (s == null) coverFor = null; else if (s.Cost <= max) return Make(s, $"SEAD cover for {coverFor.U.Name}"); }
         // Osama 24 Dec 2026, match g60: "how did the patriots make it to the zones before the wheeled infantry?" The SAM was bought first and drove off at 100 km/h, the squads on fast wheels came after the tanks and sat behind
         // them in the column at 60. So the first two of those he asked for are the first units of all, as long as the money for the SAM, the AA helicopter, the scouts and the fighter stays
         if (Plus && i.Age < 10f && fastFirst < 2)
@@ -606,7 +609,7 @@ internal sealed class AiBuy
             if (AiRules.PlaneBudget.On(Plus) && role == AiRole.Air) continue;   // fighters: the team's one, above
             else if (role == AiRole.Air)
             {   // a fighter while there is under one per two bombers, or no bomber may be bought; SEAD when there is none; else a bomber
-                var s = Sead(i); if (i.Seads == 0 && s != null && s.Cost <= max && i.Age - lastSead > 150f) return Make(s, "SEAD plane");
+                var s = Cover(i); if (i.Seads == 0 && s != null && s.Cost <= max && i.Age - lastSead > 150f) return Make(s, "SEAD plane");
                 var fighters = o.Where(c => c.Cover && !c.Strike).ToList(); var bombers = o.Where(c => c.Strike && !c.Sead && s != null && c.Cost + s.Cost <= max).ToList();
                 if (fighters.Count > 0 && (bombers.Count == 0 || i.Covers * 2 < i.Strikes + 1)) o = fighters;
                 else if (bombers.Count > 0) o = bombers.Any(c => c.Profile == kind) ? bombers.Where(c => c.Profile == kind).ToList() : bombers;
@@ -636,7 +639,7 @@ internal sealed class AiBuy
                 if (mine == null) { if ((Choose(i, float.MaxValue, sam: true) ?? Choose(i, float.MaxValue, true)) is { Req: null } due) { due.Must = true; if (next == null || next.Why != due.Why) nextSince = i.Age; next = due; } else if (next?.Must == true) next = null; return null; }
                 HisBuys++; Pay(i, mine); if (coverFor != null && mine.Card == coverFor) Answers.Add((i.Age, $"{mine.Card.U.Name.Trim()} needs a SEAD plane in the air: without one it waits {Tune.SeadWait.For(Bot):0} s and flies home")); return mine;
             }
-            if (coverFor != null && Sead(i) is { } cover && cover.Cost <= i.Money) return Pay(i, Make(cover, $"SEAD cover for {coverFor.U.Name}"));   // his bomber: from all the money, not only the plane fund
+            if (coverFor != null && Cover(i) is { } cover && cover.Cost <= i.Money) return Pay(i, Make(cover, $"SEAD cover for {coverFor.U.Name}"));   // his bomber: from all the money, not only the plane fund
         }
         if (Off("staff_buys")) { if (Requests.Count == 0) return null; return Requests.Any(q => HisSead(i, q)) && SeadAsked(i) is { } his ? Pay(i, his) : Choose(i, i.Money, his: true) is { } mine && mine.Cost <= i.Money ? Pay(i, mine) : null; }   // only what he asks for
         return Now(i) ?? Idle(i);
