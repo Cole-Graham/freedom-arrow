@@ -1,6 +1,6 @@
 // FA Commander, log only: at what the guns, mortars and strike planes of the general's team aim (Osama 29 Dec 2026, 22:53, match 466b8ee6: "does the AI have god visioin he keeps sniping supply depots"; Virgil V391). Each order's line says what the
 // enemy cluster is made of, how long ago it was last seen and by which of our units (the first in the game's own VisibleTo, which may be a player's unit of that team). "NOT SEEN" marks a fault: nothing known there, last seen more than 75 s ago, or no observer.
-// There is a second gunner: the game's own artillery AI, on for every gun of a bot since dev.11 (Commander.Autofire). It fires without an order of ours, so nothing of the above says at what. The game's code (build 27569374): it takes enemy groups made of units
+// There may be a second gunner: the game's own artillery AI, on for every gun of a bot since dev.11 (Commander.Autofire). Whether it fires for our bots is not proven (match 10361354 leaves it open); if it does, nothing of the above says at what. The game's code (build 27569374): it takes enemy groups made of units
 // that are spotted at that moment (EntityQueryBuilder.With<FogOfWarVisibleMarker>), or the place an enemy gun fired from (counter-battery), and that place needs no sight. OwnFire notes when the ammunition of a gun falls without an order.
 using System;
 using System.Collections.Generic;
