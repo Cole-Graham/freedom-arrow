@@ -5,7 +5,7 @@ the Combined Arms Team and rename the unit to "SMAW Team." Reduce the ammunition
    (Osama 20 Dec: "Reserve Marine removed"); this script does not bring the card back.
 2. Combined Arms Team (card 'ROC SMAW Team'): its Stinger went in osama_infantry_1220.py; the card name is 'SMAW Team' again (Shawn's 9 Dec name
    'Combined Arms Team', shawn_1209.py, ends here). HUDName only; the internal Name stays.
-3. TC113 105mm Canister damage 14 -> 12: set at its source, cheetah105_1209.py (one shared round: Cheetah 105, Yongwu, Yongwu v2). Checked here.
+3. TC113 105mm Canister damage 14 -> 12 (11 since Osama's word of 30 Dec 2026): set at its source, cheetah105_1209.py (one shared round: Cheetah 105, Yongwu, Yongwu v2). Checked here.
 4. M60A3 TTS upgrade option "Yongwu v2" -> "M60A3 MLU" (Tim Gery 20 Dec 04:3x: "Changes to M60A3 TTS Upgrade Options: "Yongwu V2" renamed to
    "M60A3 MLU""). Option label and card name (UIName, ReplaceUnitName). The internal Name 'ROC M60A3 Yongwu v2' stays: roc-models.json and
    stage_roc.py select its model by that name. The "Yongwu" option keeps its name.
@@ -46,9 +46,9 @@ def apply(t, g, ok, rec):
     ok(U[u]['HUDName'] == 'SMAW Team' and U[u]['Name'] == CAT, (CAT, 'card name SMAW Team'))
     out[CAT] = {'unit': u, 'rename': ['Combined Arms Team', 'SMAW Team'], 'mains': kit(u)[0], 'extras': kit(u)[1]}
 
-    # 3. TC113 105mm Canister 12 damage (value in cheetah105_1209.py)
+    # 3. TC113 105mm Canister 11 damage (value in cheetah105_1209.py)
     can = [a for a in A.values() if a and a['Id'] >= 2900000 and a['HUDName'].strip() == 'TC113 105mm Canister']
-    ok(len(can) == 1 and can[0]['Damage'] == 12.0, ('one TC113 105mm Canister round, 12 damage', [(a['Id'], a['Damage']) for a in can]))
+    ok(len(can) == 1 and can[0]['Damage'] == 11.0, ('one TC113 105mm Canister round, 11 damage', [(a['Id'], a['Damage']) for a in can]))
     out['TC113 105mm Canister'] = {'ammo': can[0]['Id'], 'damage': can[0]['Damage'],
                                    'users': sorted({U[r['UnitId']]['HUDName'].strip() for r in rows('WeaponAmmunitionsJson', AmmunitionId=can[0]['Id'])})}
 

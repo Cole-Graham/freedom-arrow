@@ -1329,6 +1329,9 @@ with g.scope('euro'):print('ORDERS 1317 1229',json.dumps(osama_orders_1317_1229.
 # Armour and weapon choices that show on the models of his British packs, the Ares and the Ares Recce (Osama 29 Dec 2026 14:03-14:27). See uk_packs_1229.py.
 import uk_packs_1229
 with g.scope('euro'):print('UK PACKS 1229',json.dumps(uk_packs_1229.early(t,g,ok,rec),ensure_ascii=False))
+# Italy's two Typhoons (Osama 30 Dec 2026 03:1x). After every other new European card, so that no unit moves. See osama_italy_typhoon_1230.py.
+import osama_italy_typhoon_1230
+with g.scope('euro'):print('ITALY TYPHOONS 1230',json.dumps(osama_italy_typhoon_1230.apply(t,g,ok,rec),ensure_ascii=False))
 # ---------- M1E3 Abrams: a tank choice on the Abrams X card, its own armour, guns and speed; the M1147 AMP round for both (Osama 28 Dec 2026 00:10-00:12). Rows from the uk block.
 # See osama_m1e3_1228.py.
 import osama_m1e3_1228
@@ -1747,6 +1750,8 @@ import osama_roc_points_1227;print('ROC POINTS 1227',json.dumps(osama_roc_points
 import osama_roc_cards_1228;print('ROC CARDS 1228',json.dumps(osama_roc_cards_1228.apply(t,g,ok,rec,roc_hook.dev_version(V))))
 # Six Taiwanese units answered in Russian: the American sound preset of the same kind of vehicle (Virgil V426, 30 Dec 2026). See osama_roc_voices_1230.py.
 import osama_roc_voices_1230;print('ROC VOICES 1230',osama_roc_voices_1230.apply(t,g,ok,rec))
+# The Taiwanese APILAS shows its own picture instead of the AT4's (Osama 30 Dec 2026 03:2x). See osama_roc_icons_1230.py.
+import osama_roc_icons_1230;print('ROC ICONS 1230',json.dumps(osama_roc_icons_1230.apply(t,g,ok,rec,roc_hook.dev_version(V))))
 # ---------- Chinese names on the ROC infantry cards (Tim Gery's list, Osama 28 Dec 2026 02:54 "apply these names to the ROC units"). See tools/roc/tim_names_1228.py. After every check of the English names.
 sys.path.append(str(Path(__file__).resolve().parents[1]/'roc'));import tim_names_1228;print('ROC NAMES 1228',json.dumps(tim_names_1228.apply(t,g,ok),ensure_ascii=False))
 # Infantry prices, ammunition and kits (Lateralus 27 Dec 21:07). See lateralus/infantry_batch_1227.py.

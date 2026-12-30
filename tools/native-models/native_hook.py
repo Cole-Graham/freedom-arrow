@@ -100,7 +100,8 @@ def model_step(override, z, release=False):
 
 PAINT = 'UserData/FAModels/paint'
 # the paint a unit wears until the player picks one (Osama 28 Dec 2026: "Eurofighter goes to UK"; 29 Dec 03:27, Tornado: "replace it with the RAF roundels", sheet by tools/euro/tornado_raf.py)
-PAINT_FIRST = {'UK Typhoon FGR4': 'British', 'UK Typhoon F2': 'British', 'UK Tornado GR4': 'British'}
+PAINT_FIRST = {'UK Typhoon FGR4': 'British', 'UK Typhoon F2': 'British', 'UK Tornado GR4': 'British',
+               'IT Typhoon T1': 'RAF', 'IT Typhoon T3': 'RAF'}   # the seller's file name; the sheet is Italian: roundels, 37th Wing
 
 
 def paint_dev(override, z, native, release=False):
@@ -130,13 +131,14 @@ def paint_dev(override, z, native, release=False):
 # Units without a model of their own that show another unit's native model: unit Name -> that unit's Name. No new model and no FAModels entry, the row only points at an address the
 # native set already has. Spec 91 (Osama 25 Dec 2026; tools/pla-specs/euro_packages_1225.py): the Typhoon FGR4 is the
 # Eurofighter (it showed the F-16), the Wildcat the Lynx (it showed the AH-1Z); the Typhoon F2 is the same aircraft. It has the F-16's pylon points, as its data has
-OWN_FIRST = {'FR Rafale F5', 'UK Ajax v2', 'DE Skyranger 30 v2', 'UK Bulldog v2', 'UK FV432 Mortar', 'DE GTK Boxer v2', 'DE Schakal v2', 'UK Stormer HVM v2', 'UK Ajax Recce', 'TEST UK Boxer MIV'}   # shows its own model once a native set has one, MODEL_OF until then
+OWN_FIRST = {'FR Rafale F5', 'UK Ajax v2', 'DE Skyranger 30 v2', 'UK Bulldog v2', 'UK FV432 Mortar', 'DE GTK Boxer v2', 'UK Stormer HVM v2', 'UK Ajax Recce', 'TEST UK Boxer MIV'}   # shows its own model once a native set has one, MODEL_OF until then
 MODEL_OF = {'UK Typhoon FGR4': 'DE Eurofighter Typhoon', 'UK Wildcat HMA2': 'TEST UK Lynx AH',
             # Osama 29 Dec 2026 03:40: "BvS10VHM gets shared to all nations that use it": the British, Dutch and German cards show the French vehicle (tools/pla-specs/osama_orders_0340_1229.py)
             'UK BvS10 Viking': 'FR BvS10 VHM', 'NL BvS10 Viking': 'FR BvS10 VHM', 'DE BvS10': 'FR BvS10 VHM',
             # Osama 29 Dec 2026 03:22 to 03:27: the Tornado GR4 is back in the SAS spec on the German Tornado IDS model ("we have the german one"), in its Royal Air Force sheet (PAINT_FIRST)
             'UK Tornado GR4': 'TEST DE Tornado IDS',
             'UK Typhoon F2': 'DE Eurofighter Typhoon',
+            'IT Typhoon T1': 'DE Eurofighter Typhoon', 'IT Typhoon T3': 'DE Eurofighter Typhoon',   # Osama 30 Dec 2026 03:1x (tools/pla-specs/osama_italy_typhoon_1230.py)
             # Spec 92 (Osama 27 Dec 2026; tools/pla-specs/nlde_marines_1227.py): the Dutch Leopard 2A6MA2 is the German Leopard 2A6, the Dutch Fennek the German one
             'NL Leopard 2A6MA2': 'DE Leopard 2A6', 'NL Fennek LVB': 'TEST DE Fennek MG3',
             # Osama 28 Dec 2026 17:50 and 17:51: the Schakal RCT30 shows our Boxer CRV (both stand on the Vilkas, same turret point)
@@ -148,7 +150,7 @@ MODEL_OF = {'UK Typhoon FGR4': 'DE Eurofighter Typhoon', 'UK Wildcat HMA2': 'TES
             'UK Ajax v2': 'TEST UK Ajax',   # Osama 29 Dec 2026 14:09: card for his new Ajax model; the old Ajax until a native set has it (OWN_FIRST)
             'DE Skyranger 30 v2': 'DE Skyranger 30',   # Osama 29 Dec 2026 14:15: Germany's Skyranger card for the model of his Boxer pack; ours until a native set has it (OWN_FIRST)
             # Osama 29 Dec 2026 14:12 to 14:27: cards for the models of his British and Boxer packs; the old model until a native set has theirs (OWN_FIRST)
-            'UK Bulldog v2': 'UK Bulldog', 'UK FV432 Mortar': 'UK Bulldog', 'DE GTK Boxer v2': 'DE GTK Boxer', 'DE Schakal v2': 'DE Boxer CRV', 'UK Stormer HVM v2': 'TEST UK Stormer HVM',
+            'UK Bulldog v2': 'UK Bulldog', 'UK FV432 Mortar': 'UK Bulldog', 'DE GTK Boxer v2': 'DE GTK Boxer', 'UK Stormer HVM v2': 'TEST UK Stormer HVM',
             'FR Rafale B': 'FR Rafale C',   # Osama 29 Dec 2026 13:17: the nuclear Rafale (tools/pla-specs/osama_orders_1317_1229.py); no two-seat model
             # Osama 28 Dec 2026, 13:57 ("the v2,v3 takes over as the primary"; "Boxer MIV (replace the model with the GTK Boxer A2)"; tools/pla-specs/osama_units_out_1228.py): the old card keeps
             # its number and shows the newer model. These units have a model of their own in the sets up to 0.2.191; this list goes first

@@ -155,8 +155,7 @@
  },
  "7078": {
   "7078": "DE Schakal",
-  "7206": "DE Boxer CRV",
-  "7257": "DE Schakal v2"
+  "7206": "DE Boxer CRV"
  },
  "7082": {
   "7082": "DE Skyranger 30",
@@ -240,5 +239,9 @@
  },
  "7255": {
   "7255": "UK FV107 Scimitar"
+ },
+ "7261": {
+  "7261": "IT Typhoon T1",
+  "7262": "IT Typhoon T3"
  }
 }

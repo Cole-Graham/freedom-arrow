@@ -204,12 +204,6 @@
     }
    ]
   },
-  "DE Schakal v2": {
-   "slug": "schakalv2",
-   "mounts": "turret_0=-0,2.381,-1.094;weapon_0_1_2=-0,2.887,-1.044;recoil_0=-0,2.887,1.841;shell_spawn_0_0=-0,2.887,1.921;shell_spawn_1_0=-0.25,2.937,-0.544;shell_spawn_2_0=0.9,3.187,-1.344",
-   "parts": "",
-   "turrets": []
-  },
   "DE RCH 155": {
    "slug": "rch155",
    "mounts": "turret_0=-0,1.712,-2.158;turret_0/weapon_0=-0,3.087,-1.478;recoil_0=-0,3.087,6.402;turret_0/weapon_0/shell_spawn_0=-0,3.087,6.482",

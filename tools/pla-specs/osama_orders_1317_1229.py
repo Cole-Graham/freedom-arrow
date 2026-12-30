@@ -42,7 +42,8 @@ Jaguar's gun and reverse speed in euro_vehicle_weapons_1229.py, the two squad pi
   'UK FV107 Scimitar' ("scimitar we have a lot of paints and ugrade packages"): the base game's Scimitar (DLC2, 543) for the SAS spec's Recon tab (Osama 30 Dec 02:52; the Iron Division before) in every number, with its
   two armour choices; its machine gun under the British name L37A2 (the same row, euro_vehicle_weapons_1229.py).
   'DE GTK Boxer v2' ("we have UK and Germany Boxer variants in here"): every number of the GTK Boxer A2, same spec (92), the same squads ride it.
-  'DE Schakal v2' ("I don't really want to replace the current RCT30 ... because they're good"): the pack's RCT30 on a card beside the Schakal, every number of it, same spec.
+  'DE Schakal v2' ("I don't really want to replace the current RCT30 ... because they're good"): the pack's RCT30 on a card beside the Schakal, every number of it, same spec. Out again
+  since 30 Dec 2026 ("Schakal remove the V2"): made here for its number, 7257, and taken out by osama_units_out_1228.py.
   'UK Stormer HVM v2' (14:14 "stormer is just skins it looks like"; BA Codex's side by side of 14:28 shows the pack's body is the better one: round wheels, real grilles):
   a card beside the Stormer HVM for the pack's model, every number of it, same spec (91). Made last, 7258.
   Who rides the three carriers is copied in late(), when every squad card is made. They show the old models until a native set has one under their name (OWN_FIRST).
@@ -55,12 +56,12 @@ NO_MISSILE = ('FR LRU', 'DE MARS II')   # copies of the M270A1 MLRS without its 
 M270B1, MECH, SAS = 'UK M270B1', 80, 91
 AJAX, RECCE, RECCE_HUD, BRADLEY, BFIST = 'TEST UK Ajax', 'UK Ajax Recce', 'Ajax Recce', 'M2A3 Bradley', 'M7 BFIST'
 AJAX2, AJAX2_HUD = 'UK Ajax v2', 'Ajax v2'
-SKY, SKY2, SKY_HUD, GERMANY = 'DE Skyranger 30', 'DE Skyranger 30 v2', 'Skyranger 30', 25
+SKY, SKY2, SKY2_HUD, GERMANY = 'DE Skyranger 30', 'DE Skyranger 30 v2', 'Skyranger 30 v2', 25
 BULL, BULL2, BULL2_HUD, MORTAR, MORTAR_HUD, LAVM = 'UK Bulldog', 'UK Bulldog v2', 'FV432 Bulldog v2', 'UK FV432 Mortar', 'FV432 Mortar', 'LAV-M'
 SCIM, SCIM_UK, SCIM_HUD = 'DLC2 Scimitar', 'UK FV107 Scimitar', 'FV107 Scimitar'
 GTK, GTK2, GTK2_HUD, SCHAKAL, SCHAKAL2, SCHAKAL2_HUD, MARINES = 'DE GTK Boxer', 'DE GTK Boxer v2', 'GTK Boxer A2 v2', 'DE Schakal', 'DE Schakal v2', 'Schakal RCT30 v2', 92
 STORMER, STORMER2, STORMER2_HUD, SAS_SPEC = 'TEST UK Stormer HVM', 'UK Stormer HVM v2', 'Stormer HVM v2', 91
-TWINS = ((BULL2, BULL), (GTK2, GTK), (SCHAKAL2, SCHAKAL), (STORMER2, STORMER))   # every number of the old card; the same squads ride a carrier's twin
+TWINS = ((BULL2, BULL), (GTK2, GTK), (STORMER2, STORMER))   # every number of the old card; the same squads ride a carrier's twin. The Schakal's twin leaves again (osama_units_out_1228.OUT)
 CARRIER_STEP = {'CategoryType': 3, 'Role': 131, 'InfantrySlots': 0, 'TimeModifierResurrect': -120.0}   # what the base game's mortar carriers have (M1064A3, LAV-M)
 MORTAR_GUNS = ('M252 81mm', 'M240')   # of the LAV-M's weapons; its 120 mm Dragonfire option stays out
 SQUAD_OUT, SQUAD_IN = 'EU DE MG-Gruppe', 'EU DE sMG-Trupp'
@@ -145,7 +146,7 @@ def early(t, g, ok, rec):
     out[RECCE] = {'unit': rc, 'hud': RECCE_HUD, 'copy_of': c['copy_of'], 'cost': U[rc]['Cost'], 'cards': c['cards'], 'tab': 'Recon', 'optics': t['SensorsJson'][eye]['Name'], 'seats': 0}
     c = osama_mars_1228.clone(t, g, ok, AJAX, AJAX2, AJAX2_HUD, MECH); out[AJAX2] = {k: c[k] for k in ('unit', 'copy_of', 'cost', 'cards')}   # after the Recce: 7251
     ok([r['SpecializationId'] for r in rows('SpecializationAvailabilitiesJson', UnitId=one('Units', SKY))] == [92], (SKY, 'in the marine spec'))
-    c = osama_mars_1228.clone(t, g, ok, SKY, SKY2, SKY_HUD, GERMANY); out[SKY2] = {k: c[k] for k in ('unit', 'copy_of', 'cost', 'cards')}   # 7252
+    c = osama_mars_1228.clone(t, g, ok, SKY, SKY2, SKY2_HUD, GERMANY); out[SKY2] = {k: c[k] for k in ('unit', 'copy_of', 'cost', 'cards')}   # 7252; both cards read "Skyranger 30" until 30 Dec 2026 (Virgil V450)
     # the cards for the models of his British and Boxer packs, after 7252
     brief = lambda c: {k: c[k] for k in ('unit', 'copy_of', 'cost', 'cards')}
     out[BULL2] = brief(osama_mars_1228.clone(t, g, ok, BULL, BULL2, BULL2_HUD, MECH))   # 7253

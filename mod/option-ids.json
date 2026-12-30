@@ -646,7 +646,9 @@
     "UK Ares | Engine M2A3": 3300097,
     "UK Ares Recce | Armor M2A3 Bradley": 3300098,
     "UK Ares Recce | Ability M2A3": 3300099,
-    "UK Ares Recce | Engine M2A3": 3300100
+    "UK Ares Recce | Engine M2A3": 3300100,
+    "IT Typhoon T1 | EU loadout UK Typhoon F2": 3300101,
+    "IT Typhoon T3 | EU loadout UK Typhoon FGR4": 3300102
    },
    "OptionsJson": {
     "FR VAB 4x4 | Armor StrykerICV | Armor Stryker Base": 32100,
@@ -948,7 +950,18 @@
     "UK Ares Recce | Ability M2A3 | Ability M2A3 IronFist": 32401,
     "UK Ares Recce | Ability M2A3 | Ability M2A3 Base": 32402,
     "UK Ares Recce | Engine M2A3 | Engine M2A3 Base": 32403,
-    "UK Ares Recce | Engine M2A3 | Engine M2A3 Upgraded": 32404
+    "UK Ares Recce | Engine M2A3 | Engine M2A3 Upgraded": 32404,
+    "IT Typhoon T1 | EU loadout UK Typhoon F2 | EU IT Typhoon T1 Light CAP (AIM-120)": 32405,
+    "IT Typhoon T1 | EU loadout UK Typhoon F2 | EU IT Typhoon T1 Heavy CAP (AIM-120)": 32406,
+    "IT Typhoon T1 | EU loadout UK Typhoon F2 | EU IT Typhoon T1 Heavy CAP (AIM-120, IRIS-T)": 32407,
+    "IT Typhoon T3 | EU loadout UK Typhoon FGR4 | EU IT Typhoon T3 Heavy CAP (Meteor)": 32408,
+    "IT Typhoon T3 | EU loadout UK Typhoon FGR4 | EU IT Typhoon T3 Light CAP (Meteor)": 32409,
+    "IT Typhoon T3 | EU loadout UK Typhoon FGR4 | EU IT Typhoon T3 Heavy CAP (Meteor, IRIS-T)": 32410,
+    "IT Typhoon T3 | EU loadout UK Typhoon FGR4 | EU IT Typhoon T3 Light strike (GBU-49)": 32411,
+    "IT Typhoon T3 | EU loadout UK Typhoon FGR4 | EU IT Typhoon T3 Heavy strike (GBU-48)": 32412,
+    "IT Typhoon T3 | EU loadout UK Typhoon FGR4 | EU IT Typhoon T3 Light strike (Mk.82 500lb)": 32413,
+    "IT Typhoon T3 | EU loadout UK Typhoon FGR4 | EU IT Typhoon T3 Heavy strike (Mk.83 1000lb)": 32414,
+    "IT Typhoon T3 | EU loadout UK Typhoon FGR4 | EU IT Typhoon T3 Standoff strike (Storm Shadow)": 32415
    }
   }
  }
