@@ -19,7 +19,7 @@ namespace FreedomArrow.Conquest;
 public sealed partial class Prototype
 {
     const string PilotTargetLog="FREEDOM_ARROW_PILOT_TARGET OverkillScoringSystem.CalculateOverkillScore";
-    static volatile bool pilotTargetOff;
+    static volatile bool pilotTargetOff;internal static bool PilotTargetsOff=>pilotTargetOff;
     static int pilotTargetLogs;
     // What a rescued crew pays (PilotRefundBefore): bomber crews 120, others 100.
     static int PilotValue(int unitId)=>unitId is 324 or 327 ? 120 : 100;

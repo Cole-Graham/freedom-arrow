@@ -37,7 +37,7 @@ static class HeliRange
     static readonly ConcurrentDictionary<ulong,bool> heliTargets=new();
     static readonly ConcurrentDictionary<ulong,bool> radarUnits=new();
     static IntPtr hasHeli,hasRadar,getRadar,getRadarCode,getAlt,getAltCode,hasFog,getFog,getFogCode;
-    static bool rangeBroken,opticsBroken;
+    static bool rangeBroken,opticsBroken;public static bool Off=>opticsBroken;
     static long sensorHits,sensorMisses,rangeCalls,rangeChanged,rangeTicks,opticsCalls,opticsChanged,opticsTicks,lastLog;
     static int logged,unknown;
     static long logEvery;

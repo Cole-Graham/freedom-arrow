@@ -27,7 +27,7 @@ static class QuietSpotted
     const float Quiet = 1.2f, QuietSeconds = 10f, Step = 0.25f;
     const int MaxLog = 5;
     static IntPtr hasFog, getFog, getFogCode;
-    static bool broken; static int logged; static float next;
+    static bool broken; static int logged; static float next; public static bool Off => broken;
     static EntitySet units; static IntPtr unitsWorld;
     static readonly Dictionary<ulong, float> lastShot = new();
     static int shotsLogged;
