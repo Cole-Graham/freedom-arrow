@@ -870,7 +870,8 @@
    "unit": "ROC-5055"
   },
   "5061": {
-   "set": "ROC/Artillery"
+   "set": "ROC/Artillery",
+   "unit": "ROC-5061"
   },
   "5002": {
    "set": "ROC/AntiAir",
