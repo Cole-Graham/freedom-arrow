@@ -21,6 +21,7 @@ The Shaanxi SX2121, SX2306 and SX2306 Cargo have no Chinese model yet (the game 
 
 Osama picks a photo; the card is a new painting after it, not the photo with a filter (29 Dec 03:14: "you need to be stylizing these to the game's art style", "look at how the red is done").
 Table: `tools/pla-specs/osama_cards_squads_1229.py`; pictures `icons/FA_EU_INF_<name>-Portrait.png` (816x548, soft fade) and `.mask.png`.
+No European squad shows a picture of another faction (Osama 30 Dec 2026); the data check stops on one. A squad without a photo of its own takes a card of its nation: `STAND_IN` in the table.
 
 What makes a card look like the game's own:
 - Keep the photo's own composition: the same people, places, poses and equipment; only light, colour, background haze and rendering change (Osama 29 Dec 03:24: "you deviated kinda far from the original images"). Say in the

@@ -11,7 +11,7 @@ PICTURES = {
     'PARAS': ('EU UK Paras',),
     'GURKHAS': ('EU UK Gurkhas',),
     'RANGERS': ('EU UK Rangers',),
-    'RECON': ('EU UK Recce Patrol', 'EU UK FST', 'EU UK Pathfinders'),   # the British recon squads that are not special forces or snipers
+    'RECON': ('EU UK Recce Patrol', 'EU UK Pathfinders'),   # the British recon squads that are not special forces or snipers
     'NLRECON': ('EU NL Verkenners',),
     # Virgil's channel, 03:10 to 03:14: he sent the photo and named the squad, "stylize these for unit cards", "using the games art", "like the loading screen style": painted after the photo, see tools/cards/README.md
     'NLMARSOF': ('EU NL MARSOF',),   # special forces look
@@ -20,15 +20,47 @@ PICTURES = {
     'SCHERPSCHUTTERS': ('EU NL Scherpschutters',),
     'KUESTENEINSATZ': ('EU DE Kuesteneinsatz', 'EU DE Bordeinsatz'),
     # 03:30: "Hiematschutzen", "Panzergrenadiers but you'll need to give this image color"
-    # 29 Dec 13:2x (#virgil-fable): "feuerunterstutzungstrupp use the same image as the heimatschutz"; "sMG-trupp use the panzergren image" (it takes the place of the Panzergrenadiere MG3 squad)
-    'HEIMATSCHUTZ': ('EU DE Heimatschutz', 'EU DE JFST'),
-    'PANZERGRENADIERE': ('EU DE Panzergrenadiere', 'EU DE sMG-Trupp'),
+    'HEIMATSCHUTZ': ('EU DE Heimatschutz',),
+    'PANZERGRENADIERE': ('EU DE Panzergrenadiere',),
     # 03:32 "German sniper team", 03:33 "UK armored infantry"
     'SCHARFSCHUETZEN': ('EU DE Scharfschuetzen', 'EU DE Marinescharfschuetzen'),   # army and navy
-    'ARMOURED': ('EU UK Armoured Infantry',),
-    'SCOTS': ('EU UK Scots Guards',),   # 29 Dec 13:56 "image for scots guard"
-    # 03:35 "french units": the rifle squads and the patrol. The Akeron, Mistral, SAED and sniper teams keep pictures that show their job until he sends photos
-    'FRENCH': ('EU FR Fantassins', 'EU FR Voltigeurs', 'EU FR Marsouins RMT', 'EU FR Groupe LGI', 'EU FR Sapeurs', 'EU FR Patrouille'),
+    'ARMOURED': ('EU UK Armoured Infantry', 'EU UK Assault Pioneers'),   # 30 Dec 00:49 "assault pioneers use armored infantry card"
+    'SCOTS': ('EU UK Scots Guards',),   # 29 Dec 13:56 "image for scots guard"; 30 Dec 00:50 "Scots guard" with a new photo (the kneeling man who shouts) in place of the four men
+    # 03:35 "french units": the rifle squads
+    'FRENCH': ('EU FR Fantassins', 'EU FR Voltigeurs', 'EU FR Marsouins RMT', 'EU FR Groupe LGI'),
+    # 30 Dec 00:39 to 00:47, a photo each: "sapuers dassult", "French Recon", "french sniper team", "Mistral tema", "Akeron MP"
+    'SAPEURS': ('EU FR Sapeurs',),
+    'FRRECON': ('EU FR Patrouille', 'EU FR SAED'),
+    'FRSNIP': ('EU FR Tireurs',),
+    'MISTRAL': ('EU FR Mistral 3',),
+    'AKERON': ('EU FR Akeron MP',),
+    # "German recon", "German infantry (anything else that needs cards that isnt pgren or heimatshutzen", "feuerunterstutzungstrupp card", "GMW", "sMG-Trupp", "German spike", "German stinger"
+    'DERECON': ('EU DE Spaehtrupp', 'EU DE ALADIN-Trupp'),
+    'DEINF': ('EU DE Panzerpioniere',),
+    'JFST': ('EU DE JFST',),
+    'GMW': ('EU DE GMW-Trupp',),
+    'SMG': ('EU DE sMG-Trupp',),
+    'MELLS': ('EU DE MELLS-Trupp',),
+    'STINGER': ('EU DE Fliegerfaust-Trupp',),   # his photo shows US Marines: painted in flecktarn
+    # "UK javelin", "NLAW tank hunters", "starstreak infantry", "UK fire support team"
+    'UKJAV': ('EU UK Javelin',),
+    'NLAW': ('EU UK NLAW Section',),
+    'STARST': ('EU UK Starstreak',),
+    'FST': ('EU UK FST',),
+    # "Italian recon infantry", "Italian special forces", "Bersaglieri"
+    'ITREC': ('EU IT Esploratori',),
+    'ITSF': ('EU IT Acquisitori',),
+    'BERS': ('EU IT Bersaglieri', 'EU IT Bersaglieri Assalto'),   # the feathers are theirs alone: no other squad takes this picture
+}
+# 30 Dec 00:49: "I don't want to see anymore other faction unit cards after this set of cards". Until these squads have a photo of their own they show a card of their own nation. Move a name up when its picture is made.
+STAND_IN = {
+    'KUESTENEINSATZ': ('EU DE Kampfschwimmer',),
+    'NLMARSOF': ('EU NL M-Squadron',),
+    'NLRECON': ('EU NL Stinger',),
+    'SAS_TROOP': ('EU UK SBS',),
+    'SAS': ('EU UK SRR',),
+    'RECON': ('EU UK Sniper Pair',),
+    'ITREC': ('EU IT Folgore', 'EU IT Guastatori', 'EU IT Lagunari', 'EU IT Recupero', 'EU IT Stinger', 'EU IT Tiratori scelti'),
 }
 
 
@@ -43,6 +75,8 @@ def apply(t, g, ok, rec):
         addr = f'FA_EU_INF_{pic}-Portrait'
         ok(all(os.path.isfile(os.path.join(ICONS, addr + e)) for e in ('.png', '.mask.png')), (addr, 'picture and cut-out in runtime-qa/icons'))
         ok(solid(os.path.join(ICONS, addr + '.png')), (addr, 'solid at the top: transparent only in the fade at the bottom'))
-        for name in names:
+        for name in names + STAND_IN.get(pic, ()):
             ok(name in ids and U[ids[name]]['Type'] == 2, (name, 'squad')); u = U[ids[name]]; before[u['HUDName']] = u['PortraitFileName']; g.put('Units', ids[name], {'PortraitFileName': addr})
+    foreign = {u['Name'] for u in U.values() if u and u['Name'].startswith('EU ') and u['Type'] == 2 and not u['PortraitFileName'].startswith('FA_EU_INF_')}
+    ok(not foreign, ('European squads with a picture of another faction', sorted(foreign)))
     rec['osama_cards_squads_1229'] = before; return before
