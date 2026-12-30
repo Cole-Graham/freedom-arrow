@@ -25,6 +25,7 @@ OUT = ['FR Leclerc AZUR', 'FR Leclerc AMX-56', 'TEST FR GBC 180', 'FR Crotale 4x
        'FR Rafale C F3-R', 'FR Leclerc XLR v2',   # 21:16-21:19, osama_france_1228.py
        'NL Boxer CRV',   # 21:43: the Boxer CRV is recon of the German spec only (osama_boxer_recon_1228.py); without this line the Dutch card stays
        'UK Wolfram', 'UK Tempest',   # 21:54 to 21:57: "Wolfram, I can't find a model ... if not remove it", "remove the tempest" (V255)
+       'UK DragonFire',   # 30 Dec 2026 03:0x: "remove the dragon fire"
        'UK A400M Atlas']   # 22:23: "remove A400M atlas from uk sas" (V272); its ten squads keep the C-17 for the jump
 CRV, NL_CRV, SPEC_NL = 'DE Boxer CRV', 'NL Boxer CRV', 92
 LINKS = ('UnitArmorsJson', 'UnitPropulsionsJson', 'UnitAbilitiesJson', 'SensorUnitsJson', 'TurretUnitsJson', 'WeaponAmmunitionsJson')
