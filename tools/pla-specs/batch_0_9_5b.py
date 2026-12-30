@@ -1333,6 +1333,10 @@ with g.scope('euro'):print('UK PACKS 1229',json.dumps(uk_packs_1229.early(t,g,ok
 # See osama_m1e3_1228.py.
 import osama_m1e3_1228
 with g.scope('uk'):print('M1E3 1228',json.dumps(osama_m1e3_1228.apply(t,g,ok,rec)))
+# ---------- Pacific Union (Preview): a new nation with two Korean and two Japanese specs (Osama 30 Dec 2026 01:37). Dev builds only.
+# Rows from the 'pacific' reserved block. See pacific_union_1230.py.
+import pacific_union_1230
+with g.scope('pacific'):print('PACIFIC UNION 1230',json.dumps(pacific_union_1230.nation(t,g,ok,rec,roc_hook.dev_version(V)),ensure_ascii=False))
 import option_ids;print('OPTION IDS',option_ids.check(g,ok))   # after the last section of 'uk': no number of a slot or option moves (saved decks; Virgil 25 Dec 2026)
 import roc_hook;roc_hook.apply(t,g,ok,rec,recheck=lambda:(disposable_launchers_1123.check(t,ok,a.vanilla),weapon_coverage_check.check(t,patches,ok),unit_standards.check(t,ok,rec)),version=V)
 # Shawn1989 9 Dec 2026 (#roc): MICA EM helicopter range 1250 raw (2,500 m) below its 3000 raw low altitude (tools/roc/shawn_1209.py HELI_AMMO; dev builds only).
@@ -1807,9 +1811,10 @@ with g.scope('euro'):print('SPIKE ITALY 1230',json.dumps(osama_spike_it_1230.app
 # The Gurkhas' Carl Gustaf fires the FFV 502 (Osama 30 Dec 2026 01:18). See osama_gurkha_1230.py.
 import osama_gurkha_1230
 with g.scope('euro'):print('GURKHA 1230',json.dumps(osama_gurkha_1230.apply(t,g,ok,rec),ensure_ascii=False))
-# ---------- Pacific Union: a new nation with two Korean and two Japanese specs, the Blue Dragon cards move there (Osama 30 Dec 2026 01:37). Dev builds only. See pacific_union_1230.py.
-import pacific_union_1230
-with g.scope('pacific'):print('PACIFIC UNION 1230',json.dumps(pacific_union_1230.apply(t,g,ok,rec,roc_hook.dev_version(V)),ensure_ascii=False))
+# The Blue Dragon cards move to the Pacific Union (Osama 30 Dec 2026 01:37), and exact copies of the base game's units of the same type join them. After every section that changes one of those units. See pacific_union_1230.py.
+with g.scope('pacific'):
+    print('PACIFIC UNION 1230: cards',json.dumps(pacific_union_1230.moves(t,g,ok,rec,roc_hook.dev_version(V)),ensure_ascii=False))
+    print('PACIFIC UNION 1230: vehicles',json.dumps(pacific_union_1230.vehicles(t,g,ok,rec,roc_hook.dev_version(V),_heli),ensure_ascii=False))
 print('PF-98 LABELS 1229: at the end',json.dumps(osama_pf98_labels_1229.verify(t,ok,rec),ensure_ascii=False))
 print('UK PACKS 1229: at the end',json.dumps(uk_packs_1229.verify(t,ok,rec),ensure_ascii=False))
 print('ORDERS 1317 1229: at the end',json.dumps(osama_orders_1317_1229.verify(t,ok,rec),ensure_ascii=False))

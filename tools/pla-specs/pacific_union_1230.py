@@ -4,6 +4,10 @@ previews ... Korea and Japan specs"; flag FA_PACIFIC_UNION_FLAG (sun over waves,
 - Dev builds only. PUBLIC = True is the one step that puts it into a release in place of "Blue Dragon (Preview)"; that needs Osama's word (Virgil V423, 1). Units on dev-only-units.json stay out of a release either way.
 - Blue Dragon (spec 23, USA) is the same idea of November. One unit has one country, so its cards move here with their numbers (saved decks have none: it was never playable) and the empty spec hides.
 - Type 10 has no card for now (V423, 2: the Japanese tanks are "tanks, but not strong ones").
+vehicles() (Virgil V423, 3): the Korean and Japanese vehicles and aircraft the base game has the model of. Every number is the one of the unit it copies: price, armour, weapons, optics. Loadouts the
+country does not have are left out (KEEP), nothing is added or renamed. The two AH-1S stand on the AH-1W and the HMV on the Humvee, their closest relatives in the game. Three of the types serve in both specs
+of a country; one unit stands in one spec only, so the second spec has another variant (K55A1 and K55A1 (ROKMC); UH-60JA of the army and UH-60J of the air force).
+Not here: K9 (Osama hid the card in November for its look), Type 74 (he had the cards removed on 26 November; Virgil V425), trucks. Nothing seen in the game.
 Later: Taiwan and an Australian mechanized spec join (his words). Rows come from the 'pacific' reserved block."""
 PUBLIC = False
 COUNTRY, OLD, TEMPLATE = 6, 23, 90   # OLD: Blue Dragon; TEMPLATE: Italy (Preview), battlegroup size 0
@@ -24,14 +28,23 @@ MOVES = {   # internal name: spec, or None = no card for now
 }
 
 
-def apply(t, g, ok, rec, dev):
+def nation(t, g, ok, rec, dev):
+    """the country and its four specs; before the squads and vehicles"""
     if not (dev or PUBLIC): return 'not in this build (Blue Dragon stays)'
-    C, S, SA, TA, U = (t[k] for k in ('CountriesJson', 'SpecializationsJson', 'SpecializationAvailabilitiesJson', 'TransportAvailabilitiesJson', 'Units'))
+    C, S = t['CountriesJson'], t['SpecializationsJson']
     ok(COUNTRY not in C and not any(s in S for s in SPECS), 'country 6 and specs 110 to 113 free')
-    ok(S[OLD]['UIName'] == 'Blue Dragon (Preview)' and S[TEMPLATE]['UIName'].endswith('(Preview)') and not any(v for k, v in S[TEMPLATE].items() if k.endswith(('Slots', 'Points'))), 'Blue Dragon; Italy preview with battlegroup size 0')
+    ok(S[TEMPLATE]['UIName'].endswith('(Preview)') and not any(v for k, v in S[TEMPLATE].items() if k.endswith(('Slots', 'Points'))), 'Italy preview with battlegroup size 0')
     g.put('CountriesJson', COUNTRY, {**{k: v for k, v in C[5].items() if k != 'Id'}, 'Name': 'Pacific Union', 'UIName': 'Pacific Union (Preview)', 'FlagFileName': 'FA_PACIFIC_UNION_FLAG'})
     for i, (name, ui, icon, text) in SPECS.items():
         g.put('SpecializationsJson', i, {**{k: v for k, v in S[TEMPLATE].items() if k != 'Id'}, 'Name': name, 'UIName': ui, 'Icon': icon, 'UIDescription': text, 'CountryId': COUNTRY, 'ShowInHangar': True})
+    return {i: S[i]['UIName'] for i in SPECS}
+
+
+def moves(t, g, ok, rec, dev):
+    """the cards of Blue Dragon; after every section that adds one there or takes one away"""
+    if not (dev or PUBLIC): return 'not in this build (Blue Dragon stays)'
+    S, SA, TA, U = (t[k] for k in ('SpecializationsJson', 'SpecializationAvailabilitiesJson', 'TransportAvailabilitiesJson', 'Units'))
+    ok(S[OLD]['UIName'] == 'Blue Dragon (Preview)', 'Blue Dragon')
     cards = {U[r['UnitId']]['Name']: i for i, r in SA.items() if r and r['SpecializationId'] == OLD}
     ok(set(cards) == set(MOVES), ('every Blue Dragon card has a place', set(cards) ^ set(MOVES)))
     for name, spec in MOVES.items():
@@ -47,3 +60,71 @@ def apply(t, g, ok, rec, dev):
     ok(all(U[r['UnitId']]['CountryId'] == COUNTRY for r in SA.values() if r and r['SpecializationId'] in SPECS), 'every card of the specs is Pacific Union')
     rec['pacific_union_1230'] = out
     return {k: len(v) for k, v in out.items()}
+
+
+H1, H2 = 'Custom_Option_14xHydra', 'Custom_Option_38xHydra'
+F35 = ('1x AIM-120 AMRAAM', '2x AIM-120 AMRAAM')
+KEEP = {   # unit: {slot: options}; a slot that is not named keeps all of its options
+    'KR BMP-3': {'Custom_Slot_Weapon_package': ('Custom_Option_Default',), 'Custom_Slot_Armor': ('Custom_Option_Default',)},
+    'KR KAAV7A1': {'Custom_Slot_Armor': ('Custom_Option_Default', 'Custom_Option_Addon_armor')}, 'JP AAV7A1': {'Custom_Slot_Armor': ('Custom_Option_Default', 'Custom_Option_Addon_armor')},
+    'KR AH-1S': {'Custom_Slot_Inner_pylons': (H1, H2), 'Custom_Slot_Outer_pylons': (H1, H2, 'Custom_Option_4xTOW2', 'Custom_Option_8xTOW2')},
+    'JP AH-1S': {'Custom_Slot_Inner_pylons': (H1, H2), 'Custom_Slot_Outer_pylons': (H1, H2, 'Custom_Option_4xTOW2', 'Custom_Option_8xTOW2')},
+    'KR F-35A': {f'Custom_Slot_{b}_bay': (*F35, '1x GBU-54 LJDAM 500lb', '1x GBU-56 LJDAM 2000lb', '4x GBU-53 StormBreaker') for b in ('Portside', 'Starboard')},
+    'JP F-35A': {f'Custom_Slot_{b}_bay': (*F35, '1x GBU-54 LJDAM 500lb', 'Custom_Option_1xJSM') for b in ('Portside', 'Starboard')},
+    'JP HMV': {'Custom_Slot_Armor': ('Custom_Option_Default',), 'Custom_Slot_Weapon_package': ('Custom_Option_Unarmed', 'Custom_Option_M2_HMG')},
+    'JP M270': {'Custom_Slot_Ammunition': ('Custom_Option_HE_warheads',)},
+    'JP AH-64D': {f'Custom_Slot_{b}_pylons': ('Custom_Option_8xHellfire_FF', H2) for b in ('Inner', 'Outer')},
+    'JP V-22B': {'Custom_Slot_Weapon_package': ('Custom_Option_Unarmed',)},
+}
+VEHICLES = {   # internal name: (card name, the unit it copies, spec, cards)
+    'KR KAAV7A1': ('KAAV7A1', 'AAVP-7A1', MARINES, 6), 'KR K55A1 Marines': ('K55A1 (ROKMC)', 'M109A6 Paladin', MARINES, 2), 'KR UH-60P': ('UH-60P Black Hawk', 'UH-60M Blackhawk', MARINES, 6),
+    'KR CH-47D': ('CH-47D Chinook (ROK)', 'CH-47 Chinook', MARINES, 2), 'KR AH-1S': ('AH-1S Cobra (ROK)', 'AH-1W Supercobra', MARINES, 4), 'KR F-15K': ('F-15K Slam Eagle', 'F-15E Strike Eagle', MARINES, 2),
+    'KR KF-16': ('KF-16', 'F-16C Fighting Falcon', MARINES, 2), 'KR F-35A': ('F-35A (ROKAF)', 'F-35A', MARINES, 2), 'KR C-130J': ('C-130J-30 (ROKAF)', 'C-130J-30 Hercules', MARINES, 2),
+    'KR BMP-3': ('BMP-3 (ROK)', 'BMP-3', ARMORED, 4), 'KR K55A1': ('K55A1', 'M109A6 Paladin', ARMORED, 3), 'KR M270': ('M270A1 MLRS (ROK)', 'M270 MLRS', ARMORED, 2),
+    'KR Patriot PAC-3': ('Patriot PAC-3 (ROKAF)', 'Patriot PAC-3', ARMORED, 2), 'KR AH-64E': ('AH-64E Apache (ROK)', 'NL AH-64E Apache', ARMORED, 2),
+    'JP HMV': ('HMV', 'Humvee', MECH, 6), 'JP M270': ('M270 MLRS (JGSDF)', 'M270A2 GMLRS', MECH, 2), 'JP Patriot PAC-3 MSE': ('Patriot PAC-3 MSE (JASDF)', 'Patriot PAC-3 MSE', MECH, 2),
+    'JP UH-60JA': ('UH-60JA', 'UH-60M Blackhawk', MECH, 6), 'JP AH-1S': ('AH-1S Cobra (JGSDF)', 'AH-1W Supercobra', MECH, 4),
+    'JP AAV7A1': ('AAV7A1 (JGSDF)', 'AAVP-7A1', SOG, 4), 'JP V-22B': ('V-22B Osprey (JGSDF)', 'MV-22B Osprey', SOG, 4), 'JP UH-60J': ('UH-60J (JASDF)', 'UH-60M Blackhawk', SOG, 4),
+    'JP CH-47JA': ('CH-47JA Chinook', 'CH-47 Chinook', SOG, 2), 'JP AH-64D': ('AH-64DJP Apache Longbow', 'AH-64D Longbow', SOG, 2), 'JP F-15J': ('F-15J Eagle', 'F-15C Eagle', SOG, 2),
+    'JP F-35A': ('F-35A (JASDF)', 'F-35A', SOG, 2), 'JP C-130H': ('C-130H (JASDF)', 'C-130J-30 Hercules', SOG, 2),
+}
+LINKS = ('UnitArmorsJson', 'UnitPropulsionsJson', 'UnitAbilitiesJson', 'SensorUnitsJson', 'TurretUnitsJson', 'WeaponAmmunitionsJson')
+TURRETS, ABILITIES = [f'Turret{i}Id' for i in range(21)], [f'Ability{i}Id' for i in (1, 2, 3)]
+
+
+def vehicles(t, g, ok, rec, dev, heli):
+    """last of all, so that a copy has every number its source has at the end; heli: helicopter-range.json, whose unit list was made before"""
+    from unit_status import DEV_ONLY
+    if not (dev or PUBLIC): return 'not in this build'
+    U = t['Units']; rows = lambda tab, **kw: sorted([r for r in t[tab].values() if r and all(r.get(k) == v for k, v in kw.items())], key=lambda r: r['Id'])
+    ids = {}; [ids.setdefault((u.get('Name') or '').strip(), []).append(i) for i, u in U.items() if u]
+    huds = {(u.get('HUDName') or '').strip() for i, u in U.items() if u}; card0 = rows('SpecializationAvailabilitiesJson', SpecializationId=MARINES)[0]; out = {}
+    ok(set(KEEP) <= set(VEHICLES) and not set(VEHICLES) - DEV_ONLY, ('on dev-only-units.json', sorted(set(VEHICLES) - DEV_ONLY)))
+    for name, (hud, source, spec, cards) in VEHICLES.items():
+        ok(len(ids.get(source, ())) == 1 and name not in ids and hud not in huds, (name, hud, 'one source, new names', ids.get(source))); p, = ids[source]; huds.add(hud)
+        u = g.add('Units', {**U[p], 'Name': name, 'HUDName': hud, 'CountryId': COUNTRY, 'DisplayInArmory': True, 'Description': None, 'OriginalName': None, 'OriginalCost': 0, 'ContentMembership': -1})
+        ok(U[p]['ContentMembership'] == -1, (source, 'no DLC'))
+        kept, gone, keep = [], [], KEEP.get(name, {}); slots = rows('ModificationsJson', UnitId=p)
+        ok(set(keep) <= {m['UIName'] for m in slots}, (name, 'slots of', source, [m['UIName'] for m in slots]))
+        for m in slots:
+            opts = sorted(rows('OptionsJson', ModificationId=m['Id']), key=lambda o: (o.get('Order') or 0, o['Id'])); want = keep.get(m['UIName'])
+            mine = [o for o in opts if want is None or o['UIName'] in want]; gone += [o for o in opts if o not in mine]; kept += mine
+            ok(mine and (want is None or len(mine) == len(want)) and not any(o.get('ReplaceUnitId') for o in opts), (name, m['UIName'], 'options of', source, [o['UIName'] for o in opts]))
+            n = g.add('ModificationsJson', m, {'UnitId': u}); std = any(o.get('IsDefault') for o in mine)
+            for k, o in enumerate(mine): g.add('OptionsJson', o, {'ModificationId': n, **({} if len(mine) == len(opts) else {'Order': k, 'IsDefault': bool(o.get('IsDefault')) if std else k == 0})})
+        for f, tab, col in ((TURRETS, 'TurretUnitsJson', 'TurretId'), (ABILITIES, 'UnitAbilitiesJson', 'AbilityId')):   # what only a dropped option brought does not come along
+            drop = {o[k] for o in gone for k in f if o.get(k)} - {o[k] for o in kept for k in f if o.get(k)}
+            for r in rows(tab, UnitId=p):
+                if r[col] not in drop: g.add(tab, r, {'UnitId': u})
+        for tab in LINKS[:2] + ('SensorUnitsJson',):
+            for r in rows(tab, UnitId=p): g.add(tab, r, {'UnitId': u})
+        on = {x['WeaponId'] for r in rows('TurretUnitsJson', UnitId=u) for x in rows('TurretWeaponsJson', TurretId=r['TurretId'])}
+        for r in rows('WeaponAmmunitionsJson', UnitId=p):
+            if r['WeaponId'] in on: g.add('WeaponAmmunitionsJson', r, {'UnitId': u})
+        ok(on == {r['WeaponId'] for r in rows('WeaponAmmunitionsJson', UnitId=u)}, (name, 'every weapon has its rounds'))
+        if not gone: ok(all(len(rows(tab, UnitId=u)) == len(rows(tab, UnitId=p)) for tab in LINKS), (name, 'every row of', source))
+        g.add('SpecializationAvailabilitiesJson', card0, {'UnitId': u, 'SpecializationId': spec, 'MaxAvailabilityXp0': cards})
+        if p in heli['heliUnits']: heli['heliUnits'] = sorted({*heli['heliUnits'], u})
+        out[name] = {'unit': u, 'hud': hud, 'copy_of': f'{source} ({p})', 'cost': U[u]['Cost'], 'cards': cards, 'spec': spec, 'loadouts': len(kept)}
+    rec['pacific_union_vehicles_1230'] = out
+    return {v['hud']: v['cost'] for v in out.values()}
