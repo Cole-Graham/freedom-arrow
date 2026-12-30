@@ -77,6 +77,7 @@ internal static class AiRules
         EscortInFront = Both("EscortInFront", "the SPAAG stands 160 m in front of the long-range SAM"),
         AaClearOfBuildings = Both("AaClearOfBuildings", "parked AA stands 150 m from every building"),
         SamBehindArmy = Llm("SamBehindArmy", "a long-range SAM stands behind a group, not behind the front line"),
+        SamSpace = Llm("SamSpace", "a long-range SAM stands sam_space from the others of the team, along the front, and one that no group needs covers the guns, the dump or a zone of ours behind the front; off until the server says sam_space. For the ordinary bots Lateralus decides", "SamBehindArmy"),
         DumpBehindSam = Llm("DumpBehindSam", "the supply dump is right behind the long-range SAM", "SamBehindArmy"),
         AirAlert = Both("AirAlert", "AA on the road stops and sets up when an enemy plane is seen; MANPADS squads get out of their ride only where FrontAa takes them on again"),
         AaRearm = Llm("AaRearm", "MANPADS and AA without a radar go to re-arm");

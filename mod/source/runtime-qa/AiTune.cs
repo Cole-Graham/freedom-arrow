@@ -86,6 +86,7 @@ internal static class Tune
         AimReach = N("aim_reach", 1f, 1f, 3f),                     // "who aims at a plane": a long-range SAM counts up to so many times its table range. With its radar on it reaches 3 times high, 2 times low; 1 drops those that aim from further away
         HeliKeep = N("heli_keep", 700f, 0f, 5000f),                // a helicopter with air-to-air missiles: no nearer to a known ground enemy (900 at least to a short-range SAM), away at once when one is 150 nearer
         ScoutHeliMax = N("scout_heli_max", 100f, 0f, 100f),        // so many scout helicopters the staff buys for the team in a match; the general's own orders are not counted against it; 100: no limit
+        SamSpace = N("sam_space", 0f, 0f, 3000f),                // LONG-RANGE SAMs only (AiUnit.LRSAM), never MANPADS, short-range missiles or SPAAGs: a new place is at least so far from every other long-range SAM of the team; 0: no such rule (CommanderSamSpace.cs)
         SamTurn = N("sam_turn", 0f, 0f, 5000f);                    // a long-range SAM on the road gets a new place at once when a known ground enemy is within so many units of its way or of its place, and does not set out for such a place; 0: no such rule
     // short-range AA that goes for a helicopter (CommanderScout.HuntHelo). 1 = 2 m
     internal static readonly Number
