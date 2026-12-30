@@ -35,7 +35,7 @@ def join(parts, mats):
         idx = [i+off for i, in struct.iter_unpack('<I', ib)]
         check(all(off <= i < off+n for i in idx), 'index range')
         vertices.extend(vd['m_DataSize'])
-        spans.append((mat['m_PathID'], idx, sub['localAABB']))
+        spans.append(((mat['m_FileID'], mat['m_PathID']), idx, sub['localAABB']))
     order = []; bymat = collections.OrderedDict()
     for key, idx, box in spans:
         if key not in bymat: bymat[key] = ([], []); order.append(key)
@@ -60,12 +60,18 @@ def join(parts, mats):
         l = min(s['localAABB']['m_Center'][a]-s['localAABB']['m_Extent'][a] for s in subs)
         h = max(s['localAABB']['m_Center'][a]+s['localAABB']['m_Extent'][a] for s in subs)
         c = f32((l+h)/2); first['m_LocalAABB']['m_Center'][a] = c; first['m_LocalAABB']['m_Extent'][a] = f32(max(h-c, c-l)+1e-5)
-    return first, [{'m_FileID': 0, 'm_PathID': k} for k in order]
+    return first, [{'m_FileID': f, 'm_PathID': k} for f, k in order]
 
 IDENT_P = dict(x=0, y=0, z=0); IDENT_R = dict(x=0, y=0, z=0, w=1); IDENT_S = dict(x=1, y=1, z=1)
 def ident(t): return t['m_LocalPosition'] == IDENT_P and t['m_LocalRotation'] == IDENT_R and t['m_LocalScale'] == IDENT_S
 
-def pack(objects, edits, removed, stats):
+def queue(objects, ref, opaque):
+    """render queue of a material. A shared one (29 Dec 2026: weapon stations share the vehicle's battle sheet, so its material has a bundle of its own) is known by the
+    caller: OPAQUE holds the path ids it read there and found opaque"""
+    if ref['m_FileID']: check(ref['m_PathID'] in opaque, 'external material'); return 2000
+    return objects[ref['m_PathID']].read().m_CustomRenderQueue
+
+def pack(objects, edits, removed, stats, opaque=()):
     lodgs = [o for o in objects.values() if o.type.name == 'LODGroup']
     check(lodgs, 'no LODGroup')
     lod = max(lodgs, key=lambda o: sum(len(x.renderers) for x in o.read().m_LODs))
@@ -86,8 +92,7 @@ def pack(objects, edits, removed, stats):
             pname = objects[pt['m_GameObject']['m_PathID']].read().m_Name
             if not pname.startswith('FAM_'): continue
             base = SUFFIX.sub('', pname[4:])
-            mat = objects[data['m_Materials'][0]['m_PathID']].read()
-            transparent = mat.m_CustomRenderQueue >= 2450 or mat.m_CustomRenderQueue == -1 and False
+            transparent = queue(objects, data['m_Materials'][0], opaque) >= 2450
             holder = objects[pt['m_Father']['m_PathID']].read().m_GameObject.read().m_Name if pt['m_Father']['m_PathID'] else ''
             hull_space = holder.startswith('FAM_holder') and ident(pt)
             fields = base.split('|')
@@ -159,7 +164,7 @@ def inv3(m):
     return [[(e*i-f*h)/det, (c*h-b*i)/det, (b*f-c*e)/det], [(f*g-d*i)/det, (a*i-c*g)/det, (c*d-a*f)/det], [(d*h-e*g)/det, (b*g-a*h)/det, (a*e-b*d)/det]], det
 LAYOUT = [(0, 0, 0, 3), (0, 12, 0, 3), (0, 24, 0, 4), (0, 0, 0, 0), (0, 40, 0, 2)] + [(0, 0, 0, 0)]*9
 
-def add_far(objects, edits, removed, new, stats, assets_file):
+def add_far(objects, edits, removed, new, stats, assets_file, opaque=()):
     lod = max((o for o in objects.values() if o.type.name == 'LODGroup'), key=lambda o: sum(len(x.renderers) for x in o.read().m_LODs))
     tree = edits.get(lod.path_id) or lod.read_typetree()
     check(len(tree['m_LODs']) == 3, 'not 3 levels')
@@ -180,14 +185,13 @@ def add_far(objects, edits, removed, new, stats, assets_file):
         while True:
             father = cur(t)['m_Father']['m_PathID']; check(father, 'no root bone')
             t = objects[father]
-            if name(cur(t)) == 'root': break
+            if name(cur(t)) == 'root' or not cur(t)['m_Father']['m_PathID']: break   # M113A3 stand-in: no 'root' bone, the model hangs on the prefab itself
             m = mul(trs(cur(t)), m)
         check(root_tr in (None, t.path_id), 'two root bones'); root_tr = t.path_id
         for si, (sub, mat) in enumerate(zip(mesh['m_SubMeshes'], mats)):
-            check(not mat['m_FileID'], 'external material')
-            q = objects[mat['m_PathID']].read().m_CustomRenderQueue
+            q = queue(objects, mat, opaque)
             if q >= 2450: stats['far_transparent'] += 1; continue
-            pieces.append((m, mesh, sub, mat['m_PathID']))
+            pieces.append((m, mesh, sub, (mat['m_FileID'], mat['m_PathID'])))
         if template is None or name(cur(comps['Transform'])).startswith('FAM_body'): template = (go, comps, r, mesh)
     check(pieces and template, 'nothing opaque on the last level')
     vertices = bytearray(); bymat = collections.OrderedDict(); vcache = {}
@@ -243,7 +247,7 @@ def add_far(objects, edits, removed, new, stats, assets_file):
     tt = copy.deepcopy(cur(comps0['Transform'])); tt.update(m_GameObject=P(ids['go']), m_Father=P(root_tr), m_Children=[],
         m_LocalPosition=dict(IDENT_P), m_LocalRotation=dict(IDENT_R), m_LocalScale=dict(IDENT_S))
     ft = copy.deepcopy(cur(comps0['MeshFilter'])); ft.update(m_GameObject=P(ids['go']), m_Mesh=P(ids['mesh']))
-    rt = copy.deepcopy(cur(r0)); rt.update(m_GameObject=P(ids['go']), m_Materials=[P(k) for k in bymat])
+    rt = copy.deepcopy(cur(r0)); rt.update(m_GameObject=P(ids['go']), m_Materials=[{'m_FileID': f, 'm_PathID': k} for f, k in bymat])
     if 'm_StaticBatchInfo' in rt: rt['m_StaticBatchInfo'] = {'firstSubMesh': 0, 'subMeshCount': 0}
     for key, src, t in (('go', go0, gt), ('tr', comps0['Transform'], tt), ('mf', comps0['MeshFilter'], ft), ('mr', r0, rt), ('mesh', objects[cur(comps0['MeshFilter'])['m_Mesh']['m_PathID']], merged)):
         o = copy.copy(src); o.path_id = ids[key]; o.data = None; assets_file.objects[ids[key]] = o; new[ids[key]] = (o, t)
@@ -262,16 +266,16 @@ def add_far(objects, edits, removed, new, stats, assets_file):
     stats['far_pieces'] += len(pieces); stats['far_materials'] += len(bymat); stats['far_listed'] += listed; stats['far'] += 1
     return ids
 
-def transform(blob, far=True):
+def transform(blob, far=True, opaque=()):
     env = UnityPy.load(blob); objects = {o.path_id: o for o in env.objects}
     original = {i: digest(o.get_raw_data()) for i, o in objects.items()}
     removed, edits, new = set(), {}, {}; stats = collections.Counter()
     remove_seats(objects, edits, removed, stats)
-    pack(objects, edits, removed, stats)
+    pack(objects, edits, removed, stats, opaque)
     bundle, = (o for o in objects.values() if o.type.name == 'AssetBundle')
     if far:
         trial = dict(edits)
-        try: add_far(objects, trial, removed, new, stats, bundle.assets_file); edits = trial
+        try: add_far(objects, trial, removed, new, stats, bundle.assets_file, opaque); edits = trial
         except Skip as e:
             for i in new: bundle.assets_file.objects.pop(i, None)
             new.clear(); stats['far_skipped'] += 1; stats['far_why:' + str(e)] += 1
