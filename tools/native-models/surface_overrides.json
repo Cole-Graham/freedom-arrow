@@ -1,5 +1,5 @@
 {
- "_about": "Surface values the native builder uses instead of the model files' own (surface.py, mkset.py): model file -> sheet|colour -> value. Osama 28 Dec 2026: twelve Chinese models looked wet (smoothness masks left near white by the conversion; now 0.10..0.36 or 0..0.42, the base game's Pantsyr has 0.16..0.41); Type 74 windows 10 % white -> 2.5 %.",
+ "_about": "Surface values the native builder uses instead of the model files' own (surface.py, mkset.py): model file -> sheet|colour -> value. Osama 28 Dec 2026: twelve Chinese models looked wet (smoothness masks left near white by the conversion; now 0.10..0.36 or 0..0.42, the base game's Pantsyr has 0.16..0.41); Type 74 windows 10 % white -> 2.5 %. Osama 30 Dec 2026 \"M41D materials is too shiny\": its masks are flat (metal 0.5, smoothness 0.56, as the seller shipped them); paint now without metal at smoothness 0.2, tracks 0.3 and 0.25.",
  "models": {
   "m_ctl181_lo_static_faa_0d42fc8470d4": {
    "m_ctl181_lo_static_tex0.png|1.0000,1.0000,1.0000,1.0000": {
@@ -1014,6 +1014,104 @@
     "smoothnessRemap": [
      0.0,
      0.42
+    ]
+   }
+  },
+  "m_roc_m41d_static": {
+   "m_roc_m41d_static_tex1.png|1.0000,1.0000,1.0000,1.0000": {
+    "metallicRemap": [
+     0,
+     0
+    ],
+    "smoothnessRemap": [
+     0,
+     0.36
+    ]
+   },
+   "m_roc_m41d_static_own.png|1.0000,1.0000,1.0000,1.0000": {
+    "metallicRemap": [
+     0,
+     0
+    ],
+    "smoothnessRemap": [
+     0,
+     0.36
+    ]
+   },
+   "m_roc_m41d_static_tex0.png|1.0000,1.0000,1.0000,1.0000": {
+    "metallicRemap": [
+     0,
+     0.6
+    ],
+    "smoothnessRemap": [
+     0,
+     0.45
+    ]
+   }
+  },
+  "m_roc_m41d_lo_static": {
+   "m_roc_m41d_lo_static_tex1.png|1.0000,1.0000,1.0000,1.0000": {
+    "metallicRemap": [
+     0,
+     0
+    ],
+    "smoothnessRemap": [
+     0,
+     0.36
+    ]
+   },
+   "m_roc_m41d_lo_static_tex0.png|1.0000,1.0000,1.0000,1.0000": {
+    "metallicRemap": [
+     0,
+     0.6
+    ],
+    "smoothnessRemap": [
+     0,
+     0.45
+    ]
+   }
+  },
+  "m_roc_m41d_lo_static_l1": {
+   "m_roc_m41d_lo_static_tex1.png|1.0000,1.0000,1.0000,1.0000": {
+    "metallicRemap": [
+     0,
+     0
+    ],
+    "smoothnessRemap": [
+     0,
+     0.36
+    ]
+   },
+   "m_roc_m41d_lo_static_tex0.png|1.0000,1.0000,1.0000,1.0000": {
+    "metallicRemap": [
+     0,
+     0.6
+    ],
+    "smoothnessRemap": [
+     0,
+     0.45
+    ]
+   }
+  },
+  "m_roc_m41d_lo_static_l2": {
+   "m_roc_m41d_lo_static_tex1.png|1.0000,1.0000,1.0000,1.0000": {
+    "metallicRemap": [
+     0,
+     0
+    ],
+    "smoothnessRemap": [
+     0,
+     0.36
+    ]
+   },
+   "m_roc_m41d_lo_static_tex0.png|1.0000,1.0000,1.0000,1.0000": {
+    "metallicRemap": [
+     0,
+     0.6
+    ],
+    "smoothnessRemap": [
+     0,
+     0.45
     ]
    }
   }
