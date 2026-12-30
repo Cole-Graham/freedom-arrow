@@ -1826,12 +1826,9 @@ with g.scope('euro'):print('SPIKE ITALY 1230',json.dumps(osama_spike_it_1230.app
 # The Gurkhas' Carl Gustaf fires the FFV 502 (Osama 30 Dec 2026 01:18). See osama_gurkha_1230.py.
 import osama_gurkha_1230
 with g.scope('euro'):print('GURKHA 1230',json.dumps(osama_gurkha_1230.apply(t,g,ok,rec),ensure_ascii=False))
-# SF Section: a REPR-20 for a T91 CQC, a Carl Gustaf with the Gurkhas' HEDP for the five APILAS (Osama 30 Dec 2026 03:35-03:38). See osama_sf_section_1230.py.
+# SF Section: a REPR-20 for a T91 CQC, the APILAS stay (Osama 30 Dec 2026 03:35-03:45). See osama_sf_section_1230.py.
 import osama_sf_section_1230
 with g.scope('roc'):print('SF SECTION 1230',json.dumps(osama_sf_section_1230.apply(t,g,ok,rec,roc_hook.dev_version(V)),ensure_ascii=False))
-# its five APILAS are gone: only its line leaves the rate table of the single-shot launchers
-_old=squad_reload['squads'];squad_reload=unit_standards.check(t,ok,rec);_new=squad_reload['squads'];_d={k for k in set(_old)|set(_new) if _old.get(k)!=_new.get(k)}
-ok(_d==({k for k in _old if k.startswith('5045:')} if roc_hook.dev_version(V) else set()) and not any(k.startswith('5045:') for k in _new),('only the SF Section leaves the disposable launcher rates',_d))
 # The Blue Dragon cards move to the Pacific Union (Osama 30 Dec 2026 01:37), and exact copies of the base game's units of the same type join them. After every section that changes one of those units. See pacific_union_1230.py.
 with g.scope('pacific'):
     print('PACIFIC UNION 1230: cards',json.dumps(pacific_union_1230.moves(t,g,ok,rec,roc_hook.dev_version(V)),ensure_ascii=False))
