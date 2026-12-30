@@ -127,6 +127,7 @@ internal static partial class Commander
                 { Log($"'{map}': this PC did not host the Player vs. AI lobby (or it kept no bots); the host's commander plays the bots"); return; }
                 // and once more by the match itself (Osama 27 Dec 2026: three PCs played the same bots, see VsAiLobby.Forget): its host must be this player
                 GameServices.TryGetService<Il2CppBrokenArrow.Client.Ecs.GNetwork.Services.Room.NetworkRoomService>(out var room, false); int host = room?.State?.HostId ?? 0, me = RankedMenu.MyClientId();
+                if (room?.IsReplay == true) { Log($"'{map}': a replay, commander off"); return; }   // 30 Dec 2026, 00:01: he watched the recording of his own match within 15 minutes of it, and the general was asked and bought units into the recording
                 if (host > 0 && me > 0 && host != me) { MelonLoader.MelonLogger.Warning($"FA_COMMANDER '{map}': the host of this match is player {host}, this PC is {me}: commander stays off, the host's commander plays the bots"); return; }
                 Log($"'{map}': host of the match {host}, this PC {me}");
                 }
