@@ -74,7 +74,14 @@ for u in U:
     # loaded in every battle: China native 10.5 GB -> 3.6 GB without it.)
     fams=[e['battle']]+e.get('lods',[]) if e.get('battle') else [e['file']]
     arm=bool(e.get('battle')) and e.get('file') and e['file']!=e['battle'] and os.path.exists(S+e['file'])
-    pt=PARTS.get(u['name']);more=[f for p in ([pt['parts']]+[t['parts'] for t in pt['turrets']] if pt else []) for x in p.split(';') if x for f in x.split('=')[1].split(',') if f]
+    pt=PARTS.get(u['name']);fine=''
+    if pt and arm:   # Armory kits (Virgil V355, 29 Dec 2026): m_X_xa_PART.fam beside the battle kit m_X_x_PART.fam goes into the Armory prefab under the same node; FANative 0.4.2 puts it in the battle kit's place. All kits of a unit or none
+        k=[(x.split('=')[0],x.split('=')[1].split(',')[0].replace('_x_','_xa_')) for x in pt['parts'].split(';') if x];n=[a for _,a in k if a and os.path.exists(S+a)]
+        if n and len(n)<sum(1 for _,a in k if a):raise SystemExit(f"{u['name']}: Armory kits missing: {[a for _,a in k if a and a not in n]}")
+        lone=[f for f in os.listdir(S) if f.startswith(e['file'].replace('_static.fam','_xa_')) and f.endswith('.fam') and f not in n]
+        if lone:raise SystemExit(f"{u['name']}: Armory kits without a battle kit of the same name: {lone}")
+        if n:fine=';'.join(f'{q}={a}' for q,a in k)
+    more=[f for p in ([pt['parts']]+[t['parts'] for t in pt['turrets']] if pt else []) for x in p.split(';') if x for f in x.split('=')[1].split(',') if f]+[x.split('=')[1] for x in fine.split(';') if x.split('=')[-1]]
     for f in fams+([e['file']] if arm else [])+more:
         link(f);stem=f[:-4]
         if os.path.exists(S+stem+'.mat.json') or stem in surface.OVER:flat(S+stem+'.mat.json',D+'/'+stem+'.matflat.json')
@@ -92,7 +99,7 @@ for u in U:
         if any(t['parts'] for t in pt['turrets']) or pt['parts']:c['keep']='FAO_'
         c['turrets']=[dict(id=-(10*u['unit']+i),address='FA/'+SET+'/t_'+t['tag'],template=t['template'],parts=t['parts'],mounts=t['mounts']) for i,t in enumerate(pt['turrets'])]
     cfg.append(c)
-    if arm:cfg.append({**{k:v for k,v in c.items() if k!='parts'},'turrets':[],'slug':c['slug']+'_armory','address':c['address']+'_armory','fams':[e['file']],'armoryOnly':True})
+    if arm:cfg.append({**{k:v for k,v in c.items() if k!='parts'},**({'parts':fine} if fine else {}),'turrets':[],'slug':c['slug']+'_armory','address':c['address']+'_armory','fams':[e['file']],'armoryOnly':True})
 json.dump(dict(units=cfg),open(H+'/'+low+'-config.json','w'),indent=1)
 open(H+'/'+low+'-templates.txt','w').write('\n'.join(sorted(set(c['body'][11:] for c in cfg))))
 print(sum(1 for c in cfg if not c.get('armoryOnly')),'units,',sum(1 for c in cfg if c.get('armoryOnly')),'with an Armory-only address; missing templates',miss);print(len(os.listdir(D)),'input files')

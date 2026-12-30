@@ -21,7 +21,7 @@ using UnityEngine;
 using UnityEngine.AddressableAssets;
 using UnityEngine.ResourceManagement.AsyncOperations;
 
-[assembly: MelonInfo(typeof(FANative.Mod), "FANative", "0.4.1", "Freedom Arrow")]
+[assembly: MelonInfo(typeof(FANative.Mod), "FANative", "0.4.2", "Freedom Arrow")]
 [assembly: MelonGame(null, "BrokenArrow")]
 
 namespace FANative;
@@ -505,6 +505,28 @@ public class Mod : MelonMod
         catch (Exception ex) { repaintOff = true; log.Error($"FANATIVE paint: first error, turned off (Arsenal models keep base colours): {(ex.InnerException ?? ex).Message}"); }
     }
     // Every frame: put the loaded Armory model in place of the battle levels (same holder transform), point the game's renderer list at it.
+    // 0.4.2 (Osama 29 Dec 2026 on the UK vehicles, Virgil V355): the armour kits (FAO_*, BuildRocNative.AddParts) kept their battle model and sheet in the Armory. The Armory prefab now carries fine
+    // ones under the same nodes; each takes the place of the coarse one, and the game goes on switching the node. A kit tied to a joint (turret armour) gets the vehicle's own joint. No match: the coarse one stays.
+    static List<Renderer> SwapKits(Transform src, Transform root)
+    {
+        string PathOf(Transform t) { var p = ""; for (; t != null && t != src; t = t.parent) p = p == "" ? t.name : t.name + "/" + p; return p; }
+        Transform Same(Transform t) { var p = PathOf(t); return p == "" ? root : root.Find(p); }
+        var made = new List<Renderer>();
+        foreach (var fine in src.GetComponentsInChildren<Transform>(true).Where(t => t.name.StartsWith("FAO_") && !t.parent.name.StartsWith("FAO_")).ToArray())
+        {
+            var node = Same(fine.parent); var coarse = node == null ? null : node.Find(fine.name);
+            var rs = fine.GetComponentsInChildren<Renderer>(true); var joints = new List<(SkinnedMeshRenderer r, Transform[] b)>();
+            foreach (var r in rs) if (r.TryCast<SkinnedMeshRenderer>() is { } k) joints.Add((k, k.bones.Select(Same).ToArray()));
+            if (coarse == null || joints.Any(j => j.b.Any(b => b == null))) { if (++kitWarn <= 10) log.Warning($"FANATIVE Armory kit {PathOf(fine)}: no {(coarse == null ? "battle kit of that name" : "joint")} on {root.name}; battle kit kept"); continue; }
+            int layer = coarse.GetComponentsInChildren<Renderer>(true).Select(r => r.gameObject.layer).DefaultIfEmpty(root.gameObject.layer).First();
+            fine.SetParent(node, false); foreach (var (k, b) in joints) { k.bones = b; k.rootBone = b[0]; }
+            foreach (var r in rs) { r.gameObject.layer = layer; made.Add(r); }
+            UnityEngine.Object.Destroy(coarse.gameObject);
+        }
+        return made;
+    }
+    static int kitWarn;
+
     static void SwapArmory()
     {
         for (int i = armoryPending.Count - 1; i >= 0; i--)
@@ -522,8 +544,9 @@ public class Mod : MelonMod
             int onBones = 0;
             foreach (var t in root.GetComponentsInChildren<Transform>(true))
                 if (t.name.StartsWith("FAM_") && !t.IsChildOf(newH) && !t.IsChildOf(oldH) && t.parent != null && !t.parent.name.StartsWith("FAM_")) { UnityEngine.Object.Destroy(t.gameObject); onBones++; }
+            var kits = SwapKits(src.transform, root.transform);
             UnityEngine.Object.Destroy(oldH.gameObject); UnityEngine.Object.Destroy(src);
-            var rs = newH.GetComponentsInChildren<Renderer>(true); int mats = 0;
+            var rs = newH.GetComponentsInChildren<Renderer>(true).Concat(kits).ToArray(); int mats = 0;
             lit ??= Shader.Find("HDRP/Lit");
             foreach (var r in rs)
             {
@@ -537,7 +560,7 @@ public class Mod : MelonMod
             var lg = root.GetComponent<LODGroup>(); if (lg != null) lg.enabled = false;   // one level now: always drawn
             var upr = root.GetComponent<Il2CppBrokenArrow.Client.Ecs.Spawn.UnitPrefabRoot>();
             if (upr != null && upr.Renderers != null) { upr.Renderers.Clear(); foreach (var r in rs) upr.Renderers.Add(r); }
-            if (++armoryActs <= 5) log.Msg($"FANATIVE Armory swap: {root.name} -> {a}: {rs.Length} renderer(s), {mats} material(s) put on HDRP/Lit, {onBones} battle part(s) on bones removed, game renderer list {(upr != null ? "updated" : "not found")}");
+            if (++armoryActs <= 5) log.Msg($"FANATIVE Armory swap: {root.name} -> {a}: {rs.Length} renderer(s), {mats} material(s) put on HDRP/Lit, {onBones} battle part(s) on bones removed, {kits.Count} fine armour kit renderer(s), game renderer list {(upr != null ? "updated" : "not found")}");
             Repaint(root);
         }
     }
