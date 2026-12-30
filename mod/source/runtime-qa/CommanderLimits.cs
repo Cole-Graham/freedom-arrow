@@ -16,7 +16,7 @@ internal static partial class Commander
     static bool LimitsOn(Bot b) => Tune.UnitLimits.For(b.Uid) is var v && (v >= 1.5f || v >= 0.5f && AiRules.UnitLimits.On(b.Group.Plus));
     static void LimitsReset() { refunds.Clear(); refunded.Clear(); limitLogs = 0; }
     // (used, most) of a card's unit; most 0 = no limit known or none asked for
-    static (int used, int most) LimitOf(Bot b, int unit) => (b.Used.GetValueOrDefault(unit), LimitsOn(b) ? AiFacts.DeckLimit(b.Specs, unit) : 0);
+    static (int used, int most) LimitOf(Bot b, int unit) => (b.Used.GetValueOrDefault(unit), LimitsOn(b) && gameDb?.Get(unit)?.Type != 16 ? AiFacts.DeckLimit(b.Specs, unit) : 0);   // planes have none (Osama 30 Dec 2026, 02:22: "for planes the AI doesn't need to follow unit limitations"); helicopters and the ground do
     static void Uses(Bot b, AiBuy.Buy buy, int sign)
     {
         foreach (var c in buy.Extra.Prepend(buy.Card)) b.Used[c.U.Id] = Math.Max(0, b.Used.GetValueOrDefault(c.U.Id) + sign);

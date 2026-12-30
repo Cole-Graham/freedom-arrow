@@ -109,6 +109,7 @@ internal static class AiRules
     // ---- the rest ----
     internal static readonly AiRule
         PlaneHomeClean = Off("PlaneHomeClean", "OFF until Virgil or Osama says yes (30 Dec 2026): a plane sent home loses every order it holds and gets a move home with radius 0 before the return, and it holds its fire on the way; the ordinary bots have the move with radius 0"),
+        SeadGroups = Llm("SeadGroups", "SEAD planes start in groups by match time, one, from 10:00 two, from 25:00 three (sead_two_at, sead_three_at), never fewer for lack of money, the strike plane behind them; the ordinary bots buy one", "AirPurse"),
         PlaneRuns = Llm("PlaneRuns", "planes fly one attack and go home, at the first damage too (CommanderPlanes.cs)"),
         StrikeNoTargetHome = Regular("StrikeNoTargetHome", "a strike plane without a target for 10 s goes home and is sold, but never during an attack, fighters and SEAD planes stay on patrol; the LLM's team has it in PlaneRuns, after 6 s"),
         HurtBomberDrops = Both("HurtBomberDrops", "a plane under 70 % health on a bombing run drops before it goes home, however long the way; in the LLM's team only once it is near enough to finish (strike_commit), before that the first damage sends it home"),
