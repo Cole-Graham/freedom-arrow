@@ -505,11 +505,11 @@ internal static partial class Commander
         if (pictureBroken || unitSet == null || now - pictureAt < 2f) return; pictureAt = now;
         try
         {
-            var list = unitSet._entities; int n = Math.Min(unitSet.Count, list?.Length ?? 0); int spotted = 0, ground = 0; SpotsBegin();
+            var list = unitSet._entities; int n = Math.Min(unitSet.Count, list?.Length ?? 0); int spotted = 0, ground = 0; SpotsBegin(); WorthBegin();
             for (int i = 0; i < n; i++)
             {
                 var e = list[i]; if (!e.IsAlive) continue; long k = System.Runtime.CompilerServices.Unsafe.As<Il2CppDefaultEcs.Entity, long>(ref e);
-                var u = Info(e, k); if (u.cost <= 0 || u.type is not (2 or 4 or 8 or 16) || u.side == "") continue; if (u.type < 8) ground++; SpotsAlive(e, k, u);
+                var u = Info(e, k); if (u.cost <= 0 || u.type is not (2 or 4 or 8 or 16) || u.side == "") continue; if (u.type < 8) ground++; SpotsAlive(e, k, u); WorthAdd(e, k, u);
                 if (!e.Has<Il2CppBrokenArrow.Client.Ecs.FogOfWar.Components.FogOfWarComponent>()) continue;
                 var to = NativeEcs.Read<Il2CppBrokenArrow.Client.Ecs.FogOfWar.Components.FogOfWarComponent>(e).VisibleTo; if (to == null || to.Count == 0) continue;
                 string by = "", eye = ""; float eyeFar = 0f; foreach (var o in to) { var oe = o; if (!oe.IsAlive) continue; var oi = Info(oe, System.Runtime.CompilerServices.Unsafe.As<Il2CppDefaultEcs.Entity, long>(ref oe)); if (oi.side != "" && oi.side != u.side) { by = oi.side; if (u.type < 8) { eye = LogKind(oi.role, oi.type); eyeFar = Flat(NativeEcs.Property<Il2CppBrokenArrow.Shared.Ecs.Components.TransformComponent, Vector3>(oe, "Position"), NativeEcs.Property<Il2CppBrokenArrow.Shared.Ecs.Components.TransformComponent, Vector3>(e, "Position")); } break; } }

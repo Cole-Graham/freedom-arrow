@@ -106,7 +106,8 @@ internal static partial class Commander
             if (lost >= 0f) { lost += FaTally.PlaneLosses(true, llmSide); killed += FaTally.PlaneLosses(false, llmSide); }   // the scoreboard leaves out the bots' planes, the general must know what he lost
             string Name(int id) => names.GetValueOrDefault(id, "?"); EnemyPicture pic = null; if (newPicture) try { pic = PictureFor(oz, now, age); } catch (Exception x) { SpotError("spots picture", x); }
             var known = pic != null ? pic.Known() : Known2(a).Select(e => new OpsEnemy { X = e.At.x, Z = e.At.z, Value = e.Cost, Age = now - e.T, Kind = KindName(e) }).ToList(); int asked = llm.Calls; llm.Picture = pic; samsKnown = pic?.Sams() ?? new();
-            llm.Running ??= Running; llm.UnitList = () => DirectUnits(bus, now); Looked(a, oz, now); foreach (var z in oz) z.Taker = TakerOf(team, z); llm.Score = () => ScoreFor(oz); llm.Tick(age, l, oz, Name, known, lost, killed, now); foreach (var (rule, n) in llm.Words.Given) { S(a, "his_rule_off", n); S(a, "his_rule_off_" + rule, n); } llm.Words.Given.Clear();
+            llm.Running ??= Running; llm.UnitList = () => DirectUnits(bus, now); Looked(a, oz, now); foreach (var z in oz) z.Taker = TakerOf(team, z); llm.Score = () => ScoreFor(oz); llm.WorthRatio = WorthRatio; llm.Tick(age, l, oz, Name, known, lost, killed, now); foreach (var (rule, n) in llm.Words.Given) { S(a, "his_rule_off", n); S(a, "his_rule_off_" + rule, n); } llm.Words.Given.Clear();
+            if (llm.Calls > asked && age > 0f) WorthLog(age);
             if (llm.Calls > asked && age > 0f && !spotsBroken) PictureLog(age, pic != null ? pic.Units.Select(u => (u.Class, u.Value)) : known.Select(e => (e.Kind, e.Value)), llm.Estimate);
         }
         catch (Exception e) { llmErrors++; Err("general", e); }

@@ -16,7 +16,7 @@ internal static partial class Commander
     static EnemyMemory memory = new(); static readonly Dictionary<long, string> classOf = new(); static readonly List<(float x, float z)> ourEyes = new(); static readonly Dictionary<string, (int n, float points)> aliveNow = new(), everNow = new();
     static bool newPicture, spotsBroken; static float comeback, comebackAt; static int spotErrors, classLogs; static readonly HashSet<int> classLogged = new();
     static readonly Dictionary<int, float> zoneRadius = new();
-    static void SpotsReset() { memory = new(); classOf.Clear(); classLogged.Clear(); aliveNow.Clear(); everNow.Clear(); ourEyes.Clear(); zoneRadius.Clear(); comeback = comebackAt = 0f; spotErrors = classLogs = 0; spotsBroken = false; }
+    static void SpotsReset() { WorthReset(); memory = new(); classOf.Clear(); classLogged.Clear(); aliveNow.Clear(); everNow.Clear(); ourEyes.Clear(); zoneRadius.Clear(); comeback = comebackAt = 0f; spotErrors = classLogs = 0; spotsBroken = false; }
     static bool Spotting => llm != null && !spotsBroken;
     static void SpotError(string where, Exception e)
     {

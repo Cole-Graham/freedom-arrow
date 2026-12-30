@@ -8,6 +8,8 @@ import argparse, hashlib, json, math, os, re, subprocess, tempfile, threading, t
 from concurrent.futures import ThreadPoolExecutor
 try: import limits   # beside this file: the unit limits for the public 1.0.0
 except Exception as e: limits = None; print(f'UNIT LIMITS OFF, limits.py: {e!r}', flush=True)
+try: import income   # the income by how the match stands
+except Exception as e: income = None; print(f'DYNAMIC INCOME OFF, income.py: {e!r}', flush=True)
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 GAME = """This is Broken Arrow, a real-time tactics game (modern combined arms). Your team holds zones on a map; every zone you own gives its points all the time, so the
@@ -316,6 +318,7 @@ def tune(path=None):
 def tuned(t):
     ok = lambda k, v: isinstance(k, str) and re.fullmatch(r'[a-z0-9_]{1,40}(@\d{1,9})?', k) and isinstance(v, (int, float)) and not isinstance(v, bool) and abs(v) < 1e6   # NaN is not below it
     return dict([(k, v) for k, v in t.items() if ok(k, v)][:200]) if isinstance(t, dict) else {}
+SERVER = ('income_dynamic', 'income_max', 'income_min', 'worth_sign', 'worth_share', 'worth_money', 'worth_low', 'worth_high', 'income_from', 'income_per_minute')   # numbers for income.py: the game does not know them and would write a line about them with every answer
 BEFORE = ('start_factor', 'income_factor')   # what the host's lobby asks for before the map loads (GET /numbers; StartNumbers.cs in the mod, Lateralus 28 Dec 2026): starting points and income of the general's side
 class Unknown(int):
     """known_enemy of a zone nobody has looked at: 0 for the triggers, as before, but a reminder says "unknown" and not 0"""
@@ -521,7 +524,7 @@ class Gate:
         if now - first > 7200: raise PermissionError('match too long')
         self.seen[match] = (first, asked + [now]); return s
     TYPES = 60   # most unit types in one list. It was 24, the game has 30 (AiClass): from the 25th type the enemy showed, every question of that match was refused and the general was silent to its end (27 Dec 2026: 91 questions, 3 matches)
-    TOP2 = {'v', 'build', 'words', 'rules_off', 'score', 'open_group', 'long_range_sams', 'unknown', 'own_zones', 'free', 'memory', 'one_group', 'enemy_army', 'planes_seen_5min', 'killed_us_unseen', 't', 'phase', 'events', 'plan', 'our_spawn', 'enemy_spawn', 'zones', 'groups', 'bots', 'fires', 'free_to_move', 'decide', 'enemies_elsewhere', 'even_share', 'our_points', 'our_income_factor', 'enemy_income_factor', 'known_enemy_total', 'we_lost', 'we_destroyed', 'enemy_total_estimate'}
+    TOP2 = {'v', 'worth_ratio', 'build', 'words', 'rules_off', 'score', 'open_group', 'long_range_sams', 'unknown', 'own_zones', 'free', 'memory', 'one_group', 'enemy_army', 'planes_seen_5min', 'killed_us_unseen', 't', 'phase', 'events', 'plan', 'our_spawn', 'enemy_spawn', 'zones', 'groups', 'bots', 'fires', 'free_to_move', 'decide', 'enemies_elsewhere', 'even_share', 'our_points', 'our_income_factor', 'enemy_income_factor', 'known_enemy_total', 'we_lost', 'we_destroyed', 'enemy_total_estimate'}
     ZONE2 = {'zone', 'taker', 'lane', 'lane_order', 'points', 'owner', 'place', 'pos', 'forest', 'buildings', 'looked_seconds_ago', 'contested', 'our_points_going', 'our_points_here', 'no_group', 'enemy_inside', 'known_enemy', 'enemy_units', 'remembered', 'coming'}; BOT2 = {'unit_limits', 'air_share', 'bot', 'deck_name', 'specs', 'plane_fund', 'refund_coming', 'refund_per_minute', 'air', 'sead_planes', 'money', 'saving_for', 'requests', 'support', 'deck', 'still_to_buy', 'your_fund', 'staff_wants'}
     GROUP2 = {'group', 'lane', 'aa', 'ready', 'on_the_road', 'units', 'points', 'can_move', 'in_wave', 'pos', 'enemy_near', 'friends_near', 'left_behind', 'quiet_seconds', 'going_for', 'side', 'state', 'order', 'seconds_on_zone', 'committed', 'arrives_in', 'refused'}
     KINDS = ('Armor', 'Ifv', 'Inf', 'AT', 'Recon'); ROLES = ('Armor', 'Ifv', 'Inf', 'AT', 'AA', 'Arty', 'Recon', 'Heli', 'Air', 'AirAssault'); STANCES = ('push', 'attack', 'hold', 'gather', 'retreat')
@@ -544,7 +547,7 @@ class Gate:
         """the state of the four-group version; every text in it is short"""
         num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool); pos = lambda v: isinstance(v, list) and len(v) == 2 and all(map(num, v)); count = lambda v: v is None or isinstance(v, dict) and len(v) <= cls.TYPES and all(word(k, 24) and num(n) for k, n in v.items())
         rows = lambda v, n, keys: isinstance(v, list) and len(v) <= n and all(isinstance(x, dict) and set(x) <= keys for x in v); there = lambda v, n: v is None or word(v, n)
-        return (set(s) <= cls.TOP2 and cls.score(s, num) and isinstance(s.get('t'), int) and word(s['phase'], 12) and word(s['plan'], 400) and isinstance(s['events'], list) and len(s['events']) <= 60 and all(word(e, 180) for e in s['events']) and pos(s['our_spawn']) and pos(s['enemy_spawn'])
+        return (set(s) <= cls.TOP2 and cls.score(s, num) and (s.get('worth_ratio') is None or num(s['worth_ratio']) and 0 < s['worth_ratio'] < 1000) and isinstance(s.get('t'), int) and word(s['phase'], 12) and word(s['plan'], 400) and isinstance(s['events'], list) and len(s['events']) <= 60 and all(word(e, 180) for e in s['events']) and pos(s['our_spawn']) and pos(s['enemy_spawn'])
             and rows(s['zones'], 20, cls.ZONE2) and s['zones'] and all(word(z['zone'], 24) and z['owner'] in ('ours', 'nobody', 'enemy') and z['place'] in ('our side', 'enemy side', 'middle') and pos(z['pos']) and count(z.get('enemy_units')) and word(z.get('coming') or '', 40) and z.get('no_group') in (None, True) and there(z.get('taker'), 60) and there(z.get('lane'), 24) and (z.get('lane_order') is None or type(z['lane_order']) is int and 1 <= z['lane_order'] <= 20) and (z.get('our_points_here') is None or num(z['our_points_here'])) and (z.get('remembered') is None or isinstance(z['remembered'], dict) and set(z['remembered']) <= {'points', 'seconds_ago', 'units'} and count(z['remembered'].get('units'))) for z in s['zones'])
             and s.get('memory') in (None, True) and s.get('one_group') in (None, True) and (s.get('open_group') is None or num(s['open_group'])) and count(s.get('killed_us_unseen')) and count(s.get('planes_seen_5min')) and (s.get('enemy_army') is None or isinstance(s['enemy_army'], dict) and len(s['enemy_army']) <= cls.TYPES and all(word(k, 24) and isinstance(v, list) and len(v) == 3 and all(map(num, v)) for k, v in s['enemy_army'].items()))
             and rows(s['groups'], 20, cls.GROUP2) and s['groups'] and all(isinstance(g['group'], str) and re.fullmatch(r'\d{1,9}[A-D]', g['group']) and count(g['units']) and all(g.get(k) is None or num(g[k]) for k in ('aa', 'ready', 'on_the_road')) and pos(g['pos']) and word(g.get('state') or '', 160) and word(g.get('going_for') or '', 24) and word(g.get('order') or '', 20) and word(g.get('side') or '', 8) and word(g.get('refused') or '', 140) and there(g.get('lane'), 24) and all(word(x, 24) for x in g.get('left_behind') or []) for g in s['groups'])
@@ -667,7 +670,13 @@ def main():
     p.add_argument('--url', default='https://opencode.ai/inference/go/openai/v1'); p.add_argument('--key-file', default='~/.config/ba-codex/opencode.key'); p.add_argument('--log', default='/tmp/ai-general.jsonl');
     p.add_argument('--gpt-key', default='~/.config/ba-codex/openai.key'); p.add_argument('--public', action='store_true', help='questions come from any host: Gate'); p.add_argument('--day-usd', type=float, default=150.0, help='emergency stop for abuse, not a budget'); p.add_argument('--stop-at', type=int, default=0, choices=[0, *range(50, 96)], metavar='0 or 50-95', help='0, the default: never stop (Osama 26 Dec 2026: "take off all limits"). 50-95: ask nothing once a limit of the OpenCode plan is this many %% used; other work runs on that plan'); a = p.parse_args(); OpenAI.stop = a.stop_at
     live, lock = {}, threading.Lock(); gate = Gate(os.path.join(os.path.dirname(os.path.abspath(a.log)), 'STOP'), a.day_usd) if a.public else None
-    began = set(); books = {}
+    began = set(); books = {}; purses = {}
+    def purse_of(match):
+        with lock:
+            if match not in purses:
+                for k in list(purses)[:-40]: purses.pop(k)
+                purses[match] = income.Income()
+            return purses[match]
     def book(match):
         with lock:
             if match not in books:
@@ -695,16 +704,20 @@ def main():
                 if path == 'end':
                     with lock:
                         for k in [k for k in live if k[0] == match]: live.pop(k).close()
-                        began.discard(match); books.pop(match, None)
+                        began.discard(match); books.pop(match, None); purses.pop(match, None)
                 else:
                     if gate:
                         with lock: gs = gate.check(match, text)
                         with lock:
                             for k in [k for k in live if k[0] not in gate.seen]: live.pop(k).close()
                             began.intersection_update(gate.seen)
-                    st = json.loads(text); level = ('general2free' if st.get('free') else 'general2') + ('+memory' if st.get('memory') else '' if st.get('one_group') and st.get('free') else '+dev8' if gate else '') + ('+one' if st.get('one_group') and st.get('free') else '') + ('+open' if st.get('one_group') and st.get('free') and opening(match, st) else '') + ('+unknown' if st.get('unknown') and st.get('free') else '') + ('+own' if st.get('own_zones') and st.get('free') else '') + ('+air' if st.get('free') and any(0 < (b.get('air_share') or 0) <= 1 for b in st['bots']) else '') if path == 'general' and st.get('v') == 2 else path
+                    st = json.loads(text); ratio = None
+                    if isinstance(st, dict) and 'worth_ratio' in st: ratio = rec['worth_ratio'] = st.pop('worth_ratio'); text = json.dumps(st, ensure_ascii=False, separators=(',', ':'))      # what both sides really have (build 611 on, CommanderWorth.cs): for the income only, he must never see it (Osama 28 Dec 2026: "No don't let Deepseek see the whole army")
+                    level = ('general2free' if st.get('free') else 'general2') + ('+memory' if st.get('memory') else '' if st.get('one_group') and st.get('free') else '+dev8' if gate else '') + ('+one' if st.get('one_group') and st.get('free') else '') + ('+open' if st.get('one_group') and st.get('free') and opening(match, st) else '') + ('+unknown' if st.get('unknown') and st.get('free') else '') + ('+own' if st.get('own_zones') and st.get('free') else '') + ('+air' if st.get('free') and any(0 < (b.get('air_share') or 0) <= 1 for b in st['bots']) else '') if path == 'general' and st.get('v') == 2 else path
                     if path == 'general' and st.get('v') == 2 and any(b.get('unit_limits') for b in st['bots']): text = json.dumps({**st, 'unit_limits_rule': LIMITS}, ensure_ascii=False)
                     own = tune(); lim = book(match) if own.pop('unit_limits_server', 0) > 0 and limits and path == 'general' and st.get('v') == 2 else None      # the public 1.0.0 does not count itself (limits.py; its own switch, never sent to the game)
+                    if income and own.get('income_dynamic', 0) > 0 and path == 'general' and st.get('v') == 2: own['income_factor'], rec['income'] = purse_of(match).step(st, own, ratio)      # income.py: one number for each match
+                    own = {k: v for k, v in own.items() if k.split('@')[0] not in SERVER}
                     if lim: text = text if (seen := lim.see(st)) is st else json.dumps(seen, ensure_ascii=False)
                     if lim and not lim.off: lim.lines_most = max(1, int(own.get('buys_per_answer', 3))); own['buys_per_answer'] = lim.lines_most + 1      # one more, for the stamp
                     raw, use = model(match, level, st.get('group', '') if level == 'officer2' else '').ask(text); m = re.search(r'\{.*\}', raw, re.S); ans = json.loads(m.group(0)); ans.pop('tune', None); ans.update({'tune': own} if own else {}); ans = Gate.clean(gs, ans) if gate else ans; over = lim.cut(st, ans) if lim else []; rec.update(({'limits': lim.record()} if lim else {}) | ({'over_limit': over} if over else {})); out = json.dumps(ans)
