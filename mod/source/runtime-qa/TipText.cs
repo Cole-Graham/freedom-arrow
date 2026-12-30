@@ -29,7 +29,9 @@ static unsafe class TipText
         int start=(int)IL2CPP.il2cpp_field_get_offset(data);var l=new List<int>();
         Walk(IL2CPP.il2cpp_class_from_type(IL2CPP.il2cpp_field_get_type(data)),start,l,0);
         if(title==0||text==0||l.Count<3)throw new MissingFieldException("TooltipData","TitleLocKey / TextLocKey");
-        stringClass=Il2CppClassPointerStore<string>.NativeClassPtr;slots=l.ToArray();
+        stringClass=IL2CPP.il2cpp_object_get_class(IL2CPP.ManagedStringToIl2Cpp("Freedom Arrow"));   // of a real string: a wrong class would call every text dead
+        if(!Alive(IL2CPP.ManagedStringToIl2Cpp("a tooltip text")))throw new InvalidOperationException("a live string does not pass the check");
+        slots=l.ToArray();
     }
     // every reference inside the struct, also those of a struct inside it (PrefabType)
     static void Walk(IntPtr c,int start,List<int> l,int depth)
