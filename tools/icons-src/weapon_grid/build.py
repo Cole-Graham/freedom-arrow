@@ -4,15 +4,15 @@ Prints the two hashes: for mod/source/runtime-qa/InfantryIcons.txt, or for LIST_
 usage: build.py OUTDIR [NAME ...]"""
 import hashlib, sys
 from PIL import Image
-import euro_icons, gear_icons, photo_icons
-ICONS = {**photo_icons.ICONS, **euro_icons.ICONS, **gear_icons.ICONS}
+import euro_icons, gear_icons, photo_icons, taiwan_icons
+ICONS = {**photo_icons.ICONS, **euro_icons.ICONS, **gear_icons.ICONS, **taiwan_icons.ICONS, **taiwan_icons.LIST, **taiwan_icons.LOADOUT}
 
 
 def write(name, make, out):
     pins = []
     for grid, end in ((1.0, ''), (.5, '_SMALL')):
         fill, outline = make().render(grid)
-        for a, state, left in ((fill, '', name in gear_icons.LIST), (outline, '_OUTLINE', name not in gear_icons.LOADOUT)):
+        for a, state, left in ((fill, '', name in gear_icons.LIST or name in taiwan_icons.LIST), (outline, '_OUTLINE', name not in gear_icons.LOADOUT and name not in taiwan_icons.LOADOUT)):
             if left: a = a[:, ::-1]
             im = Image.fromarray(a.round().clip(0, 255).astype('uint8'), 'RGBA'); im.save(f'{out}/{name}{state}{end}.png', optimize=True)
             if grid == 1: pins.append(hashlib.sha256(im.getchannel('A').tobytes()).hexdigest()[:16])
