@@ -89,7 +89,7 @@ static class PlaneRefundTime
             {
                 var tip=item?.Tooltip;if(tip==null)continue;var data=tip.Data;string text=data.TextLocKey;
                 if(string.IsNullOrEmpty(text)||!text.Contains(mark)||text.Contains(Title))continue;
-                data.TextLocKey=text.TrimEnd()+"\n\n"+Lines(__0);tip.Data=data;
+                data.TextLocKey=text.TrimEnd()+"\n\n"+Lines(__0);TipText.Put(tip,data);
                 if(cardLogs++<12)MelonLogger.Msg($"FREEDOM_ARROW_PLANE_REFUND_TIME card {__0.HUDName}: {data.TextLocKey.Replace("\n"," | ")}");
                 return;
             }

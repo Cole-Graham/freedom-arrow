@@ -85,7 +85,7 @@ public sealed partial class Prototype
                 if ((p.Rt.sizeDelta - (max - min)).sqrMagnitude > 0.01f) p.Rt.sizeDelta = max - min;
                 var (title, text) = ScoreTips.Build((ScoreTip)i, state);
                 if (title == p.Title && text == p.Text) continue;
-                p.Title = title; p.Text = text; var d = p.Tip.Data; d.TitleLocKey = title; d.TextLocKey = text; d.FollowCursor = true; p.Tip.Data = d;
+                p.Title = title; p.Text = text; var d = p.Tip.Data; d.TitleLocKey = title; d.TextLocKey = text; d.FollowCursor = true; FreedomArrow.TipText.Put(p.Tip, d);
                 if (open != IntPtr.Zero && p.Tip.Pointer == open) changed = p;
             }
             if (changed != null && service._hoverTooltip is UiTooltipPrefab box && box._title != null && box._text != null)

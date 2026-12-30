@@ -66,7 +66,7 @@ public class Runtime : MelonMod
     internal static bool InBattle;
     public override void OnUpdate()
     {
-        CrashHandler.Beat(); CrashHandler.Tick(); long tc=System.Diagnostics.Stopwatch.GetTimestamp(); conquest?.OnUpdate(); long t0=System.Diagnostics.Stopwatch.GetTimestamp(); try{CommanderProbe.Tick();}catch(Exception e){MelonLogger.Warning("FA_PROBE tick: "+e.Message);} long t1=System.Diagnostics.Stopwatch.GetTimestamp(); try{Commander.Tick();}catch(Exception e){MelonLogger.Warning("FA_COMMANDER tick: "+e.Message);} long t2=System.Diagnostics.Stopwatch.GetTimestamp(); FaTally.Tick(); EconomyAudit.Tick(); if (InBattle) VsAiLobby.PreviewTick(); BotRows.Tick(); BotRows.EndTick(); EndScore.Tick(); long t3=System.Diagnostics.Stopwatch.GetTimestamp(); MissilePerf.Tick(); SeadLog.Tick(); AirStun.Tick(); MirrorSkin.Tick(); ChinaVoice.Tick(); LogUpload.Tick(); MemoryCleanup.Tick(); EscapeMenuExtras.Tick(); ObserverRuler.Tick(); long t4=System.Diagnostics.Stopwatch.GetTimestamp();
+        CrashHandler.Beat(); CrashHandler.Tick(); TipTest.Tick(); long tc=System.Diagnostics.Stopwatch.GetTimestamp(); conquest?.OnUpdate(); long t0=System.Diagnostics.Stopwatch.GetTimestamp(); try{CommanderProbe.Tick();}catch(Exception e){MelonLogger.Warning("FA_PROBE tick: "+e.Message);} long t1=System.Diagnostics.Stopwatch.GetTimestamp(); try{Commander.Tick();}catch(Exception e){MelonLogger.Warning("FA_COMMANDER tick: "+e.Message);} long t2=System.Diagnostics.Stopwatch.GetTimestamp(); FaTally.Tick(); EconomyAudit.Tick(); if (InBattle) VsAiLobby.PreviewTick(); BotRows.Tick(); BotRows.EndTick(); EndScore.Tick(); long t3=System.Diagnostics.Stopwatch.GetTimestamp(); MissilePerf.Tick(); SeadLog.Tick(); AirStun.Tick(); MirrorSkin.Tick(); ChinaVoice.Tick(); LogUpload.Tick(); MemoryCleanup.Tick(); EscapeMenuExtras.Tick(); ObserverRuler.Tick(); long t4=System.Diagnostics.Stopwatch.GetTimestamp();
         TickParts.Add(tc,t0,t1,t2,t3,t4);
         if (InBattle) return;
         NullableHookGuard.Tick(HarmonyInstance.Id);
@@ -130,6 +130,7 @@ public class Runtime : MelonMod
         EnemySurrenderVote.Reset(); SurrenderVoteLog.Reset();
         InBattle = sceneName != "Hangar_Scene" && sceneName != "Void" && sceneName != "EntryPoint";
         try { LogUpload.SceneLoaded(sceneName); } catch (Exception e) { MelonLogger.Warning("FREEDOM_ARROW_LOG_UPLOAD scene: "+e.Message); }
+        TipText.SceneChanged(); TipTest.Scene(sceneName);
         try { CrashHandler.Scene(sceneName); } catch (Exception e) { MelonLogger.Warning("FREEDOM_ARROW_CRASH_HANDLER scene: "+e.Message); }
         if(InBattle)StaleTables.BattleStarts(sceneName);
         GroundAaLog.SceneChanged();
@@ -337,6 +338,8 @@ public class Runtime : MelonMod
         catch (Exception ex) { MelonLogger.Error("FREEDOM_ARROW_SKIN_DONORS not installed: " + ex.Message); }
         try { Dazzler.Install(HarmonyInstance,Root); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_DAZZLER_FAILED: not installed; ZTZ-99A APS is a vanilla point-blank APS. "+e.Message); }
+        try { TipText.Install(HarmonyInstance); }   // 30 Dec 2026: crash of 1.0.0 on tooltips, texts the collector did not know about
+        catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_TIP_TEXT_FAILED: no guard on tooltips. "+e.Message); }
         PlaneSpawnAltitude.Install(HarmonyInstance);
         PlaneSpawnInterval.Install(HarmonyInstance);
         try { PlaneSale.Install(HarmonyInstance,Root); }

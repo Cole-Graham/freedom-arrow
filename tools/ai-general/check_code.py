@@ -8,4 +8,12 @@ for path in sorted(glob.glob(root + '/*.cs')):
     for n, line in enumerate(open(path, encoding='utf-8-sig'), 1):
         m = re.search(r'(?<![:"/])//(?!/)', line)
         if m and line[:m.start()].strip() and code.search(line[m.end():].rstrip()): bad += 1; print(f'{os.path.basename(path)}:{n}: {line[m.end():].strip()[:200]}')
-print('swallowed code:', bad); sys.exit(bad > 0)
+print('swallowed code:', bad)
+# 30 Dec 2026, crash of 1.0.0 in String.Trim: a tooltip text written with `tip.Data = d` is unknown to the game's garbage collector. TipText.Put is the only way.
+tips = 0
+for path in sorted(glob.glob(root + '/*.cs') + glob.glob(root + '/../conquest/*.cs')):
+    if os.path.basename(path) in ('TipText.cs', 'TipTest.cs'): continue
+    s = open(path, encoding='utf-8-sig').read()
+    if 'UiTooltip' not in s: continue
+    for m in re.finditer(r'\b\w*(?:[tT]ip|[tT]ooltip|\bt)\.Data\s*=(?!=)[^;\n]*', s): tips += 1; print(f"{os.path.basename(path)}:{s.count(chr(10), 0, m.start()) + 1}: {m[0]}: use TipText.Put")
+print('tooltips written past the collector:', tips); sys.exit(bad + tips > 0)

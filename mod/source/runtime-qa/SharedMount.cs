@@ -1,6 +1,7 @@
 using HarmonyLib;
 using Il2CppBrokenArrow.Client.Ecs.Spawn;
 using Il2CppBrokenArrow.DataBase.Models;
+using Il2CppInterop.Runtime;
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using MelonLoader;
 namespace FreedomArrow;
@@ -35,6 +36,7 @@ static class SharedMount
                 if(have==0||need<=have)continue;
                 var grown=new Il2CppReferenceArray<UnitPrefabTurretInfo.WeaponPointData>(need);
                 for(int k=0;k<need;k++)grown[k]=pts![k<have?k:0];
+                TipText.Announce(grown.Pointer,need,Il2CppClassPointerStore<UnitPrefabTurretInfo.WeaponPointData>.NativeClassPtr);   // two Transforms each, copied past the collector
                 info.Weapons=grown;
                 if(logs++<40)DiagnosticLog.Write("shared_mount",new{unit=unitData?.Name,turret=turret.Id,name=turret.Name,points_before=have,points_after=info.Weapons.Length});
             }

@@ -281,7 +281,7 @@ static class SpottingCap
                         }
                         string replaced=parts.Append(text,at,text.Length-at).ToString();
                         data.TextLocKey=plane||name==null?replaced:Bars(replaced,ground,low,high,cap,scale,item.Text)??replaced;
-                        tooltip.Data=data;
+                        TipText.Put(tooltip,data);
                     }
                 }
                 if(++cardLogged<=MaxLog)MelonLogger.Msg($"FREEDOM_ARROW_OPTICS_CARD {__0.Name}: ground {ground:g} (shown {groundShown:g}) low {low:g} high {high:g} raw; x{scale:0.##} -> {main}");

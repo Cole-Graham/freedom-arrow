@@ -216,10 +216,10 @@ static class PreviewDots
                 if(tip==null)return;
                 if(!ours){gameTip=tip.Data;gameQuiet=tip._notShowIfButtonDisabled;tipOwner=tip.Pointer;}
                 var d=tip.Data;   // a copy of its own: gameTip keeps the game's texts
-                d.TitleLocKey=FaUi.T("Preview","预览");d.TextLocKey=FaUi.T("Upcoming content, not playable yet.","即将推出的内容，暂不可用。");d.Payload=null;tip.Data=d;tip._notShowIfButtonDisabled=false;
+                d.TitleLocKey=FaUi.T("Preview","预览");d.TextLocKey=FaUi.T("Upcoming content, not playable yet.","即将推出的内容，暂不可用。");d.Payload=null;TipText.Put(tip,d);tip._notShowIfButtonDisabled=false;
                 tip.enabled=true;   // the game has just switched it off when no DLC is missing
             }
-            else if(ours){tip.Data=gameTip;tip._notShowIfButtonDisabled=gameQuiet;tipOwner=IntPtr.Zero;}
+            else if(ours){TipText.Put(tip,gameTip);tip._notShowIfButtonDisabled=gameQuiet;tipOwner=IntPtr.Zero;}
         }
         catch(Exception e){lockOff=true;MelonLogger.Error("FREEDOM_ARROW_PREVIEW_DOTS_FAILED: CREATE is no longer locked for previews. "+e);}
     }
