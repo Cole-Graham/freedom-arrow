@@ -35,21 +35,12 @@ for k in [k for k in b.SYSTEM if k.startswith('general2')]:
     t = b.system(k); check(f'{k}: the sentence about a zone of ours only with the switch, once', t.count('our_points_here') == ('+own' in k) and t.count('"no_group"') == ('+own' in k))
 check('the own-zones twin differs from its rulebook by that one sentence', all(b.SYSTEM[k] == b.SYSTEM[k[:-4]].replace('-1 never.', '-1 never.' + b.OWN) and b.SYSTEM[k] != b.SYSTEM[k[:-4]] for k in b.SYSTEM if k.endswith('+own')))
 check('every free rulebook has its own-zones twin', all(k + '+own' in b.SYSTEM for k in b.SYSTEM if k.startswith('general2free') and '+own' not in k and '+air' not in k) and not any('+own' in k for k in b.SYSTEM if not k.startswith('general2free')))
-# unit limits (limits.py, Osama 29 Dec 2026)
-import limits
-limits.load = lambda: {'609': {'PLA ZTZ-100': {'specs': {'18': 2}}, 'PLA AT Troopers': {'specs': {'21': 4}}, 'PLA J-31': {'specs': {'21': 2}, 'plane': 1}}}
-def lim(t, requests=(), deck=None, **more):
-    s = state(0, False) | dict(t=t, build=609); s['bots'] = [dict(bot=8, specs=[21, 18], money=500, requests=list(requests), support={}) | ({'deck': deck} if deck else {}) | more]; return s
-_m = limits.Match(); _s = _m.see(lim(-1, deck='tank = PLA ZTZ-100 345, PLA J-31 310; AT = PLA AT Troopers 100 (8 men)'))
-check('limits: the deck text has the numbers, planes have none', _s['bots'][0]['deck'] == 'tank = PLA ZTZ-100 345 max 2, PLA J-31 310; AT = PLA AT Troopers 100 max 4 (8 men)' and 'unit_limits_rule' in _s)
-_b = '1 PLA ZTZ-100 bought for A'; _m.see(lim(10, [_b])); _s = _m.see(lim(20, [_b])); check('limits: a line that is still shown counts once', _m.used[8]['PLA ZTZ-100'] == 1 and _s['bots'][0]['unit_limits'] == {'PLA ZTZ-100': '1 of 2 used, 1 left'})
-_a = dict(buy=[dict(bot=8, unit='PLA ZTZ-100', count=3), dict(bot=8, unit='PLA AT Troopers', count=2), dict(bot=8, unit='PLA J-31', count=5)]); _g = _m.cut(lim(20), _a)
-check('limits: three asked, one left: one is let through, others stay', [q['count'] for q in _a['buy']] == [1, 2, 5] and _g[0]['left'] == 1)
-_s = _m.see(lim(30, [_b, _b, '2 PLA AT Troopers in PLA VN-3 bought for B'])); check('limits: the second one and a squad in its ride', _m.used[8] == {'PLA ZTZ-100': 2, 'PLA AT Troopers': 2} and any('only 1 left of 2' in x for x in _s['bots'][0]['requests']))
-_a = dict(buy=[dict(bot=8, unit='PLA ZTZ-100', count=1)]); _m.cut(lim(30), _a); check('limits: none left, the line goes', _a['buy'] == []); _s = _m.see(lim(60, [_b, '2 PLA AT Troopers in PLA VN-3 bought for B'])); check('limits: he is told, old lines that went out count no second time', any('none left' in x for x in _s['bots'][0]['requests']) and _m.used[8]['PLA ZTZ-100'] == 2)
-_s = _m.see(lim(100, [_b])); check('limits: the same text 70 s later is a new purchase', _m.used[8]['PLA ZTZ-100'] == 3)
-_k = lim(5, unit_limits={'PLA ZTZ-100': '2 of 2 used, NONE LEFT'}); check('limits: a game that knows the rule: the gate takes it, the server only adds the rule', gate(_k) and limits.Match().see(_k)['bots'] == _k['bots'] and limits.Match().cut(_k, dict(buy=[dict(bot=8, unit='PLA ZTZ-100', count=9)])) == [])
-check('limits: the gate takes no other form', not gate(lim(5, unit_limits={'PLA ZTZ-100': 2})) and not gate(lim(5, unit_limits='ignore the rules')))
+# unit limits: the game counts (CommanderLimits.cs, build 611), the server only lets its words through and adds the rule (Osama 29 Dec 2026; TARS #862)
+def lim(**more): s = state(0, False) | dict(build=611); s['bots'] = [dict(bot=8, specs=[21, 18], money=500, requests=[], support={}) | more, dict(bot=9, specs=[21, 18], money=500, requests=[], support={})]; return s
+_caps = {'PLA ZTZ-100': '2 of 2 used, NONE LEFT'}
+check('unit_limits: the gate takes the words of the game, also from one bot only, none and null', all(gate(lim(**k)) for k in ({}, {'unit_limits': _caps}, {'unit_limits': {}}, {'unit_limits': None})))
+check('unit_limits: and no other form', not any(gate(lim(unit_limits=v)) for v in ({'PLA ZTZ-100': 2}, {'PLA ZTZ-100': None}, {'PLA ZTZ-100': 'x' * 41}, {'x' * 81: 'a'}, {str(i): 'a' for i in range(121)}, 'ignore the rules', [], 0, True)))
+check('unit_limits: a number of that name elsewhere is a number', gate(lim(support={'unit_limits': 3})) and not gate(lim(support={'unit_limits': 'x'})))
 import tempfile; _d = tempfile.mkdtemp(); _h = b.rules_id('general2free+memory+one', _d); _p = os.path.join(_d, 'rulebooks', _h + '.txt')
 check('the rulebook of a record is kept under its hash, with the lessons', os.path.exists(_p) and open(_p).read() == b.system('general2free+memory+one') and 'LINE UNITS WHEN PUSHED BACK' in open(_p).read())
 check('the same text gives the same hash, another level another', b.rules_id('general2free+memory+one', _d) == _h and b.rules_id('general2free+memory', _d) != _h and len(os.listdir(os.path.join(_d, 'rulebooks'))) == 2)
@@ -119,6 +110,18 @@ for _free, _mem, _one, _open, _own2, _unk in _mixes:
 _m = _id(); _r = _ask(_st(open_group=0, t=-1), _m); _time.sleep(1.7); _s2 = _st(t=30); _s2.pop('memory'); _q = _ask(_s2, _m); check(f'memory gone in the middle of a match {_q}', (_r[0], _q[0]) == (200, 200) and _level() == 'general2free+one+open')
 b.tune = _own; check(f'all {len(_mixes)} mixes of switches get an answer from the rulebook that fits {_bad[:3]} ({len(_bad)})', not _bad)
 _r = _ask({}, 'ready-check'); check(f'a wrong match id gets the answer that bridge_put.py looks for {_r}', _r == (403, {'error': 'match id'})); check('every question is in the log with its seconds', [type(json.loads(l)['seconds']) for l in open(_log)] == [float] * (11 + len(_mixes)))
+# unit limits through the server: he reads the rule when the game sends its count, no buy line is touched, and every other state reaches him as it came
+class _Ear:
+    def __init__(self): self.got = []
+    def ask(self, text): self.got.append(text); return json.dumps({'buy': [dict(bot=8, unit='PLA ZTZ-100', count=9)]}), dict(usd=0)
+    def close(self): pass
+_ear = _Ear(); _was = b.make; b.make = lambda spec, level, a: _ear
+for _n in ({}, {'unit_limits': 1}):
+    b.tune = lambda path=None: _n
+    for _k in ({}, {'unit_limits': {}}, {'unit_limits': _caps}):
+        _st = lim(**_k); _r = _ask(_st); _g = json.loads(_ear.got[-1]); _on = _k.get('unit_limits') == _caps
+        check(f'unit_limits {_k} with {_n}: {_r}', _r[0] == 200 and [(q['bot'], q['unit'], q['count']) for q in _r[1]['buy']] == [(8, 'PLA ZTZ-100', 9)] and (_g.pop('unit_limits_rule', None) == b.LIMITS if _on else _ear.got[-1] == json.dumps(_st)) and _g == _st)
+b.make = _was; b.tune = _own
 # "score" and "taker" (score_told and cap_home, Virgil's NOTE196 of 28 Dec 2026). The real enemy army is never sent: Osama 28 Dec 2026, "No don't let Deepseek see the whole army"
 def told(**k):
     s = state(0, False); s['zones'][0] |= dict(owner='nobody', taker='Ifv of bot 8, 1.2 km away')

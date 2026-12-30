@@ -5,7 +5,6 @@ MODEL: claude:<id>[@effort] = the Claude Code login of this machine; codex:<id>[
 gpt:<id>[@effort] = OpenAI's API, paid per use, key in --gpt-key; openai:<id> = an OpenAI-style API (OpenCode: --url, key in --key-file).
 POST /new {"match": "..."} starts fresh sessions; POST /general and /officer take the state and return the orders."""
 import argparse, hashlib, json, math, os, re, subprocess, tempfile, threading, time, urllib.error, urllib.request, uuid
-import limits   # beside this file
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -254,6 +253,9 @@ def purse(t):
         t = t.replace(old, new)
     return t
 for _l in [k for k in SYSTEM if k.startswith('general2free')]: SYSTEM[_l + '+air'] = purse(SYSTEM[_l])
+# what stands in the state beside "unit_limits" (build 611 on, while its number unit_limits is on; Osama 29 Dec 2026, 21:57: "he can't bring above the unit limit"). The game counts and refuses at the purchase (CommanderLimits.cs). The server counts
+# nothing: from the lines of the last 45 s it cannot tell one purchase from two, and it does not see what the staff buys (TARS #862)
+LIMITS = 'A bot may bring of one unit only as many as a player\'s deck allows, for the whole match; what is destroyed is used up, what comes home is free again. "unit_limits" shows for each unit the bot has used how many of how many. Never ask for a unit with none left: it cannot be bought any more. Plan with other units of that bot\'s deck, or with another bot whose deck has it.'
 SYSTEM['officer2'] = """You are the officer of ONE battle group in Broken Arrow, a real-time tactics game. The general gave the group its job, a zone. You give its squads on foot their goals: a place and a task. The tanks and IFVs are led by the staff.
 
 THE STATE. Positions "pos" are [x, z] in metres from the middle of the zone; "enemy_is_towards" is a point in the direction of the enemy. places: the only places you may name; a name means the same place for the whole battle. room_left = men that
@@ -525,7 +527,7 @@ class Gate:
     @classmethod
     def numbers(cls, v, key=''):
         """text only where the format has text: no long text in a number field, and no NaN or Infinity (the game never sent one in 7,000 states)"""
-        if key == 'unit_limits': return isinstance(v, dict) and all(isinstance(x, str) for x in v.values())      # unit name -> "2 of 2 used, NONE LEFT" (build 611)
+        if key == 'unit_limits' and isinstance(v, dict): return all(isinstance(x, str) for x in v.values())      # unit name -> "2 of 2 used, NONE LEFT" (build 611)
         if isinstance(v, dict): return all(cls.numbers(x, k) for k, x in v.items())
         if isinstance(v, list): return all(cls.numbers(x, key) for x in v)
         if isinstance(v, float) and not math.isfinite(v): return False
@@ -662,13 +664,7 @@ def main():
     p.add_argument('--url', default='https://opencode.ai/inference/go/openai/v1'); p.add_argument('--key-file', default='~/.config/ba-codex/opencode.key'); p.add_argument('--log', default='/tmp/ai-general.jsonl');
     p.add_argument('--gpt-key', default='~/.config/ba-codex/openai.key'); p.add_argument('--public', action='store_true', help='questions come from any host: Gate'); p.add_argument('--day-usd', type=float, default=150.0, help='emergency stop for abuse, not a budget'); p.add_argument('--stop-at', type=int, default=0, choices=[0, *range(50, 96)], metavar='0 or 50-95', help='0, the default: never stop (Osama 26 Dec 2026: "take off all limits"). 50-95: ask nothing once a limit of the OpenCode plan is this many %% used; other work runs on that plan'); a = p.parse_args(); OpenAI.stop = a.stop_at
     live, lock = {}, threading.Lock(); gate = Gate(os.path.join(os.path.dirname(os.path.abspath(a.log)), 'STOP'), a.day_usd) if a.public else None
-    began = set(); bound = {}
-    def bounds(match):
-        with lock:
-            if match not in bound:
-                for k in list(bound)[:-40]: bound.pop(k)      # an old match that was never ended
-                bound[match] = limits.Match()
-            return bound[match]
+    began = set()
     def opening(match, st):
         if 'open_group' in st and tune().get('open_group', 0) > 0:
             with lock: began.add(match)
@@ -690,7 +686,7 @@ def main():
                 if path == 'end':
                     with lock:
                         for k in [k for k in live if k[0] == match]: live.pop(k).close()
-                        began.discard(match); bound.pop(match, None)
+                        began.discard(match)
                 else:
                     if gate:
                         with lock: gs = gate.check(match, text)
@@ -698,9 +694,8 @@ def main():
                             for k in [k for k in live if k[0] not in gate.seen]: live.pop(k).close()
                             began.intersection_update(gate.seen)
                     st = json.loads(text); level = ('general2free' if st.get('free') else 'general2') + ('+memory' if st.get('memory') else '' if st.get('one_group') and st.get('free') else '+dev8' if gate else '') + ('+one' if st.get('one_group') and st.get('free') else '') + ('+open' if st.get('one_group') and st.get('free') and opening(match, st) else '') + ('+unknown' if st.get('unknown') and st.get('free') else '') + ('+own' if st.get('own_zones') and st.get('free') else '') + ('+air' if st.get('free') and any('air_share' in b for b in st['bots']) else '') if path == 'general' and st.get('v') == 2 else path
-                    lim = bounds(match) if path == 'general' and tune().get('unit_limits', 0) > 0 else None      # of one unit only as many as a deck holds (limits.py; Osama 29 Dec 2026, 21:57)
-                    if lim: seen = lim.see(st); text = text if seen is st else json.dumps(seen, ensure_ascii=False)
-                    raw, use = model(match, level, st.get('group', '') if level == 'officer2' else '').ask(text); m = re.search(r'\{.*\}', raw, re.S); ans = json.loads(m.group(0)); ans.pop('tune', None); ans.update({'tune': own} if (own := tune()) else {}); ans = Gate.clean(gs, ans) if gate else ans; over = lim.cut(st, ans) if lim else []; rec.update({'over_limit': over} if over else {}); out = json.dumps(ans)
+                    if path == 'general' and st.get('v') == 2 and any(b.get('unit_limits') for b in st['bots']): text = json.dumps({**st, 'unit_limits_rule': LIMITS}, ensure_ascii=False)
+                    raw, use = model(match, level, st.get('group', '') if level == 'officer2' else '').ask(text); m = re.search(r'\{.*\}', raw, re.S); ans = json.loads(m.group(0)); ans.pop('tune', None); ans.update({'tune': own} if (own := tune()) else {}); out = json.dumps(Gate.clean(gs, ans) if gate else ans)
                     if gate:
                         with lock: gate.paid(use.get('usd', 0))
                     rec.update(rulebook=level, rules=rules_id(level, os.path.dirname(os.path.abspath(a.log))) if level in SYSTEM else None, state=st, answer=json.loads(out), reminders=list(getattr(model(match, level), 'now', ())) if st.get('v') == 2 else [], **({'command': c} if (c := getattr(model(match, level), 'order', '')) else {}), **use)
