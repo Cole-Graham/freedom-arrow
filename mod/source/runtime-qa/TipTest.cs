@@ -7,6 +7,7 @@ namespace FreedomArrow;
 // Proof for TipText.cs (Virgil V519, 30 Dec 2026), dev builds only and off: an empty file UserData/FreedomArrow/diagnostics/tip-test starts it once, 10 s after the menu, no battle
 // needed. 300 tooltips get new texts all the time while the game's collector is driven on, 60 s with the old write (tip.Data = d) and 60 s with TipText.Put. A text the collector
 // freed under its tooltip is counted, not used, so the old write shows its fault without a crash. Expected: old above 0, new 0.
+// Before that, the guard: TipText.ProveGuard. Expected: PROVEN, and two "dead ... caught" lines.
 static class TipTest
 {
     const int Tips=300,PerFrame=15;const float Seconds=60f;
@@ -27,6 +28,7 @@ static class TipTest
         if(mode<0)
         {
             root=new GameObject("FA_TipTest");for(int i=0;i<Tips;i++){var g=new GameObject("tip"+i);g.transform.SetParent(root.transform);var t=KdIncomeHud.MakeTip(g);if(t==null){startAt=-1;MelonLogger.Warning("FREEDOM_ARROW_TIP_TEST no tooltip to copy");return;}tips.Add(t);}
+            MelonLogger.Msg("FREEDOM_ARROW_TIP_TEST guard "+TipText.ProveGuard(tips[0]));TipText.Put(tips[0],new TooltipData());
             mode=0;modeAt=Time.unscaledTime;
         }
         for(int i=0;i<PerFrame;i++)

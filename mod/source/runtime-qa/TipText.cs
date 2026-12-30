@@ -12,9 +12,11 @@ namespace FreedomArrow;
 // - Guard: before the game trims, both texts must still be strings. A dead one is taken out (that tooltip stays closed once) and logged with the name of its object.
 static unsafe class TipText
 {
-    static int[] slots;static int title,text;static IntPtr stringClass;static bool broken;static int caught;
+    static int[] slots;static int title,text;static IntPtr stringClass;static bool broken,first;static int caught,over,dead;
     static readonly Dictionary<IntPtr,TooltipData> kept=new();   // the last struct written into each tooltip: holds its texts alive even if an announcement is ever missed
-    public static void SceneChanged(){kept.Clear();}
+    public static void SceneChanged(){kept.Clear();Report();}
+    // At each match end and at quit: a log without this line comes from a guard that never ran (Virgil V525, 30 Dec 2026).
+    public static void Report(){if(over==0)return;MelonLogger.Msg($"FREEDOM_ARROW_TIP_TEXT guard checked {over} mouse-overs, {dead} dead");over=dead=0;}
     public static void Install(HarmonyLib.Harmony h)
     {
         Find();
@@ -68,8 +70,10 @@ static unsafe class TipText
         if(broken)return;
         try
         {
-            var p=__instance.Pointer;bool a=Dead(p,title),b=Dead(p,text);if(!a&&!b)return;
-            if(++caught<=20||caught%100==0)MelonLogger.Warning($"FREEDOM_ARROW_TIP_TEXT dead {(a?b?"title and text":"title":"text")} caught on '{Path(__instance.transform)}', taken out; {caught} in this session");
+            var p=__instance.Pointer;over++;bool a=Dead(p,title),b=Dead(p,text);
+            if(!first){first=true;MelonLogger.Msg("FREEDOM_ARROW_TIP_TEXT guard runs: first mouse-over checked");}
+            if(!a&&!b)return;dead++;
+            if(++caught<=20||caught%100==0)MelonLogger.Warning($"FREEDOM_ARROW_TIP_TEXT dead {(a?b?"title and text":"title":"text")} caught on '{Path(__instance)}', taken out; {caught} in this session");
         }
         catch(Exception e){broken=true;MelonLogger.Error("FREEDOM_ARROW_TIP_TEXT guard failed, off: "+e);}
     }
@@ -80,5 +84,21 @@ static unsafe class TipText
     }
     static bool Dead(IntPtr p,int slot){if(Alive(*(IntPtr*)(p+slot)))return false;*(IntPtr*)(p+slot)=IntPtr.Zero;return true;}
     internal static int DeadTexts(UiTooltip tip){Find();return (Alive(*(IntPtr*)(tip.Pointer+title))?0:1)+(Alive(*(IntPtr*)(tip.Pointer+text))?0:1);}   // TipTest.cs
-    static string Path(UnityEngine.Transform t){string s="";for(int i=0;t!=null&&i<6;i++,t=t.parent)s=s==""?t.name:t.name+"/"+s;return s;}
+    // TipTest.cs: the guard itself. A pointer to 64 bytes of our own that are no string goes into the title and then into the text, and the game's own OnPointerEnter is called, as by the
+    // mouse. Without the guard the game would read a length of 1.4 billion and crash at GameAssembly.dll 0x4227e93. Then the same with two live texts, which must stay.
+    internal static string ProveGuard(UiTooltip tip)
+    {
+        Find();var p=tip.Pointer;var fake=System.Runtime.InteropServices.Marshal.AllocHGlobal(64);for(int i=0;i<8;i++)((long*)fake)[i]=0x5353535353535353;
+        try
+        {
+            var d=tip.Data;d.TitleLocKey="guard proof title";d.TextLocKey="guard proof text";Put(tip,d);var a=*(IntPtr*)(p+title);var b=*(IntPtr*)(p+text);
+            int o=over,c=caught;tip.OnPointerEnter(null);bool live=over==o+1&&caught==c&&*(IntPtr*)(p+title)==a&&*(IntPtr*)(p+text)==b;
+            if(over==o)return "NOT PROVEN: the guard did not run on OnPointerEnter; no fake text was tried";
+            *(IntPtr*)(p+title)=fake;tip.OnPointerEnter(null);bool one=caught==c+1&&*(IntPtr*)(p+title)==IntPtr.Zero&&*(IntPtr*)(p+text)==b;
+            *(IntPtr*)(p+text)=fake;tip.OnPointerEnter(null);bool two=caught==c+2&&*(IntPtr*)(p+text)==IntPtr.Zero;
+            tip.OnPointerExit(null);return $"{(live&&one&&two?"PROVEN":"NOT PROVEN")}: live texts stay {live}, fake title caught {one}, fake text caught {two}";
+        }
+        finally{if(*(IntPtr*)(p+title)==fake)*(IntPtr*)(p+title)=IntPtr.Zero;if(*(IntPtr*)(p+text)==fake)*(IntPtr*)(p+text)=IntPtr.Zero;System.Runtime.InteropServices.Marshal.FreeHGlobal(fake);}
+    }
+    static string Path(UiTooltip tip){string s="";try{var t=tip.transform;for(int i=0;t!=null&&i<6;i++,t=t.parent)s=s==""?t.name:t.name+"/"+s;}catch{s+="?";}return s;}
 }

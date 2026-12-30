@@ -129,8 +129,9 @@ public class Runtime : MelonMod
         DiagnosticLog.Write("scene_loaded",new{buildIndex,sceneName});
         EnemySurrenderVote.Reset(); SurrenderVoteLog.Reset();
         InBattle = sceneName != "Hangar_Scene" && sceneName != "Void" && sceneName != "EntryPoint";
+        TipText.SceneChanged();   // before the upload, so that its line goes up with the match
         try { LogUpload.SceneLoaded(sceneName); } catch (Exception e) { MelonLogger.Warning("FREEDOM_ARROW_LOG_UPLOAD scene: "+e.Message); }
-        TipText.SceneChanged(); TipTest.Scene(sceneName);
+        TipTest.Scene(sceneName);
         try { CrashHandler.Scene(sceneName); } catch (Exception e) { MelonLogger.Warning("FREEDOM_ARROW_CRASH_HANDLER scene: "+e.Message); }
         if(InBattle)StaleTables.BattleStarts(sceneName);
         GroundAaLog.SceneChanged();
@@ -495,6 +496,7 @@ public class Runtime : MelonMod
     }
     public override void OnApplicationQuit()
     {
+        TipText.Report();   // before the quit upload
         DiagnosticLog.Write("application_quit",new{});
         WriteTestBundle("application quit");
         CrashHandler.Stop();
