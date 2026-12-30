@@ -147,8 +147,32 @@ internal sealed class AiBuy
     }
     static List<AiCard> Missiles(List<AiCard> l) => l.Any(c => !c.GunAa) ? l.Where(c => !c.GunAa).ToList() : l;
     bool SeadOk(In i) => i.Age >= SeadCapTime || EarlySeads == 0;
+    // unit limits (CommanderLimits.cs): how many of this card's unit the bot may still bring
+    internal Func<int, (int used, int most)> Limit; int Left(AiCard c) => Limit == null ? int.MaxValue : Limit(c.U.Id) is var l && l.most <= 0 ? int.MaxValue : l.most - l.used;
+    static int Within(Buy b, AiCard c) => (b.Card.U.Id == c.U.Id ? 1 : 0) + b.Extra.Count(x => x.U.Id == c.U.Id);
+    // what the general is told: of each limited unit he has bought, how many are left
+    internal Dictionary<string, string> LimitsTold()
+    {
+        if (Limit == null) return null; var d = new Dictionary<string, string>();
+        foreach (var g in cards.GroupBy(c => c.U.Id)) if (Limit(g.Key) is { most: > 0, used: > 0 } l) d.TryAdd(g.First().U.Name.Trim() + (cards.Any(c => c.U.Id != g.Key && c.U.Name.Trim() == g.First().U.Name.Trim()) ? $" ({g.Key})" : ""), l.used >= l.most ? $"{l.used} of {l.most} used, NONE LEFT" : $"{l.used} of {l.most} used, {l.most - l.used} left");
+        return d.Count == 0 ? null : d;
+    }
+    // before every decision: what he asks for and cannot have any more goes off his list, once, with the reason
+    void UsedUp(In i)
+    {
+        if (Limit == null) return;
+        foreach (var q in Requests.ToList())
+        {
+            var l = Match(q.Name, true); if (l.Count == 0) continue; int left = l.Max(Left); if (left == int.MaxValue) continue; int most = l.Max(c => Limit(c.U.Id).most);
+            if (left <= 0) { Requests.Remove(q); Answers.Add((i.Age, $"{q.Name}: none left, {most} is the limit of this bot. NOT bought, choose another unit")); }
+            else if (q.Count > left) { Answers.Add((i.Age, $"{q.Name}: only {left} left of {most}, not {q.Count}")); q.Count = left; }
+        }
+        foreach (var o in Orders.ToList()) { var l = Match(o.Name, true); if (l.Count > 0 && l.Max(Left) <= 0) { Outcomes.Add((o.Id, o.Got > 0 ? "done" : "refused", $"{o.Got} bought, {o.Name}: none left, the limit of this bot is reached")); Orders.Remove(o); } }
+        if (next != null && Left(next.Card) <= 0) next = null; if (wish != null && Left(wish.Card) <= 0) wish = null;
+    }
     internal bool Allowed(AiCard c, In i, bool meant = false)
     {
+        if (Left(c) <= 0) return false;
         if (c.PlusOnly && !AiRules.SpecialLoadouts.On(Plus)) return false;
         // "for the love of god please do not have the AI use the A-10 for anything", "please use higher end planes, the AI has access to them", "stop using cheap planes" (Osama 24 Dec 2026, match g72: it bought what was at most 40 to 60 above
         // the cheapest: A-10C, F-16C with Mk 82). Attack planes from 300 points with their load on, any with 2,000 lb guided bombs (F-117, X-47B), or the deck's best when it has none; bought is the best the budget covers
@@ -246,9 +270,9 @@ internal sealed class AiBuy
             int seats = b.Ride.Seats - AiDeck.Men(c); var pool = cards.Where(x => x.U.Infantry && x.R is AiRole.Inf or AiRole.AT or AiRole.Recon or AiRole.AA && x.Rides != null && !Special(x)).GroupBy(x => x.U.Id).Select(g => g.First()).ToList();
             while (seats > 0)
             {
-                if (q != null && b.Got < q.Count && AiDeck.Men(c) <= seats) { b.Got++; b.Extra.Add(c); b.Cost += c.Cost; seats -= AiDeck.Men(c); continue; }   // the next squads he asked for
+                if (q != null && b.Got < q.Count && AiDeck.Men(c) <= seats && Left(c) > Within(b, c)) { b.Got++; b.Extra.Add(c); b.Cost += c.Cost; seats -= AiDeck.Men(c); continue; }   // the next squads he asked for
                 if (only) break;
-                var fit = pool.Where(x => AiDeck.Men(x) <= seats).ToList(); if (fit.Count == 0) break; var good = fit.Where(x => x.AtRange >= 250f || x.R == AiRole.Recon).ToList(); if (good.Count > 0) fit = good;
+                var fit = pool.Where(x => AiDeck.Men(x) <= seats && Left(x) > Within(b, x)).ToList(); if (fit.Count == 0) break; var good = fit.Where(x => x.AtRange >= 250f || x.R == AiRole.Recon).ToList(); if (good.Count > 0) fit = good;
                 int most = fit.Max(x => AiDeck.Men(x)); var e = Any(fit.Where(x => AiDeck.Men(x) == most).ToList()); b.Extra.Add(e); b.Cost += e.Cost; seats -= AiDeck.Men(e);
             }
         }
@@ -284,7 +308,8 @@ internal sealed class AiBuy
     // planes. Until then every plane he named came back with "planes are bought from their own budget" (fight 10337446: 9 times, with 293 to 669 points in the bank). owed: what came from outside the plane fund; sold planes pay that back first,
     // else each SEAD plane would move the army's money into the plane fund for good
     float owed; bool HisSead(In i, Request q) => Free && Fund(i) && Match(q.Name).Any(Escorts);
-    List<AiCard> Match(string name) { var o = cards.Where(c => string.Equals(c.U.Name.Trim(), name.Trim(), StringComparison.OrdinalIgnoreCase)).ToList(); return o.Count > 0 ? o : cards.Where(c => c.U.Name.Contains(name, StringComparison.OrdinalIgnoreCase) || c.Loadout.Contains(name, StringComparison.OrdinalIgnoreCase)).ToList(); }
+    List<AiCard> Match(string name, bool all = false) { var l = Found(name); return all || Limit == null ? l : l.Where(c => Left(c) > 0).ToList(); }   // all: also what is used up
+    List<AiCard> Found(string name) { var o = cards.Where(c => string.Equals(c.U.Name.Trim(), name.Trim(), StringComparison.OrdinalIgnoreCase)).ToList(); return o.Count > 0 ? o : cards.Where(c => c.U.Name.Contains(name, StringComparison.OrdinalIgnoreCase) || c.Loadout.Contains(name, StringComparison.OrdinalIgnoreCase)).ToList(); }
     Buy SeadAsked(In i)
     {
         foreach (var q in Requests.ToList())
@@ -304,7 +329,7 @@ internal sealed class AiBuy
         {
             var c = BestSead(Match(q.Name).Where(Escorts).ToList()); if (c == null) { Requests.Remove(q); Answers.Add((i.Age, $"flight of {q.Name}: no SEAD plane of that name in the deck")); continue; }
             if (q.Count <= 0 || !Always && i.Age - q.At > 90f) { Requests.Remove(q); continue; } if (q.Since < 0f) q.Since = i.Age;
-            var st = q.With == "" ? null : Match(q.With).Where(x => x.R == AiRole.Air && x.Strike && !x.Sead).OrderBy(x => x.Cost).FirstOrDefault(); int behind = st == null ? 0 : Math.Max(1, q.WithCount), n = q.Count, price = n * c.Cost + behind * (st?.Cost ?? 0);
+            var st = q.With == "" ? null : Match(q.With).Where(x => x.R == AiRole.Air && x.Strike && !x.Sead).OrderBy(x => x.Cost).FirstOrDefault(); int behind = st == null ? 0 : Math.Min(Left(st), Math.Max(1, q.WithCount)), n = Math.Min(q.Count, Left(c)), price = n * c.Cost + behind * (st?.Cost ?? 0);
             if (i.Money < price)
             {
                 if (i.Age - q.Since < Tune.FlightSave.For(Bot)) { saves = true; string name = c.U.Name.Trim(), what = st == null ? $"SEAD flight {n} x {name}" : $"strike package {n} x {name} + {behind} x {st.U.Name.Trim()}", money = $" ({price}), {i.Money:0} in hand"; flight = (what.Length + money.Length > 80 ? what[..(80 - money.Length)] : what) + money; return null; }
@@ -598,7 +623,7 @@ internal sealed class AiBuy
     // the next purchase the bot can pay now, or null (saving up)
     internal Buy Decide(In i)
     {
-        Budget(i); Fact(i); waits = null;
+        UsedUp(i); Budget(i); Fact(i); waits = null;
         if (Orders.Count > 0 && Ordered(i) is { } ordered) return ordered;
         if (FlightAsked(i, out bool saves) is { } together) return Pay(i, together); if (saves) return null;
         if (Always)

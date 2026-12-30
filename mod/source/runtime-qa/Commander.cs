@@ -43,7 +43,7 @@ internal static partial class Commander
     static int errs; static void Err(string what, Exception e) { if (errs++ < 8) MelonLogger.Warning($"FA_COMMANDER {what}: {(e.InnerException ?? e).Message}"); }
 
     // Decks and loadouts: AiDeck.cs. What to buy next and Lateralus's buying rules: AiBuy.cs. Both are tested offline on every deck (tools/ai-sim).
-    // No unit limit: a bot is limited only by its points, as a player is (Lateralus 17 Dec: "the only limit should be the points each bot gets
+    // No unit limit for the ordinary bots (the general's: CommanderLimits.cs, Osama 29 Dec 2026): a bot is limited only by its points, as a player is (Lateralus 17 Dec: "the only limit should be the points each bot gets
     // (same as players, 1500 starting, 200 minute, k/d teamwide bonus, and income from recouping sale of planes)"). The economy mods pay bots
     // like players (dev.9 log: each bot spent ~2,350 in its first ~4.5 min = 1,500 + 200/min).
     const float BuyEvery = 3f, OrderEvery = 6f;
@@ -58,7 +58,8 @@ internal static partial class Commander
         public readonly List<(int uid, Vector3 pos)> Spawns = new(), HeliSpawns = new(), PlaneSpawns = new(); public readonly List<Vector3> EnemySpawns = new(); public int Index; public Vector3 Goal; public int EnemyTeamUid;
         public readonly Dictionary<int, Role> Units = new(); public readonly List<TaskForce> Forces = new();
         public float NextRetreat, RaidAt; public Raid Raid; public readonly Dictionary<int, Watcher> Watch = new(); public readonly Dictionary<int, float> Garrison = new(); public readonly Dictionary<int, int> RadarNo = new(); public float NextBuy, NextOrder, NextReport; public int Buys, Orders, Spent; public NodeSpawnMultiUnits Sink; public Role PendingRole; public float SinkAt;
-        public bool SawEnemyArty; public float LastCounterBattery = -999f, NoStrikeAt = -999f; public AiBuy Plan; public AiBuy.Buy Bought;
+        public bool SawEnemyArty; public float LastCounterBattery = -999f, NoStrikeAt = -999f; public AiBuy Plan; public AiBuy.Buy Bought; public readonly Dictionary<int, int> Used = new(), Counted = new();   // Used: card's unit -> bought minus returned; Counted: unit UID -> its card's unit
+       
         public readonly Dictionary<int, float> Value = new();
         public readonly HashSet<int> Infantry = new(), StaticRadar = new(); 
         public readonly Dictionary<int, (int zone, Vector3 at)> HealTruck = new(); public readonly Dictionary<int, float> HealAsk = new(), HealTold = new();   // CommanderHeal.cs
@@ -116,7 +117,7 @@ internal static partial class Commander
                     sc = null; scPtr = IntPtr.Zero; active = false; bots.Clear(); return;
                 }
                 if (s.Pointer == scPtr) return;
-                sc = s; scPtr = s.Pointer; loadedAt = Time.unscaledTime; active = false; bots.Clear(); airPos.Clear(); airHalt.Clear(); airReach.Clear(); planeSeenAt.Clear(); depotStill.Clear(); press.Clear(); hadAam.Clear(); planeHp.Clear(); homeSeen.Clear(); strikeIdle.Clear(); SamPlaneReset(); FightReset(); CapsReset(); LanesReset(); hitAt.Clear(); threatAt.Clear(); raidTold.Clear(); guardSeen.Clear(); guardAt.Clear(); guardHigh.Clear(); helos.Clear(); jets.Clear(); sorties.Clear(); climb.Clear(); heightAt.Clear(); burnAt.Clear(); planeAimed.Clear(); spareAt.Clear(); capCheck.Clear(); pilots.Clear(); bombRuns.Clear(); noPrecision.Clear(); heldZone.Clear(); refusedLog.Clear(); gunFired.Clear(); gunMoved.Clear(); barrages.Clear(); gunChecks.Clear(); aaFlight.Clear(); line.Clear(); saving.Clear(); savedAt.Clear(); zones = null; PlaneGround.Clear(); PlaneAir.Clear(); talls.Clear(); views.Clear(); eyes.Clear(); noDoor.Clear(); parked.Clear(); squadAmmo.Clear(); squadStill.Clear(); fuelTime.Clear(); hpWas.Clear(); minds.Clear(); intents.Clear(); r1At.Clear(); armed.Clear(); onWay.Clear(); leftSince.Clear(); parkSent.Clear(); hunted.Clear(); raidFails.Clear(); shares.Clear(); MarksReset();
+                sc = s; scPtr = s.Pointer; loadedAt = Time.unscaledTime; active = false; bots.Clear(); airPos.Clear(); airHalt.Clear(); airReach.Clear(); planeSeenAt.Clear(); depotStill.Clear(); press.Clear(); hadAam.Clear(); planeHp.Clear(); homeSeen.Clear(); strikeIdle.Clear(); SamPlaneReset(); FightReset(); LimitsReset(); CapsReset(); LanesReset(); hitAt.Clear(); threatAt.Clear(); raidTold.Clear(); guardSeen.Clear(); guardAt.Clear(); guardHigh.Clear(); helos.Clear(); jets.Clear(); sorties.Clear(); climb.Clear(); heightAt.Clear(); burnAt.Clear(); planeAimed.Clear(); spareAt.Clear(); capCheck.Clear(); pilots.Clear(); bombRuns.Clear(); noPrecision.Clear(); heldZone.Clear(); refusedLog.Clear(); gunFired.Clear(); gunMoved.Clear(); barrages.Clear(); gunChecks.Clear(); aaFlight.Clear(); line.Clear(); saving.Clear(); savedAt.Clear(); zones = null; PlaneGround.Clear(); PlaneAir.Clear(); talls.Clear(); views.Clear(); eyes.Clear(); noDoor.Clear(); parked.Clear(); squadAmmo.Clear(); squadStill.Clear(); fuelTime.Clear(); hpWas.Clear(); minds.Clear(); intents.Clear(); r1At.Clear(); armed.Clear(); onWay.Clear(); leftSince.Clear(); parkSent.Clear(); hunted.Clear(); raidFails.Clear(); shares.Clear(); MarksReset();
                 string map = sc.ScenarioData?.FileName ?? "";
                 offlineTest = false;
                 try { offlineTest = System.IO.File.Exists(System.IO.Path.Combine(MelonLoader.Utils.MelonEnvironment.UserDataDirectory, "FACommander-offline-test.flag")) && Il2CppBrokenArrow.Client.Ecs.Transports.Systems.SupplySystem._netSupplyService == null; } catch { }
@@ -244,7 +245,7 @@ internal static partial class Commander
             if (same.All(names.ContainsKey)) { pick = same; profile = "fixed by the test"; } else Log($"bot {b.Uid}: test deck {string.Join("+", same)} is not possible for country {b.Country}, a random one instead");
         }
         if (AiRules.PlaneBudget.On(b.Group.Plus) && profile != "fixed by the test") pick = AiDeck.WithBombs(gameDb, names.Keys.ToList(), pick, b.Country, rng, ref profile);
-        b.Deck = string.Join(" + ", pick.Select(s => names[s])); b.Cards.AddRange(AiDeck.Build(gameDb, pick, b.Country, true, out string log)); b.Plan = new AiBuy(b.Cards, rng) { Plus = b.Group.Plus, Bot = b.Uid }; b.Specs = pick.ToArray();
+        b.Deck = string.Join(" + ", pick.Select(s => names[s])); b.Cards.AddRange(AiDeck.Build(gameDb, pick, b.Country, true, out string log)); b.Plan = new AiBuy(b.Cards, rng) { Plus = b.Group.Plus, Bot = b.Uid, Limit = id => LimitOf(b, id) }; b.Specs = pick.ToArray();
         Log($"bot {b.Uid}: deck '{b.Deck}' (bot profile {profile}, specs {string.Join("+", pick)}): {log}");
     }
     internal static IEnumerable<T> Each<T>(Il2CppSystem.Collections.Generic.IEnumerable<T> src)
@@ -311,6 +312,7 @@ internal static partial class Commander
                     foreach (var u in got) if (cargo.Contains(u)) b.Infantry.Add(u); else ride = u;
                     if (ride != 0) { if (buy.Ride.Role == AiUnit.CargoTruck) b.CargoTrucks.Add(ride); foreach (var u in got) if (b.Infantry.Contains(u)) b.HomeT[u] = ride; }   // each squad's own transport (re-board)
                 }
+                foreach (var u in got) if (u != ride) b.Counted[u] = card.U.Id;   // the ride is not a card of its own
                 int squads = Math.Max(1, got.Count - (ride != 0 ? 1 : 0)); float ridePrice = ride != 0 ? buy.RidePrice > 0 ? buy.RidePrice : AiDeck.Price(buy.Ride) : 0f;
                 foreach (var u in got)
                 {
@@ -325,7 +327,7 @@ internal static partial class Commander
                 b.Sink = null;
             }
         }
-        if (b.Sink == null) Strays(bus, b, live);
+        if (b.Sink == null) Strays(bus, b, live); ReadRefunds();
         foreach (var u in b.Units.Keys.ToList()) if (!live.Contains(u))
             {   // lost or sold (FaTally counts the loss)
                 {   // AI match report: losses by role and cause (units sold or sent home are Role.Other or a plane group marked Home first)
@@ -343,7 +345,7 @@ internal static partial class Commander
                     if (b.LrSam.Contains(u)) SamLook(b, u, 0f, Time.unscaledTime, true); PlaneGone(b, u, Time.unscaledTime);
                     lastRide.Remove(u); lastFuel.Remove(u);
                 }
-                b.LastPos.Remove(u); b.TruckHold.Remove(u);
+                Gone(b, u); b.LastPos.Remove(u); b.TruckHold.Remove(u);
                 b.Units.Remove(u); b.Value.Remove(u); b.Infantry.Remove(u); b.StaticRadar.Remove(u); b.DropAt.Remove(u); b.UnloadAt.Remove(u); b.SeadPlanes.Remove(u); b.StrikePlanes.Remove(u); b.GunPlanes.Remove(u); b.CoverPlanes.Remove(u); b.CoverHelis.Remove(u); b.AaHelis.Remove(u); PlaneGround.Remove(u); PlaneAir.Remove(u); b.SupplyTo.Remove(u); b.AmmoFull.Remove(u); b.CarrierHp.Remove(u); b.TruckLoaded.Remove(u); b.DroppedAt.Remove(u); b.MaxHp.Remove(u); b.Retreating.Remove(u); b.Range.Remove(u); b.SmokeAt.Remove(u); b.Dying.Remove(u); b.RetreatSmoke.Remove(u); b.SmokeOrdered.Remove(u); b.SprintAt.Remove(u); b.CargoTrucks.Remove(u); b.Cover.Remove(u); b.RadarDry.Remove(u); b.PickupFollow.Remove(u); b.HomeT.Remove(u); b.PullBack.Remove(u); b.LrSam.Remove(u); b.Spaag.Remove(u); b.RepairAt.Remove(u); b.RepairArrive.Remove(u); b.RepairBestHp.Remove(u); b.RepairProgressAt.Remove(u); b.ArtyDry.Remove(u); b.OutAt.Remove(u); b.WasAboard.Remove(u); b.TruckHolds.Remove(u); b.Bombs.Remove(u); b.Garrison.Remove(u); b.Watch.Remove(u); b.RadarNo.Remove(u); b.RadarOnAt.Remove(u); hunted.Remove(u);
             }
         foreach (var tf in b.Forces) { tf.Units.RemoveAll(u => !b.Units.ContainsKey(u)); }
@@ -931,7 +933,7 @@ internal static partial class Commander
     {
         float now = Time.unscaledTime;
         // a purchase whose units never came back from the game (spawn point blocked or gone) must not stop all later buying
-        if (b.Sink != null) { if (now - b.SinkAt < 20f) return; S(b, "spawn_lost"); if (b.Bought?.Req != null && b.Plan != null) b.Plan.Answers.Add((now - b.BattleAt, $"{b.Bought.Card.U.Name.Trim()}: the game did not place it")); if (sinkLogs++ < 10) Log($"bot {b.Uid}: the game returned no unit for {b.Bought?.Card.U.Name} in 20 s; buying goes on"); b.Sink = null;
+        if (b.Sink != null) { if (now - b.SinkAt < 20f) return; S(b, "spawn_lost"); if (b.Bought != null) Uses(b, b.Bought, -1); if (b.Bought?.Req != null && b.Plan != null) b.Plan.Answers.Add((now - b.BattleAt, $"{b.Bought.Card.U.Name.Trim()}: the game did not place it")); if (sinkLogs++ < 10) Log($"bot {b.Uid}: the game returned no unit for {b.Bought?.Card.U.Name} in 20 s; buying goes on"); b.Sink = null;
             if (b.Units.Count == 0 && b.Buys >= 3 && now - b.BattleAt < 180f) { active = false; MelonLoader.MelonLogger.Error($"FA_COMMANDER bot {b.Uid}: {b.Buys} purchases and the game gave this PC no unit: another PC plays these bots, commander off here"); return; } }
         if (b.Cards.Count == 0 || b.BattleAt < 0f) return;
         var i = new AiBuy.In { Money = bus.Gameplay.GetMoney.Invoke(b.Uid), Age = now - b.BattleAt, RearNeed = b.RearNeed > 0f ? b.RearNeed : MinStock, OnHand = b.OnHand, Value = new Dictionary<Role, float>(), LrSams = b.LrSam.Count, Spaags = b.Spaag.Count,
@@ -977,7 +979,7 @@ internal static partial class Commander
         var data = new SpawnMultipleUnitsData { UnitsToSpawn = list, OwnerPlayerUID = b.Uid, SpawnPointUID = b.SpawnPoint, UnitGroup = "FACMD" + b.Uid, CargoUnitGroup = "FACMDC" + b.Uid, IsPartOfDeck = false, Spawned = Sink(b.Sink) };
         bus.Gameplay.SpawnMultiUnits.Invoke(data);
         bus.Gameplay.SetMoney.Invoke(b.Uid, Math.Max(0f, bus.Gameplay.GetMoney.Invoke(b.Uid) - buy.Cost));   // the whole load, extra squads included   // dev.9: AddMoney(-cost) played the refund sound
-        b.Buys++; b.Spent += buy.Cost; EconomyAudit.Spend(b.P, buy.Cost); b.SpentBy[card.R.ToString()] = b.SpentBy.GetValueOrDefault(card.R.ToString()) + buy.Cost;
+        Uses(b, buy, 1); b.Buys++; b.Spent += buy.Cost; EconomyAudit.Spend(b.P, buy.Cost); b.SpentBy[card.R.ToString()] = b.SpentBy.GetValueOrDefault(card.R.ToString()) + buy.Cost;
         if (card.Fighter) { b.FighterAt = Time.unscaledTime; S(b, "fighter_bought"); }
         if (buy.Ride?.Role == AiUnit.IFV || card.R == Role.Ifv) S(b, "ifv_bought"); if (buy.RideArmed) S(b, "ride_with_cannon");
         // every purchase, no log budget: bin/ba-ai-rules checks Lateralus's buying rules on these lines (until dev.34 only the first 5 per bot were logged)

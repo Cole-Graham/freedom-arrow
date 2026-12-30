@@ -54,6 +54,7 @@ internal static class AiRules
         TankShare = Llm("TankShare", "at least a quarter of the ground army is tanks"),
         LightTanksSupport = Llm("LightTanksSupport", "light tanks count as fire support, not as tanks"),
         SquadShare = Llm("SquadShare", "two squads for a tank, riflemen before engineers and weapon teams"),
+        UnitLimits = Llm("UnitLimits", "of one unit no more than a player's deck holds, what comes home is free again (Osama 29 Dec 2026); the ordinary bots are limited only by their points (Lateralus 17 Dec 2026) until the server says unit_limits 2"),
         CannonRides = Llm("CannonRides", "squads ride vehicles with an autocannon"),
         AtTeamPerZone = Llm("AtTeamPerZone", "an anti-tank team for each zone a group goes to", "BuyingPicture"),
         ScoutsAhead = Llm("ScoutsAhead", "a recon vehicle and a recon helicopter are bought and drive ahead", "BuyingPicture"),

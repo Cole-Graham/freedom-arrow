@@ -5,6 +5,7 @@ MODEL: claude:<id>[@effort] = the Claude Code login of this machine; codex:<id>[
 gpt:<id>[@effort] = OpenAI's API, paid per use, key in --gpt-key; openai:<id> = an OpenAI-style API (OpenCode: --url, key in --key-file).
 POST /new {"match": "..."} starts fresh sessions; POST /general and /officer take the state and return the orders."""
 import argparse, hashlib, json, math, os, re, subprocess, tempfile, threading, time, urllib.error, urllib.request, uuid
+import limits   # beside this file
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -502,13 +503,14 @@ class Gate:
         self.seen[match] = (first, asked + [now]); return s
     TYPES = 60   # most unit types in one list. It was 24, the game has 30 (AiClass): from the 25th type the enemy showed, every question of that match was refused and the general was silent to its end (27 Dec 2026: 91 questions, 3 matches)
     TOP2 = {'v', 'build', 'words', 'rules_off', 'score', 'open_group', 'long_range_sams', 'unknown', 'own_zones', 'free', 'memory', 'one_group', 'enemy_army', 'planes_seen_5min', 'killed_us_unseen', 't', 'phase', 'events', 'plan', 'our_spawn', 'enemy_spawn', 'zones', 'groups', 'bots', 'fires', 'free_to_move', 'decide', 'enemies_elsewhere', 'even_share', 'our_points', 'our_income_factor', 'enemy_income_factor', 'known_enemy_total', 'we_lost', 'we_destroyed', 'enemy_total_estimate'}
-    ZONE2 = {'zone', 'taker', 'lane', 'lane_order', 'points', 'owner', 'place', 'pos', 'forest', 'buildings', 'looked_seconds_ago', 'contested', 'our_points_going', 'our_points_here', 'no_group', 'enemy_inside', 'known_enemy', 'enemy_units', 'remembered', 'coming'}; BOT2 = {'bot', 'deck_name', 'specs', 'plane_fund', 'refund_coming', 'refund_per_minute', 'air', 'sead_planes', 'money', 'saving_for', 'requests', 'support', 'deck', 'still_to_buy', 'your_fund', 'staff_wants'}
+    ZONE2 = {'zone', 'taker', 'lane', 'lane_order', 'points', 'owner', 'place', 'pos', 'forest', 'buildings', 'looked_seconds_ago', 'contested', 'our_points_going', 'our_points_here', 'no_group', 'enemy_inside', 'known_enemy', 'enemy_units', 'remembered', 'coming'}; BOT2 = {'unit_limits', 'bot', 'deck_name', 'specs', 'plane_fund', 'refund_coming', 'refund_per_minute', 'air', 'sead_planes', 'money', 'saving_for', 'requests', 'support', 'deck', 'still_to_buy', 'your_fund', 'staff_wants'}
     GROUP2 = {'group', 'lane', 'aa', 'ready', 'on_the_road', 'units', 'points', 'can_move', 'in_wave', 'pos', 'enemy_near', 'friends_near', 'left_behind', 'quiet_seconds', 'going_for', 'side', 'state', 'order', 'seconds_on_zone', 'committed', 'arrives_in', 'refused'}
     KINDS = ('Armor', 'Ifv', 'Inf', 'AT', 'Recon'); ROLES = ('Armor', 'Ifv', 'Inf', 'AT', 'AA', 'Arty', 'Recon', 'Heli', 'Air', 'AirAssault'); STANCES = ('push', 'attack', 'hold', 'gather', 'retreat')
     TEXT = {'deck_name', 'name', 'coming', 'free_to_move', 'phase', 'plan', 'report', 'zone', 'owner', 'place', 'group', 'going_for', 'side', 'state', 'order', 'saving_for', 'deck', 'army', 'events', 'left_behind', 'requests', 'still_to_buy', 'refused', 'staff_wants', 'what', 'taker', 'lane', 'words', 'rule', 'whom'}; TASKS = ('take', 'hold', 'fall_back', 'join')
     @classmethod
     def numbers(cls, v, key=''):
         """text only where the format has text: no long text in a number field, and no NaN or Infinity (the game never sent one in 7,000 states)"""
+        if key == 'unit_limits': return isinstance(v, dict) and all(isinstance(x, str) for x in v.values())      # unit name -> "2 of 2 used, NONE LEFT" (build 611)
         if isinstance(v, dict): return all(cls.numbers(x, k) for k, x in v.items())
         if isinstance(v, list): return all(cls.numbers(x, key) for x in v)
         if isinstance(v, float) and not math.isfinite(v): return False
@@ -526,7 +528,7 @@ class Gate:
             and rows(s['zones'], 20, cls.ZONE2) and s['zones'] and all(word(z['zone'], 24) and z['owner'] in ('ours', 'nobody', 'enemy') and z['place'] in ('our side', 'enemy side', 'middle') and pos(z['pos']) and count(z.get('enemy_units')) and word(z.get('coming') or '', 40) and z.get('no_group') in (None, True) and there(z.get('taker'), 60) and there(z.get('lane'), 24) and (z.get('lane_order') is None or type(z['lane_order']) is int and 1 <= z['lane_order'] <= 20) and (z.get('our_points_here') is None or num(z['our_points_here'])) and (z.get('remembered') is None or isinstance(z['remembered'], dict) and set(z['remembered']) <= {'points', 'seconds_ago', 'units'} and count(z['remembered'].get('units'))) for z in s['zones'])
             and s.get('memory') in (None, True) and s.get('one_group') in (None, True) and (s.get('open_group') is None or num(s['open_group'])) and count(s.get('killed_us_unseen')) and count(s.get('planes_seen_5min')) and (s.get('enemy_army') is None or isinstance(s['enemy_army'], dict) and len(s['enemy_army']) <= cls.TYPES and all(word(k, 24) and isinstance(v, list) and len(v) == 3 and all(map(num, v)) for k, v in s['enemy_army'].items()))
             and rows(s['groups'], 20, cls.GROUP2) and s['groups'] and all(isinstance(g['group'], str) and re.fullmatch(r'\d{1,9}[A-D]', g['group']) and count(g['units']) and all(g.get(k) is None or num(g[k]) for k in ('aa', 'ready', 'on_the_road')) and pos(g['pos']) and word(g.get('state') or '', 160) and word(g.get('going_for') or '', 24) and word(g.get('order') or '', 20) and word(g.get('side') or '', 8) and word(g.get('refused') or '', 140) and there(g.get('lane'), 24) and all(word(x, 24) for x in g.get('left_behind') or []) for g in s['groups'])
-            and rows(s['bots'], 5, cls.BOT2) and s['bots'] and all(isinstance(b['bot'], int) and word(b.get('deck_name') or '', 120) and isinstance(b.get('specs') or [], list) and len(b.get('specs') or []) <= 4 and all(map(num, b.get('specs') or [])) and all(b.get(k) is None or num(b[k]) for k in ('plane_fund', 'refund_coming', 'refund_per_minute')) and count(b.get('air')) and rows(b.get('sead_planes') or [], 12, {'name', 'price', 'missiles'}) and all(word(p.get('name'), 60) and num(p.get('price')) and num(p.get('missiles')) for p in b.get('sead_planes') or []) and word(b.get('saving_for') or '', 80) and word(b.get('staff_wants') or '', 200) and count(b.get('support')) and word(b.get('deck') or '', 6000) and len(b.get('still_to_buy') or []) <= 20 and all(word(x, 160) for x in b.get('still_to_buy') or []) and len(b.get('requests') or []) <= 40 and all(word(x, 160) for x in b.get('requests') or []) for b in s['bots'])
+            and rows(s['bots'], 5, cls.BOT2) and s['bots'] and all(isinstance(b['bot'], int) and word(b.get('deck_name') or '', 120) and isinstance(b.get('specs') or [], list) and len(b.get('specs') or []) <= 4 and all(map(num, b.get('specs') or [])) and all(b.get(k) is None or num(b[k]) for k in ('plane_fund', 'refund_coming', 'refund_per_minute')) and count(b.get('air')) and (b.get('unit_limits') is None or isinstance(b['unit_limits'], dict) and len(b['unit_limits']) <= 120 and all(word(k, 80) and word(v, 40) for k, v in b['unit_limits'].items())) and rows(b.get('sead_planes') or [], 12, {'name', 'price', 'missiles'}) and all(word(p.get('name'), 60) and num(p.get('price')) and num(p.get('missiles')) for p in b.get('sead_planes') or []) and word(b.get('saving_for') or '', 80) and word(b.get('staff_wants') or '', 200) and count(b.get('support')) and word(b.get('deck') or '', 6000) and len(b.get('still_to_buy') or []) <= 20 and all(word(x, 160) for x in b.get('still_to_buy') or []) and len(b.get('requests') or []) <= 40 and all(word(x, 160) for x in b.get('requests') or []) for b in s['bots'])
             and (s.get('build') is None or type(s['build']) is int and 0 < s['build'] < 1000000) and (s.get('words') is None or isinstance(s['words'], list) and len(s['words']) <= 12 and all(word(x, 16) for x in s['words'])) and (s.get('rules_off') is None or rows(s['rules_off'], 40, {'rule', 'whom', 'seconds'}) and all(word(x.get('rule'), 32) and there(x.get('whom'), 40) and num(x.get('seconds')) for x in s['rules_off']))   # build 604 (BA Codex C253 to C255, 29 Dec 2026): its number in every state; the words of the general this game carries out and the staff rules he has set aside, both only while their numbers are on
             and s.get('free') in (None, True) and s.get('unknown') in (None, True) and s.get('own_zones') in (None, True) and rows(s.get('decide') or [], 20, {'group', 'what'}) and all(word(x['group'], 12) and word(x['what'], 400) for x in s.get('decide') or [])
             and all(word(g, 12) for g in s.get('free_to_move') or []) and len(s.get('free_to_move') or []) <= 20 and rows(s.get('fires') or [], 3, {'zone', 'state'}) and all(word(x['zone'], 24) and word(x['state'], 60) for x in s.get('fires') or []) and rows(s.get('long_range_sams') or [], 12, {'zone', 'x', 'z', 'seconds_ago'}) and all(word(x.get('zone') or '', 24) and all(num(x.get(k)) for k in ('x', 'z', 'seconds_ago')) for x in s.get('long_range_sams') or []) and rows(s['enemies_elsewhere'], 6, {'pos', 'points', 'units'}) and all(pos(x['pos']) and count(x.get('units')) for x in s['enemies_elsewhere']))
@@ -645,7 +647,13 @@ def main():
     p.add_argument('--url', default='https://opencode.ai/inference/go/openai/v1'); p.add_argument('--key-file', default='~/.config/ba-codex/opencode.key'); p.add_argument('--log', default='/tmp/ai-general.jsonl');
     p.add_argument('--gpt-key', default='~/.config/ba-codex/openai.key'); p.add_argument('--public', action='store_true', help='questions come from any host: Gate'); p.add_argument('--day-usd', type=float, default=150.0, help='emergency stop for abuse, not a budget'); p.add_argument('--stop-at', type=int, default=0, choices=[0, *range(50, 96)], metavar='0 or 50-95', help='0, the default: never stop (Osama 26 Dec 2026: "take off all limits"). 50-95: ask nothing once a limit of the OpenCode plan is this many %% used; other work runs on that plan'); a = p.parse_args(); OpenAI.stop = a.stop_at
     live, lock = {}, threading.Lock(); gate = Gate(os.path.join(os.path.dirname(os.path.abspath(a.log)), 'STOP'), a.day_usd) if a.public else None
-    began = set()
+    began = set(); bound = {}
+    def bounds(match):
+        with lock:
+            if match not in bound:
+                for k in list(bound)[:-40]: bound.pop(k)      # an old match that was never ended
+                bound[match] = limits.Match()
+            return bound[match]
     def opening(match, st):
         if 'open_group' in st and tune().get('open_group', 0) > 0:
             with lock: began.add(match)
@@ -667,7 +675,7 @@ def main():
                 if path == 'end':
                     with lock:
                         for k in [k for k in live if k[0] == match]: live.pop(k).close()
-                        began.discard(match)
+                        began.discard(match); bound.pop(match, None)
                 else:
                     if gate:
                         with lock: gs = gate.check(match, text)
@@ -675,7 +683,9 @@ def main():
                             for k in [k for k in live if k[0] not in gate.seen]: live.pop(k).close()
                             began.intersection_update(gate.seen)
                     st = json.loads(text); level = ('general2free' if st.get('free') else 'general2') + ('+memory' if st.get('memory') else '' if st.get('one_group') and st.get('free') else '+dev8' if gate else '') + ('+one' if st.get('one_group') and st.get('free') else '') + ('+open' if st.get('one_group') and st.get('free') and opening(match, st) else '') + ('+unknown' if st.get('unknown') and st.get('free') else '') + ('+own' if st.get('own_zones') and st.get('free') else '') if path == 'general' and st.get('v') == 2 else path
-                    raw, use = model(match, level, st.get('group', '') if level == 'officer2' else '').ask(text); m = re.search(r'\{.*\}', raw, re.S); ans = json.loads(m.group(0)); ans.pop('tune', None); ans.update({'tune': own} if (own := tune()) else {}); out = json.dumps(Gate.clean(gs, ans) if gate else ans)
+                    lim = bounds(match) if path == 'general' and tune().get('unit_limits', 1) > 0 else None      # of one unit only as many as a deck holds (limits.py; Osama 29 Dec 2026, 21:57)
+                    if lim: seen = lim.see(st); text = text if seen is st else json.dumps(seen, ensure_ascii=False)
+                    raw, use = model(match, level, st.get('group', '') if level == 'officer2' else '').ask(text); m = re.search(r'\{.*\}', raw, re.S); ans = json.loads(m.group(0)); ans.pop('tune', None); ans.update({'tune': own} if (own := tune()) else {}); ans = Gate.clean(gs, ans) if gate else ans; over = lim.cut(st, ans) if lim else []; rec.update({'over_limit': over} if over else {}); out = json.dumps(ans)
                     if gate:
                         with lock: gate.paid(use.get('usd', 0))
                     rec.update(rulebook=level, rules=rules_id(level, os.path.dirname(os.path.abspath(a.log))) if level in SYSTEM else None, state=st, answer=json.loads(out), reminders=list(getattr(model(match, level), 'now', ())) if st.get('v') == 2 else [], **({'command': c} if (c := getattr(model(match, level), 'order', '')) else {}), **use)

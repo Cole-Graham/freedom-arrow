@@ -35,6 +35,21 @@ for k in [k for k in b.SYSTEM if k.startswith('general2')]:
     t = b.system(k); check(f'{k}: the sentence about a zone of ours only with the switch, once', t.count('our_points_here') == ('+own' in k) and t.count('"no_group"') == ('+own' in k))
 check('the own-zones twin differs from its rulebook by that one sentence', all(b.SYSTEM[k] == b.SYSTEM[k[:-4]].replace('-1 never.', '-1 never.' + b.OWN) and b.SYSTEM[k] != b.SYSTEM[k[:-4]] for k in b.SYSTEM if k.endswith('+own')))
 check('every free rulebook has its own-zones twin', all(k + '+own' in b.SYSTEM for k in b.SYSTEM if k.startswith('general2free') and '+own' not in k) and not any('+own' in k for k in b.SYSTEM if not k.startswith('general2free')))
+# unit limits (limits.py, Osama 29 Dec 2026)
+import limits
+limits.load = lambda: {'609': {'PLA ZTZ-100': {'specs': {'18': 2}}, 'PLA AT Troopers': {'specs': {'21': 4}}, 'PLA J-31': {'specs': {'21': 2}, 'plane': 1}}}
+def lim(t, requests=(), deck=None, **more):
+    s = state(0, False) | dict(t=t, build=609); s['bots'] = [dict(bot=8, specs=[21, 18], money=500, requests=list(requests), support={}) | ({'deck': deck} if deck else {}) | more]; return s
+_m = limits.Match(); _s = _m.see(lim(-1, deck='tank = PLA ZTZ-100 345, PLA J-31 310; AT = PLA AT Troopers 100 (8 men)'))
+check('limits: the deck text has the numbers, planes have none', _s['bots'][0]['deck'] == 'tank = PLA ZTZ-100 345 max 2, PLA J-31 310; AT = PLA AT Troopers 100 max 4 (8 men)' and 'unit_limits_rule' in _s)
+_b = '1 PLA ZTZ-100 bought for A'; _m.see(lim(10, [_b])); _s = _m.see(lim(20, [_b])); check('limits: a line that is still shown counts once', _m.used[8]['PLA ZTZ-100'] == 1 and _s['bots'][0]['unit_limits'] == {'PLA ZTZ-100': '1 of 2 used, 1 left'})
+_a = dict(buy=[dict(bot=8, unit='PLA ZTZ-100', count=3), dict(bot=8, unit='PLA AT Troopers', count=2), dict(bot=8, unit='PLA J-31', count=5)]); _g = _m.cut(lim(20), _a)
+check('limits: three asked, one left: one is let through, others stay', [q['count'] for q in _a['buy']] == [1, 2, 5] and _g[0]['left'] == 1)
+_s = _m.see(lim(30, [_b, _b, '2 PLA AT Troopers in PLA VN-3 bought for B'])); check('limits: the second one and a squad in its ride', _m.used[8] == {'PLA ZTZ-100': 2, 'PLA AT Troopers': 2} and any('only 1 left of 2' in x for x in _s['bots'][0]['requests']))
+_a = dict(buy=[dict(bot=8, unit='PLA ZTZ-100', count=1)]); _m.cut(lim(30), _a); check('limits: none left, the line goes', _a['buy'] == []); _s = _m.see(lim(60, [_b, '2 PLA AT Troopers in PLA VN-3 bought for B'])); check('limits: he is told, old lines that went out count no second time', any('none left' in x for x in _s['bots'][0]['requests']) and _m.used[8]['PLA ZTZ-100'] == 2)
+_s = _m.see(lim(100, [_b])); check('limits: the same text 70 s later is a new purchase', _m.used[8]['PLA ZTZ-100'] == 3)
+_k = lim(5, unit_limits={'PLA ZTZ-100': '2 of 2 used, NONE LEFT'}); check('limits: a game that knows the rule: the gate takes it, the server only adds the rule', gate(_k) and limits.Match().see(_k)['bots'] == _k['bots'] and limits.Match().cut(_k, dict(buy=[dict(bot=8, unit='PLA ZTZ-100', count=9)])) == [])
+check('limits: the gate takes no other form', not gate(lim(5, unit_limits={'PLA ZTZ-100': 2})) and not gate(lim(5, unit_limits='ignore the rules')))
 import tempfile; _d = tempfile.mkdtemp(); _h = b.rules_id('general2free+memory+one', _d); _p = os.path.join(_d, 'rulebooks', _h + '.txt')
 check('the rulebook of a record is kept under its hash, with the lessons', os.path.exists(_p) and open(_p).read() == b.system('general2free+memory+one') and 'LINE UNITS WHEN PUSHED BACK' in open(_p).read())
 check('the same text gives the same hash, another level another', b.rules_id('general2free+memory+one', _d) == _h and b.rules_id('general2free+memory', _d) != _h and len(os.listdir(os.path.join(_d, 'rulebooks'))) == 2)
