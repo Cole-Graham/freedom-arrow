@@ -41,4 +41,17 @@ check('restart has no previous factor', I.Income().step(st(900), T, 0.0)[0] == 1
 for extra in [dict(enemy_total_estimate=-10), dict(our_points=True), dict(bots=[dict(money=-1)]), dict(score=dict(our_zone_points=-1, their_zone_points=1))]:
     f, info = m.step(st(400) | extra, T)
     check(f'broken estimate {extra}', f == 1.3 and info.get('why') and m.at == 361)
+# behind in the score: 1.6 before everything else (Osama 30 Dec 2026, 01:33; V419)
+def sc(t, a, b, tick=0, worth=1.0, **k): s = st(t, tick, worth, **k); s['score'] |= {x: y for x, y in (('ours', a), ('theirs', b)) if y is not None}; return s
+def at(a, b, tick=0, worth=1.0, tune=T, ratio=None): m = I.Income(); return [m.step(sc(t, a, b, tick, worth), tune, ratio) for t in range(0, 1500, 15)][-1]
+for tick, w in ((0, 1.0), (1, 1.0), (0, 2.5), (1, 2.5), (-1, 0.5), (1, 0.5), (-1, 2.5)):
+    f, r = at(10, 11, tick, w); check(f'behind by one, tick {tick}, worth {w}: 1.6 by the score {r}', f == 1.6 and r['sign'] == 'score' and r['goes_to'] == 1.6 and r['score'] == [10, 11] and r['tick'] == tick)
+    x, y = at(11, 11, tick, w), at(12, 11, tick, w); check(f'level or ahead: the two signs alone, tick {tick}, worth {w} {x}', x == y == end(tick, w)[1:] and 'score' not in x[1])
+check('a missing number is 0', at(None, 4, 1, 2.5)[0] == 1.6 and at(None, 4, 1, 2.5)[1]['score'] == [0, 4] and at(3, None, 1, 2.5)[0] == 1.1 and at(None, None, 1, 2.5)[0] == 1.1)
+check('the count of the game does not go before the score', at(10, 90, 1, 1.0, ratio=3.0)[0] == 1.6)
+check('score_first 0: the two signs alone', at(10, 90, 1, 2.5, T | dict(score_first=0))[0] == 1.1)
+check('income_max from tune.json', at(10, 90, 1, 2.5, T | dict(income_max=1.8))[0] == 1.8)
+m = I.Income(); r = [(t, *m.step(sc(t, 0, 5, 1, 2.5), T)) for t in range(0, 900, 15)]; check('behind from the start: 1.3 for three minutes, then at most 0.1 a minute', all(f == 1.3 for t, f, _ in r if t < 180) and 1.3 < next(f for t, f, _ in r if t >= 240) <= 1.41 and next(t for t, f, _ in r if f == 1.6) >= 345)
+m = I.Income(); r = [(t, *m.step(sc(t, 20, 10 if t < 600 else 30, 1, 2.5), T)) for t in range(0, 1200, 15)]; check('he falls behind at 10:00: from 1.1 to 1.6 in five minutes, no jump', next(f for t, f, _ in r if t == 585) == 1.1 and r[-1][1] == 1.6 and all(abs(b[1] - a[1]) <= 0.076 for a, b in zip(r, r[1:])))
+m = I.Income(); check('a broken score: the plain number with the reason', all(m.step(sc(400 + i, *x), T)[1].get('why', '').startswith('ValueError: score') for i, x in enumerate((('9', 4), (-1, 4), (True, 4), (3, [4])))))
 if __name__ == '__main__': print(f"income-test: {'FAILED ' + str(bad) if bad else 'passed'}"); sys.exit(bool(bad))

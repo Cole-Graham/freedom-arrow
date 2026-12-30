@@ -8,9 +8,11 @@ Where WORTH comes from. Builds from 611 on count both sides in the game and send
    (middle 0.65, eight of ten between 0.5 and 0.77). With 0.65 this says the same as the true numbers in 86 of 100 answers, also in matches the share was not taken from; it wrongly says 1.6 in 1 and wrongly 1.1 in 10. Taking only the planes and supplies he has SEEN out of the
    estimate says 1.6 in 28 where the truth says it in 10: most of what is too much there is money, which nobody sees.
  - it is silent while the money of his bots is more than worth_money of his units' worth (V407: the opening money is not spent yet), and when the estimate means more than HEADS players: builds before 1.0.0 took everybody in the lobby in some matches (13 heads, V405).
+SCORE goes before both (Osama 30 Dec 2026, 01:33: "if the AI is losing he gets the income it overrides all other conditions (losing as in score), this doesn't count as an extra condition in the +/- points income"; V419): behind in the score he is to get income_max, whatever the two
+signs say. Level or ahead: the two signs. score_first 0 switches it off.
 The first three minutes: income_factor; then at most income_per_minute, in steps of 0.05, so that the game does not write a log line for every answer.
 All numbers are in tune.json and none of these names goes to the game (NAMES). What is missing or broken in a state: income_factor for that answer, never an error."""
-NAMES = {'income_dynamic': 0, 'income_max': 1.6, 'income_min': 1.1, 'worth_sign': 1, 'worth_share': 0.65, 'worth_money': 0.33, 'worth_low': 0.8, 'worth_high': 1.4, 'income_from': 180, 'income_per_minute': 0.1}; HEADS = 6.5; PLANE = 240; PLAIN = 1.5      # PLAIN: the game's own income_factor, when tune.json has none
+NAMES = {'income_dynamic': 0, 'score_first': 1, 'income_max': 1.6, 'income_min': 1.1, 'worth_sign': 1, 'worth_share': 0.65, 'worth_money': 0.33, 'worth_low': 0.8, 'worth_high': 1.4, 'income_from': 180, 'income_per_minute': 0.1}; HEADS = 6.5; PLANE = 240; PLAIN = 1.5      # PLAIN: the game's own income_factor, when tune.json has none
 class Income:
     """one match"""
     def __init__(self): self.now, self.at, self.last = None, None, None
@@ -20,6 +22,12 @@ class Income:
         c = st.get('score') or {}; a, b = c.get('our_zone_points'), c.get('their_zone_points')
         if any(v is not None and (type(v) not in (int, float) or v < 0) for v in (a, b)): raise ValueError('zone points')
         return 0 if a is None or b is None else (a > b) - (a < b)
+    @staticmethod
+    def behind(st):
+        """the two scores while he is behind, else None; a number that is not told is 0"""
+        c = st.get('score') or {}; a, b = c.get('ours'), c.get('theirs')
+        if any(v is not None and (type(v) not in (int, float) or v < 0) for v in (a, b)): raise ValueError('score')
+        a, b = a or 0, b or 0; return [a, b] if a < b else None
     @staticmethod
     def worth(st, n, ratio=None):
         """his fighting units by the players'; None: not told. ratio: the game's own count (build 611 on)"""
@@ -48,9 +56,11 @@ class Income:
             tick, w = self.tick(st), self.worth(st, n, ratio)
             by = 0 if w is None else (w >= n['worth_high']) - (w <= n['worth_low']); up, down = tick < 0 or by < 0, tick > 0 or by > 0
             want = plain if up == down else n['income_max'] if up else n['income_min']; sign = 'cancel' if up and down else 'none' if not up and not down else 'both' if tick and by else 'tick' if tick else 'worth'
+            lost = self.behind(st) if n['score_first'] > 0 else None
+            if lost: want, sign = n['income_max'], 'score'
             if t < n['income_from'] or self.now is None: self.now = plain
             else: most = max(0.0, n['income_per_minute']) * dt / 60; self.now += max(-most, min(most, want - self.now))
             f = plain if t < n['income_from'] else want if abs(want - self.now) < 1e-9 else round(round(self.now * 20) / 20, 2)
             self.at, self.last = t, f
-            return f, {'factor': f, 'sign': sign, 'goes_to': want, 'tick': tick} | ({} if w is None else {'worth': round(w, 2), 'by': 'game' if ratio is not None else 'estimate'})
+            return f, {'factor': f, 'sign': sign, 'goes_to': want, 'tick': tick} | ({'score': lost} if lost else {}) | ({} if w is None else {'worth': round(w, 2), 'by': 'game' if ratio is not None else 'estimate'})
         except Exception as e: return plain, {'factor': plain, 'why': f'{type(e).__name__}: {e}'[:120]}
