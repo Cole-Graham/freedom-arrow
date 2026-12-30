@@ -86,6 +86,7 @@ internal static class AiRules
         SupplyByNeed = Both("SupplyByNeed", "vehicles with supply go to anti-tank teams out of missiles, then damaged squads, then others"),
         RideBehindBuilding = Off("RideBehindBuilding", "a squad's own ride parks behind its building; SupplyByNeed took its place on 28 Dec 2026, never both for one team"),
         SmokeAndRepair = Both("SmokeAndRepair", "smoke and back to repair at 60 % health, squads get out first"),
+        RepairWatch = Both("RepairWatch", "a damaged vehicle on its way to the repair that comes nearer to an enemy and not to its dump gets all orders taken and a plain drive to the dump; no backward leg into water"),
         DepotTrips = Llm("DepotTrips", "a unit that stands still on its way to the dump is sent again, to a dump that has enough"),
         SaveVehicles = Llm("SaveVehicles", "a vehicle under deadly fire backs into cover"),
         KeepTanks = Llm("KeepTanks", "vehicles keep out of the reach of known anti-tank weapons; test switch, off", "SaveVehicles");
@@ -107,6 +108,7 @@ internal static class AiRules
 
     // ---- the rest ----
     internal static readonly AiRule
+        PlaneHomeClean = Off("PlaneHomeClean", "OFF until Virgil or Osama says yes (30 Dec 2026): a plane sent home loses every order it holds and gets a move home with radius 0 before the return, and it holds its fire on the way; the ordinary bots have the move with radius 0"),
         PlaneRuns = Llm("PlaneRuns", "planes fly one attack and go home, at the first damage too (CommanderPlanes.cs)"),
         StrikeNoTargetHome = Regular("StrikeNoTargetHome", "a strike plane without a target for 10 s goes home and is sold, but never during an attack, fighters and SEAD planes stay on patrol; the LLM's team has it in PlaneRuns, after 6 s"),
         HurtBomberDrops = Both("HurtBomberDrops", "a plane under 70 % health on a bombing run drops before it goes home, however long the way; in the LLM's team only once it is near enough to finish (strike_commit), before that the first damage sends it home"),

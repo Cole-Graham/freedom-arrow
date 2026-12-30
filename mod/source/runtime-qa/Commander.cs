@@ -117,7 +117,7 @@ internal static partial class Commander
                     sc = null; scPtr = IntPtr.Zero; active = false; bots.Clear(); return;
                 }
                 if (s.Pointer == scPtr) return;
-                sc = s; scPtr = s.Pointer; loadedAt = Time.unscaledTime; active = false; bots.Clear(); airPos.Clear(); airHalt.Clear(); airReach.Clear(); planeSeenAt.Clear(); depotStill.Clear(); press.Clear(); hadAam.Clear(); planeHp.Clear(); homeSeen.Clear(); strikeIdle.Clear(); SamPlaneReset(); FightReset(); LimitsReset(); CapsReset(); LanesReset(); hitAt.Clear(); threatAt.Clear(); raidTold.Clear(); guardSeen.Clear(); guardAt.Clear(); guardHigh.Clear(); helos.Clear(); jets.Clear(); sorties.Clear(); climb.Clear(); heightAt.Clear(); burnAt.Clear(); planeAimed.Clear(); spareAt.Clear(); capCheck.Clear(); pilots.Clear(); bombRuns.Clear(); noPrecision.Clear(); heldZone.Clear(); refusedLog.Clear(); gunFired.Clear(); gunHad.Clear(); shotLogs = ownFireLogs = 0; ownFireAt = 0f; ownFireBroken = false; gunMoved.Clear(); barrages.Clear(); gunChecks.Clear(); aaFlight.Clear(); line.Clear(); saving.Clear(); savedAt.Clear(); zones = null; PlaneGround.Clear(); PlaneAir.Clear(); talls.Clear(); views.Clear(); eyes.Clear(); noDoor.Clear(); parked.Clear(); squadAmmo.Clear(); squadStill.Clear(); fuelTime.Clear(); hpWas.Clear(); minds.Clear(); intents.Clear(); r1At.Clear(); armed.Clear(); onWay.Clear(); leftSince.Clear(); parkSent.Clear(); hunted.Clear(); raidFails.Clear(); shares.Clear(); MarksReset();
+                sc = s; scPtr = s.Pointer; loadedAt = Time.unscaledTime; active = false; bots.Clear(); airPos.Clear(); airHalt.Clear(); airReach.Clear(); planeSeenAt.Clear(); depotStill.Clear(); press.Clear(); hadAam.Clear(); planeHp.Clear(); homeQuiet.Clear(); tripFrom.Clear(); homeSeen.Clear(); strikeIdle.Clear(); SamPlaneReset(); FightReset(); LimitsReset(); CapsReset(); LanesReset(); hitAt.Clear(); threatAt.Clear(); raidTold.Clear(); guardSeen.Clear(); guardAt.Clear(); guardHigh.Clear(); helos.Clear(); jets.Clear(); sorties.Clear(); climb.Clear(); heightAt.Clear(); burnAt.Clear(); planeAimed.Clear(); spareAt.Clear(); capCheck.Clear(); pilots.Clear(); bombRuns.Clear(); noPrecision.Clear(); heldZone.Clear(); refusedLog.Clear(); gunFired.Clear(); gunHad.Clear(); shotLogs = ownFireLogs = 0; ownFireAt = 0f; ownFireBroken = false; gunMoved.Clear(); barrages.Clear(); gunChecks.Clear(); aaFlight.Clear(); line.Clear(); saving.Clear(); savedAt.Clear(); zones = null; PlaneGround.Clear(); PlaneAir.Clear(); talls.Clear(); views.Clear(); eyes.Clear(); noDoor.Clear(); parked.Clear(); squadAmmo.Clear(); squadStill.Clear(); fuelTime.Clear(); hpWas.Clear(); minds.Clear(); intents.Clear(); r1At.Clear(); armed.Clear(); onWay.Clear(); leftSince.Clear(); parkSent.Clear(); hunted.Clear(); raidFails.Clear(); shares.Clear(); MarksReset();
                 string map = sc.ScenarioData?.FileName ?? "";
                 offlineTest = false;
                 try { offlineTest = System.IO.File.Exists(System.IO.Path.Combine(MelonLoader.Utils.MelonEnvironment.UserDataDirectory, "FACommander-offline-test.flag")) && Il2CppBrokenArrow.Client.Ecs.Transports.Systems.SupplySystem._netSupplyService == null; } catch { }
@@ -1816,6 +1816,7 @@ internal static partial class Commander
                 {
                     Vector3 pos = Vector3.zero; try { pos = bus.Gameplay.GetUnitListPosition.Invoke(Ints(new List<int> { u }), true); } catch { }
                     if (!b.RepairArrive.ContainsKey(u) && pos != Vector3.zero && Vector3.Distance(new Vector3(pos.x, 0, pos.z), new Vector3(rat.x, 0, rat.z)) < 150f) { b.RepairArrive[u] = now; b.RepairProgressAt[u] = now; b.RepairBestHp[u] = -1f; }
+                    if (!inf && !b.RepairArrive.ContainsKey(u) && WrongWay(bus, b, u, role, pos, rat, since, rearm, hp / max, now)) continue;
                     float progress = hp / max * 100f + (rearm && ap >= 0f ? ap : 0f);
                     if (b.RepairArrive.TryGetValue(u, out float arrived))
                     {
@@ -1989,13 +1990,13 @@ internal static partial class Commander
     static string SendToDepot(EcsEventBus bus, Bot b, int u, float now, bool rearm)
     {
         b.Retreating[u] = now; foreach (var f in b.Forces) f.Units.Remove(u); if (rearm) b.Rearming.Add(u);
-        b.RepairArrive.Remove(u); b.RepairBestHp.Remove(u); b.RepairProgressAt.Remove(u); b.Cover.Remove(u);
+        b.RepairArrive.Remove(u); b.RepairBestHp.Remove(u); b.RepairProgressAt.Remove(u); b.Cover.Remove(u); tripFrom.Remove(u);
         Vector3 at = Vector3.zero; try { at = bus.Gameplay.GetUnitListPosition.Invoke(Ints(new List<int> { u }), true); } catch { }
         var repairAt = RepairSpot(b, at, out string where, out var dump, rearm && AiRules.DepotTrips.On(b.Group.Plus) ? AmmoGap(bus, b, u) : 0f); b.RepairAt[u] = repairAt;
         bool inf = b.Infantry.Contains(u), heli = b.Units.TryGetValue(u, out var r) && r == Role.Heli; var near = Threats(b).Where(g => Flat(g, at) < 1200f).OrderBy(g => Flat(g, at)).ToList(); Vector3 back = Vector3.zero;
-        if (!inf && !heli && at != Vector3.zero && near.Count > 0 && !depotGo.Contains(u)) { var away = at - near[0]; away.y = 0f; if (away.sqrMagnitude > 1f) back = at + away.normalized * 350f; }
+        if (!inf && !heli && at != Vector3.zero && near.Count > 0 && !depotGo.Contains(u)) { var away = at - near[0]; away.y = 0f; if (away.sqrMagnitude > 1f) back = BackOut(b, at, away.normalized * 350f); }
         Vector3 cover = Vector3.zero; bool hides = ThreatBack(b, u) && !depotGo.Contains(u) && dangers.TryGetValue(u, out var aims) && Hide(at, aims, out cover); if (hides) { back = cover; S(b, "tank_repair_through_cover"); }   // out of sight of the one that shoots, then to the dump
-        if (!inf && !depotPlain.Contains(u) && dump.IsAlive && Resupply(u, dump, back)) { S(b, "resupply_order"); if (back != Vector3.zero) S(b, "reversed_away"); return where + (hides ? $", reversing {Flat(at, back):0} into cover first" : back != Vector3.zero ? ", reversing 350 away from the enemy first" : "") + ", resupply order"; }
+        if (!inf && !depotPlain.Contains(u) && dump.IsAlive && Resupply(u, dump, back)) { S(b, "resupply_order"); if (back != Vector3.zero) S(b, "reversed_away"); return where + (hides ? $", reversing {Flat(at, back):0} into cover first" : back != Vector3.zero ? ", reversing 350 away from the enemy first" : near.Count > 0 && !inf && !heli && !depotGo.Contains(u) ? ", no way back but through water" : "") + ", resupply order"; }
         if (inf && AiRules.SquadMinds.On(b.Group.Plus)) { SetIntent(b, u, repairAt, SquadPurpose.Heal, false, "Heal"); return where; }
         MoveC(bus, new MoveComplexData { TargetVector = repairAt + new Vector3(rng.Next(-12, 12), 0, rng.Next(-12, 12)), PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Retaliate,
             TransportBehavior = inf ? TransportBehaviorEnum.LoadInTransport : TransportBehaviorEnum.Nothing, DuringRide = inf ? DuringRideEnum.UnloadWhenEngaged : DuringRideEnum.StayLoaded, ErrorRadius = 15f, LimitSpeed = false,
@@ -2071,7 +2072,7 @@ internal static partial class Commander
             {
                 if (tf.Hurt && Hunted(tf, now) && tf.Units.Any(u => PlaneAir.TryGetValue(u, out var am) && am))
                 {   // on its way home damaged, and an enemy plane has it in its sights: turn and fight
-                    tf.Hurt = false; tf.Home = false; tf.OrderedAt = -99f; S(b, "plane_turns_to_fight"); if (Few(saleLogs++, 40)) Log($"bot {b.Uid}: plane(s) [{string.Join(",", tf.Units)}] damaged, but an enemy plane is on them: return cancelled, fights"); continue;
+                    tf.Hurt = false; tf.Home = false; tf.OrderedAt = -99f; foreach (var u in tf.Units) Quiet(bus, b, u, false); S(b, "plane_turns_to_fight"); if (Few(saleLogs++, 40)) Log($"bot {b.Uid}: plane(s) [{string.Join(",", tf.Units)}] damaged, but an enemy plane is on them: return cancelled, fights"); continue;
                 }
                 HomeCheck(bus, b, tf, now); continue;   // until 25 Dec 2026 one look after 120 s: a tank with 47 % lasts about 85
             }
@@ -2106,7 +2107,7 @@ internal static partial class Commander
             why = tf.Hurt ? $"{php / b.MaxHp.GetValueOrDefault(pu0):P0} health and no attack order" : lowFuel ? fuelWhy : tf.Units.Any(b.GunPlanes.Contains) ? "all ammo used" : "bombs and missiles used";
             tf.Home = true; tf.Stage = 0; tf.OrderedAt = now;
             if (!AiRules.PlaneRuns.On(b.Group.Plus)) Afterburner(bus, tf, false);   // home on normal thrust (Lateralus 19 Dec: "they doesn't turn afterburner off when its low on fuel")
-            if (AiRules.PlaneRuns.On(b.Group.Plus)) CmdRefund(bus, new NodeRefundData { UnitList = ids, GroupName = "", BackToBase = true, Blocking = false, Queue = false }); else HomeOrder(bus, b, tf.Units, now); foreach (var u in tf.Units) HomeBurner(bus, b, u, now);
+            if (AiRules.PlaneRuns.On(b.Group.Plus) && !AiRules.PlaneHomeClean.On(b.Group.Plus)) CmdRefund(bus, new NodeRefundData { UnitList = ids, GroupName = "", BackToBase = true, Blocking = false, Queue = false }); else HomeOrder(bus, b, tf.Units, now); foreach (var u in tf.Units) HomeBurner(bus, b, u, now);
             S(b, "plane_sold_spent"); if (Few(saleLogs++, 20)) Log($"bot {b.Uid}: plane(s) [{string.Join(",", tf.Units)}] back to base and sold ({why})");
         }
         if (AiRules.PlaneRuns.On(b.Group.Plus)) return;   // the LLM's team: CommanderPlanes.cs
