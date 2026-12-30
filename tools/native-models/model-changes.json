@@ -1,0 +1,75 @@
+{
+ "1.0.1-dev.4": [
+  {
+   "asked": "Osama 30 Dec 2026 14:06 to 14:10 through Virgil V530, V531: the British and Boxer models stay as in 1.0.1-dev.3",
+   "models": [
+    "ajaxrecce",
+    "ajaxv2",
+    "ares",
+    "aresrecce",
+    "boxermiv",
+    "bulldog2",
+    "fv432mortar",
+    "gtkboxerv2",
+    "rch155",
+    "scimitar",
+    "skyrangerv2",
+    "stormerv2",
+    "warriorv2",
+    "degtkboxerv2",
+    "derch155",
+    "deskyranger30v2",
+    "ithitfire155",
+    "testukboxermiv",
+    "ukajaxrecce",
+    "ukajaxv2",
+    "ukares",
+    "ukaresrecce",
+    "ukbulldogv2",
+    "ukfv107scimitar",
+    "ukfv432mortar",
+    "ukstormerhvmv2",
+    "ukwarrior",
+    "t_ajaxv2_rws",
+    "t_ajaxv2_sight",
+    "t_bulldog_us_m113a3_mk19",
+    "t_scimitar_dlc2_fv107_scimitar"
+   ]
+  },
+  {
+   "asked": "Osama 30 Dec 2026 through Virgil V445, V476: green Challenger 2 LEP",
+   "models": [
+    "chal2",
+    "ukchallenger2v2"
+   ]
+  },
+  {
+   "asked": "Osama 30 Dec 2026 through Virgil V434, V514: Warrior TOW on the new Warrior",
+   "models": [
+    "ukwarriortow",
+    "warriortow"
+   ]
+  },
+  {
+   "asked": "Osama 30 Dec 2026 through Virgil V445: the ten Taiwan vehicles",
+   "models": [
+    "roc_cheetah105",
+    "roc_hf2ev2",
+    "roc_kf6v2",
+    "roc_lsw2v2",
+    "roc_m41d",
+    "roc_m60a3",
+    "roc_roclt",
+    "roc_tb2000",
+    "roc_yongwu",
+    "roc_yongwu2",
+    "roccheetah105",
+    "rochsiungfengiie",
+    "rockungfengvi",
+    "roclandswordii",
+    "rocm41d",
+    "rocthunderbolt2000"
+   ]
+  }
+ ]
+}

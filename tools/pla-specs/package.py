@@ -513,6 +513,7 @@ with (pkgview.Union([base,PREV_ASSETS]) if MODEL_BUILD else zipfile.ZipFile(base
     # 0.9.7: or 275 + 0 or 62 with the Fictional 1 airborne body (Osama 25 Nov "Fictional 1 soldier body no?", "please apply this model to all the PLAAF").
     assert (len(inf)-bc,bc) in ((257,0),(257,58),(266,0),(266,60),(275,0),(275,62),(287,0),(287,66),(290,0),(290,66)),f'infantry files {len(inf)} with {bc} battle copies; the runtime expects 257 + 0 or 58, 266 + 0 or 60, 275 + 0 or 62, 287 + 0 or 66, or 290 + 0 or 66'
     override['UserData/FreedomArrow/pla-package-manifest.json']=enc(whole)
+    if MODEL_BUILD:import model_changes;model_changes.gate(override,z,set(drops),V)   # every changed model is named with its order (Osama 30 Dec 2026, after 1.0.1-dev.3)
     data_over={n:b for n,b in override.items() if not n.startswith(ASSET)}
     data_gone=[n for n in [*retired_scenarios,*drops] if not n.startswith(ASSET) and n in z.namelist()]
     subprocess.run(['cp','--reflink=auto',str(base.resolve()),str(gameplay.resolve())],check=True)

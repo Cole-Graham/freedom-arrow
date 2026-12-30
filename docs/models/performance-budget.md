@@ -109,3 +109,11 @@ tools/native-models/crunch.sh LIST
 - 2026-12-20 17:4x PST (America/Los_Angeles) - Crunch applied to all Arsenal models (FAModels-drawn and native, set 0.2.185); skins rule and scheme check; native fit scripts; check reads the package; stand-in textures in Armory bundles noted as open.
 - 2026-12-20 22:3x PST (America/Los_Angeles) - Limit raised to 15x (Lateralus); fit order changed (masks first, normal map only with its colour sheet); ZTZ-99B2 measurements; native set 0.2.186; originals kept apart from the game install.
 - 2026-12-27 16:4x PST (America/Los_Angeles) - Battle triangles and textures at most 1.25x the vanilla role median (Lateralus 27 Dec); 22 models over it listed with their numbers.
+
+## No model changes that nobody asked for (30 December 2026)
+
+Osama, after 1.0.1-dev.3: "I don't know why you touched the other vehicles", "they were fine". A pass over 741 relief maps had put black texels into 184 models.
+
+- A model build prints every model whose mesh, sheet or native bundle differs from the base Models & music and stops when one of them is not in `tools/native-models/model-changes.json`. Each entry there names the version, the models and the message that asked for the change.
+- A fault found on a model that nobody complained about is reported with pictures. It is changed only on Osama's or Lateralus's word, and after one model was seen in the game.
+- Check the end product: open the packed bundle and compare it with the last build. A sheet that is right before the crunch can be wrong after it. `python3 tools/native-models/model_changes.py BASE.bamod NEW.bamod VERSION` prints the same list for two finished packages.
