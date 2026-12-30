@@ -94,7 +94,7 @@ def early(t, g, ok, rec):
     g.put('Units', b, {'Cost': 25}); armour(BULL2, [('Custom_Option_Default', 'ARMOR1', 0, p113, None, {}, 'Custom_Option_Default'), ('Custom_Option_Cage_armor_smoke', 'SMOKE_ARMOR', 10, c113, 'Armored', {}, 'Custom_Option_Cage_armor_smoke'), ('Iraq 2007', 'ARMOR3', 25, iraq, 'Iraq', {}, None)])
     m = slot(b, 'Custom_Slot_Armor'); d, c, i = opts(m); g.put('OptionsJson', i['Id'], {k: d.get(k) or 0 for k in ABIL})   # the Iraq kit carries what the plain hull carries (the new option was copied from the slot's first one)
     wm = slot(b, 'Custom_Slot_Weapon_package'); w0 = opts(wm)[0]; bt = w0['Turret0Id']; ok([W[x['WeaponId']]['HUDName'].strip() for x in guns(bt)] == ['M2 Browning'], (BULL2, 'the M2 on the cupola'))
-    st = g.add('TurretsJson', T[bt], {'Name': f'UKP bulldog rws ({T[bt]["Name"].strip()})', 'HorizontalRotationSpeed': T[m2]['HorizontalRotationSpeed']})
+    st = g.add('TurretsJson', T[bt], {'Name': f'UKP bulldog rws ({T[bt]["Name"].strip()})', 'HorizontalRotationSpeed': T[m2]['HorizontalRotationSpeed'], 'IsDefault': False})   # the game shows every default turret of a unit: with the copied True the station stood on the Bulldog in all three loadouts (Osama 30 Dec 2026, 02:33)
     for x in guns(bt): g.add('TurretWeaponsJson', x, {'TurretId': st, 'WeaponId': hmg})
     g.add('TurretUnitsJson', [r for r in rows('TurretUnitsJson', UnitId=b) if r['TurretId'] == bt][0], {'UnitId': b, 'TurretId': st})
     g.add('OptionsJson', w0, {'ModificationId': wm['Id'], 'Name': f'MainTurret {BULL2} station', 'UIName': 'L111A1 HMG, remote station', 'Cost': on_carrier['Cost'], 'Order': len(opts(wm)), 'IsDefault': False, 'Turret0Id': st}); out[BULL2]['station'] = on_carrier['Cost']

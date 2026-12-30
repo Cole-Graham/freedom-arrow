@@ -29,6 +29,15 @@ def apply(t, g, ok, rec):
             ok(not (users[x] - with_loadouts), (x, T[x]['Name'], 'a unit without loadouts uses this turret', users[x]))
             found.setdefault(u, []).append(x)
     ok({u: sorted(v) for u, v in found.items()} == {u: sorted(v) for u, v in EXPECT.items()}, ('option turrets marked default', found))
+    # 30 Dec 2026 (Bulldog v2: its remote station stood on the roof in every loadout): cards whose options mark none as the default were not looked at. One slot, one default turret; the Krokodil (102) is the base game's
+    two = {}
+    for o in O.values():
+        u = o and mods.get(o['ModificationId'])
+        if u is None or not o or not U.get(u, {}).get('DisplayInArmory'): continue
+        for k in range(10):
+            x = o.get(f'Turret{k}Id')
+            if x and x != 160 and T.get(x, {}).get('IsDefault') and u in users.get(x, set()) and x not in found.get(u, []): two.setdefault((u, k), set()).add(x)
+    two = {(U[u]['Name'], k): sorted(v) for (u, k), v in two.items() if len(v) > 1 and u >= 1000}; ok(not two, ('two default turrets for one slot: both are shown in every loadout', two))
     for u, xs in found.items():
         for x in xs: g.put('TurretsJson', x, {'IsDefault': False})
     rec['option_turret_default_1128'] = {U[u]['HUDName']: [(x, T[x]['Name']) for x in xs] for u, xs in found.items()}

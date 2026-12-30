@@ -276,6 +276,8 @@ def add_far(objects, edits, removed, new, stats, assets_file, opaque=()):
 
 def transform(blob, far=True, opaque=()):
     env = UnityPy.load(blob); objects = {o.path_id: o for o in env.objects}
+    from mesh_check import torn
+    if bad := torn(env): raise ValueError('TORN MESHES, build this set again: ' + '; '.join(bad)[:900])      # not Skip: nothing of it may ship
     original = {i: digest(o.get_raw_data()) for i, o in objects.items()}
     removed, edits, new = set(), {}, {}; stats = collections.Counter()
     remove_seats(objects, edits, removed, stats)

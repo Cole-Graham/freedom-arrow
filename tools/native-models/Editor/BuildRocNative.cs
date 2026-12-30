@@ -111,13 +111,14 @@ public static class BuildRocNative {
         var parts = new List<string> { BUILDER, JsonUtility.ToJson(u).Replace(",\"mounts\":\"\"", "").Replace(",\"parts\":\"\"", ""), FileMd5(u.body) };   // no mounts, no parts = the hash from before they existed
         foreach (var f in PartFams(u.parts)) FamInputs(f, parts);
         if (u.address == "FA/PLA2/cathq11") parts.Add("mast-panel-1");
+        if ((u.parts ?? "").Contains('@')) parts.Add("joint-2");   // kits on a joint are written the other way since 30 Dec 2026: build them again
         if (BuildSoldiers.Is(u)) { foreach (var f in BuildSoldiers.Inputs(u)) parts.Add(Path.GetFileName(f) + "=" + FileMd5(f)); return Md5(string.Join("\n", parts)); }
         foreach (var fam in u.fams) FamInputs(fam, parts);
         return Md5(string.Join("\n", parts));
     }
     static string TurretHash(TurretCfg t) {
         if (t.parts == "" && t.mounts == "") return Md5(BUILDER, File.ReadAllBytes(t.template));   // as before they existed
-        var l = new List<string> { BUILDER, t.parts, t.mounts, FileMd5(t.template) }; foreach (var f in PartFams(t.parts)) FamInputs(f, l); return Md5(string.Join("\n", l));
+        var l = new List<string> { BUILDER, t.parts, t.mounts, FileMd5(t.template) }; foreach (var f in PartFams(t.parts)) FamInputs(f, l); if (t.parts.Contains('@')) l.Add("joint-2"); return Md5(string.Join("\n", l));
     }
     static IEnumerable<string> PartFams(string parts) => string.IsNullOrEmpty(parts) ? new string[0] : parts.Split(';').SelectMany(x => x.Split('=')[1].Split(',')).Where(f => f != "");
     static void FamInputs(string fam, List<string> parts) {
@@ -320,7 +321,7 @@ public static class BuildRocNative {
             if (kv[1] == "") continue;   // a node alone: the choice takes parts off and adds none here
             var h = new GameObject("FAO_" + name + (at.Length > 1 ? "_" + at[1] : "")).transform; h.position = Vector3.zero; h.rotation = Quaternion.identity;
             var fams = kv[1].Split(','); var levels = new List<LOD>();
-            for (int L = 0; L < fams.Length; L++) levels.Add(new LOD(heights[Math.Min(L, heights.Length - 1)], ImportFamParts(Path.Combine(IN, fams[L]), h, $"{address.Replace('/', '_')}_{name}_L{L}", L)));
+            for (int L = 0; L < fams.Length; L++) levels.Add(new LOD(heights[Math.Min(L, heights.Length - 1)], ImportFamParts(Path.Combine(IN, fams[L]), h, $"{address.Replace('/', '_')}_{name}_L{L}", L, false, at.Length > 1 ? Joint(go, at[1], address) : null)));
             foreach (var t in h.GetComponentsInChildren<Transform>(true)) if (t.name.StartsWith("FAM_")) t.name = "FAO_" + t.name[4..];
             // NODE@joint: shown with the node, moves with the joint (bar armour of a turret). As the game's own kits: a skinned mesh under the node with that one bone.
             if (at.Length > 1) {
@@ -329,7 +330,6 @@ public static class BuildRocNative {
                     var rs = new List<Renderer>();
                     foreach (var r in levels[L].renderers) {
                         var g = r.gameObject; var mesh = g.GetComponent<MeshFilter>().sharedMesh; var mt = r.sharedMaterial;
-                        mesh.boneWeights = Enumerable.Repeat(new BoneWeight { boneIndex0 = 0, weight0 = 1f }, mesh.vertexCount).ToArray(); mesh.bindposes = new[] { bone.worldToLocalMatrix * g.transform.localToWorldMatrix }; EditorUtility.SetDirty(mesh);
                         UnityEngine.Object.DestroyImmediate(r); UnityEngine.Object.DestroyImmediate(g.GetComponent<MeshFilter>());
                         var sk = g.AddComponent<SkinnedMeshRenderer>(); sk.sharedMesh = mesh; sk.bones = new[] { bone }; sk.rootBone = bone; sk.sharedMaterial = mt; sk.quality = SkinQuality.Bone1;
                         var b = mesh.bounds; var m = mesh.bindposes[0]; var box = new Bounds(m.MultiplyPoint3x4(b.center), Vector3.zero);
@@ -459,7 +459,7 @@ public static class BuildRocNative {
     }
     // flat (9 Dec, Osama: "Just build it and ignore the animations. We will add it back in later"): every part of the file, animated ones
     // (FAG/FAWR/FAA tags) included, is built at its rest position under one FAM_root part, so the model is static and nothing moves.
-    static Renderer[] ImportFamParts(string famPath, Transform holder, string tag, int L, bool flat = false) {
+    static Renderer[] ImportFamParts(string famPath, Transform holder, string tag, int L, bool flat = false, Transform joint = null) {
         var dir = Path.GetDirectoryName(famPath); var mj = famPath[..^4] + ".matflat.json";
         var mats = File.Exists(mj) ? ParseMatJson(File.ReadAllText(mj)) : new Dictionary<string, MatP>();
         var rs = new List<Renderer>(); var br = new BinaryReader(File.OpenRead(famPath));
@@ -475,6 +475,9 @@ public static class BuildRocNative {
                 mesh.CombineMeshes(src.ToArray(), true, false);
                 foreach (var c in src) UnityEngine.Object.DestroyImmediate(c.mesh);
                 mesh.RecalculateTangents(); mesh.RecalculateBounds(); mesh.UploadMeshData(false);
+                // The one bone of a kit on a joint goes on BEFORE the mesh is written to its asset. Until 30 Dec 2026 AddParts set it afterwards, on the asset: where that asset was there already from the last set, Unity took the OLD points
+                // for it and kept the new triangles. In set 0.2.196 the turret kits of the Scimitar and the Warrior were heaps of torn triangles (Osama 02:31). mesh_check.py looks for it in every bundle
+                if (joint != null) { mesh.boneWeights = Enumerable.Repeat(new BoneWeight { boneIndex0 = 0, weight0 = 1f }, mesh.vertexCount).ToArray(); mesh.bindposes = new[] { joint.worldToLocalMatrix * part.localToWorldMatrix }; }
                 mesh = Put(mesh, $"{OUT}/{mesh.name}.asset");
                 var go = new GameObject(L == 0 ? $"FAM_{bone}_{i}" : $"FAM_{bone}_{i}_L{L}"); go.transform.SetParent(part, false);
                 go.AddComponent<MeshFilter>().sharedMesh = mesh;
