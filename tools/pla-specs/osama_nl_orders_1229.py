@@ -180,8 +180,8 @@ def squads(t, g, ok, rec):
     out['SAS Mobility Troop'] = {'unit': u, 'men': [[W[m['PrimaryWeaponId']]['HUDName'], W[m['SpecialWeaponId']]['HUDName'] if m['SpecialWeaponId'] else None] for m in rows('SquadMembersJson', UnitId=u)]}
     # Ranger Regiment: six NLAW
     u = unit('EU UK Rangers'); men = rows('SquadMembersJson', UnitId=u); free = [m for m in men if not m['SpecialWeaponId']]
-    ok(len(men) == 8 and sum(m['SpecialWeaponId'] == nlaw for m in men) == 3 and len(free) == 3, ('Ranger Regiment', 'three NLAW, three men with free hands'))
-    for m in free: g.put('SquadMembersJson', m['Id'], {'SpecialWeaponId': nlaw})
+    ok(len(men) == 8 and sum(m['SpecialWeaponId'] == nlaw for m in men) == 3 and len(free) == 5, ('Ranger Regiment', 'three NLAW, five men with free hands'))
+    for m in free[2:]: g.put('SquadMembersJson', m['Id'], {'SpecialWeaponId': nlaw})
     ok(sum(m['SpecialWeaponId'] == nlaw for m in rows('SquadMembersJson', UnitId=u)) == 6 and rows('WeaponAmmunitionsJson', UnitId=u, WeaponId=nlaw)[0]['Quantity'] == 1, ('Ranger Regiment', 'six NLAW, one round each'))
     out['Ranger Regiment'] = {'unit': u, 'nlaw': 6, 'cost': U[u]['Cost']}
     for name, (was, now) in COST.items():
