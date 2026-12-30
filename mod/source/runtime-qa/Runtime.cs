@@ -131,6 +131,7 @@ public class Runtime : MelonMod
         InBattle = sceneName != "Hangar_Scene" && sceneName != "Void" && sceneName != "EntryPoint";
         try { LogUpload.SceneLoaded(sceneName); } catch (Exception e) { MelonLogger.Warning("FREEDOM_ARROW_LOG_UPLOAD scene: "+e.Message); }
         try { CrashHandler.Scene(sceneName); } catch (Exception e) { MelonLogger.Warning("FREEDOM_ARROW_CRASH_HANDLER scene: "+e.Message); }
+        if(InBattle)StaleTables.BattleStarts(sceneName);
         GroundAaLog.SceneChanged();
         ConnectionWatch.SceneChanged();
         InterceptLead.SceneChanged();
@@ -389,6 +390,7 @@ public class Runtime : MelonMod
         }
         try { QuietSpotted.Install(HarmonyInstance); } catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_QUIET_SPOTTED_FAILED install: " + e.Message); }
         SightWatch.Install();
+        StaleTables.Install();
         try { VfxImpactSwap.Install(); } catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_VFX_SWAP_FAILED install: " + e.Message); }
         try { CardIcons.Install(HarmonyInstance); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_CARD_ICONS_FAILED: not installed; vanilla card icons. "+e.Message); }
