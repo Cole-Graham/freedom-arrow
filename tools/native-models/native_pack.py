@@ -65,6 +65,14 @@ def join(parts, mats):
 IDENT_P = dict(x=0, y=0, z=0); IDENT_R = dict(x=0, y=0, z=0, w=1); IDENT_S = dict(x=1, y=1, z=1)
 def ident(t): return t['m_LocalPosition'] == IDENT_P and t['m_LocalRotation'] == IDENT_R and t['m_LocalScale'] == IDENT_S
 
+def main_lod(objects, groups):
+    """the model's own detail levels: the group with most pieces; between equals (one piece each, the wreck of the M113A3 stand-in) the one with our FAM_ pieces"""
+    def ours(o):
+        r = [objects.get(e.renderer.m_PathID) for x in o.read().m_LODs for e in x.renderers]
+        return any(q is not None and q.type.name == 'MeshRenderer' and objects[q.read_typetree()['m_GameObject']['m_PathID']].read().m_Name.startswith('FAM_') for q in r)
+    n = [sum(len(x.renderers) for x in o.read().m_LODs) for o in groups]; top = [o for o, k in zip(groups, n) if k == max(n)]
+    return next((o for o in top if ours(o)), top[0])
+
 def queue(objects, ref, opaque):
     """render queue of a material. A shared one (29 Dec 2026: weapon stations share the vehicle's battle sheet, so its material has a bundle of its own) is known by the
     caller: OPAQUE holds the path ids it read there and found opaque"""
@@ -74,7 +82,7 @@ def queue(objects, ref, opaque):
 def pack(objects, edits, removed, stats, opaque=()):
     lodgs = [o for o in objects.values() if o.type.name == 'LODGroup']
     check(lodgs, 'no LODGroup')
-    lod = max(lodgs, key=lambda o: sum(len(x.renderers) for x in o.read().m_LODs))
+    lod = main_lod(objects, lodgs)
     tree = lod.read_typetree(); nlev = len(tree['m_LODs'])
     dropped = set()
     for li, level in enumerate(tree['m_LODs']):
@@ -165,7 +173,7 @@ def inv3(m):
 LAYOUT = [(0, 0, 0, 3), (0, 12, 0, 3), (0, 24, 0, 4), (0, 0, 0, 0), (0, 40, 0, 2)] + [(0, 0, 0, 0)]*9
 
 def add_far(objects, edits, removed, new, stats, assets_file, opaque=()):
-    lod = max((o for o in objects.values() if o.type.name == 'LODGroup'), key=lambda o: sum(len(x.renderers) for x in o.read().m_LODs))
+    lod = main_lod(objects, [o for o in objects.values() if o.type.name == 'LODGroup'])
     tree = edits.get(lod.path_id) or lod.read_typetree()
     check(len(tree['m_LODs']) == 3, 'not 3 levels')
     def cur(o): return edits.get(o.path_id) or o.read_typetree()
