@@ -24,10 +24,11 @@ class Income:
         return 0 if a is None or b is None else (a > b) - (a < b)
     @staticmethod
     def behind(st):
-        """the two scores while he is behind, else None; a number that is not told is 0"""
-        c = st.get('score') or {}; a, b = c.get('ours'), c.get('theirs')
-        if any(v is not None and (type(v) not in (int, float) or v < 0) for v in (a, b)): raise ValueError('score')
-        a, b = a or 0, b or 0; return [a, b] if a < b else None
+        """Use the override only with two reported scores. CommanderScore sends explicit zeroes."""
+        c = st.get('score') or {}
+        a, b = c.get('ours'), c.get('theirs')
+        if not all(type(v) in (int, float) and 0 <= v < float('inf') for v in (a, b)): return None
+        return [a, b] if a < b else None
     @staticmethod
     def worth(st, n, ratio=None):
         """his fighting units by the players'; None: not told. ratio: the game's own count (build 611 on)"""
