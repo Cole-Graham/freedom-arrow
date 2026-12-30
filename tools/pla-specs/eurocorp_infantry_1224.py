@@ -265,7 +265,7 @@ CARDS = {
     'EU UK SAS Fire Team': (S91, 'SAS Martlet Team', 416, 110, 2, ELITE, None, DELTA, [(2, 'L119', 'MARTLET'), (3, 'L119', None), (1, 'L129A2', None)]),   # Osama 26 Dec 2026 17:59: "martlet team doesn't get javelins, just martlets"; 30 Dec 2026 01:05: "SAS Martlet team are 6 man and they have 8 ammo" (two riflemen more, 8 missiles; four men and 6 until then)
     'EU UK SAS Snipers': (S91, 'SAS Sniper Team', 76, 90, 2, ELITE, None, RSNIPER, [(1, 'L119', None), (1, 'L115', None), (1, 'AW50', None)]),
     'EU UK SBS': (S91, 'Special Boat Service', 336, 95, 2, ELITE, None, FRECON, [(2, 'L119', 'NLAW'), (3, 'L119', None), (1, 'MINIPARA', None)]),
-    'EU UK SRR': (S91, 'Special Reconnaissance Regiment', 177, 95, 3, ELITE, None, GBERET, [(1, 'L119', 'JAVELINLW'), (2, 'L119', None), (1, 'L129A2', None)]),   # Osama 29 Dec 2026 03:07: three Javelin, "the longe range ones" (1,500 m, as the Rangers), 95 points
+    'EU UK SRR': (S91, 'Special Reconnaissance Regiment', 177, 95, 3, ELITE, None, GBERET, [(1, 'L119', 'JAVELINLW'), (2, 'L119', None)]),   # Osama 29 Dec 2026 03:07: three Javelin, "the longe range ones" (1,500 m, as the Rangers), 95 points; 30 Dec 01:08: "remove the L129 from the Special recon regiment and make them 3 man"
     'EU UK SFSG': (S91, 'Special Forces Support Group', 72, 110, 3, ELITE, 'smoke4', RANGER, [(1, 'L119', 'CG4'), (2, 'L119', 'NLAW'), (3, 'L119', None), (2, 'L7', None), (1, 'L129', None)]),
     'EU UK Pathfinders': (S91, 'Pathfinders', 350, 65, 4, ELITE, None, AIRBORNE, [(2, 'L119', None), (1, 'L119', 'NLAW'), (1, 'L129', None)]),
     'EU UK Paras': (S91, 'Parachute Regiment', 64, 70, 8, SHOCK, 'smoke4', AIRBORNE, [(2, 'L85', 'L123'), (2, 'L85', 'NLAW'), (1, 'L85', None), (1, 'EVOLYS', None), (2, 'L129', None)]),
@@ -472,7 +472,7 @@ def apply(t, g, ok, rec, dev):
     for name, v in out.items():
         if not v['recon']: continue
         u = v['unit']; gun = lambda m: W[m['PrimaryWeaponId']]['Type'] in (3, 4)
-        sniper = v['men'] <= 3 and any(gun(m) for m in rows('SquadMembersJson', UnitId=u)); special = v['men'] == 4 and v['armour'] == ELITE
+        sniper = v['men'] <= 3 and any(gun(m) for m in rows('SquadMembersJson', UnitId=u)); special = v['men'] in (3, 4) and v['armour'] == ELITE
         ok([t['SensorsJson'][r['SensorId']]['Name'] for r in rows('SensorUnitsJson', UnitId=u)] == ['Very Good Optics'] and U[u]['Stealth'] == (0.333 if sniper or special else 0.4) and v['armour'] in (LINE, SHOCK, ELITE), ('recon format', name, U[u]['Stealth'], v['armour']))
     # The LGI is the only infantry weapon that fires in an arc (81 mm mortar trajectory); its smoke round smokes. The mortar round stays first: a fire mission reads the weapon's first round.
     ok([A[a]['TrajectoryType'] for a in rounds['LGI']] == [30, 10, 30] and A[rounds['LGI'][2]]['GenerateSmoke'], 'LGI rounds')

@@ -8,6 +8,7 @@ PICTURES = {
     # Osama 03:30: "for SAS we can use both, Gurkhas we use the closer one". The three men in front of the helicopter = the Mobility Troop, the one man close up = the small teams
     'SAS_TROOP': ('EU UK SFSG',),   # Mobility Troop
     'SABRE': ('EU UK SAS Sabre',),   # 30 Dec 01:02 "SAS SAbre team (SF)": a boarding team on a ship
+    'SRR': ('EU UK SRR',),   # 30 Dec 01:08 "SAS recon"
     'SAS': ('EU UK SAS Fire Team', 'EU UK SAS Snipers'),   # Martlet and Sniper Team
     'PARAS': ('EU UK Paras',),
     'GURKHAS': ('EU UK Gurkhas',),
@@ -15,7 +16,7 @@ PICTURES = {
     'RECON': ('EU UK Recce Patrol', 'EU UK Pathfinders'),   # the British recon squads that are not special forces or snipers
     'NLRECON': ('EU NL Verkenners',),
     # Virgil's channel, 03:10 to 03:14: he sent the photo and named the squad, "stylize these for unit cards", "using the games art", "like the loading screen style": painted after the photo, see tools/cards/README.md
-    'NLMARSOF': ('EU NL MARSOF',),   # special forces look
+    'NLMARSOF': ('EU NL MARSOF', 'EU NL M-Squadron'),   # special forces look; 30 Dec 01:10 "NLMARSOF M squad is missing their unit card, there already is one for the LMARSOF"
     'MARINIERS': ('EU NL Mariniers',),   # special forces look
     'NLSPIKE': ('EU NL Spike',),
     'SCHERPSCHUTTERS': ('EU NL Scherpschutters',),
@@ -60,10 +61,8 @@ PICTURES = {
 # 30 Dec 00:49: "I don't want to see anymore other faction unit cards after this set of cards". Until these squads have a photo of their own they show a card of their own nation. Move a name up when its picture is made.
 STAND_IN = {
     'KUESTENEINSATZ': ('EU DE Kampfschwimmer',),
-    'NLMARSOF': ('EU NL M-Squadron',),
     'NLRECON': ('EU NL Stinger',),
     'SABRE': ('EU UK SBS',),
-    'SAS': ('EU UK SRR',),
     'RECON': ('EU UK Sniper Pair',),
     'ITINF': ('EU IT Spike',),
 }

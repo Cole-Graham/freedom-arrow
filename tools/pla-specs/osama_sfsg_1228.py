@@ -5,7 +5,7 @@ Price 110 -> 105, measured on his 90 for the SAS Sabre Troop (below): eight elit
 Both Jackals: 6 -> 8 seats, and every squad of the SAS spec with eight men or less may ride in them, as before by the number of seats."""
 SFSG, SPEC, COST, SEATS, JACKALS = 'EU UK SFSG', 91, (110, 105), (6, 8), ('TEST UK Jackal 2 MWMIK', 'UK Jackal 2 HMG')
 GUN, NLAW, MARTLET = 'EU L403A1', 'EU NLAW', 'EU Martlet LMM'
-LOAD = [(MARTLET, 1, 1), (NLAW, 6, 3), (None, 1, 4)]   # special weapon, men, death priority
+LOAD = [(MARTLET, 1, 1), (NLAW, 4, 3), (None, 3, 4)]   # special weapon, men, death priority; four NLAW since 30 Dec 2026 01:09 ("SAS Mobility 4 NLAW"), six until then
 
 
 def apply(t, g, ok, rec):
@@ -37,7 +37,7 @@ Sabre Squadron; its number and internal name stay. "Gurkha's swap NLAW for Carl 
 21:52 to 21:53 (V253): "Gurkha gets 3x L7A2 GPMG", "Parachute Regiment, 3x FN Evolys, not 1, NLAW replaced with Carl Gustav 6 rounds", "FN evolys is a top tier mg by the way".
 21:54 (V254): "SAS Sabre troop need 4 NLAW, replace 2 L119A2 with 2 more RM338", "SAS Sabre troop should be 90 pts": his price.
 Prices: an NLAW is 5 points, a machine gun in place of a rifle 5, a Carl Gustaf 15. Gurkhas 75 -> 90, Pathfinders 65 -> 80, Paras 70 -> 85."""
-TROOP, TEXT = 'SAS Mobility Troop', 'The vehicle-borne troop of an SAS Sabre Squadron: long patrols and raids behind enemy lines.\\nEight men with L403A1, six NLAW and a Martlet launcher.'
+TROOP, TEXT = 'SAS Mobility Troop', 'The vehicle-borne troop of an SAS Sabre Squadron: long patrols and raids behind enemy lines.\\nEight men with L403A1, four NLAW and a Martlet launcher.'
 GURKHAS, PATHFINDERS = ('EU UK Gurkhas', 75, 90), ('EU UK Pathfinders', 65, 80)
 SABRE = ('EU UK SAS Sabre', 120, 90)
 PARAS, EVOLYS = ('EU UK Paras', 70, 85), (360, 368)   # damage a shot 2.4 -> 3.1, 300 m

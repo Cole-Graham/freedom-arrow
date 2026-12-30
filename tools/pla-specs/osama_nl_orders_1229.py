@@ -18,7 +18,7 @@ squads():
 - Korps Mariniers (was Mariniers) and NLMARSOF: an eighth man with the HK 416A5. Küsteneinsatzkräfte: seven men, one rifleman leaves. Armour rows of the new size
   (5 HP a man, same value). Prices stay (90, 80, 55). Every squad of the spec rides the vehicles of nlde_marines_1227.RIDES that have a seat for each man.
 - L403A1: its own round, the copy of the round it fired with 250 m (500 on the card) instead of 200 (400). Damage as it was.
-- SAS Mobility Troop: the man without an NLAW carries the L129A2 (as the Sabre Troop's marksman: 100 rounds). Ranger Regiment: six NLAW (rifleman, machine gunner and
+- SAS Mobility Troop: a man without an NLAW carries the L129A2 (as the Sabre Troop's marksman: 100 rounds). Ranger Regiment: six NLAW (rifleman, machine gunner and
   marksman carry one too). Royal Gurkha Rifles 90 -> 75 points.
 air(), called by early() (Osama 03:00 to 03:03: "surely the Typhoon F2 and Harrier have SEAD loadouts?", "F-35A for SAS should get the big pavewayts the 2000lb bombs just
 like the US F-35A right?", "also F-35's in other countries should be named like RAF F-35A", "UK's would be RAF F-35A"):
@@ -173,7 +173,7 @@ def squads(t, g, ok, rec):
     out['L403A1'] = {'round': own, 'copy_of': src, 'range_card': [2 * x for x in L403_RANGE], 'damage': A[own]['Damage'], 'squads': sorted(U[r['UnitId']]['HUDName'] for r in wa)}
     # SAS Mobility Troop: a marksman with the L129A2
     u = unit('EU UK SFSG'); nlaw, l129 = gun('NLAW'), gun('L129A2'); men = rows('SquadMembersJson', UnitId=u); plain = [m for m in men if m['PrimaryWeaponId'] == l403 and not m['SpecialWeaponId']]
-    ok(len(men) == 8 and len(plain) == 1 and all(m['PrimaryWeaponId'] == l403 for m in men), ('SAS Mobility Troop', 'eight L403A1, one man without a launcher'))
+    ok(len(men) == 8 and len(plain) == 3 and all(m['PrimaryWeaponId'] == l403 for m in men), ('SAS Mobility Troop', 'eight L403A1, three men without a launcher'))
     g.put('SquadMembersJson', plain[0]['Id'], {'PrimaryWeaponId': l129, 'DeathPriority': 2})
     donor = unit('EU UK SAS Sabre'); da, = rows('WeaponAmmunitionsJson', UnitId=donor, WeaponId=l129); sw = sorted(rows('SquadWeaponsJson', UnitId=u), key=lambda r: r['Order'])
     g.add('WeaponAmmunitionsJson', da, {'UnitId': u}); g.add('SquadWeaponsJson', sw[-1], {'UnitId': u, 'WeaponId': l129, 'Order': sw[-1]['Order'] + 1})
