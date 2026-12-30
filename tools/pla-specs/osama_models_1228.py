@@ -52,7 +52,7 @@ CARDS = {
     'DE UTF WLS': ('MAN UTF WLS', 'DE MAN HX77', {}, None, DE),
     # his model of 23 Nov ("KongJiang4x4", the airborne troops' wheeled armoured car) that never had a card (Osama 28 Dec 20:57: "why ... do we have models not in the dev build?"). The name does not start with
     # "PLA ", so the model goes into set USRU2 and the PLA sets stay as they are
-    'CN Airborne 4x4': ('Airborne 4x4', 'PLA Catalogue ZSL-92 family', {'CountryId': 4, 'DisplayInArmory': True}, 'PLA Airborne Tracked Carrier', 17),
+    'CN Airborne 4x4': ('Airborne 4x4', 'PLA Catalogue ZSL-92 family', {'CountryId': 4, 'DisplayInArmory': True, 'ThumbnailFileName': 'FA_PLA_VEH_AIRBORNE4X4'}, 'PLA Airborne Tracked Carrier', 17),
     # 28 Dec 21:2x: "germany should get the Leopard 2A8", "a copy of it": the base game's own 2A8 (DLC 2: the copy keeps the DLC flag, model and numbers)
     'DE Leopard 2A8': ('Leopard 2A8', 'DLC2 Leopard 2A8', {}, None, DE),
     # 28 Dec 21:3x: "VBM freccia AMC is the APC model": the troop carrier of his Mech board, on the model of the AMC without its mortar. Gun and price: osama_italy_1228.py

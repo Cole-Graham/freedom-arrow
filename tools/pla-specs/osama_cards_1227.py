@@ -9,6 +9,7 @@ CARDS = {1309: 'ZTZ-98', 948: 'ZTZ-99G', 6000: 'HQ-22', 6024: 'PHZ-11', 1063: 'Z
          6023: 'ZBL-191 HJ-10', 944: 'J-50'}
 NO_MODEL = {1235: 'US_HEMTT', 1247: 'US_HEMTT', 1269: 'US_LMTV'}
 CHINA = 4
+LABELS = {1232: 'FA_PLA_VEH_ZSL92MG'}   # white unit icons from our own models: the ZSL-92 still had the BTR-82's (Osama 29 Dec 2026 22:10)
 
 
 def apply(t, g, ok, rec):
@@ -18,7 +19,10 @@ def apply(t, g, ok, rec):
         ok(U[i]['HUDName'].strip() == name, (i, name, U[i]['HUDName']))
         ok(all(os.path.isfile(os.path.join(ICONS, addr + e)) for e in ('.jpg', '.mask.png')), (addr, 'picture and cut-out in runtime-qa/icons'))
         old[name] = U[i]['PortraitFileName']; g.put('Units', i, {'PortraitFileName': addr})
-    rec['osama_cards_1227'] = {'cards': len(CARDS), 'before': old}
+    for i, icon in LABELS.items():
+        ok(all(os.path.isfile(os.path.join(ICONS, icon + e)) for e in ('.png', '_OUTLINE.png')), (icon, 'in runtime-qa/icons'))
+        g.put('Units', i, {'ThumbnailFileName': icon})
+    rec['osama_cards_1227'] = {'cards': len(CARDS), 'before': old, 'labels': LABELS}
     return rec['osama_cards_1227']
 
 
