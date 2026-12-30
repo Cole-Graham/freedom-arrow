@@ -1,6 +1,6 @@
 {
   "channel": "live",
-  "package_version": "1.0.0b",
+  "package_version": "1.0.0c",
   "spotting": "vanilla",
   "deployment_status": "live",
   "verification": "Development test. In-game verification pending."
