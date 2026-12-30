@@ -752,6 +752,213 @@
   "5059": {
    "set": "ROC/Infantry",
    "unit": "ROC-SMAW-Team"
+  },
+  "5005": {
+   "set": "ROC/Vehicle",
+   "unit": "ROC-5005"
+  },
+  "5006": {
+   "set": "ROC/Vehicle",
+   "unit": "ROC-5006"
+  },
+  "5018": {
+   "set": "ROC/Vehicle",
+   "unit": "ROC-5018"
+  },
+  "5019": {
+   "set": "ROC/Vehicle",
+   "unit": "ROC-5019"
+  },
+  "5027": {
+   "set": "ROC/Vehicle",
+   "unit": "ROC-5027"
+  },
+  "5075": {
+   "set": "ROC/Vehicle",
+   "unit": "ROC-5075"
+  },
+  "5077": {
+   "set": "ROC/Vehicle",
+   "unit": "ROC-5077"
+  },
+  "5012": {
+   "set": "ROC/Vehicle",
+   "unit": "ROC-5012"
+  },
+  "5007": {
+   "set": "ROC/Vehicle",
+   "unit": "ROC-5007"
+  },
+  "5010": {
+   "set": "ROC/Vehicle",
+   "unit": "ROC-5010"
+  },
+  "5011": {
+   "set": "ROC/Vehicle",
+   "unit": "ROC-5010"
+  },
+  "5062": {
+   "set": "ROC/Vehicle",
+   "unit": "ROC-5062"
+  },
+  "5009": {
+   "set": "ROC/Vehicle",
+   "unit": "ROC-5009"
+  },
+  "5025": {
+   "set": "ROC/Vehicle",
+   "unit": "ROC-5025"
+  },
+  "5026": {
+   "set": "ROC/Vehicle",
+   "unit": "ROC-5026"
+  },
+  "5064": {
+   "set": "ROC/Vehicle",
+   "unit": "ROC-5064"
+  },
+  "5065": {
+   "set": "ROC/Vehicle",
+   "unit": "ROC-5065"
+  },
+  "5008": {
+   "set": "ROC/Artillery",
+   "unit": "ROC-5008"
+  },
+  "5016": {
+   "set": "ROC/Artillery",
+   "unit": "ROC-5016"
+  },
+  "5069": {
+   "set": "ROC/Artillery",
+   "unit": "ROC-5016"
+  },
+  "5020": {
+   "set": "ROC/Artillery",
+   "unit": "ROC-5020"
+  },
+  "5022": {
+   "set": "ROC/Artillery",
+   "unit": "ROC-5022"
+  },
+  "5028": {
+   "set": "ROC/Artillery",
+   "unit": "ROC-5028"
+  },
+  "5029": {
+   "set": "ROC/Artillery",
+   "unit": "ROC-5029"
+  },
+  "5032": {
+   "set": "ROC/Artillery",
+   "unit": "ROC-5032"
+  },
+  "5048": {
+   "set": "ROC/Artillery",
+   "unit": "ROC-5048"
+  },
+  "5071": {
+   "set": "ROC/Artillery",
+   "unit": "ROC-5048"
+  },
+  "5049": {
+   "set": "ROC/Artillery",
+   "unit": "ROC-5049"
+  },
+  "5055": {
+   "set": "ROC/Artillery",
+   "unit": "ROC-5055"
+  },
+  "5061": {
+   "set": "ROC/Artillery"
+  },
+  "5002": {
+   "set": "ROC/AntiAir",
+   "unit": "ROC-5002"
+  },
+  "5017": {
+   "set": "ROC/AntiAir",
+   "unit": "ROC-5017"
+  },
+  "5070": {
+   "set": "ROC/AntiAir",
+   "unit": "ROC-5017"
+  },
+  "5023": {
+   "set": "ROC/AntiAir",
+   "unit": "ROC-5023"
+  },
+  "5068": {
+   "set": "ROC/AntiAir",
+   "unit": "ROC-5023"
+  },
+  "5050": {
+   "set": "ROC/AntiAir",
+   "unit": "ROC-5050"
+  },
+  "5051": {
+   "set": "ROC/AntiAir",
+   "unit": "ROC-5051"
+  },
+  "5054": {
+   "set": "ROC/AntiAir",
+   "unit": "ROC-5054"
+  },
+  "5074": {
+   "set": "ROC/AntiAir",
+   "unit": "ROC-5074"
+  },
+  "5000": {
+   "set": "ROC/Helicopter",
+   "unit": "ROC-5000"
+  },
+  "5024": {
+   "set": "ROC/Helicopter",
+   "unit": "ROC-5024"
+  },
+  "5030": {
+   "set": "ROC/Helicopter",
+   "unit": "ROC-5030"
+  },
+  "5031": {
+   "set": "ROC/Helicopter",
+   "unit": "ROC-5031"
+  },
+  "5053": {
+   "set": "ROC/Helicopter",
+   "unit": "ROC-5053"
+  },
+  "5057": {
+   "set": "ROC/Helicopter",
+   "unit": "ROC-5057"
+  },
+  "5001": {
+   "set": "ROC/Plane",
+   "unit": "ROC-5001"
+  },
+  "5072": {
+   "set": "ROC/Plane",
+   "unit": "ROC-5072"
+  },
+  "5003": {
+   "set": "ROC/Plane",
+   "unit": "ROC-5003"
+  },
+  "5013": {
+   "set": "ROC/Plane",
+   "unit": "ROC-5013"
+  },
+  "5014": {
+   "set": "ROC/Plane",
+   "unit": "ROC-5014"
+  },
+  "5015": {
+   "set": "ROC/Plane",
+   "unit": "ROC-5015"
+  },
+  "5021": {
+   "set": "ROC/Plane",
+   "unit": "ROC-5021"
   }
  },
  "fallback": {

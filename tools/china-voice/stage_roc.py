@@ -2,11 +2,16 @@
 calm lines at -17.5 LUFS, combat lines at -15).
 - roc/full/ROC/Infantry/<Trigger>/NN.mp3 -> ChinaVoice/ROC/Infantry/<Trigger>/NN.mp3, the set of every Taiwanese squad
 - roc/full/Units/ROC-<kind>/Selection/NN.mp3 -> ChinaVoice/Units/ROC-<kind>/Selection/NN.mp3, selection lines on top of it (UNITS says which squad has which)
-and the squads into china-voices.json, by unit number. Vehicles and aircraft have no lines yet and keep the game's.
+and the squads into china-voices.json, by unit number.
+- roc/full/ROC/{Vehicle,Artillery,AntiAir,Helicopter,Plane}/<Trigger>, the common crew sets, and roc/full/Units/ROC-<unit number>/Selection, two lines of its own for every vehicle and aircraft (roc/roc_vehicles.py, Virgil V444): MACHINES.
+  A second model of a unit takes the clips of the first (SAME). What has no clip yet (NO_CLIP: the voice misread it) keeps its other line, or is told by the run.
 stage.py calls add() after its own work. Alone: stage_roc.py VOICES_DIR UNITS_JSON USERDATA_DIR changes the Taiwanese part only."""
 import json, shutil, sys
 from pathlib import Path
 SET = 'ROC/Infantry'
+MACHINES = {'ROC/Vehicle': (5005, 5006, 5018, 5019, 5027, 5075, 5077, 5012, 5007, 5010, 5011, 5062, 5009, 5025, 5026, 5064, 5065), 'ROC/Artillery': (5008, 5016, 5069, 5020, 5022, 5028, 5029, 5032, 5048, 5071, 5049, 5055, 5061),
+            'ROC/AntiAir': (5002, 5017, 5070, 5023, 5068, 5050, 5051, 5054, 5074), 'ROC/Helicopter': (5000, 5024, 5030, 5031, 5053, 5057), 'ROC/Plane': (5001, 5072, 5003, 5013, 5014, 5015, 5021)}
+SAME = {5011: 5010, 5069: 5016, 5071: 5048, 5070: 5017, 5068: 5023}
 # folder: (squads by internal Name, clips: (folder of roc/full/Units, numbers or None = all))
 UNITS = {
     'ROC-Marines': (['ROC Marine'], [('ROC-Marines', None)]),
@@ -38,7 +43,7 @@ def add(voices, units, out, cfg):
     for f in sorted((src / SET).glob('*/*.mp3')): put(f, root / SET / f.parent.name / f.name); n += 1
     byname = {u.get('Name'): i for i, u in units.items()}; squads = {u['Name'] for u in units.values() if str(u.get('Name') or '').startswith('ROC ') and u.get('Type') == 2}
     named = [s for names, _ in UNITS.values() for s in names]; assert sorted(named) == sorted(squads), ('every Taiwanese squad has one folder', set(named) ^ squads)
-    for k in [k for k, e in cfg['units'].items() if e['set'] == SET]: del cfg['units'][k]
+    for k in [k for k, e in cfg['units'].items() if e['set'].startswith('ROC/')]: del cfg['units'][k]
     for folder, (names, clips) in UNITS.items():
         k = 0
         for part, numbers in clips:
@@ -46,10 +51,20 @@ def add(voices, units, out, cfg):
                 if numbers is None or int(f.stem) in numbers: k += 1; put(f, root / 'Units' / folder / 'Selection' / f'{k:02d}.mp3')
         n += k
         for s in names: cfg['units'][str(byname[s])] = {'set': SET, **({'unit': folder} if k else {})}
+    for s, ids in MACHINES.items():
+        for f in sorted((src / s).glob('*/*.mp3')): put(f, root / s / ('Hurt_Panicked' if s == 'ROC/Plane' and f.parent.name == 'Hurt' else f.parent.name) / f.name); n += 1
+        for i in ids:
+            assert str(units[i]['Name']).startswith('ROC ') and units[i]['Type'] != 2, (i, units[i]['Name']); own = SAME.get(i, i); clips = sorted((src / 'Units' / f'ROC-{own}' / 'Selection').glob('*.mp3'))
+            if not clips: print('NO LINE OF ITS OWN', i, units[i]['HUDName'])
+            if own == i:
+                for k, f in enumerate(clips, 1): put(f, root / 'Units' / f'ROC-{i}' / 'Selection' / f'{k:02d}.mp3'); n += 1
+            cfg['units'][str(i)] = {'set': s, **({'unit': f'ROC-{own}'} if clips else {})}
+    drones = {i for i, u in units.items() if str(u.get('Name') or '').startswith('ROC ')} - {i for v in MACHINES.values() for i in v} - {byname[s] for s in squads}
+    print('no lines:', [(i, units[i]['HUDName']) for i in sorted(drones)])
     return n
 
 
 if __name__ == '__main__':
     V, UJ, OUT = map(Path, sys.argv[1:4]); f = OUT / 'china-voices.json'; cfg = json.loads(f.read_text())
-    print('Taiwan clips', add(V, {int(k): v for k, v in json.loads(UJ.read_text()).items() if v}, OUT, cfg), 'units mapped', sum(e['set'] == SET for e in cfg['units'].values()))
+    print('Taiwan clips', add(V, {int(k): v for k, v in json.loads(UJ.read_text()).items() if v}, OUT, cfg), 'units mapped', sum(e['set'].startswith('ROC/') for e in cfg['units'].values()))
     f.write_text(json.dumps(cfg, indent=1, ensure_ascii=False) + '\n')
