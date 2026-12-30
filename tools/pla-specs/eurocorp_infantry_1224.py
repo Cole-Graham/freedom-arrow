@@ -204,7 +204,7 @@ QTY = {'G36': 160, 'G95': 160, 'G95K': 160, 'HK416F': 160, 'HK416FC': 160, 'MINI
        'M107': 30, 'SCARPR': 100, 'L129': 100, 'SPIKE': 4, 'AKERON': 4, 'JAVELIN': 4, 'STINGER': 4, 'MISTRAL': 4, 'HVM': 4, 'LGI': (20, 20, 6), 'MG3L': 600, 'APAV40': 6, 'M3T': 96, 'FOLGORE': (6, 6), 'T148': 16, 'HERO30': 6, 'L119': 240, 'AW50': 30, 'CG4': 6, 'MARTLET': 6, 'L129A2': 100, 'RM338': 400, 'EVOLYS': 400, 'EVOLYS762': 400, 'MG5': 400, 'MG4A3': 400, 'G28': 100, 'ARX200': 100,
        'FNMAG': 400, 'G95KSM': 240, 'SPIKELR2': 4, 'ENFORCER': 4, 'HK416A5': 240, 'AXMC': 40, 'MG4KSK': 400, 'SPIKESR': 1, 'APILAS': 1, 'JAVELINLW': 3, 'MCX': 240, 'P90': 240, 'FLASH': 1}
 # Another number of rounds for one squad (Osama 29 Dec 2026: "Panzergren need 6 PZF 3 ammo", "spahtrupp should get a pzf 3 with 3 ammo": in place of its one RGW 90; "the panzergren mg3 should only have 3 pzf 3 shots").
-QTY_SQUAD = {('EU IT Bersaglieri', 'PZF3'): 6, ('EU DE Panzergrenadiere', 'PZF3'): 6, ('EU DE MG-Gruppe', 'PZF3'): 3, ('EU DE Spaehtrupp', 'PZF3'): 3}
+QTY_SQUAD = {('EU UK SAS Fire Team', 'MARTLET'): 8, ('EU IT Bersaglieri', 'PZF3'): 6, ('EU DE Panzergrenadiere', 'PZF3'): 6, ('EU DE MG-Gruppe', 'PZF3'): 3, ('EU DE Spaehtrupp', 'PZF3'): 3}
 # Casualty order: highest dies first (infantry_order_1122).
 FIRST, LATE, LAST = 4, 2, 1
 KEY = {'MG3KWS': LATE, 'MG3': LATE, 'MG4259': LATE, 'MAG58': LATE, 'L7': LATE, 'SCARPR': LATE, 'L129': LATE, 'LGI': LAST, 'SPIKE': LAST, 'AKERON': LAST, 'JAVELIN': LAST, 'STINGER': LAST,
@@ -262,7 +262,7 @@ CARDS = {
     'EU UK Sniper Pair': (S80, 'Sniper Pair L115A3', 68, 60, 4, SHOCK, None, SNIPER, [(1, 'L129', None), (1, 'L115', None)]),   # shock armour since 29 Dec 2026 (Osama 02:2x: the Iron Division's squads "should all be shock level"); it was the last line squad of the spec
     # ---- United Kingdom: Special Air Service (spec 91). Elite squads on the T3 rounds; the Paras are the shock squad with the L85A3.
     'EU UK SAS Sabre': (S91, 'SAS Sabre Troop', 150, 120, 2, ELITE, 'smoke4', DELTA, [(2, 'L119', 'NLAW'), (4, 'L119', None), (1, 'RM338', None), (1, 'L129A2', None)]),
-    'EU UK SAS Fire Team': (S91, 'SAS Martlet Team', 416, 110, 2, ELITE, None, DELTA, [(2, 'L119', 'MARTLET'), (1, 'L119', None), (1, 'L129A2', None)]),   # Osama 26 Dec 2026 17:59: "martlet team doesn't get javelins, just martlets"
+    'EU UK SAS Fire Team': (S91, 'SAS Martlet Team', 416, 110, 2, ELITE, None, DELTA, [(2, 'L119', 'MARTLET'), (3, 'L119', None), (1, 'L129A2', None)]),   # Osama 26 Dec 2026 17:59: "martlet team doesn't get javelins, just martlets"; 30 Dec 2026 01:05: "SAS Martlet team are 6 man and they have 8 ammo" (two riflemen more, 8 missiles; four men and 6 until then)
     'EU UK SAS Snipers': (S91, 'SAS Sniper Team', 76, 90, 2, ELITE, None, RSNIPER, [(1, 'L119', None), (1, 'L115', None), (1, 'AW50', None)]),
     'EU UK SBS': (S91, 'Special Boat Service', 336, 95, 2, ELITE, None, FRECON, [(2, 'L119', 'NLAW'), (3, 'L119', None), (1, 'MINIPARA', None)]),
     'EU UK SRR': (S91, 'Special Reconnaissance Regiment', 177, 95, 3, ELITE, None, GBERET, [(1, 'L119', 'JAVELINLW'), (2, 'L119', None), (1, 'L129A2', None)]),   # Osama 29 Dec 2026 03:07: three Javelin, "the longe range ones" (1,500 m, as the Rangers), 95 points
