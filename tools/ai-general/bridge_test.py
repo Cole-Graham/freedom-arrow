@@ -22,7 +22,7 @@ for k in [k for k in b.SYSTEM if k.startswith('general2')]:
 for on in (dict(one_group=True), dict(unknown=True), {}):
     r = b.Remind(); r.lessons(state(0, False) | on); check(f'a match with {on}: the reminders of that lesson', ('known enemies and nobody' in [k.say for k in r.known if k.name == 'PROBE THE GAPS'][0]) == (not on))
 check('only the lessons that need it differ', [k.name for k in b.skills()] == [k.name for k in b.skills(whole=True)] and [x.name for x, y in zip(b.skills(), b.skills(whole=True)) if x.text != y.text] == ['PROBE THE GAPS'])
-for k in [k for k in b.SYSTEM if k.startswith('general2free') and '+unknown' not in k and '+own' not in k]:
+for k in [k for k in b.SYSTEM if k.startswith('general2free') and '+air' not in k and '+unknown' not in k and '+own' not in k]:
     check(f'{k}: the text without the switch does not name it', '"unknown"' not in b.SYSTEM[k] and '0 can mean nobody looked.' in b.SYSTEM[k]); check(f'{k}: with it, it does', '"unknown": nobody' in b.SYSTEM[k + '+unknown'] and '0 can mean nobody looked.' not in b.SYSTEM[k + '+unknown'])
 # "own_zones": what stands in a zone of ours and that no group has a job there (AiGeneral.OwnZones)
 def mine(here=150, none=True, on=True):
@@ -34,7 +34,7 @@ check('own zones: the same lessons as without', [x.split(':')[0] for x in b.remi
 for k in [k for k in b.SYSTEM if k.startswith('general2')]:
     t = b.system(k); check(f'{k}: the sentence about a zone of ours only with the switch, once', t.count('our_points_here') == ('+own' in k) and t.count('"no_group"') == ('+own' in k))
 check('the own-zones twin differs from its rulebook by that one sentence', all(b.SYSTEM[k] == b.SYSTEM[k[:-4]].replace('-1 never.', '-1 never.' + b.OWN) and b.SYSTEM[k] != b.SYSTEM[k[:-4]] for k in b.SYSTEM if k.endswith('+own')))
-check('every free rulebook has its own-zones twin', all(k + '+own' in b.SYSTEM for k in b.SYSTEM if k.startswith('general2free') and '+own' not in k) and not any('+own' in k for k in b.SYSTEM if not k.startswith('general2free')))
+check('every free rulebook has its own-zones twin', all(k + '+own' in b.SYSTEM for k in b.SYSTEM if k.startswith('general2free') and '+own' not in k and '+air' not in k) and not any('+own' in k for k in b.SYSTEM if not k.startswith('general2free')))
 # unit limits (limits.py, Osama 29 Dec 2026)
 import limits
 limits.load = lambda: {'609': {'PLA ZTZ-100': {'specs': {'18': 2}}, 'PLA AT Troopers': {'specs': {'21': 4}}, 'PLA J-31': {'specs': {'21': 2}, 'plane': 1}}}
@@ -133,6 +133,9 @@ def parnu():
 _p=parnu(); b.lanes(_p); _w={z['zone']:f"{z['lane']} {z['lane_order']}" for z in _p['zones']}
 check(f'the lanes of Parnu as in the mod {_w}', _w==dict(Lima='Delta 4',Kilo='Charlie 1',Juliett='Delta 3',India='Delta 1',Hotel='Charlie 3',Golf='Bravo 1',Foxtrot='Bravo 4',Echo='Bravo 2',Delta='Delta 2',Charlie='Charlie 2',Bravo='Bravo 3',Alpha='Alpha 1'))
 check('a group on its zone stands in the lane of that zone, another one by its place', [g['lane'] for g in _p['groups']]==['Charlie','Bravo']); _q=parnu(); _q['zones'][0]['lane']='X'; b.lanes(_q); check('a state that has lanes is left alone', 'lane' not in _q['zones'][1])
+# the locked purse for planes (air_share, build 611)
+_w = '"your_fund"'; check('air_share: the gate takes the number and nothing else', gate(_b(air_share=0.25, plane_fund=120)) and not gate(_b(air_share='0.25')) and not gate(_b(air_share=True)))
+_k = [k for k in b.SYSTEM if k.startswith('general2free') and not k.endswith('+air')]; check('air_share: every text of his has a twin that says so', len(_k) >= 10 and all('planes (the staff buys them)' in b.SYSTEM[k] and 'the staff buys them' not in b.SYSTEM[k + '+air'] and 'no word of yours opens it' in b.SYSTEM[k + '+air'] and 'no word of yours' not in b.SYSTEM[k] for k in _k))
 # what TARS found on 28 Dec 2026 (#860): each field only as the game writes it, and lanes() all or nothing
 def with_(where, key, v):
     s = state(0, False); (s if where == 'score' else s[where][0])[key] = v; return s

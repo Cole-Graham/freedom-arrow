@@ -32,6 +32,7 @@ namespace FreedomArrow
 
         static int Main(string[] a)
         {
+            if (!a.Contains("purse-test")) Tune.AirShare.Today = Tune.AirShare.Value = 0f;   // the older checks are about the plane fund before the locked purse
             if (a.Length > 1 && a[0] == "marks") return MarksSim.Run(a[1], a.Contains("-v"));
             if (a.Length > 0 && a[0] == "cover") return CoverSim.Run();
             if (a.Length > 0 && a[0] == "nations")
@@ -125,6 +126,7 @@ namespace FreedomArrow
                 Console.WriteLine($"nation-decks: {n - bad} of {n} passed"); return bad > 0 ? 1 : 0;
             }
             if (a.Contains("tanks")) { foreach (var s in db.Specs.OrderBy(s => s.country)) { var k = AiDeck.Build(db, new List<int> { s.id }, s.country, true, out _).Where(c => c.R == AiRole.Armor).GroupBy(c => c.U.Id).Select(g => (c: AiClass.Of(g.First().U), n: g.First().U.Name.Trim(), p: g.Min(x => x.Cost))).ToList(); Console.WriteLine($"{s.country} {s.id} {s.name}: heavy {k.Count(x => x.c is "heavy tank" or "super heavy tank")} | {string.Join(", ", k.OrderByDescending(x => x.p).Select(x => $"{x.n} {x.p} {x.c}"))}"); } return 0; }
+            if (a.Contains("purse-test")) return PurseCheck.Run(db.Specs, (s, c) => AiDeck.Build(db, new List<int> { s }, c, true, out _), verbose);
             if (a.Contains("sead-test")) return SeadCheck.Run(db.Specs, (s, c) => AiDeck.Build(db, new List<int> { s }, c, true, out _), verbose);
             if (a.Contains("foot-test")) return FootCheck.Run(db.All, db.Specs, (s, c) => AiDeck.Build(db, new List<int> { s }, c, true, out _), verbose);
             if (a.Contains("picture-test")) return PictureCheck.Test();

@@ -1,0 +1,51 @@
+// purse-test: a fixed share of the income can only be spent on planes (AiBuy.Locked, air_share; Osama 29 Dec 2026, 22:05: "he spends 25% of his income on planes, it's hard locked to planes").
+// Every deck with planes, 25 minutes of purchases with 300 points a minute: P1 nothing on the ground is paid from the purse; P2 the purse gets its share and all refunds; P3 planes really are bought from it; P4 what he names; P5 a plane he waits for does not stop
+// his ground list; P6 no_planes and his fund do not open it; P7 a deck without planes has no purse; P8 a flight against a long-range SAM. This is arithmetic of the purchases, no match. usage: ai-sim TABLES SPAAG purse-test [-v]
+using System; using System.Collections.Generic; using System.Linq;
+namespace FreedomArrow;
+
+internal static class PurseCheck
+{
+    static int passed, failed; static bool verbose;
+    static void Check(string test, bool ok, string what) { if (ok) { passed++; if (verbose) Console.WriteLine($"ok   {test}: {what}"); } else { failed++; if (failed < 40) Console.WriteLine($"FAIL {test}: {what}"); } }
+    static AiBuy.In In(float money, float t, float paid) => new() { Money = money, Age = t, PlanePaid = paid, RearNeed = 3000f, OnHand = 3000f, LrSams = 3, Spaags = 3, Scouts = 2, AaHelis = 1, FrontAas = 5, Mortars = 1, Tanks = 4, Squads = 13, Fighting = 20, Enemies = 3, DropTarget = 320, MissileTarget = 320, GuidedTarget = 320, BigTarget = 320,
+        Value = new() { [AiRole.Armor] = 700f, [AiRole.Inf] = 600f, [AiRole.AT] = 400f, [AiRole.Ifv] = 300f } };
+    static AiBuy New(List<AiCard> d, int seed = 1) => new(d.ToList(), new Random(seed)) { Plus = true, Free = true };
+    static AiBuy.Request Ask(string name, float t, int n = 1) => new() { Name = name, Count = n, At = t };
+    internal static int Run(List<(int id, int country, string name)> specs, Func<int, int, List<AiCard>> build, bool v)
+    {
+        verbose = v; passed = failed = 0; var shares = new List<float>(); int decks = 0;
+        foreach (var s in specs) foreach (float first in new[] { 0f, 0.5f }) foreach (int always in new[] { 0, 1 })
+        {
+            var deck = build(s.id, s.country); Tune.Reset(); Tune.HisBuysFirst.Value = first; Tune.HisBuysAlways.Value = always; string d = $"spec {s.id} {s.name}, his_buys_first {first}, always {always}"; var planes = deck.Where(c => c.R == AiRole.Air).ToList();
+            var ground = deck.Where(c => c.R != AiRole.Air).ToList(); { var b = New(ground); b.Decide(In(0f, 0f, 0f)); b.Decide(In(500f, 60f, 0f)); Check("P7 no planes, no purse", !b.Locked && b.PlaneFund == 0f, d); } if (planes.Count == 0) continue; decks++;
+            var tank = ground.Where(c => c.R is AiRole.Armor or AiRole.Ifv or AiRole.Inf && c.Cost < 400).OrderByDescending(c => c.Cost).FirstOrDefault(); bool sead = deck.Any(AiBuy.Escorts), strikes = sead && planes.Any(c => c.Strike && !c.Sead && !c.U.Name.Contains("A-10"));
+            {   // a whole match; he always has a ground unit on his list; each plane is home after 60 s and paid back over 60 s
+                var b = New(deck); float money = 2250f, purse = 0f, due = 0f, paid = 0f, all = 0f, air = 0f, income = 0f; var back = new List<(float at, float sum)>(); bool leak = false, sum = true; string bad = "";
+                for (float t = 0f; t < 1500f; t += 3f)
+                {
+                    float r = back.Where(q => t >= q.at && t < q.at + 60f).Sum(q => q.sum * 3f / 60f); if (t > 0f) { money += 15f + r; paid += r; income += 15f; due = 0.25f * 15f + r; } else due = 0f; purse = b.PlaneFund;
+                    if (tank != null && (int)t % 30 == 0) b.Ask(new[] { Ask(tank.U.Name.Trim(), t, 2) }, t); if ((int)t % 300 == 150) b.Grounded = !b.Grounded;
+                    var i = In(money, t, paid); i.Strikes = 0; var q = b.Decide(i); float now = b.PlaneFund;
+                    if (q == null || q.Card.R != AiRole.Air) { if (now + 0.6f < purse + due) { leak = true; bad = $"t {t}: purse {purse:0} + {due:0} -> {now:0}, bought {q?.Card.U.Name}"; } } if (q != null && q.Card.R != AiRole.Air && q.Cost > money - now + 0.6f) { leak = true; bad = $"t {t}: {q.Card.U.Name} for {q.Cost}, ground money {money - now:0}"; }
+                    if (q == null) continue; if (q.Cost > money + 0.6f) sum = false; money -= q.Cost; if (t >= 60f) { all += q.Cost; if (q.Card.R == AiRole.Air) air += q.Cost; } if (q.Card.R == AiRole.Air) back.Add((t + 60f, q.Cost)); if (b.PlaneFund > money + 1.5f) sum = false;
+                }
+                Check("P1 nothing on the ground is paid from the purse", !leak, $"{d}: {bad}"); Check("P2 the sums fit", sum, d); if (strikes) { shares.Add(air / Math.Max(1f, 0.25f * income)); Check("P3 planes are bought", air >= 0.25f * income * 0.8f, $"{d}: {air:0} for planes, a quarter of the income is {0.25f * income:0}, {b.PlaneFund:0} left in the purse"); }
+            }
+            var st = planes.FirstOrDefault(c => c.Strike && !c.Sead && !c.U.Name.Contains("A-10") && c.Loadout != "" && c.Cost is > 250 and < 600 && !planes.Any(x => !x.Strike && x.U.Id == c.U.Id && x.Loadout.Contains(c.Loadout))); if (st == null || !sead) continue; string name = st.U.Name.Trim(); AiBuy.Request Named() => new() { Name = name, Count = 1, At = 401f, Loadout = st.Loadout };
+            {   // P4 a strike plane by name: from the purse, topped up, then its SEAD plane
+                var b = New(deck); b.Decide(In(0f, 400f, 0f)); b.Ask(new[] { Named() }, 401f); AiBuy.Buy one = null, two = null; float money = 1500f; for (float t = 403f; t < 430f && two == null; t += 3f) { var i = In(money, t, 0f); i.Seads = 0; var q = b.Decide(i); if (q == null) continue; money -= q.Cost; if (one == null) one = q; else if (q.Card.R == AiRole.Air) two = q; }
+                Check("P4 his strike plane is bought", one != null && one.Card.U.Name.Trim() == name && one.Req != null, $"{d}: {name}, got {one?.Card.U.Name} | {string.Join(" / ", b.Answers.Select(a => a.what))}"); Check("P4 and a SEAD plane behind it", two != null && AiBuy.Escorts(two.Card), $"{d}: {one?.Card.U.Name} {one?.Cost} sead {one?.Card.Sead} strike {one?.Card.Strike}, then {two?.Card.U.Name}, {money:0} left, seads {string.Join(",", b.SeadPlanes())}");
+            }
+            if (tank != null)
+            {   // P5 the plane is too dear now: the ground unit after it on the list is bought all the same
+                var b = New(deck); b.Decide(In(0f, 400f, 0f)); b.Ask(new[] { Named(), Ask(tank.U.Name.Trim(), 401f) }, 401f); float money = 300f; if (st.Cost > 330) { AiBuy.Buy q = null; for (float t = 403f; t < 480f && q == null; t += 3f) { q = b.Decide(In(money, t, 0f)); money += 3f; } Check("P5 the ground list goes on", q != null && q.Card.R != AiRole.Air, $"{d}: {q?.Card.U.Name}, saving for {b.Saving}"); }
+            }
+            {   // P8
+                var b = New(deck); int price = b.SeadPlanes().Min(p => p.price); float money = 0f; AiBuy.Buy q = null; for (float t = 200f; t < 2600f; t += 3f) { money += 15f; var i = In(money, t, 0f); i.SamsKnown = 1; i.DropTarget = i.MissileTarget = i.GuidedTarget = 0; var x = b.Decide(i); if (x == null) continue; money -= x.Cost; if (x.Card.R == AiRole.Air) { q = x; break; } }
+                Check("P8 a flight against the SAM", q != null && q.Extra.Count >= 1 && AiBuy.Escorts(q.Card) && q.Cost == (1 + q.Extra.Count) * q.Card.Cost, $"{d}: {1 + (q?.Extra.Count ?? 0)} x {q?.Card.U.Name} for {q?.Cost}");
+            }
+        }
+        Tune.Reset(); Console.WriteLine($"purse-test: {passed} of {passed + failed} passed, {decks} decks; money for planes against a quarter of the income: least {shares.DefaultIfEmpty(0f).Min():0.00}, median {shares.OrderBy(x => x).ElementAtOrDefault(shares.Count / 2):0.00}, most {shares.DefaultIfEmpty(0f).Max():0.00} (refunds are spent again)"); return failed > 0 ? 1 : 0;
+    }
+}

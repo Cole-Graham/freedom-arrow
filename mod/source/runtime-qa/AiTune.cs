@@ -41,6 +41,9 @@ internal static class Tune
     // the same maps: the starting points of each bot on his side. Paid once at battle load, so it counts for the next match only; the host's lobby asks for it (StartNumbers.cs)
     internal static readonly Number StartFactor = N("start_factor", 1.5f, 0.5f, 3f);
     // money (AiBuy)
+    // Osama 29 Dec 2026, 22:05: "he spends 25% of his income on planes, it's hard locked to planes" (Virgil V384). This share of what comes in from the first second on, and all that planes bring back, lies in a purse for planes: no cap, no way out, no word of the general
+    // opens it. 0: the plane fund as until then (plane_share, plane_cap), which his list could use up: 7 % of the money went to planes in match 10361354
+    internal static readonly Number AirShare = N("air_share", 0.25f, 0f, 0.6f);
     internal static readonly Number
         PlaneShare = N("plane_share", 0.25f, 0f, 1f), PlaneCap = N("plane_cap", 900f, 0f, 5000f), PlaneCapNoStrike = N("plane_cap_no_strike", 400f, 0f, 5000f),   // the plane fund: share of the income, most it holds; the second one for a deck without a strike plane or without its SEAD plane
         WishShare = N("wish_share", 0.5f, 0f, 1f), WishCap = N("wish_cap", 600f, 0f, 5000f),   // the general's own fund
@@ -117,7 +120,7 @@ internal static class Tune
         GuardJob = N("guard_job", 0f, 0f, 1f),             // 1: a group without tanks and IFVs that holds a middle zone of ours gets no other job than "hold" there, or "hold" on the nearest zone that is not on our side while another group of ours has a job on its own; 0: any job
         TankThreatBack = N("tank_threat_back", 0f, 0f, 1f),    // 1: a tank or IFV under tank_threat_health, or hit in the last 10 s, smokes and backs into cover as soon as a weapon that goes through its armour aims at it, and starts its way to the repair into cover too; 0: only when it is outgunned, and 350 straight back
         TankThreatHealth = N("tank_threat_health", 0.7f, 0f, 1f),
-        UnitLimits = N("unit_limits", 1f, 0f, 2f),       // 1: the general's bots bring of one unit no more than a deck holds (CommanderLimits.cs); 2: the ordinary bots too; 0: nobody
+        UnitLimits = N("unit_limits", 0f, 0f, 2f),       // off until the server says 1 (Virgil V386: first the planes, then the limits). 1: the general's bots bring of one unit no more than a deck holds (CommanderLimits.cs); 2: the ordinary bots too; 0: nobody
         SightRepair = N("sight_repair", 1f, 0f, 1f),   // 1: a side that is blind is mended (SightWatch.cs), in every bot match
         CapHome = N("cap_home", 0f, 0f, 1f),               // 1: a unit leaves at once for each zone on our side that is nobody's, the dearest zone first; a vehicle before a squad on foot, also a ride with its squad; one that gets no nearer is replaced; he is told when nobody goes. 0: as before 28 Dec 2026
         LaneJoin = N("lane_join", 0f, 0f, 1f),             // 1: a tank or IFV the staff bought, or that comes back from the repair, joins the group of its bot whose zone is in the lane where it stands; no such group: as today. Never out of B, C or D, which have the units he named, never into a small guard of his, and not when he bought it himself

@@ -945,7 +945,7 @@ internal static partial class Commander
             if (r == Role.Armor) i.Tanks++; else if (r is Role.Inf or Role.AT && b.Infantry.Contains(u)) i.Squads++; if (r is not (Role.Supply or Role.Transport or Role.Other)) i.Fighting++; if (r is Role.AA or Role.Arty && !b.Infantry.Contains(u)) i.Rear++;
         }
         // planes lost in the last 5 min: no new one for 100 s after the last loss per plane lost (100, 200, 300 s)
-        b.PlanesLost.RemoveAll(t => now - t > 300f); i.NoPlanes = b.PlanesLost.Count > 0 && now - b.PlanesLost[^1] < Math.Min(300f, 100f * b.PlanesLost.Count); i.NoStrike = now - b.NoStrikeAt < PlaneRules.NoRebuy;
+        b.PlanesLost.RemoveAll(t => now - t > 300f); i.NoPlanes = b.PlanesLost.Count > 0 && now - b.PlanesLost[^1] < Math.Min(300f, 100f * b.PlanesLost.Count); i.NoStrike = now - b.NoStrikeAt < PlaneRules.NoRebuy; i.PlanesAbout = now - planeSeenAt.GetValueOrDefault(b.Side, -999f) < 180f; i.SamsKnown = samsKnown.Count;
         var g = Groups(b); i.Enemies = g.Count; i.ArmourGroups = g.Count(x => x.armour); foreach (var x in g) i.BigTarget = Math.Max(i.BigTarget, x.cost);
         if (AiRules.BuyingPicture.On(b.Group.Plus)) foreach (var o in bots.Where(o => o.TeamUid == b.TeamUid))
         {
