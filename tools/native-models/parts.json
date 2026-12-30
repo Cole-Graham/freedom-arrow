@@ -47,7 +47,7 @@
     {
      "tag": "ares_us_ampv_m2",
      "template": "Assets/Rip/Resources_moved/ModelPrefabs/US/Turrets/US_AMPV/US_AMPV_M2.prefab",
-     "mounts": "turret_0=0.63,2.582,0.184;weapon_0=0.63,3.247,0.204;shell_spawn_0=0.63,3.382,1.389",
+     "mounts": "body/turret_0=0.63,2.582,0.184;weapon_0=0.63,3.247,0.204;shell_spawn_0=0.63,3.382,1.389",
      "parts": ""
     }
    ]
@@ -60,7 +60,7 @@
     {
      "tag": "aresrecce_us_ampv_m2",
      "template": "Assets/Rip/Resources_moved/ModelPrefabs/US/Turrets/US_AMPV/US_AMPV_M2.prefab",
-     "mounts": "turret_0=0.63,2.582,0.174;weapon_0=0.63,3.247,0.194;shell_spawn_0=0.63,3.382,1.379",
+     "mounts": "body/turret_0=0.63,2.582,0.174;weapon_0=0.63,3.247,0.194;shell_spawn_0=0.63,3.382,1.379",
      "parts": ""
     }
    ]
