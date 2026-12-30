@@ -251,7 +251,7 @@ CARDS = {
     'EU FR Tireurs': (S24, "Tireurs d'élite Hécate II", 278, 75, 4, SHOCK, None, BSNIPER, [(1, 'HK416F', None), (1, 'SCARPR', None), (1, 'HECATE', None)]),   # shock as the other French squads: the spotter's HK416F is a T2 rifle
     # ---- United Kingdom: The Iron Division
     'EU UK Armoured Infantry': (S80, 'Armoured Infantry', 57, 65, 8, SHOCK, None, ARMY, [(1, 'L85', 'L123'), (4, 'L85', 'NLAW'), (2, 'L7', None)]),   # Osama 29 Dec 2026 02:08: seven men (one rifle and one grenade launcher less), five NLAW; 13:3x: "armored infantry lose the L129A1 and get 1 more GPMG"; 13:51: "armored infantry carry 4 NLAW" (the second gunner had kept the marksman's)
-    'EU UK Gurkhas': (S91, 'Royal Gurkha Rifles', 64, 75, 3, ELITE, 'smoke4', ARMY, [(1, 'L85', 'L123'), (2, 'L85', 'NLAW'), (4, 'L85', None), (1, 'L7', None)]),
+    'EU UK Gurkhas': (S91, 'Royal Gurkha Rifles', 64, 75, 3, ELITE, 'smoke4', ARMY, [(2, 'L85', 'L123'), (1, 'L85', 'CG4'), (3, 'L85', None), (3, 'L128', None)]),   # Osama 30 Dec 2026 01:18, "rework the whole unit", "Gurkha is 9 man": see osama_gurkha_1230.py (the Carl Gustaf's own round)
     'EU UK Rangers': (S91, 'Ranger Regiment', 72, 90, 2, ELITE, None, RANGER, [(2, 'KS1', None), (3, 'KS1', 'NLAW'), (1, 'KS1', None), (1, 'L7', None), (1, 'L129', None)]),   # Osama 30 Dec 2026 01:13: "ranger regiment remove their UGL": the first two men are riflemen now
     'EU UK NLAW Section': (S80, 'NLAW Tank Hunters', 707, 70, 4, SHOCK, None, ARMY, [(6, 'L85', 'NLAW')]),   # Osama 29 Dec 2026 02:04: "lose mg gain 1 more nlaw"
     'EU UK Assault Pioneers': (S80, 'Assault Pioneers', 146, 65, 4, ELITE, 'smoke4', ENGINEER, [(4, 'L85', 'ASM'), (2, 'L128', 'ASM'), (1, 'L128', None)]),   # Osama 29 Dec 2026 02:07: "lose 1 l7 gain 1 shotgun"

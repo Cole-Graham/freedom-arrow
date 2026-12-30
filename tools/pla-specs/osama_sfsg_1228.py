@@ -38,7 +38,7 @@ Sabre Squadron; its number and internal name stay. "Gurkha's swap NLAW for Carl 
 21:54 (V254): "SAS Sabre troop need 4 NLAW, replace 2 L119A2 with 2 more RM338", "SAS Sabre troop should be 90 pts": his price.
 Prices: an NLAW is 5 points, a machine gun in place of a rifle 5, a Carl Gustaf 15. Gurkhas 75 -> 90, Pathfinders 65 -> 80, Paras 70 -> 85."""
 TROOP, TEXT = 'SAS Mobility Troop', 'The vehicle-borne troop of an SAS Sabre Squadron: long patrols and raids behind enemy lines.\\nEight men with L403A1, four NLAW and a Martlet launcher.'
-GURKHAS, PATHFINDERS = ('EU UK Gurkhas', 75, 90), ('EU UK Pathfinders', 65, 80)
+GURKHAS, PATHFINDERS = 'EU UK Gurkhas', ('EU UK Pathfinders', 65, 80)   # the Gurkhas' part of these orders was replaced on 30 Dec 2026 (osama_gurkha_1230.py)
 SABRE = ('EU UK SAS Sabre', 120, 90)
 PARAS, EVOLYS = ('EU UK Paras', 70, 85), (360, 368)   # damage a shot 2.4 -> 3.1, 300 m
 
@@ -47,11 +47,7 @@ def uk(t, g, ok, rec):
     U, W = t['Units'], t['WeaponsJson']; rows = lambda tab, **kw: sorted([r for r in t[tab].values() if r and all(r.get(k) == v for k, v in kw.items())], key=lambda r: r['Id'])
     def one(tab, name): ids = [i for i, r in t[tab].items() if r and (r.get('Name') or '').strip() == name]; ok(len(ids) == 1, (name, 'one row', ids)); return ids[0]
     u = one('Units', SFSG); ok(not any(r and r.get('HUDName') == TROOP for r in U.values()), 'name free'); g.put('Units', u, {'HUDName': TROOP, 'Description': TEXT}); nlaw = one('WeaponsJson', NLAW)
-    a = one('Units', GURKHAS[0]); mars = one('Units', 'EU NL MARSOF'); cg = [r for r in rows('WeaponAmmunitionsJson', UnitId=mars) if W[r['WeaponId']]['HUDName'] == 'Carl Gustaf M4'][0]; ok(cg['Quantity'] == 6 and W[cg['WeaponId']]['Type'] == 62, 'the Carl Gustaf M4: reusable, six rounds')
-    m = rows('SquadMembersJson', UnitId=a, SpecialWeaponId=nlaw); ok(len(m) == 2 and U[a]['Cost'] == GURKHAS[1], 'two NLAW on the Gurkhas'); g.put('SquadMembersJson', m[0]['Id'], {'SpecialWeaponId': cg['WeaponId'], 'DeathPriority': 1}); g.put('SquadMembersJson', m[1]['Id'], {'SpecialWeaponId': 0, 'DeathPriority': 4})
-    g.put('SquadWeaponsJson', rows('SquadWeaponsJson', UnitId=a, WeaponId=nlaw)[0]['Id'], {'WeaponId': cg['WeaponId']}); g.put('WeaponAmmunitionsJson', rows('WeaponAmmunitionsJson', UnitId=a, WeaponId=nlaw)[0]['Id'], {'WeaponId': cg['WeaponId'], 'AmmunitionId': cg['AmmunitionId'], 'Quantity': 6}); g.put('Units', a, {'Cost': GURKHAS[2]})
-    plain = [r for r in rows('SquadMembersJson', UnitId=a) if not r['SpecialWeaponId'] and W[r['PrimaryWeaponId']]['Name'] == 'EU L85A3']; l7 = one('WeaponsJson', 'EU L7A2 GPMG'); ok(len(plain) == 5, ('riflemen of the Gurkhas', len(plain)))
-    for r in plain[-2:]: g.put('SquadMembersJson', r['Id'], {'PrimaryWeaponId': l7, 'DeathPriority': 2})
+    a = one('Units', GURKHAS); mars = one('Units', 'EU NL MARSOF'); cg = [r for r in rows('WeaponAmmunitionsJson', UnitId=mars) if W[r['WeaponId']]['HUDName'] == 'Carl Gustaf M4'][0]; ok(cg['Quantity'] == 6 and W[cg['WeaponId']]['Type'] == 62, 'the Carl Gustaf M4: reusable, six rounds')
     q = one('Units', PARAS[0]); men = rows('SquadMembersJson', UnitId=q); ev = one('WeaponsJson', 'EU FN Evolys'); dmr = [r for r in men if W[r['PrimaryWeaponId']]['HUDName'] == 'L129A1']; m = [r for r in men if r['SpecialWeaponId'] == nlaw]; ok(len(men) == 8 and len(dmr) == len(m) == 2 and U[q]['Cost'] == PARAS[1], 'the Paras as in dev.11')
     g.put('SquadMembersJson', m[0]['Id'], {'SpecialWeaponId': cg['WeaponId'], 'DeathPriority': 1})
     for r in (m[1], dmr[0]): g.put('SquadMembersJson', r['Id'], {'PrimaryWeaponId': ev, 'SpecialWeaponId': 0, 'DeathPriority': 2})

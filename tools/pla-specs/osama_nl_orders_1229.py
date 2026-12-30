@@ -63,7 +63,7 @@ MORE = [('UK F-35A Lightning', 'Heavy strike (Paveway III)', 'Light strike (Pave
 # squad: (men before, men now, the rifle of the man who comes or goes, armour value)
 MEN = {'EU NL Mariniers': (7, 8, 'HK 416A5', 8), 'EU NL MARSOF': (7, 8, 'HK 416A5', 10), 'EU DE Kuesteneinsatz': (8, 7, 'G95A1', 6)}
 HUD = {'EU NL Mariniers': ('Mariniers', 'Korps Mariniers')}
-COST = {'EU UK Gurkhas': (90, 75)}
+COST = {}   # the Gurkhas' 75 points are in CARDS (eurocorp_infantry_1224.py) since their rework of 30 Dec 2026
 L403_RANGE = (200.0, 250.0)   # stored; the card shows twice that
 
 

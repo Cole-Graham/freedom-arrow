@@ -1804,6 +1804,9 @@ with g.scope('euro'):print('UK PACKS 1229: turrets',json.dumps(uk_packs_1229.lat
 # Multipurpose round of the Italian Spike LR2 team (Osama 30 Dec 2026 01:0x). Last in the 'euro' block. See osama_spike_it_1230.py.
 import osama_spike_it_1230
 with g.scope('euro'):print('SPIKE ITALY 1230',json.dumps(osama_spike_it_1230.apply(t,g,ok,rec),ensure_ascii=False))
+# The Gurkhas' Carl Gustaf fires the FFV 502 (Osama 30 Dec 2026 01:18). See osama_gurkha_1230.py.
+import osama_gurkha_1230
+with g.scope('euro'):print('GURKHA 1230',json.dumps(osama_gurkha_1230.apply(t,g,ok,rec),ensure_ascii=False))
 print('PF-98 LABELS 1229: at the end',json.dumps(osama_pf98_labels_1229.verify(t,ok,rec),ensure_ascii=False))
 print('UK PACKS 1229: at the end',json.dumps(uk_packs_1229.verify(t,ok,rec),ensure_ascii=False))
 print('ORDERS 1317 1229: at the end',json.dumps(osama_orders_1317_1229.verify(t,ok,rec),ensure_ascii=False))
