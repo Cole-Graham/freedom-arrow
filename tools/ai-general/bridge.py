@@ -323,6 +323,12 @@ def tuned(t):
     ok = lambda k, v: isinstance(k, str) and re.fullmatch(r'[a-z0-9_]{1,40}(@\d{1,9})?', k) and isinstance(v, (int, float)) and not isinstance(v, bool) and abs(v) < 1e6   # NaN is not below it
     return dict([(k, v) for k, v in t.items() if ok(k, v)][:200]) if isinstance(t, dict) else {}
 SERVER = ('income_dynamic', 'score_first', 'income_max', 'income_min', 'worth_sign', 'worth_share', 'worth_money', 'worth_low', 'worth_high', 'income_from', 'income_per_minute')   # numbers for income.py: the game does not know them and would write a line about them with every answer
+RECON_NOTE = 'When your "lean" names no Recon, the staff sets Recon %g. Name Recon in "lean" yourself to set another factor.'   # tune.json "recon_factor", 0 = off (Osama 30 Dec 2026, 02:22: "a bit more recon infantry in the frontline"; Virgil V458, V501)
+def staff_recon(ans, k):
+    """Recon = k in the general's "lean" when he sent one without Recon: True. His own Recon stands. No "lean" in the answer: nothing, the game keeps the factors of the answer before, the staff's Recon with them (each of 11,213 logged answers had one,
+    2,666 of them {}). So nothing has to be remembered here, and a restart or the switch cannot bring old factors back (TARS #869)."""
+    if k <= 0 or not isinstance(ans.get('lean'), dict) or 'Recon' in ans['lean']: return False
+    ans['lean']['Recon'] = min(3.0, max(.25, k)); return True
 SEAD_OWN = ('sead_two_at', 'sead_three_at', 'strike_gap_max')   # numbers for sead.py; the game reads the first two itself from build 616 on
 BEFORE = ('start_factor', 'income_factor')   # what the host's lobby asks for before the map loads (GET /numbers; StartNumbers.cs in the mod, Lateralus 28 Dec 2026): starting points and income of the general's side
 class Unknown(int):
@@ -737,12 +743,15 @@ def main():
                     own = tune(); numbers = dict(own); air = flights_of(match) if sead and path == 'general' and numbers.get('sead_two_at', 0) > 0 and st.get('build') in sead.BUILDS else None; air = air if air and air.ready(st, numbers) else None      # one check for the text and for the groups
                     lim = book(match) if own.pop('unit_limits_server', 0) > 0 and limits and path == 'general' and st.get('v') == 2 else None      # the public 1.0.0 does not count itself (limits.py; its own switch, never sent to the game)
                     if income and own.get('income_dynamic', 0) > 0 and path == 'general' and st.get('v') == 2: own['income_factor'], rec['income'] = purse_of(match).step(st, own, ratio)      # income.py: one number for each match
-                    own = {k: v for k, v in own.items() if k.split('@')[0] not in (*SERVER, 'worth_ratio', *(SEAD_OWN if (st.get('build') or 0) < 616 else SEAD_OWN[2:]))}
+                    own = {k: v for k, v in own.items() if k.split('@')[0] not in (*SERVER, 'recon_factor', 'worth_ratio', *(SEAD_OWN if (st.get('build') or 0) < 616 else SEAD_OWN[2:]))}
                     if lim: text = text if (seen := lim.see(st)) is st else json.dumps(seen, ensure_ascii=False)
                     if air and (k := air.told(st, numbers)): text = json.dumps({**json.loads(text), 'sead_group': k, **({'sead_group_rule': SEAD_RULE} if k > 1 else {})}, ensure_ascii=False)
+                    recon = numbers.get('recon_factor', 0) if path == 'general' and st.get('v') == 2 else 0
+                    if recon > 0: text = json.dumps({**json.loads(text), 'staff_note': RECON_NOTE % min(3.0, max(.25, recon))}, ensure_ascii=False)
                     if lim and not lim.off: lim.lines_most = max(1, int(own.get('buys_per_answer', 3))); own['buys_per_answer'] = lim.lines_most + 1      # one more, for the stamp
                     raw, use = model(match, level, st.get('group', '') if level == 'officer2' else '').ask(text); m = re.search(r'\{.*\}', raw, re.S); ans = json.loads(m.group(0)); ans.pop('tune', None); ans.update({'tune': own} if own else {}); said = {(q.get('bot'), sead.plain(q.get('unit', ''))) for q in ans.get('buy') or [] if isinstance(q, dict) and q.get('alone') is True} if air and isinstance(ans.get('buy') or [], list) else ()
                     ans = Gate.clean(gs, ans) if gate else ans
+                    if staff_recon(ans, recon): rec['staff_recon'] = ans['lean']['Recon']
                     if air and (r := air.step(st, ans, numbers, said)): rec['sead'] = r
                     if lim and rec.get('sead', {}).get('start'): lim.lines_most += 2
                     over = lim.cut(st, ans) if lim else []; rec.update(({'limits': lim.record()} if lim else {}) | ({'over_limit': over} if over else {})); out = json.dumps(ans)

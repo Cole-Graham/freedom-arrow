@@ -193,4 +193,9 @@ _odd = {'two zones of one name': lambda s: s['zones'][1].update(zone='Lima'), 't
         'no zone in the middle': lambda s: [z.update(place='our side') for z in s['zones']], 'both spawns in one place': lambda s: s.update(enemy_spawn=s['our_spawn']), 'an older format': lambda s: s.update(v=1)}
 _t = [k for k, f in _odd.items() if not odd(f)]; check(f'lanes() leaves the state as it was when it cannot tell {_t}', not _t)
 _p = parnu(); [z.update(lane=None, lane_order=None) for z in _p['zones']]; _p['groups'].append(_p['groups'][0] | dict(group='8B', points=0)); b.lanes(_p); check('null is no lane: they are worked out; a group without points gets none', _p['zones'][0]['lane'] == 'Delta' and [g.get('lane') for g in _p['groups']] == ['Charlie', 'Bravo', None])
+# "recon_factor" (V458, V501): the staff's Recon factor where the general's "lean" names none; his own word stands; nothing is remembered
+def _r(lean, k=2.0, has=True): a = {'lean': lean} if has else {}; return b.staff_recon(a, k), a
+check('recon_factor: an empty lean gets Recon', _r({}) == (True, {'lean': {'Recon': 2.0}})); check('recon_factor: his other factors stay', _r({'Armor': 1.5}) == (True, {'lean': {'Armor': 1.5, 'Recon': 2.0}}))
+check('recon_factor: his own Recon stands, a lower one too', _r({'Recon': .5}) == (False, {'lean': {'Recon': .5}})); check('recon_factor: no lean, nothing written', _r(None, has=False) == (False, {}) and _r(None)[0] is False)
+check('recon_factor: 0 = off', _r({}, 0) == (False, {'lean': {}})); check('recon_factor: within what the game takes', _r({}, 9)[1]['lean']['Recon'] == 3.0 and _r({}, .1)[1]['lean']['Recon'] == .25)
 print(f"bridge-test: {'FAILED ' + str(bad) if bad else 'passed'}"); sys.exit(bool(bad))
