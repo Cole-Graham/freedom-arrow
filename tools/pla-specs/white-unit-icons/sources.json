@@ -1,8 +1,8 @@
 {
   "BLOOD_WOLF": {
-    "basis": "Sam-selected existing Sky Hunters wolf master, exact same shape; shared deliberately per attached reference1570323964113330196.",
-    "source_master": "TIANLANG-master.png",
-    "supersedes": "Build27 photographed sign motif"
+    "basis": "Made with the image generator from Osama's second patch picture (his order of 29 Dec 2026 16:38: 'regenerate it but look it similar to the original'; Virgil V345, his pick), traced as it is. No longer shared with Sky Hunters, which keep the side-view TIANLANG master.",
+    "source_master": "FA_PLA_INF_BLOOD_WOLF.svg",
+    "supersedes": "Shared Sky Hunters side-view wolf (build 28)"
   },
   "PLATEAU_LEOPARD": {
     "reference": "https://s2.loli.net/2025/07/18/msLu2KACgDzWlHb.jpg",
