@@ -1745,6 +1745,8 @@ import osama_qn202_icon_1227;print('QN-202 ICON 1227',json.dumps(osama_qn202_ico
 import osama_roc_points_1227;print('ROC POINTS 1227',json.dumps(osama_roc_points_1227.apply(t,g,ok,rec,roc_hook.dev_version(V))))
 # ROC cards: CM-32 / CM-33 one card, CM-34 full load, M41D, ASSC Stand-off, SF Section, Cheetah 105 (Osama 27 Dec 23:51 to 28 Dec 00:0x). See osama_roc_cards_1228.py.
 import osama_roc_cards_1228;print('ROC CARDS 1228',json.dumps(osama_roc_cards_1228.apply(t,g,ok,rec,roc_hook.dev_version(V))))
+# Six Taiwanese units answered in Russian: the American sound preset of the same kind of vehicle (Virgil V426, 30 Dec 2026). See osama_roc_voices_1230.py.
+import osama_roc_voices_1230;print('ROC VOICES 1230',osama_roc_voices_1230.apply(t,g,ok,rec))
 # ---------- Chinese names on the ROC infantry cards (Tim Gery's list, Osama 28 Dec 2026 02:54 "apply these names to the ROC units"). See tools/roc/tim_names_1228.py. After every check of the English names.
 sys.path.append(str(Path(__file__).resolve().parents[1]/'roc'));import tim_names_1228;print('ROC NAMES 1228',json.dumps(tim_names_1228.apply(t,g,ok),ensure_ascii=False))
 # Infantry prices, ammunition and kits (Lateralus 27 Dec 21:07). See lateralus/infantry_batch_1227.py.

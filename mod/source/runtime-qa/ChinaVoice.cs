@@ -24,10 +24,12 @@ namespace FreedomArrow;
 // SelectionCBT, Move or MoveCBT, ...). With no clip the unit stays silent.
 // Lateralus 18 Dec 2026 ("queue it", #ai-ops thread 1583495618754519063): clips play on the game's own FMOD system in the game's
 // Voice commands bus (GameAudio.cs), not on an own FMOD system. If a clip cannot play, the game's own line plays instead of silence.
+// Taiwan (Osama 30 Dec 2026 01:24 "we need voices for taiwan", 02:00 "these voices sare good"; Virgil V426): its units are country USA in the data, so a unit of ANY country that stands in
+// china-voices.json speaks our lines too (tools/china-voice/stage_roc.py). Unlike a China unit it keeps the game's own line for a command that has no clip. Units outside the list are untouched.
 internal static class ChinaVoice
 {
     const int China=4;
-    [ThreadStatic] static bool chinaSpeaking,droneSpeaking;
+    [ThreadStatic] static bool chinaSpeaking,listedSpeaking,droneSpeaking;
     [ThreadStatic] static int speakerId,speakerType,speakerCategory;
     static bool broken;static int muted,played;
     static string dir="";static readonly Dictionary<int,(string set,string unit)> units=new();static readonly Dictionary<string,string> fallback=new();static readonly HashSet<int> silent=new();
@@ -45,7 +47,7 @@ internal static class ChinaVoice
         dir=Path.Combine(root,"ChinaVoice");
         try{LoadConfig(Path.Combine(root,"china-voices.json"));ready=true;}
         catch(Exception e){ready=false;MelonLogger.Warning("FREEDOM_ARROW_CHINA_VOICE lines off, China units stay silent: "+e.Message);}
-        MelonLogger.Msg($"FREEDOM_ARROW_CHINA_VOICE installed: {units.Count} China units mapped, {(ready?"own lines on, game's "+GameAudio.VoiceBus:"silent")}");
+        MelonLogger.Msg($"FREEDOM_ARROW_CHINA_VOICE installed: {units.Count} units mapped, {(ready?"own lines on, game's "+GameAudio.VoiceBus:"silent")}");
     }
 
     static void LoadConfig(string f)
@@ -70,7 +72,7 @@ internal static class ChinaVoice
     static readonly HashSet<int> noVoiceLogged=new();
     public static bool PlayBefore(in Entity __0)
     {
-        chinaSpeaking=droneSpeaking=false;
+        chinaSpeaking=listedSpeaking=droneSpeaking=false;
         try
         {
             var e=__0;
@@ -93,24 +95,25 @@ internal static class ChinaVoice
             // dev.35 (Osama 16 Nov 22:2x: "remove all voicelines from drones"): drones of every country (unit sound preset named Drone) say nothing.
             droneSpeaking=d!=null&&((d.AudioPreset??"").IndexOf("drone",StringComparison.OrdinalIgnoreCase)>=0||silent.Contains(d.Id));   // + china-voices.json "silent"
             chinaSpeaking=!droneSpeaking&&d?.CountryId==China;
-            if(chinaSpeaking){speakerId=d!.Id;speakerType=(int)d.Type;speakerCategory=(int)d.CategoryType;}
+            listedSpeaking=ready&&!droneSpeaking&&!chinaSpeaking&&d!=null&&units.ContainsKey(d.Id);
+            if(chinaSpeaking||listedSpeaking){speakerId=d!.Id;speakerType=(int)d.Type;speakerCategory=(int)d.CategoryType;}
         }
         catch(Exception e){broken=true;MelonLogger.Warning("FREEDOM_ARROW_CHINA_VOICE disabled, China units use their preset voices: "+e.Message);}
         return true;
     }
 
-    public static Exception PlayDone(Exception __exception){chinaSpeaking=droneSpeaking=false;return __exception;}
+    public static Exception PlayDone(Exception __exception){chinaSpeaking=listedSpeaking=droneSpeaking=false;return __exception;}
 
     public static void PickAfter(AudioCommandsCollection __instance,AudioCommandType command,bool isUp,ref string __result)
     {
         if(droneSpeaking){__result="";return;}
-        if(!chinaSpeaking)return;
+        if(!chinaSpeaking&&!listedSpeaking)return;
         var slot=__result??"";__result="";
         bool done;
         try{done=Speak(__instance,(int)command,isUp,slot);}
         catch(Exception e){done=false;if(muted++<20)MelonLogger.Warning("FREEDOM_ARROW_CHINA_VOICE line failed: "+e.Message);}
         // our clip could not play: the game's own line plays instead of silence
-        if(!done){__result=slot;if(failed++<5)MelonLogger.Warning($"FREEDOM_ARROW_CHINA_VOICE clip did not play, game line instead: {slot}");}
+        if(!done){__result=slot;if(keepGame)keepGame=false;else if(failed++<5)MelonLogger.Warning($"FREEDOM_ARROW_CHINA_VOICE clip did not play, game line instead: {slot}");}
     }
 
     // Osama 7 Nov (FAMusic, same rule here): move and attack orders speak about half as often. The first order after 6 s quiet
@@ -118,6 +121,7 @@ internal static class ChinaVoice
     static float lastOrder=-100f;static bool skipOrder;
     static bool IsOrder(int c)=>c is 1 or 2 or 3 or 4 or 5 or 6 or 27;
 
+    [ThreadStatic] static bool keepGame;   // Speak: no clip for this command on a listed unit, so the game's line is meant to play
     // true = handled (played, or silent on purpose); false = a clip should have played and did not
     static bool Speak(AudioCommandsCollection c,int cmd,bool isUp,string slot)
     {
@@ -128,6 +132,7 @@ internal static class ChinaVoice
             map=(s,null!);
         }
         var clips=Clips(map,Triggers(c,cmd,isUp,slot));
+        if(clips.Count==0&&listedSpeaking){keepGame=true;return false;}
         if(clips.Count==0){if(muted++<20)MelonLogger.Msg($"FREEDOM_ARROW_CHINA_VOICE no line: unit {speakerId} command {cmd} {map.set}");return true;}
         if(IsOrder(cmd))
         {
