@@ -2,6 +2,7 @@ using System.Linq;
 using HarmonyLib;
 using Il2CppBrokenArrow.Client.Ecs.Decks;
 using Il2CppBrokenArrow.Client.Ecs.Decks.Models;
+using Il2CppBrokenArrow.Client.Ecs.UI.Menu.Arsenal.ArmyBuilder;
 using Il2CppNetworkCommon.Enums.Common;
 using MelonLoader;
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
@@ -25,7 +26,8 @@ static class SupportSlots
         h.Patch(AccessTools.Method(typeof(DeckService),nameof(DeckService.InitAllDeckDataModels)),postfix:new HarmonyMethod(typeof(SupportSlots),nameof(AfterLoad)));
         h.Patch(AccessTools.Method(typeof(DeckService),nameof(DeckService.CreateDeck),new[]{typeof(DeckDataModel)}),prefix:new HarmonyMethod(typeof(SupportSlots),nameof(BeforeOpen)),
             finalizer:new HarmonyMethod(typeof(SupportSlots),nameof(OpenFailed)));
-        MelonLogger.Msg($"FREEDOM_ARROW_SUPPORT_SLOTS: every open tab 7 slots, INF 8, SUP and RECON {7+Extra} (vanilla: spec sum capped at 7); saved decks topped up at load and open");
+        h.Patch(AccessTools.Method(typeof(DeckOverview),nameof(DeckOverview.Init)),finalizer:new HarmonyMethod(typeof(SupportSlots),nameof(BuilderFailed)));
+        MelonLogger.Msg($"FREEDOM_ARROW_SUPPORT_SLOTS: every open tab 7 slots, INF 8, SUP and RECON {7+Extra} (vanilla: spec sum capped at 7); saved decks topped up at load and open; a deck builder that breaks while it opens is closed (DeckOverview.Init)");
     }
     internal static int Slots(UnitCategoryType c)=>c==UnitCategoryType.Recon||c==UnitCategoryType.Support?7+Extra:c==UnitCategoryType.Infantry?8:7;
     static void AfterLoad(DeckService __instance)
@@ -38,13 +40,15 @@ static class SupportSlots
     // KJ-500) made Deck.InitializeCategoryPoints throw KeyNotFoundException ('The given key 742 was not present') inside CreateDeck: the deck
     // editor never opened and half-built cards stayed on screen. The card is taken out of the deck in memory (its slot left empty, as the game's
     // own Clear does) and the deck is opened again; the file changes only when the player saves. Each removal is logged.
+    // Osama 30 Dec 2026 (1.0.0, "this overlay comes up and gets stuck on the ui"; "I think its when you click the invalid decks"): the missing key can also be the VEHICLE of a squad: InitializeCategoryPoints looks the squad up in the specs and then
+    // its transport among the squad's transports there (four players' logs of 29 and 30 Dec: 253, 467, 1076, 1232). The squad stays, its vehicle is taken off (0: the game skips the lookup), the player picks a new one.
     static int reopen;
     static System.Exception OpenFailed(System.Exception __exception,DeckService __instance,DeckDataModel __0,ref Deck __result)
     {
         if(__exception==null||__0==null||reopen>=20)return __exception;
         var m=System.Text.RegularExpressions.Regex.Match(__exception.ToString(),@"KeyNotFoundException: The given key '(\d+)' was not present");
         if(!m.Success||!__exception.ToString().Contains("InitializeCategoryPoints"))return __exception;
-        int unit=int.Parse(m.Groups[1].Value),cleared=0;
+        int unit=int.Parse(m.Groups[1].Value),cleared=0,rides=0;
         try
         {
             var data=__0.Cast<IDeckDataModel>();
@@ -52,15 +56,35 @@ static class SupportSlots
             {
                 var cur=Deck.GetCategorySlots(data,cat);if(cur==null)continue;
                 bool hit=false;var arr=new Il2CppReferenceArray<DeckSlotModel>(cur.Length);
-                for(int i=0;i<cur.Length;i++){var sl=cur[i];if(sl!=null&&sl.UnitID==unit){arr[i]=new DeckSlotModel{Category=cat,SlotIndex=i};hit=true;cleared++;}else arr[i]=sl;}
+                for(int i=0;i<cur.Length;i++){var sl=cur[i];if(sl!=null&&sl.UnitID==unit){arr[i]=new DeckSlotModel{Category=cat,SlotIndex=i};hit=true;cleared++;}else arr[i]=sl;}   // the unit itself
                 if(hit)Deck.ApplyResize(data,cat,arr);
             }
-            if(cleared==0)return __exception;
-            MelonLogger.Warning($"FREEDOM_ARROW_DECK_OPEN: deck '{__0.Name}' holds unit {unit}, which its specs no longer have; {cleared} card(s) removed in memory, deck opened again");
+            if(cleared==0)foreach(var cat in Deck.GetCategories())
+            {
+                var cur=Deck.GetCategorySlots(data,cat);if(cur==null)continue;
+                for(int i=0;i<cur.Length;i++){var sl=cur[i];if(sl==null||sl.UnitID==0||sl.TransportID!=unit)continue;sl.TransportID=0;sl.TransportModList?.Clear();rides++;}
+            }
+            if(cleared+rides==0)return __exception;
+            MelonLogger.Warning($"FREEDOM_ARROW_DECK_OPEN: deck '{__0.Name}' holds unit {unit}, which its specs no longer have; {(cleared>0?$"{cleared} card(s) removed":$"{rides} squad(s) lost it as their vehicle")} in memory, deck opened again");
             reopen++;try{__result=__instance.CreateDeck(__0);}finally{reopen--;}
             return null;
         }
         catch(System.Exception e){MelonLogger.Error("FREEDOM_ARROW_DECK_OPEN repair failed: "+e.Message);return __exception;}
+    }
+    // The deck builder is made from its template and then filled (DeckOverview.Init). When that breaks half way the template stays on the screen over every other page: the raw key of a name, a flag, two rows with a tank called "Ingenery Shturmoviki".
+    // So whatever breaks in there, the panel goes away and the list of decks stays, as the game itself does it for a deck it refuses (Init false).
+    static int closed;
+    static System.Exception BuilderFailed(System.Exception __exception,DeckOverview __instance,DeckDataModel __0,ref bool __result)
+    {
+        if(__exception==null)return null;
+        __result=false;
+        try
+        {
+            if(closed++<10)MelonLogger.Error($"FREEDOM_ARROW_DECK_BUILDER: deck '{__0?.Name}' could not be shown, its half-made page is closed: {__exception.Message.Split('\n')[0]}");
+            var go=__instance==null?null:__instance.gameObject;if(go!=null){go.SetActive(false);UnityEngine.Object.Destroy(go);}
+        }
+        catch(System.Exception e){MelonLogger.Error("FREEDOM_ARROW_DECK_BUILDER closing failed: "+e.Message);}
+        return null;
     }   // by position: BA 27034064 renamed the parameter deckModel -> data (2 Dec log: "Parameter deckModel not found")
     // dev.30 (Osama, 7 November 2026): a saved deck keeps the slot arrays in its file (DeckDataModel "set2"), so decks
     // saved before dev.21 still showed 7 RECON and SUP slots. When a deck opens, a tab with fewer slots than the current
