@@ -25,6 +25,6 @@ internal static partial class Commander
         }
         catch (Exception x) { worthBroken = true; Err("worth of both sides, no worth_ratio for the rest of this match", x); }
     }
-    static float? WorthRatio() => worthBroken || worthOurs <= 0f || worthTheirs <= 0f ? null : (float)Math.Round(Math.Min(99f, worthOurs / worthTheirs), 2);
+    static float? WorthRatio() => worthBroken || worthOurs <= 0f || worthTheirs <= 0f ? null : (float)Math.Round(Math.Clamp(worthOurs / worthTheirs, 0.01f, 99f), 2);   // never 0: the bridge refuses that, and he would fall silent (TARS #862 H)
     static void WorthLog(float age) => MelonLoader.MelonLogger.Msg(FormattableString.Invariant($"FA_GENERAL worth t={age:0} ours={worthOurs:0} theirs={worthTheirs:0} ratio={WorthRatio()?.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) ?? "none"} (ground and helicopters, {worthLeftOut} planes and supply units left out)"));
 }
