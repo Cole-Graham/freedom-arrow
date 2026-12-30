@@ -1835,6 +1835,8 @@ with g.scope('roc'):print('ROC SQUADS 1230',json.dumps(osama_roc_squads_1230.app
 with g.scope('roc'):print('ROC MARINES 1230',json.dumps(osama_roc_squads_1230.marines(t,g,ok,rec,roc_hook.dev_version(V)),ensure_ascii=False))   # twelve men (Osama 30 Dec 2026 03:48)
 print('ROC MARINES PRICE 1230',json.dumps(osama_roc_squads_1230.prices(t,g,ok,rec,roc_hook.dev_version(V))))   # 85 points (03:49)
 print('ROC RIFLEMEN 1230',json.dumps(osama_roc_squads_1230.riflemen(t,g,ok,rec,roc_hook.dev_version(V)),ensure_ascii=False))   # one T74 less (03:54)
+# CM-32, CM-33, CM-34, CM-34 AACV: the ACV's armour (Osama 30 Dec 2026 03:57). See osama_cm32_armour_1230.py.
+import osama_cm32_armour_1230;print('CM-32 ARMOUR 1230',json.dumps(osama_cm32_armour_1230.apply(t,g,ok,rec,roc_hook.dev_version(V))))
 print('ROC SMAW TEAM 1230',json.dumps(osama_roc_squads_1230.smaw(t,g,ok,rec,roc_hook.dev_version(V)),ensure_ascii=False))   # no machine guns (03:51)
 # The Blue Dragon cards move to the Pacific Union (Osama 30 Dec 2026 01:37), and exact copies of the base game's units of the same type join them. After every section that changes one of those units. See pacific_union_1230.py.
 with g.scope('pacific'):
