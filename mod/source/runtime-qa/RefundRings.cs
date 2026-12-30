@@ -149,6 +149,6 @@ static class RefundRings
         int left=Mathf.CeilToInt(r.Left);if(left==g.Second)return;g.Second=left;
         int points=Mathf.RoundToInt(r.Amount-r.Paid);string time=$"{left/60}:{left%60:00}";
         string text=FaUi.Chinese()?$"每分钟 +{r.Amount/r.Seconds*60f:0}\n剩余 {points} / {r.Amount:0} 点，{time}":$"+{r.Amount/r.Seconds*60f:0} per minute\n{points} of {r.Amount:0} points left, {time}";
-        var d=g.Tip.Data;d.TitleLocKey=r.Name;d.TextLocKey=text;g.Tip.Data=d;
+        var d=g.Tip.Data;d.TitleLocKey=r.Name;d.TextLocKey=text;TipText.Put(g.Tip,d);
     }
 }

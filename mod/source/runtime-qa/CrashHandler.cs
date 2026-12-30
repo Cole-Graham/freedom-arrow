@@ -52,6 +52,7 @@ static class CrashHandler
         keepAlive=OnUnhandled;ours=Marshal.GetFunctionPointerForDelegate(keepAlive);
         Arm();
         var t=new Thread(Watchdog){IsBackground=true,Name="FreedomArrow crash watchdog"};t.Start();
+        try{CrashCatch.Start(session,dir);}catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_CRASH_CATCH off: "+e.Message);}
         MelonLogger.Msg($"FREEDOM_ARROW_CRASH_HANDLER on: filter armed (previous {previous.ToInt64():X}), hang watchdog {HangSeconds} s, files in {dir}");
     }
 
@@ -83,7 +84,7 @@ static class CrashHandler
     public static void Tick()
     {
         if(hangTest){hangTest=false;Thread.Sleep(120000);return;}
-        if(DateTime.UtcNow>=crashTestAt){crashTestAt=DateTime.MaxValue;RaiseException(0xC0000005,1,0,IntPtr.Zero);}
+        if(DateTime.UtcNow>=crashTestAt){crashTestAt=DateTime.MaxValue;if(Runtime.DevBuild)Il2CppInterop.Runtime.IL2CPP.il2cpp_string_length((IntPtr)8);RaiseException(0xC0000005,1,0,IntPtr.Zero);}   // dev: a real bad read inside GameAssembly.dll (CrashCatch.cs)
     }
     public static void Stop(){quitting=true;}
 
@@ -97,7 +98,7 @@ static class CrashHandler
                 var sb=new StringBuilder();
                 sb.Append($"crash {DateTime.UtcNow:o} session {session} scene {phase} loading {loading}\n");
                 sb.Append($"exception 0x{code:X8} at 0x{addr.ToInt64():X} = {Where(addr)}; thread {GetCurrentThreadId()}; last frame {(Environment.TickCount64-lastBeat)/1000.0:F1} s before\n");
-                if(code==0xC0000005){int n=Marshal.ReadInt32(rec,32);if(n>=2){long kind=Marshal.ReadIntPtr(rec,40).ToInt64(),at=Marshal.ReadIntPtr(rec,48).ToInt64();sb.Append($"access violation: {(kind==0?"read":kind==1?"write":"execute")} of 0x{at:X}\n");}}
+                if(code==0xC0000005){int n=Marshal.ReadInt32(rec,24);if(n>=2){long kind=Marshal.ReadIntPtr(rec,32).ToInt64(),at=Marshal.ReadIntPtr(rec,40).ToInt64();sb.Append($"access violation: {(kind==0?"read":kind==1?"write":"execute")} of 0x{at:X}\n");}}
                 sb.Append("stack of the crashing thread (handler frames first):\n").Append(Stack());
                 File.WriteAllText(Path.Combine(dir,$"crash-{session}.txt"),sb.ToString());
                 var info=new ExceptionInfo{ThreadId=GetCurrentThreadId(),ExceptionPointers=ep,ClientPointers=0};
@@ -132,6 +133,11 @@ static class CrashHandler
         }
     }
 
+    internal static void WriteDump(string path,uint thread,IntPtr pointers)   // CrashCatch.cs
+    {
+        var info=new ExceptionInfo{ThreadId=thread,ExceptionPointers=pointers,ClientPointers=0};
+        Dump(path,(file)=>MiniDumpWriteDump(GetCurrentProcess(),GetCurrentProcessId(),file,DumpType,ref info,IntPtr.Zero,IntPtr.Zero));
+    }
     static void Dump(string path,Func<IntPtr,bool> write)
     {
         var file=CreateFileW(path,0x40000000,0,IntPtr.Zero,2,0x80,IntPtr.Zero);   // GENERIC_WRITE, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL

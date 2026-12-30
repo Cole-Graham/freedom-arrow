@@ -59,7 +59,7 @@ static class SupplyCard
                 if(!num.IsMatch(body))continue;
                 string before=body;
                 body=num.Replace(body,$"{start}/{full}$1",1);
-                data.TextLocKey=body;tip.Data=data;done=true;
+                data.TextLocKey=body;TipText.Put(tip,data);done=true;
                 Log($"{__0.HUDName}: card '{item._text?.text}', tooltip '{before.Replace("\n"," | ")}' -> '{body.Replace("\n"," | ")}' (title '{title}')");
             }
             if(!done)

@@ -1,6 +1,7 @@
 """Weapon icons of vehicles and aircraft in the style of photo_cut.py: missiles, launchers and the vehicles of a variant button. Nose or muzzle to the right here; build.py turns them:
 LIST = weapon list (fill and outline both left), LOADOUT = loadout button (both right).
 Their photos show the weapon under a wing, on a stand or on a vehicle, so nothing can be cut out: the parts are measured on the photo and drawn at those sizes. Photos: docs/credits/weapon-icon-photos.md."""
+import cv2
 import numpy as np
 from photo_cut import Pic, W, S
 from photo_icons import CH901   # the same launcher as the infantry's
@@ -182,7 +183,30 @@ def MARTLET():
     return p.ln((127,-20),(127,24.6)).ln((61,-20.4),(113,-20.4)).dot(73,-25,1.1).dot(101,-25,1.1)
 
 
-DRAW={'AARGMER':AARGMER,'PL17':PL17,'AIM424':AIM424,'HJ10':HJ10,'PL21':PL21,'CH901':CH901,'HJ16':HJ16,'HJ8H':HJ8V,'QN502':QN502,'LOADOUT_HJ10':LAUNCH10,'ABRAMSX':ABRAMSX,'M1E3':M1E3,'BRIMSTONE':BRIMSTONE,'MARTLET':MARTLET}
-LIST={f'FA_PLA_{n}' for n in 'AARGMER PL17 AIM424 HJ10 PL21 CH901 HJ16 HJ8H QN502 BRIMSTONE MARTLET'.split()}
-LOADOUT={f'FA_PLA_LOADOUT_{n}' for n in 'AARGMER PL17 AIM424 CH901 HJ16 HJ8H HJ10 ABRAMSX M1E3 BRIMSTONE MARTLET'.split()}
+class Nuclear(Gear):
+    """a weapon with the game's orange trefoil over it, as its B61_NUKE and AGM86_NUKE; at = its middle on the grid, R = its radius in grid px"""
+    at=(117,45); R=37
+    def render(s, G=1., edge=.95, inner=None):
+        f,o=super().render(G,edge,inner); x0,y0=s.at; X,Y=np.meshgrid((np.arange(W*S)+.5)/S-x0,(np.arange(s.h*S)+.5)/S-y0); r=np.hypot(X,Y); a=np.degrees(np.arctan2(X,-Y))
+        near=np.abs((a+60)%120-60); R=s.R; dist=r*np.sin(np.radians(np.clip(near-29,-90,90)))                       # three blades: up, lower left, lower right; the gap beside a blade has one width
+        blade=lambda e:(dist<e)&(near<90)&(r<R+e)&(r>R*.30-e); disc=lambda e:r<R*.19+e; w,h=int(W*G),int(s.h*G); dn=lambda m:cv2.resize(m.astype(np.float32),(w,h),interpolation=cv2.INTER_AREA)
+        sign,gap=dn(blade(0)|disc(0)),dn(blade(1.5)|disc(1.7)); core=dn(blade(-1.)|disc(-1.)); O=np.array((237,122,39),np.float32)
+        for im,alpha,rim in ((f,1.,None),(o,.42,(246,226,196))):
+            im[...,3]*=1-gap; k=sign*alpha if rim is None else core*alpha+(sign-core).clip(0,1); c=O if rim is None else (O*(core*alpha)[...,None]+np.array(rim,np.float32)*(sign-core).clip(0,1)[...,None])/np.maximum(k,1e-6)[...,None]
+            n=k+im[...,3]/255*(1-k); im[...,:3]=np.where(n[...,None]>0,(c*k[...,None]+im[...,:3]*(im[...,3]/255*(1-k))[...,None])/np.maximum(n,1e-6)[...,None],0); im[...,3]=n*255
+        return f,o
+
+
+def ASMPA():
+    # ASMP-A of the Rafale B: 5.4 m long, 0.38 m thick; places of the intakes, joints and fins from the side drawing and the photo from the front (Wikimedia Commons), intakes on both flanks, four fins at the tail
+    p=Nuclear(.352,6,45); L=622; X=lambda x:L-x      # px of the drawing, nose at 0
+    p.turned((X(622),-10),(X(606),-14),(X(570),-20),(X(100),-20),*[(X(95-95*t),-20*(1-t**1.75)) for t in np.linspace(0,1,24)])
+    p.both((X(536),-19),(X(556),-46),(X(571),-46),(X(571),-19))
+    p.ln((X(116),-20),(X(116),20)).ln((X(236),-11),(X(298),6),(X(298),11),(X(536),11)).ln((X(236),-11),(X(536),-11)).ln((X(430),-11),(X(430),11)).ln((X(571),-11),(X(571),11)).dot(X(170),0,1.2)
+    return p
+
+
+DRAW={'AARGMER':AARGMER,'PL17':PL17,'AIM424':AIM424,'HJ10':HJ10,'PL21':PL21,'CH901':CH901,'HJ16':HJ16,'HJ8H':HJ8V,'QN502':QN502,'LOADOUT_HJ10':LAUNCH10,'ABRAMSX':ABRAMSX,'M1E3':M1E3,'BRIMSTONE':BRIMSTONE,'MARTLET':MARTLET,'ASMPA':ASMPA}
+LIST={f'FA_PLA_{n}' for n in 'AARGMER PL17 AIM424 HJ10 PL21 CH901 HJ16 HJ8H QN502 BRIMSTONE MARTLET ASMPA'.split()}
+LOADOUT={f'FA_PLA_LOADOUT_{n}' for n in 'AARGMER PL17 AIM424 CH901 HJ16 HJ8H HJ10 ABRAMSX M1E3 BRIMSTONE MARTLET ASMPA'.split()}
 ICONS={n:DRAW.get(n.removeprefix('FA_PLA_')) or DRAW[n.removeprefix('FA_PLA_LOADOUT_')] for n in LIST|LOADOUT}

@@ -67,7 +67,7 @@ MORTAR_GUNS = ('M252 81mm', 'M240')   # of the LAV-M's weapons; its 120 mm Drago
 SQUAD_OUT, SQUAD_IN = 'EU DE MG-Gruppe', 'EU DE sMG-Trupp'
 LINKS = ('UnitArmorsJson', 'UnitPropulsionsJson', 'UnitAbilitiesJson', 'SensorUnitsJson')
 FIELDS = [f'Turret{i}Id' for i in range(21)]
-OWN = {'Id', 'Name', 'HUDName', 'ModelFileName'}
+OWN = {'Id', 'Name', 'HUDName', 'HUDIcon', 'ModelFileName'}
 
 
 def _tools(t, ok):
@@ -111,7 +111,7 @@ def early(t, g, ok, rec):
     p = one('Units', SRC); ok(not any(u and u.get('Name') == NAME for u in U.values()) and U[p]['Type'] == 16 and U[p]['HUDName'] == 'Rafale C F3-R', (NAME, 'name free; the source is the Rafale C F3-R'))
     heavy, = [o for o in options(p) if o['UIName'] == 'Heavy CAP (MICA EM)']; tip, em = heavy['Turret7Id'], heavy['Turret5Id']
     ok([W[w]['HUDName'] for x in (tip, em) for w in weapons(x)] == ['MICA IR', 'MICA EM'] and heavy['Turret9Id'] == EMPTY, 'Rafale C: MICA IR on the tips, MICA EM on the outer pylons, the centre station empty')
-    d = dict(U[p]); d.pop('Id'); d.update({'Name': NAME, 'HUDName': HUD, 'OriginalCost': 0, 'Description': None, 'OriginalName': None, 'DisplayInArmory': True}); uid = g.add('Units', d)
+    d = dict(U[p]); d.pop('Id'); d.update({'Name': NAME, 'HUDName': HUD, 'OriginalCost': 0, 'Description': None, 'OriginalName': None, 'DisplayInArmory': True, 'ThumbnailFileName': 'FA_PLA_VEH_EU_RAFALEB'}); uid = g.add('Units', d)
     for tab in LINKS:
         for r in rows(tab, UnitId=p): g.add(tab, r, {'UnitId': uid})
     link = rows('TurretUnitsJson', UnitId=p); gun = [r for r in link if any(W[w]['Type'] == W[88]['Type'] for w in weapons(r['TurretId']))]; ok(len(gun) == 1, (SRC, 'one gun', len(gun)))
@@ -123,7 +123,7 @@ def early(t, g, ok, rec):
     slot, = rows('ModificationsJson', UnitId=p); nm = g.add('ModificationsJson', slot, {'UnitId': uid, 'Name': f'EU loadout {NAME}', 'UIName': 'Custom_Slot_Weapon_package', 'Order': 0})
     nuke, = [o for o in t['OptionsJson'].values() if o and o.get('UIName') == 'Custom_Option_Kh102_nuke']
     at = {f'Turret{i}Id': EMPTY for i in range(1, 10)}; at.update({'Turret7Id': tip, 'Turret8Id': tip, 'Turret5Id': em, 'Turret6Id': em})   # station 9: late()
-    no = g.add('OptionsJson', heavy, {**{k: 0 for k in FIELDS}, **at, 'ModificationId': nm, 'Name': f'EU {NAME} {PACKAGE}', 'UIName': PACKAGE, 'Cost': TOTAL - U[uid]['Cost'], 'OptionPicture': nuke['OptionPicture'],
+    no = g.add('OptionsJson', heavy, {**{k: 0 for k in FIELDS}, **at, 'ModificationId': nm, 'Name': f'EU {NAME} {PACKAGE}', 'UIName': PACKAGE, 'Cost': TOTAL - U[uid]['Cost'], 'OptionPicture': 'FA_PLA_LOADOUT_ASMPA',
                                  'IsDefault': True, 'Order': 0, 'TimeModifierRefund': nuke['TimeModifierRefund'], 'TimeModifierResurrect': nuke['TimeModifierResurrect']})
     out[NAME] = {'unit': uid, 'hud': HUD, 'copy_of': f'{SRC} ({p})', 'plane': U[uid]['Cost'], 'package': TOTAL - U[uid]['Cost'], 'cards': 1, 'option': no}
     # after the Rafale B, which keeps its number 7249 (it is in build 608)
@@ -196,7 +196,7 @@ def late(t, g, ok, rec):
     st = one('TurretsJson', 'EU PylonTurret JSM SCALP-EG'); sw, = weapons(st); sa, = {x['AmmunitionId'] for x in rows('WeaponAmmunitionsJson', WeaponId=sw)}
     ok(A[ka]['HUDName'] == 'Kh-102 Nuke' and A[ka]['Damage'] == 666 and A[ka]['TrajectoryType'] == A[sa]['TrajectoryType'], 'the Kh-102 Nuke: a cruise missile as the SCALP-EG')
     na = g.add('AmmunitionsJson', A[ka], {'Name': f"EU ASMP-A ({A[ka]['Name'].strip()})", 'HUDName': 'ASMP-A Nuke', 'ModelFileName': A[sa]['ModelFileName']})
-    nw = g.add('WeaponsJson', W[kw], {'Name': f"EU ASMP-A x1 ({W[kw]['Name'].strip()})", 'HUDName': 'ASMP-A Nuke'})
+    nw = g.add('WeaponsJson', W[kw], {'Name': f"EU ASMP-A x1 ({W[kw]['Name'].strip()})", 'HUDName': 'ASMP-A Nuke', 'HUDIcon': 'FA_PLA_ASMPA'})   # pictures with the nuclear sign (Osama 30 Dec 2026)
     nt = g.add('TurretsJson', T[st], {'Name': 'EU PylonTurret ASMP-A'})
     for x in rows('TurretWeaponsJson', TurretId=st): g.add('TurretWeaponsJson', x, {'TurretId': nt, 'WeaponId': nw})
     g.add('TurretUnitsJson', rows('TurretUnitsJson', UnitId=uid)[0], {'UnitId': uid, 'TurretId': nt})

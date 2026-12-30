@@ -92,7 +92,7 @@ static class WeaponFlightCard
                     var data = tip.Data;
                     data.TitleLocKey = title;
                     data.TextLocKey = Number(max * 3.6) + " km/h";
-                    tip.Data = data;
+                    TipText.Put(tip,data);
                 }
                 if (speedLogs++ < 5) MelonLogger.Msg($"{Tag} ammo {__1.Id} speed {speed.ValueText.text}");
             }
