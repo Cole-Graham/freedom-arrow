@@ -245,6 +245,12 @@
    "mounts": "turret_1=-2.37,1.3,-2.25;turret_2=2.37,1.3,-2.25;turret_3=-1.05,1.6,-2.6;turret_4=1.05,1.6,-2.6;turret_5=-1.05,1.56,0.6;turret_6=1.05,1.56,0.6;turret_7=-3.3,1.4,-2.6;turret_8=3.3,1.4,-2.6;turret_9=0,1.44,0.12",
    "parts": "",
    "turrets": []
+  },
+  "UK Warrior TOW": {
+   "slug": "warrior",
+   "mounts": "turret_0=-0.15,1.918,-0.306;weapon_0_1_2=-0.15,2.263,0.214;recoil_0=-0.12,2.273,2.58;shell_spawn_0_0=-0.12,2.273,2.66;shell_spawn_1_0=0.1,2.313,0.814;shell_spawn_2_0=-1.183,2.58,-0.2",
+   "parts": "BaseArmor=m_warriorv2_x_O_BaseArmor.fam,m_warriorv2_x_O_BaseArmor_l1.fam,m_warriorv2_x_O_BaseArmor_l2.fam;Brat=m_warriorv2_x_O_Brat.fam,m_warriorv2_x_O_Brat_l1.fam,m_warriorv2_x_O_Brat_l2.fam;+Brat2=m_warriorv2_x_O_Brat2.fam,m_warriorv2_x_O_Brat2_l1.fam,m_warriorv2_x_O_Brat2_l2.fam;BaseArmor@turret_0=m_warriorv2_x_TO_BaseArmor.fam,m_warriorv2_x_TO_BaseArmor_l1.fam,m_warriorv2_x_TO_BaseArmor_l2.fam;Brat@turret_0=m_warriorv2_x_TO_Brat.fam,m_warriorv2_x_TO_Brat_l1.fam,m_warriorv2_x_TO_Brat_l2.fam;Brat2@turret_0=m_warriorv2_x_TO_Brat2.fam,m_warriorv2_x_TO_Brat2_l1.fam,m_warriorv2_x_TO_Brat2_l2.fam",
+   "turrets": []
   }
  }
 }
