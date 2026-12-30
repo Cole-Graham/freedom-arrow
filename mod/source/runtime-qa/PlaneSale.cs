@@ -78,6 +78,7 @@ static class PlaneSale
     }
     static void After(in Entity __0,bool __1,float __result,Saved __state)
     {
+        if(!__1)try{Commander.Refunded(__0);}catch(Exception x){Fail(x);}   // every unit that goes back, not only planes (CommanderLimits.cs)
         if(__state?.Swapped!=true)return;
         try
         {

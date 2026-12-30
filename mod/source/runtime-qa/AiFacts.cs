@@ -31,6 +31,8 @@ internal static class AiFacts
         public readonly List<int> Abilities = new(); }
     internal sealed class Slot { public int Mod, Type; public string Name = ""; public readonly List<Opt> Options = new(); }
     static readonly Dictionary<int, List<Slot>> slots = new(); static readonly HashSet<int> fixedGround = new();
+    // how many of a unit a deck of these specializations holds, as the deck editor counts: the first of them that has it; 0 = none has it
+    static readonly Dictionary<(int spec, int unit), int> deckLimit = new(); internal static int DeckLimit(int[] specs, int unit) { foreach (int s in specs) if (deckLimit.TryGetValue((s, unit), out int n)) return n; return 0; }
     // the transports the game offers a unit in a spec (SpecializationAvailabilities x TransportAvailabilities), as the Arsenal does
     static readonly Dictionary<(int spec, int unit), List<int>> transports = new();
     public static List<int> Transports(int spec, int unit) { Parse(); return transports.TryGetValue((spec, unit), out var l) ? l : new List<int>(); }
@@ -167,7 +169,7 @@ internal static class AiFacts
             foreach (var r in Rows("OptionsJson")) if (heavy.TryGetValue(I(r, "MobilityId"), out var ow) && ow > 0f) optLift[I(r, "Id")] = ow;
             foreach (var r in Rows("OptionsJson")) if (burn.GetValueOrDefault(I(r, "MobilityId")) > 0f) optBurn[I(r, "Id")] = burn[I(r, "MobilityId")];
             foreach (var r in Rows("UnitPropulsionsJson")) if (burn.GetValueOrDefault(I(r, "MobilityId")) > 0f) unitBurn[I(r, "UnitId")] = burn[I(r, "MobilityId")];
-            var specAvail = new Dictionary<int, (int spec, int unit)>(); foreach (var r in Rows("SpecializationAvailabilitiesJson")) specAvail[I(r, "Id")] = (I(r, "SpecializationId"), I(r, "UnitId"));
+            var specAvail = new Dictionary<int, (int spec, int unit)>(); foreach (var r in Rows("SpecializationAvailabilitiesJson")) { specAvail[I(r, "Id")] = (I(r, "SpecializationId"), I(r, "UnitId")); deckLimit[(I(r, "SpecializationId"), I(r, "UnitId"))] = I(r, "MaxAvailabilityXp0"); }
             foreach (var r in Rows("TransportAvailabilitiesJson")) if (specAvail.TryGetValue(I(r, "SpecializationAvailabilityId"), out var sa)) { if (!transports.TryGetValue(sa, out var tl)) transports[sa] = tl = new(); tl.Add(I(r, "UnitId")); }
             var resupply = new HashSet<int>(); var aps = new HashSet<int>();
             foreach (var r in Rows("AbilitiesJson")) { if (B(r, "IsResupplyAbility")) resupply.Add(I(r, "Id")); if (B(r, "IsAPS")) aps.Add(I(r, "Id")); if (B(r, "IsLaserDesignator")) laser.Add(I(r, "Id")); }
