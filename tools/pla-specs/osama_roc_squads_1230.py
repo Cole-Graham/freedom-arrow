@@ -1,29 +1,34 @@
-"""Mobile AT Task Force with one Mk19 (Osama 30 Dec 2026 03:46, the 611 Arsenal; Virgil V460). The Reserver he changed in the same minute keeps its kit (03:47, V461), only its price moved: roc.py.
-- Mobile AT Task Force, "remove 1 AGL": one Mk19. The second one came on Tim Gery's word of 21 Dec ("4xT91 1xTOW-2A 2xMk19", tools/roc/tim_1221.py), which took the T74 man of 20 Dec; he is back: four T91, one T74, one TOW-2A,
-  one Mk19, seven men. His body, gun and rounds: the ROC Riflemen's T74 man.
-Prices, cards, armour and rides stay. The checks read the finished tables.
+"""Taiwanese squads (Osama 30 Dec 2026, 03:46 to 03:54, going through the 611 Arsenal; Virgil V460 to V463). HIS STANDING RULE (03:54): "when I say to remove a weapon, I mean keep the same man counts and just give an extra
+rifle": a weapon that goes never takes the man; he carries the squad's own rifle.
+- apply(): Mobile AT Task Force, "remove 1 AGL": one Mk19, the second gunner carries a T91 with a rifleman's body. Five T91, one TOW-2A, one Mk19, seven men, 75 points. The second Mk19 was Tim Gery's order of 21 Dec
+  ("4xT91 1xTOW-2A 2xMk19", tools/roc/tim_1221.py), which had taken the T74 man of 20 Dec.
+- riflemen(): ROC Riflemen, "remove 1 T74 and give them back a rifle": one of the two T74 men carries the T-112 and keeps his Kestrel HEAT; the off-deck twin 'ROC Riflemen T112' too. Seven men, 60 points.
+- The Reserver he changed in the same minutes keeps its kit (03:47, V461), only its price moved: roc.py.
+Prices, cards, armour and rides stay unless named. The checks read the finished tables.
 - marines(): ROC Marines, "ROC Marines 12 man" (03:48; Virgil V462): three plain riflemen more, five health points each as every man has, squad size on the ground as the ten-man Reserve Marines. Their Anti-tank kit (unit 5035,
   an option of the same card) gets the same three. The first two to die are plain riflemen (tools/roc/death_order_1213.py). Both squads fit the CM-21 (twelve seats) to the last seat.
 - prices(): "ROC marines 85 pts" (03:49): 70 -> 85; the Anti-tank kit keeps its 5 more, 75 -> 90. A step of its own, so that either can go without the other.
 - smaw(): "SMAW ROC team loses its mgs" (03:51): its two T74 men carry the M4A1; seven men, one SMAW, 60 points."""
-FORCE, RIFLEMEN = 'ROC TOW-2A Team', 'ROC Mech. Riflemen T112'
+FORCE, RIFLEMEN = 'ROC TOW-2A Team', ('ROC Mech. Riflemen', 'ROC Mech. Riflemen T112')
 
 
 def apply(t, g, ok, rec, dev):
     if not dev: return {}   # a release build has no Taiwanese units
-    U, W, A = t['Units'], t['WeaponsJson'], t['AmmunitionsJson']; rows = lambda tab, **kw: sorted([r for r in t[tab].values() if r and all(r.get(k) == v for k, v in kw.items())], key=lambda r: r['Id'])
-    def unit(n): ids = [i for i, r in U.items() if r and r.get('Name') == n]; ok(len(ids) == 1, (n, 'one unit', ids)); return ids[0]
-    hud = lambda w: W[w]['HUDName'].strip() if w else None; kit = lambda x: [(hud(m['PrimaryWeaponId']), hud(m['SpecialWeaponId']), m['DeathPriority']) for m in rows('SquadMembersJson', UnitId=x)]; carried = lambda x: {hud(r['WeaponId']): r['Quantity'] for r in rows('WeaponAmmunitionsJson', UnitId=x)}
-    order = lambda x: [hud(r['WeaponId']) for r in sorted(rows('SquadWeaponsJson', UnitId=x), key=lambda r: r['Order'])]; out = {}; say = lambda x: {'unit': x, 'cost': U[x]['Cost'], 'men': [f'{p} + {s}' if s else p for p, s, _ in kit(x)], 'rounds a man': carried(x)}
-    u, r = unit(FORCE), unit(RIFLEMEN); men = rows('SquadMembersJson', UnitId=u); unit_row = dict(U[u]); had = carried(u); gunner = [m for m in rows('SquadMembersJson', UnitId=r) if hud(m['PrimaryWeaponId']) == 'T74'][0]; w = gunner['PrimaryWeaponId']
-    ok([p for p, _, _ in kit(u)] == ['T91'] * 4 + ['Mk19 AGL', 'TOW-2A', 'Mk19 AGL'] and 'T74' not in had, (FORCE, 'before', kit(u)))
-    g.put('SquadMembersJson', men[6]['Id'], {'PrimaryWeaponId': w, 'ModelFileName': gunner['ModelFileName'], 'DeathPriority': 2})
-    sw = {hud(x['WeaponId']): x for x in rows('SquadWeaponsJson', UnitId=u)}; g.add('SquadWeaponsJson', sw['T91'], {'WeaponId': w, 'Order': 1}); g.put('SquadWeaponsJson', sw['TOW-2A']['Id'], {'Order': 2}); g.put('SquadWeaponsJson', sw['Mk19 AGL']['Id'], {'Order': 3})
-    for x in rows('WeaponAmmunitionsJson', UnitId=r, WeaponId=w): g.add('WeaponAmmunitionsJson', x, {'UnitId': u})
-    a = A[rows('WeaponAmmunitionsJson', UnitId=u, WeaponId=w)[0]['AmmunitionId']]; now = carried(u)
-    ok(kit(u) == [('T91', None, 3)] * 2 + [('T91', None, 2)] * 2 + [('Mk19 AGL', None, 1), ('TOW-2A', None, 1), ('T74', None, 2)] and now == {**had, 'T74': carried(r)['T74']} and now['T74'] * (a.get('HUDMultiplier') or 1) == 1200 and (now['TOW-2A'], now['Mk19 AGL']) == (6, 192)
-       and order(u) == ['T91', 'T74', 'TOW-2A', 'Mk19 AGL'] and U[u] == unit_row and U[u]['Cost'] == 75, (FORCE, 'four T91, one T74, one TOW-2A, one Mk19', kit(u), now, order(u))); out[FORCE] = say(u)
-    rec['osama_roc_squads_1230'] = out; return out
+    U = t['Units']; rows = _rows(t); u = _unit(t, ok, FORCE); men = rows('SquadMembersJson', UnitId=u); unit_row = dict(U[u]); before = _kit(t, u); other = {k: [dict(r) for r in rows(k, UnitId=u)] for k in ('SquadWeaponsJson', 'WeaponAmmunitionsJson')}
+    ok([p for p, _, _ in before] == ['T91'] * 4 + ['Mk19 AGL', 'TOW-2A', 'Mk19 AGL'], (FORCE, 'before', before))
+    g.put('SquadMembersJson', men[6]['Id'], {'PrimaryWeaponId': men[2]['PrimaryWeaponId'], 'ModelFileName': men[2]['ModelFileName'], 'DeathPriority': 2}); now = _kit(t, u)
+    ok(now == [('T91', None, 3)] * 2 + [('T91', None, 2)] * 2 + [('Mk19 AGL', None, 1), ('TOW-2A', None, 1), ('T91', None, 2)] and all([dict(r) for r in rows(k, UnitId=u)] == v for k, v in other.items()) and U[u] == unit_row and U[u]['Cost'] == 75, (FORCE, 'five T91, one TOW-2A, one Mk19', now))
+    rec['osama_roc_squads_1230'] = {'unit': u, 'cost': U[u]['Cost'], 'men': [p for p, _, _ in now]}; return rec['osama_roc_squads_1230']
+
+
+def riflemen(t, g, ok, rec, dev):
+    if not dev: return {}
+    U = t['Units']; rows = _rows(t); out = {}
+    for n in RIFLEMEN:
+        u = _unit(t, ok, n); men = rows('SquadMembersJson', UnitId=u); unit_row = dict(U[u]); before = _kit(t, u); ok([(p, s) for p, s, _ in before] == [('MGL-140', None)] + [('T-112', 'Kestrel HEAT')] * 3 + [('T112 DMR', 'Kestrel HEAT')] + [('T74', 'Kestrel HEAT')] * 2, (n, 'before', before))
+        g.put('SquadMembersJson', men[6]['Id'], {'PrimaryWeaponId': men[3]['PrimaryWeaponId'], 'ModelFileName': men[3]['ModelFileName']}); now = _kit(t, u)
+        ok(now == before[:6] + [('T-112', 'Kestrel HEAT', 2)] and [s for _, s, _ in now].count('Kestrel HEAT') == 6 and U[u] == unit_row and U[u]['Cost'] == 60, (n, 'four T-112, one T74', now)); out[n] = {'unit': u, 'men': [f'{p} + {s}' if s else p for p, s, _ in now]}
+    rec['osama_roc_riflemen_1230'] = out; return out
 
 
 def _rows(t): return lambda tab, **kw: sorted([r for r in t[tab].values() if r and all(r.get(k) == v for k, v in kw.items())], key=lambda r: r['Id'])
