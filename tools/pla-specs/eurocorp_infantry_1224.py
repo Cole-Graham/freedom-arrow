@@ -101,7 +101,7 @@ WEAPONS = {
     'L129': (54, 'L129A1', {}, [(40, None)]),
     'L115': (764, 'L115A3', {}, [(389, None)]),
     'L128': (45, 'L128A1', {}, [(359, None)]),
-    'NLAW': (2021405, 'NLAW', {}, [(2021404, {'HUDName': '150mm top attack'})]),
+    'NLAW': (2021405, 'NLAW', {}, [(2021404, {'HUDName': '150mm top attack', 'GroundRange': 300.0})]),   # 600 m (Osama 30 Dec 2026 01:03: "NLAW set to 600m range"); 700 m until then, as the SRAW it is a copy of
     # Special forces carbine (Colt Canada C8), suppressed: the Mk18 row with the T3 close-quarter round.
     'L119': (67, 'L119A2', {}, [(469, None)]),
     'AW50': (56, 'L121A1', {}, [(275, None)]),   # Accuracy International AW50F, .50

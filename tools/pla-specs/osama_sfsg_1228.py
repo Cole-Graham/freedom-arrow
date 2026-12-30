@@ -33,7 +33,7 @@ def apply(t, g, ok, rec):
 
 
 """Osama 28 Dec 2026, 21:51 to 21:52 (V252). "Rename it to like some other SAS team (real life, something meant to go back of the lines and disrupt enemies)": the group is shown as SAS Mobility Troop, the vehicle-borne troop of a
-Sabre Squadron; its number and internal name stay. "Gurkha's swap NLAW for Carl Gustav": two NLAW leave, one Carl Gustaf M4 with six rounds (as every squad that has it). "pathfinders 4x NLAW": one on each man, the marksman too.
+Sabre Squadron; its number and internal name stay. "Gurkha's swap NLAW for Carl Gustav": two NLAW leave, one Carl Gustaf M4 with six rounds (as every squad that has it). "pathfinders 4x NLAW": one on each man, the marksman too; three since 30 Dec 2026 01:04 ("pathfinders 3x NLAW"): the marksman has none, the price stays.
 21:52 to 21:53 (V253): "Gurkha gets 3x L7A2 GPMG", "Parachute Regiment, 3x FN Evolys, not 1, NLAW replaced with Carl Gustav 6 rounds", "FN evolys is a top tier mg by the way".
 21:54 (V254): "SAS Sabre troop need 4 NLAW, replace 2 L119A2 with 2 more RM338", "SAS Sabre troop should be 90 pts": his price.
 Prices: an NLAW is 5 points, a machine gun in place of a rifle 5, a Carl Gustaf 15. Gurkhas 75 -> 90, Pathfinders 65 -> 80, Paras 70 -> 85."""
@@ -64,6 +64,7 @@ def uk(t, g, ok, rec):
     g.put('Units', b, {'Cost': SABRE[2]})
     p = one('Units', PATHFINDERS[0]); men = rows('SquadMembersJson', UnitId=p); ok(len(men) == 4 and U[p]['Cost'] == PATHFINDERS[1], 'four Pathfinders')
     for r in men:
-        if not r['SpecialWeaponId']: g.put('SquadMembersJson', r['Id'], {'SpecialWeaponId': nlaw, 'DeathPriority': min(3, r['DeathPriority'])})   # the marksman stays in his place of the order
+        if not r['SpecialWeaponId'] and W[r['PrimaryWeaponId']]['HUDName'] == 'L119A2': g.put('SquadMembersJson', r['Id'], {'SpecialWeaponId': nlaw, 'DeathPriority': min(3, r['DeathPriority'])})
+    ok(sum(r['SpecialWeaponId'] == nlaw for r in rows('SquadMembersJson', UnitId=p)) == 3, 'three NLAW on the Pathfinders')
     g.put('Units', p, {'Cost': PATHFINDERS[2]}); show = lambda i: {'unit': i, 'cost': U[i]['Cost'], 'men': [[W[r['PrimaryWeaponId']]['HUDName'], W[r['SpecialWeaponId']]['HUDName'] if r['SpecialWeaponId'] else None, r['DeathPriority']] for r in rows('SquadMembersJson', UnitId=i)]}
     rec['osama_uk_infantry_1228'] = {'troop': [u, U[u]['HUDName']], 'gurkhas': show(a), 'pathfinders': show(p), 'paras': show(q), 'sabre': show(b), 'evolys': [U[r['UnitId']]['HUDName'] for r in fn]}; return rec['osama_uk_infantry_1228']
