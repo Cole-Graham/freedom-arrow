@@ -24,8 +24,8 @@ air(), called by early() (Osama 03:00 to 03:03: "surely the Typhoon F2 and Harri
 like the US F-35A right?", "also F-35's in other countries should be named like RAF F-35A", "UK's would be RAF F-35A"):
 - RAF F-35A: 'Heavy strike (Paveway III)', one 2000 lb bomb in each bay as on the American card. The Paveway III is the British name of the GBU-24: weapon, round and
   pylon are exact copies of the mod's GBU-24 rows (themselves the base game's GBU-56). 120 = two 2000 lb guided bombs 60 + two Meteor 60 (euro_packages_1225.PRICE).
-- Typhoon F2 and Harrier GR9A: SEAD loads with the ALARM, the Royal Air Force's anti-radar missile (in the mod an exact copy of the base game's HARM). A what-if: in
-  service only the Tornado carried it, and that card left the spec on 28 Dec. Typhoon F2 two (100) or four (120), Harrier two (65), by the same price table.
+- Harrier GR9A (the Typhoon F2 too until 30 Dec 2026 01:21, Osama: "remove SEAD from the Typhoon F2"): SEAD loads with the ALARM, the Royal Air Force's anti-radar missile (in the mod an exact copy of the base game's HARM). A what-if: in
+  service only the Tornado carried it, and that card left the spec on 28 Dec. Harrier two (65), by the same price table.
   03:26 "just make the Harrier the SEAD plane": the Harrier GR9A gets a heavy load too, four ALARM and two Sidewinders (85). The Tornado GR4 came back a minute later
   (osama_units_out_1228.py) and has its own two ALARM loads (euro_packages_1225.py).
 - Names by air force: RAF F-35A, RAF F-35B, RNLAF F-35A. The two F-35B of the Blue Dragon spec keep their names.
@@ -55,8 +55,6 @@ RENAME = {'UK F-35A Lightning': ('F-35A Lightning', 'RAF F-35A'), 'UK F-35B Ligh
 GBU24, PW3_TURRET, PW3, PW3_ROUND, ALARM = 'EU PylonTurret GBU56 x1 GBU-24', 'UK PylonTurret GBU56 x1 Paveway III', 'Paveway III', 'Paveway III 2000lb', 'EU PylonTurret HARM ALARM'
 # card, package, the package it is made from, the stations that change, what hangs there, picture, price: (family, rounds) of euro_packages_1225.PRICE, placed behind its source (else last)
 MORE = [('UK F-35A Lightning', 'Heavy strike (Paveway III)', 'Light strike (Paveway IV)', (1, 2), 'pw3', 'GBU56', (('lgb2000', 2), ('meteor', 2)), True),
-        ('UK Typhoon F2', 'Light SEAD (ALARM)', 'Light CAP (AIM-120)', (3, 4), 'alarm', 'AGM88_HARM', (('arm', 2), ('amraam', 2), ('ir', 2)), False),
-        ('UK Typhoon F2', 'Heavy SEAD (ALARM)', 'Heavy CAP (AIM-120)', (1, 2, 3, 4), 'alarm', 'AGM88_HARM', (('arm', 4), ('amraam', 2), ('ir', 2)), False),
         ('UK Harrier GR9A', 'Light SEAD (ALARM)', 'Anti-armor (AGM-65 Maverick)', (1, 2), 'alarm', 'AGM88_HARM', (('arm', 2), ('ir', 2)), False),
         # Osama 03:26: "just make the Harrier the SEAD plane": a second load with four ALARM on the inner and middle pylons, Sidewinders outside
         ('UK Harrier GR9A', 'Heavy SEAD (ALARM)', 'Anti-armor (AGM-65 Maverick)', (1, 2, 3, 4), 'alarm', 'AGM88_HARM', (('arm', 4), ('ir', 2)), False)]
