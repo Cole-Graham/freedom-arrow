@@ -61,7 +61,7 @@ CARDS = {
     'ROC Reserve Marine': ('Reserve Marine', 407, 'Reserve Marines', 45),
     'ROC Reserver': ('Reserver', 407, 'Reserve Marines', 45),   # Tim Gery 9 Dec 15:1x (#roc): 45 -> 40; 13 Dec 16:2x UTC (#roc): 40 -> 35; 17:4x: 35 -> 45
     'ROC Reserver Kestrel': ('Reserver Kestrel', 407, 'Reserve Marines', 50),
-    'ROC SF Scout': ('Reserve Scout', 65, 'Cavalry Scouts', 25),   # Tim Gery 30 Nov 02:3x: 35 points; 9 Dec 15:1x (#roc): 35 -> 25   # Tim Gery 30 Nov 02:2x (#roc): "Convert SF Scout to Reserve Scout" (key kept so IDs stay)
+    'ROC SF Scout': ('Reserve Scout', 65, 'Cavalry Scouts', 30),   # Tim Gery 30 Nov 02:3x: 35 points; 9 Dec 15:1x (#roc): 35 -> 25; Osama 30 Dec 2026 03:39: "Reserve Scout 30 pts"   # Tim Gery 30 Nov 02:2x (#roc): "Convert SF Scout to Reserve Scout" (key kept so IDs stay)
     'ROC SF Section': ('SF Section', 276, 'Pararescue', 75),   # Tim Gery 3 Dec 01:0x (#roc): cost 100 -> 70; 5 Dec 06:4x: 'SF Section cost changed to 75 points'
     'ROC SF Snipers': ('SF Snipers', 278, 'Army Snipers', 50),   # Tim Gery 4 Dec 06:5x (#roc): 70 -> 50
     'ROC SF Snipers M107': ('SF Snipers M107', 340, 'Army Snipers', 65),   # Tim Gery 4 Dec 06:5x (#roc): 85 -> 65
@@ -390,7 +390,7 @@ def apply(t, g, ok, rec):
            and t['WeaponsJson'][r['WeaponId']]['HUDName'].strip() == 'Kestrel-1'}
     _k1v = [(t['AmmunitionsJson'][i]['MinimalRange'], t['AmmunitionsJson'][i]['GroundRange'], t['AmmunitionsJson'][i]['LowAltRange'], t['AmmunitionsJson'][i]['TargetType']) for i in _k1]
     ok(len(_k1) == 1 and _k1v == [(10.0, 200.0, 75.0, 47)], ('Kestrel-1 20-400 m ground, 20-150 m helicopters, infantry target (Tim 9 Dec)', _k1v))
-    ok([U[res[c]['unit']]['Cost'] for c in ('ROC SF Scout', 'ROC Reserver')] == [25, 45], ('Reserve Scout 25 (Tim 9 Dec), Reserver 45 (Tim 13 Dec 17:4x)', [U[res[c]['unit']]['Cost'] for c in ('ROC SF Scout', 'ROC Reserver')]))
+    ok([U[res[c]['unit']]['Cost'] for c in ('ROC SF Scout', 'ROC Reserver')] == [30, 45], ('Reserve Scout 30 (Osama 30 Dec 2026), Reserver 45 (Tim 13 Dec 17:4x)', [U[res[c]['unit']]['Cost'] for c in ('ROC SF Scout', 'ROC Reserver')]))
     ok([U[res[c]['unit']]['Cost'] for c in ('ROC Marine', 'ROC Marine AT')] == [70, 75], ('Marine 70, Marine AT 75 (Tim 13 Dec)', [U[res[c]['unit']]['Cost'] for c in ('ROC Marine', 'ROC Marine AT')]))
     _W = t['WeaponsJson']; _tw = res['ROC TOW-2A Team']['unit']; _twm = sorted((_W[m['PrimaryWeaponId']]['HUDName'].strip(), m['ModelFileName']) for m in rows('SquadMembersJson', UnitId=_tw))
     _twq = {_W[r['WeaponId']]['HUDName'].strip(): r['Quantity'] for r in rows('WeaponAmmunitionsJson', UnitId=_tw)}
