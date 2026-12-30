@@ -5,8 +5,9 @@ CardIcons.cs loads the prefix on demand. A squad that is not here keeps the phot
 import os
 ICONS = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'mod', 'source', 'runtime-qa', 'icons')
 PICTURES = {
-    # Osama 03:30: "for SAS we can use both, Gurkhas we use the closer one". The three men in front of the helicopter = the troops, the one man close up = the small teams
-    'SAS_TROOP': ('EU UK SAS Sabre', 'EU UK SFSG'),   # Sabre and Mobility Troop
+    # Osama 03:30: "for SAS we can use both, Gurkhas we use the closer one". The three men in front of the helicopter = the Mobility Troop, the one man close up = the small teams
+    'SAS_TROOP': ('EU UK SFSG',),   # Mobility Troop
+    'SABRE': ('EU UK SAS Sabre',),   # 30 Dec 01:02 "SAS SAbre team (SF)": a boarding team on a ship
     'SAS': ('EU UK SAS Fire Team', 'EU UK SAS Snipers'),   # Martlet and Sniper Team
     'PARAS': ('EU UK Paras',),
     'GURKHAS': ('EU UK Gurkhas',),
@@ -61,7 +62,7 @@ STAND_IN = {
     'KUESTENEINSATZ': ('EU DE Kampfschwimmer',),
     'NLMARSOF': ('EU NL M-Squadron',),
     'NLRECON': ('EU NL Stinger',),
-    'SAS_TROOP': ('EU UK SBS',),
+    'SABRE': ('EU UK SBS',),
     'SAS': ('EU UK SRR',),
     'RECON': ('EU UK Sniper Pair',),
     'ITINF': ('EU IT Spike',),
