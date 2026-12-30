@@ -301,6 +301,9 @@ CARDS = {
     'EU UK Scots Guards': (S80, 'Scots Guards', 57, 80, 4, ELITE, None, ARMY, [(1, 'KS1', 'L123'), (1, 'KS1', 'CG4'), (2, 'KS1', 'NLAW'), (2, 'L7', None), (1, 'L129', None)]),
     # M-Squadron: NLMARSOF's counter-terror squadron, the close-quarter team of the marine spec. Shotguns, P90 and MCX at 100 to 400 m on the card, one flashbang, no anti-tank weapon.
     'EU NL M-Squadron': (S92, 'NLMARSOF M-Squadron', 150, 80, 2, ELITE, 'smoke4', DELTA, [(2, 'M590', None), (2, 'P90', None), (2, 'MCX', None), (1, 'MCX', 'FLASH'), (1, 'MINIPARA', None)]),
+    # Osama 30 Dec 2026 01:0x: "Italy gets a Spike LR2 that has the atgms as normal but also has an HE round 4 man team", "4 ATGM 4 Multipurpose (HE)": the second round comes in osama_spike_it_1230.py.
+    # A line team as the Italian Stinger team and the MELLS-Trupp (75 points with the anti-tank missile alone).
+    'EU IT Spike': (S90, 'Squadra Spike LR2', 438, 80, 4, LINE, None, ESTONIA, [(3, 'ARX', None), (1, 'ARX', 'SPIKELR2')]),
 }
 NLDE = tuple(n for n, c in CARDS.items() if c[0] == S92)
 # Stat tier of a round, by its parent row: rifles, light machine guns, machine guns, shotguns. The 12-gauge has no T3 round, so T2 is also the elite one.

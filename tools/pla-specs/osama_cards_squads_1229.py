@@ -47,10 +47,14 @@ PICTURES = {
     'NLAW': ('EU UK NLAW Section',),
     'STARST': ('EU UK Starstreak',),
     'FST': ('EU UK FST',),
-    # "Italian recon infantry", "Italian special forces", "Bersaglieri"
+    # "Italian recon infantry", "Italian special forces", "Bersaglieri", "italian infantry", "ITalian snipers", "italian stingers", "Folgore but can you modernize their kit" (a photo of the 1980s, the same scene with today's uniforms)
     'ITREC': ('EU IT Esploratori',),
     'ITSF': ('EU IT Acquisitori',),
     'BERS': ('EU IT Bersaglieri', 'EU IT Bersaglieri Assalto'),   # the feathers are theirs alone: no other squad takes this picture
+    'FOLG': ('EU IT Folgore',),
+    'ITINF': ('EU IT Guastatori', 'EU IT Lagunari', 'EU IT Recupero'),
+    'ITSNIP': ('EU IT Tiratori scelti',),
+    'ITSTING': ('EU IT Stinger',),
 }
 # 30 Dec 00:49: "I don't want to see anymore other faction unit cards after this set of cards". Until these squads have a photo of their own they show a card of their own nation. Move a name up when its picture is made.
 STAND_IN = {
@@ -60,7 +64,7 @@ STAND_IN = {
     'SAS_TROOP': ('EU UK SBS',),
     'SAS': ('EU UK SRR',),
     'RECON': ('EU UK Sniper Pair',),
-    'ITREC': ('EU IT Folgore', 'EU IT Guastatori', 'EU IT Lagunari', 'EU IT Recupero', 'EU IT Stinger', 'EU IT Tiratori scelti'),
+    'ITINF': ('EU IT Spike',),
 }
 
 

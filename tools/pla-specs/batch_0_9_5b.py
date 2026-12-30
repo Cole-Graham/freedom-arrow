@@ -1801,6 +1801,9 @@ print('UNITS OUT 1228',json.dumps(osama_units_out_1228.remove(t,g,ok,rec),ensure
 with g.scope('euro'):print('EURO VEHICLE WEAPONS 1229',json.dumps(euro_vehicle_weapons_1229.apply(t,g,ok,rec),ensure_ascii=False))   # after every section that tunes a donor row by its number
 with g.scope('euro'):print('ORDERS 1317 1229: ASMP-A',json.dumps(osama_orders_1317_1229.late(t,g,ok,rec),ensure_ascii=False))   # after the vehicle weapons: their rows keep their numbers
 with g.scope('euro'):print('UK PACKS 1229: turrets',json.dumps(uk_packs_1229.late(t,g,ok,rec),ensure_ascii=False))   # after the ASMP-A, whose rows keep their numbers
+# Multipurpose round of the Italian Spike LR2 team (Osama 30 Dec 2026 01:0x). Last in the 'euro' block. See osama_spike_it_1230.py.
+import osama_spike_it_1230
+with g.scope('euro'):print('SPIKE ITALY 1230',json.dumps(osama_spike_it_1230.apply(t,g,ok,rec),ensure_ascii=False))
 print('PF-98 LABELS 1229: at the end',json.dumps(osama_pf98_labels_1229.verify(t,ok,rec),ensure_ascii=False))
 print('UK PACKS 1229: at the end',json.dumps(uk_packs_1229.verify(t,ok,rec),ensure_ascii=False))
 print('ORDERS 1317 1229: at the end',json.dumps(osama_orders_1317_1229.verify(t,ok,rec),ensure_ascii=False))

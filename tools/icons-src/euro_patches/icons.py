@@ -80,7 +80,9 @@ U={'DE Panzergrenadiere':('X','de_122','g36'),'DE MG-Gruppe':('W','de_122','mg3'
 'NL Mariniers':('B','nl_km','m4'),'NL MARSOF':('E','nl_marsof'),'NL Verkenners':('G','nl_km','binos'),'NL Scherpschutters':('C','nl_km','axmc'),'NL Spike':('B','nl_km','spike'),'NL Stinger':('B','nl_km','stinger'),
 'DE Kuesteneinsatz':('B','de_kek','m4'),'DE Bordeinsatz':('B','de_bek','cqbr'),'DE Kampfschwimmer':('E','de_ksm'),'DE Marinescharfschuetzen':('C','de_seebtl','axmc'),
 # Osama 29 Dec 2026 03:21: "Scots Guards sounds good lets add that one", "NLMARSOF M-Squadron are good add those". The regiment's badge; NLMARSOF's badge with the squad's shotgun
-'UK Scots Guards':('E','uk_sg'),'NL M-Squadron':('B','nl_marsof','shotgun')}
+'UK Scots Guards':('E','uk_sg'),'NL M-Squadron':('B','nl_marsof','shotgun'),
+# Osama 30 Dec 2026: the Italian Spike LR2 team, as the Italian Stinger team
+'IT Spike':('W','it_garibaldi','spike')}
 if __name__=='__main__':
     n=6; S=Image.new('RGB',(n*300,-(-len(U)//n)*180),(35,48,58)); D=ImageDraw.Draw(S)
     for i,(u,v) in enumerate(U.items()):
