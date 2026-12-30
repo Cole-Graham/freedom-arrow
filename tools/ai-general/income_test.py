@@ -34,4 +34,11 @@ m = I.Income(); check('both missing: neutral, no error', [m.step(dict(v=2, t=t, 
 for s in ({}, dict(t=405, bots=None, our_points=5, enemy_total_estimate=4), dict(t=406, score=7), dict(t='x'), dict(t=5), None): f, w = m.step(s, T); check(f'a broken state {s}: the plain number with the reason', f == 1.3 and w['factor'] == 1.3 and w.get('why'))
 check('no income_factor in tune.json: the 1.5 of the game is neutral', end(0, 1.0, {'income_dynamic': 1})[1] == 1.5); check('all five numbers from tune.json', end(-1, 1.0, T | dict(income_max=1.8))[1] == 1.8 and end(1, 1.0, T | dict(income_min=0.95))[1] == 0.95 and end(0, 1.25, T | dict(worth_high=1.2))[1] == 1.1 and end(0, 0.9, T | dict(worth_low=0.9))[1] == 1.6)
 a, b = I.Income(), I.Income(); [(a.step(st(t, 1), T), b.step(st(t, -1), T)) for t in range(0, 900, 15)]; check('two matches do not touch each other', a.step(st(900, 1), T)[0] == 1.1 and b.step(st(900, -1), T)[0] == 1.6)
+m = I.Income()
+r = [m.step(st(t), T, 0.0)[0] for t in (-30, 180, 210, 240, 360, 359, 200, 361)]
+check(f'rounded zero, no opening credit, hold through stale states {r}', r == [1.3, 1.3, 1.35, 1.4, 1.6, 1.6, 1.6, 1.6])
+check('restart has no previous factor', I.Income().step(st(900), T, 0.0)[0] == 1.3)
+for extra in [dict(enemy_total_estimate=-10), dict(our_points=True), dict(bots=[dict(money=-1)]), dict(score=dict(our_zone_points=-1, their_zone_points=1))]:
+    f, info = m.step(st(400) | extra, T)
+    check(f'broken estimate {extra}', f == 1.3 and info.get('why') and m.at == 361)
 if __name__ == '__main__': print(f"income-test: {'FAILED ' + str(bad) if bad else 'passed'}"); sys.exit(bool(bad))

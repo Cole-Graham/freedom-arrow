@@ -343,7 +343,11 @@ def facts(s):
     for b in s['bots']:
         with_tanks = [g.group for g in G if g.units.get('Armor') and re.match(r'\d+', str(g.group))[0] == str(b['bot'])]; aa = max(0, (b.get('support') or {}).get('AA', 0) - 2 * (1 if s['t'] < 1000 else 2 if s['t'] < 1260 else 3))
         if len(with_tanks) - aa > bare.short: bare = Row(bot=b['bot'], names=', '.join(with_tanks), groups=len(with_tanks), aa=aa, short=len(with_tanks) - aa)
-    m = dict(bare=bare, ours=int(s.get('our_points') or 0), his=int(s.get('enemy_total_estimate') or s.get('known_enemy_total') or 0), zp_ours=zp('ours'), zp_his=zp('enemy'), foot=foot, foot_n=squads_at(foot), t=s['t'], even=s.get('even_share', 0), contested=len(c), lo=one(min, c, lambda z: z.our_points_going), hi=one(max, c, lambda z: z.our_points_going), mass=mass, mass_shelled=any(f['zone'] == mass.zone for f in s.get('fires') or []), guns=has('Arty'), recon=has('Recon'),
+    # Optional estimates can be absent or malformed. A failed estimate must not break the reminders.
+    def points(key):
+        value = s.get(key)
+        return value if type(value) in (int, float) and value >= 0 else 0
+    m = dict(bare=bare, ours=int(points('our_points')), his=int(points('enemy_total_estimate') or points('known_enemy_total')), zp_ours=zp('ours'), zp_his=zp('enemy'), foot=foot, foot_n=squads_at(foot), t=s['t'], even=s.get('even_share', 0), contested=len(c), lo=one(min, c, lambda z: z.our_points_going), hi=one(max, c, lambda z: z.our_points_going), mass=mass, mass_shelled=any(f['zone'] == mass.zone for f in s.get('fires') or []), guns=has('Arty'), recon=has('Recon'),
              blind=any(not 0 <= (z.looked_seconds_ago or 0) <= 90 and going.get(z.zone) for z in Z.values()), gap=one(min, gaps, lambda z: min((abs(z.pos[0] - g.pos[0]) + abs(z.pos[1] - g.pos[1]) for g in G), default=0)))
     zones, groups = [], []
     for name, gs in going.items():
@@ -547,7 +551,10 @@ class Gate:
         """the state of the four-group version; every text in it is short"""
         num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool); pos = lambda v: isinstance(v, list) and len(v) == 2 and all(map(num, v)); count = lambda v: v is None or isinstance(v, dict) and len(v) <= cls.TYPES and all(word(k, 24) and num(n) for k, n in v.items())
         rows = lambda v, n, keys: isinstance(v, list) and len(v) <= n and all(isinstance(x, dict) and set(x) <= keys for x in v); there = lambda v, n: v is None or word(v, n)
-        return (set(s) <= cls.TOP2 and cls.score(s, num) and (s.get('worth_ratio') is None or num(s['worth_ratio']) and 0 < s['worth_ratio'] < 1000) and isinstance(s.get('t'), int) and word(s['phase'], 12) and word(s['plan'], 400) and isinstance(s['events'], list) and len(s['events']) <= 60 and all(word(e, 180) for e in s['events']) and pos(s['our_spawn']) and pos(s['enemy_spawn'])
+        # CommanderWorth rounds 25 vs 6000 to zero. The host can omit build if pla-build.json is unreadable.
+        ratio = s.get('worth_ratio')
+        if ratio is not None and not (num(ratio) and 0 <= ratio < 1000): return False
+        return (set(s) <= cls.TOP2 and cls.score(s, num) and isinstance(s.get('t'), int) and word(s['phase'], 12) and word(s['plan'], 400) and isinstance(s['events'], list) and len(s['events']) <= 60 and all(word(e, 180) for e in s['events']) and pos(s['our_spawn']) and pos(s['enemy_spawn'])
             and rows(s['zones'], 20, cls.ZONE2) and s['zones'] and all(word(z['zone'], 24) and z['owner'] in ('ours', 'nobody', 'enemy') and z['place'] in ('our side', 'enemy side', 'middle') and pos(z['pos']) and count(z.get('enemy_units')) and word(z.get('coming') or '', 40) and z.get('no_group') in (None, True) and there(z.get('taker'), 60) and there(z.get('lane'), 24) and (z.get('lane_order') is None or type(z['lane_order']) is int and 1 <= z['lane_order'] <= 20) and (z.get('our_points_here') is None or num(z['our_points_here'])) and (z.get('remembered') is None or isinstance(z['remembered'], dict) and set(z['remembered']) <= {'points', 'seconds_ago', 'units'} and count(z['remembered'].get('units'))) for z in s['zones'])
             and s.get('memory') in (None, True) and s.get('one_group') in (None, True) and (s.get('open_group') is None or num(s['open_group'])) and count(s.get('killed_us_unseen')) and count(s.get('planes_seen_5min')) and (s.get('enemy_army') is None or isinstance(s['enemy_army'], dict) and len(s['enemy_army']) <= cls.TYPES and all(word(k, 24) and isinstance(v, list) and len(v) == 3 and all(map(num, v)) for k, v in s['enemy_army'].items()))
             and rows(s['groups'], 20, cls.GROUP2) and s['groups'] and all(isinstance(g['group'], str) and re.fullmatch(r'\d{1,9}[A-D]', g['group']) and count(g['units']) and all(g.get(k) is None or num(g[k]) for k in ('aa', 'ready', 'on_the_road')) and pos(g['pos']) and word(g.get('state') or '', 160) and word(g.get('going_for') or '', 24) and word(g.get('order') or '', 20) and word(g.get('side') or '', 8) and word(g.get('refused') or '', 140) and there(g.get('lane'), 24) and all(word(x, 24) for x in g.get('left_behind') or []) for g in s['groups'])
@@ -717,7 +724,7 @@ def main():
                     if path == 'general' and st.get('v') == 2 and any(b.get('unit_limits') for b in st['bots']): text = json.dumps({**st, 'unit_limits_rule': LIMITS}, ensure_ascii=False)
                     own = tune(); lim = book(match) if own.pop('unit_limits_server', 0) > 0 and limits and path == 'general' and st.get('v') == 2 else None      # the public 1.0.0 does not count itself (limits.py; its own switch, never sent to the game)
                     if income and own.get('income_dynamic', 0) > 0 and path == 'general' and st.get('v') == 2: own['income_factor'], rec['income'] = purse_of(match).step(st, own, ratio)      # income.py: one number for each match
-                    own = {k: v for k, v in own.items() if k.split('@')[0] not in SERVER}
+                    own = {k: v for k, v in own.items() if k.split('@')[0] not in (*SERVER, 'worth_ratio')}
                     if lim: text = text if (seen := lim.see(st)) is st else json.dumps(seen, ensure_ascii=False)
                     if lim and not lim.off: lim.lines_most = max(1, int(own.get('buys_per_answer', 3))); own['buys_per_answer'] = lim.lines_most + 1      # one more, for the stamp
                     raw, use = model(match, level, st.get('group', '') if level == 'officer2' else '').ask(text); m = re.search(r'\{.*\}', raw, re.S); ans = json.loads(m.group(0)); ans.pop('tune', None); ans.update({'tune': own} if own else {}); ans = Gate.clean(gs, ans) if gate else ans; over = lim.cut(st, ans) if lim else []; rec.update(({'limits': lim.record()} if lim else {}) | ({'over_limit': over} if over else {})); out = json.dumps(ans)

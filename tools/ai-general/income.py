@@ -13,18 +13,24 @@ All numbers are in tune.json and none of these names goes to the game (NAMES). W
 NAMES = {'income_dynamic': 0, 'income_max': 1.6, 'income_min': 1.1, 'worth_sign': 1, 'worth_share': 0.65, 'worth_money': 0.33, 'worth_low': 0.8, 'worth_high': 1.4, 'income_from': 180, 'income_per_minute': 0.1}; HEADS = 6.5; PLANE = 240; PLAIN = 1.5      # PLAIN: the game's own income_factor, when tune.json has none
 class Income:
     """one match"""
-    def __init__(self): self.now, self.at = None, None
+    def __init__(self): self.now, self.at, self.last = None, None, None
     @staticmethod
     def tick(st):
         """1: he ticks on the players, -1: they on him, 0: neither or not told"""
         c = st.get('score') or {}; a, b = c.get('our_zone_points'), c.get('their_zone_points')
+        if any(v is not None and (type(v) not in (int, float) or v < 0) for v in (a, b)): raise ValueError('zone points')
         return 0 if a is None or b is None else (a > b) - (a < b)
     @staticmethod
     def worth(st, n, ratio=None):
         """his fighting units by the players'; None: not told. ratio: the game's own count (build 611 on)"""
         if ratio is not None: return ratio
         e = st.get('enemy_total_estimate')
-        if n['worth_sign'] <= 0 or not e or st.get('our_points') is None: return None
+        if n['worth_sign'] <= 0 or e is None or st.get('our_points') is None: return None
+        def valid(v): return type(v) in (int, float) and v >= 0
+        if not all(valid(v) for v in (e, st['our_points'], st.get('we_destroyed'), st.get('enemy_income_factor')) if v is not None): raise ValueError('army estimate')
+        if not e: return None
+        for bot in st['bots']:
+            if not valid(bot.get('money')) or not valid((bot.get('support') or {}).get('Air', 0)) or bot.get('refund_coming') is not None and not valid(bot['refund_coming']): raise ValueError('bot estimate')
         if (e + (st.get('we_destroyed') or 0)) / (1500 + 200 * (st.get('enemy_income_factor') or 1) * max(0, st['t']) / 60) > HEADS: return None      # start and income of one player up to now; a side has five at most, and what a side gets extra for a bad K/D is under a sixth
         ours = st['our_points'] - PLANE * sum((b.get('support') or {}).get('Air', 0) for b in st['bots'])
         if ours <= 0 or sum((b.get('money') or 0) + (b.get('refund_coming') or 0) for b in st['bots']) > n['worth_money'] * ours: return None
@@ -34,12 +40,17 @@ class Income:
         plain = tune.get('income_factor', PLAIN)
         try:
             n = {k: tune.get(k, v) for k, v in NAMES.items()}; t = st['t']
-            if type(t) is not int or self.at is not None and t < self.at: raise ValueError(f'time {self.at} -> {t}')
-            dt = 0 if self.at is None else t - self.at; self.at = t; tick, w = self.tick(st), self.worth(st, n, ratio)
+            if type(t) is not int: raise ValueError('time')
+            if self.at is not None and t < self.at:
+                return self.last, {'factor': self.last, 'why': f'stale time {self.at} -> {t}'}
+            # The fixed opening earns no movement. Ignore stale packets without moving the clock.
+            dt = 0 if self.at is None else max(0, t - max(self.at, n['income_from']))
+            tick, w = self.tick(st), self.worth(st, n, ratio)
             by = 0 if w is None else (w >= n['worth_high']) - (w <= n['worth_low']); up, down = tick < 0 or by < 0, tick > 0 or by > 0
             want = plain if up == down else n['income_max'] if up else n['income_min']; sign = 'cancel' if up and down else 'none' if not up and not down else 'both' if tick and by else 'tick' if tick else 'worth'
             if t < n['income_from'] or self.now is None: self.now = plain
             else: most = max(0.0, n['income_per_minute']) * dt / 60; self.now += max(-most, min(most, want - self.now))
             f = plain if t < n['income_from'] else want if abs(want - self.now) < 1e-9 else round(round(self.now * 20) / 20, 2)
+            self.at, self.last = t, f
             return f, {'factor': f, 'sign': sign, 'goes_to': want, 'tick': tick} | ({} if w is None else {'worth': round(w, 2), 'by': 'game' if ratio is not None else 'estimate'})
         except Exception as e: return plain, {'factor': plain, 'why': f'{type(e).__name__}: {e}'[:120]}
