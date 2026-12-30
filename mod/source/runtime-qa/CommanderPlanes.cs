@@ -112,7 +112,25 @@ internal static partial class Commander
     // attack that ends sends the plane to its own position. So first a move home with radius 0, then the return. The general's planes did without until 30 Dec 2026: 114 orders, all obeyed (g101 to g119). homeSeen: when and how far from its plane spawn
     // Osama 30 Dec 2026, fight 10362721: "I also just watched him circle planes over the enemy after it was done striking instead of returning to base". Ordered home at 649 s a Su-30SM fired again at 658 and was lost at 662; a MiG-35 circled 19 s
     // over the enemy with its last missile gone. 13 of that match's 17 lost planes died after they were done. So the general's planes too: first every order is taken from them, then the move, then the return, and they hold their fire on the way
-    // (PlaneHomeClean; a second order home, HomeCheck, the same). An enemy plane on them (plane_turns_to_fight) frees the fire again
+    // (PlaneHomeClean; a second order home, HomeCheck, the same). An enemy plane on them (plane_turns_to_fight) frees the fire again. Flares do not wait for it: CounterMeasuresSystem asks for no HoldFireComponent, in its query or behind it (read in
+    // GameAssembly 27569374). Whether hold fire stops the attacks the game hands out is not proven: HomeLook counts the shots after the order
+    sealed class HomeTrip { public float At, Out = -1f, Far = -1f; public int Rounds = -1, Shots, Again; public string Did = ""; }
+    static readonly Dictionary<int, HomeTrip> homeTrips = new(); static int homeTripLogs;
+    static int RoundsOf(int u) { try { return entByUid.TryGetValue(u, out var e) && e.IsAlive && BotPlaneGuns.Read(e) is { known: true } l ? l.rounds : -1; } catch { return -1; } }
+    // every pass on the way home: shots since the order, on our side of the front or not. true: 5 s after the last order it is no nearer to its spawn, or it fired: the whole order again, three times at most
+    static bool HomeLook(Bot b, int u, float far, float now)
+    {
+        if (!homeTrips.TryGetValue(u, out var h)) return false; h.Far = far; int r = RoundsOf(u), fired = h.Rounds >= 0 && r >= 0 && r < h.Rounds ? h.Rounds - r : 0; if (r >= 0) h.Rounds = r; if (fired > 0) { h.Shots += fired; S(b, "plane_home_shots", fired); }
+        var p = PosOf(u); if (h.Out < 0f && p != Vector3.zero && Flat(p, b.Spawn) < Flat(b.Goal, b.Spawn)) h.Out = now;
+        if (!homeSeen.TryGetValue(u, out var l) || now - l.at < 5f || h.Again >= 3 || far < PlaneRules.AtHome || far < l.far - 1f && fired == 0) return false;
+        h.Again++; S(b, "plane_home_repeat"); if (Few(homeTripLogs++, 80)) Log($"FA_PLANE_HOME bot {b.Uid} t={now - b.BattleAt:0}: plane {u}, {now - h.At:0} s after the order home, {(fired > 0 ? $"fired {fired}" : "is no nearer")} ({l.far:0} -> {far:0}), it is carrying out {OrderOf(u)}: ordered again, {h.Again} of 3"); return true;
+    }
+    // it is gone: came home or was lost
+    static void HomeEnd(Bot b, int u, float now)
+    {
+        if (!homeTrips.Remove(u, out var h)) return; bool home = h.Far >= 0f && h.Far < PlaneRules.AtHome + 1500f; S(b, home ? "plane_home_arrived" : "plane_home_lost");
+        if (Few(homeTripLogs++, 80)) Log($"FA_PLANE_HOME bot {b.Uid} t={now - b.BattleAt:0}: plane {u} {(home ? "came home" : "LOST on its way home")} {now - h.At:0} s after the order, {h.Shots} shots after it, {(h.Out < 0f ? "never on our side of the front" : $"on our side after {h.Out - h.At:0} s")}, ordered again {h.Again} times; at the order it was carrying out {h.Did}");
+    }
     static readonly Dictionary<int, (float at, float far)> homeSeen = new(); static readonly HashSet<int> homeQuiet = new();
     static float HomeFar(Bot b, Vector3 p, out Vector3 spawn) { spawn = b.PlaneSpawns.Count == 0 ? Vector3.zero : b.PlaneSpawns.OrderBy(s => Flat(s.pos, p)).First().pos; return spawn == Vector3.zero || p == Vector3.zero ? -1f : Flat(spawn, p); }
     static int homeCleanLogs; static void Quiet(EcsEventBus bus, Bot b, int u, bool on) { if (on ? !homeQuiet.Add(u) : !homeQuiet.Remove(u)) return; try { bus.Commands.HoldFireCommand.Invoke(Ints(new List<int> { u }), on); } catch (Exception e) { Err("plane hold fire", e); } }
@@ -120,7 +138,7 @@ internal static partial class Commander
     {
         foreach (var u in units)
         {
-            if (AiRules.PlaneHomeClean.On(b.Group.Plus) && !Locked(u)) { string did = OrderOf(u); ClearOrders(u); Quiet(bus, b, u, true); S(b, "plane_home_clean"); if (Few(homeCleanLogs++, 60)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: plane {u} home, it was carrying out {did}"); }
+            if (AiRules.PlaneHomeClean.On(b.Group.Plus) && !Locked(u)) { string did = OrderOf(u); ClearOrders(u); Quiet(bus, b, u, true); S(b, "plane_home_clean"); if (!homeTrips.ContainsKey(u)) { homeTrips[u] = new() { At = now, Did = did, Rounds = RoundsOf(u) }; if (Few(homeCleanLogs++, 60)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: plane {u} home, it was carrying out {did}"); } }
             var one = Ints(new List<int> { u }); float far = HomeFar(b, PosOf(u), out var to); homeSeen[u] = (now, far);
             if (far >= 0f) CmdDrive(bus, new MoveComplexData { TargetVector = to, PathfindingMethod = PathfindingMethod.Normal, RulesOfEngagement = RulesOfEngagementEnum.Aggressive, TransportBehavior = TransportBehaviorEnum.Nothing,
                 DuringRide = DuringRideEnum.StayLoaded, ErrorRadius = 25f, LimitSpeed = false, UnitList = one, AggressiveRadius = new AggressiveRadiusData(0, 0, 0), NodeID = -9106 });
@@ -134,7 +152,7 @@ internal static partial class Commander
         if (AiRules.PlaneHomeClean.On(b.Group.Plus)) { bool hunted = Hunted(tf, now); foreach (var u in tf.Units) if (homeQuiet.Contains(u) || !hunted && homeSeen.ContainsKey(u)) Quiet(bus, b, u, !hunted); }   // an enemy plane aims at it: it may fire
         foreach (var u in tf.Units.ToList())
         {
-            float far = HomeFar(b, PosOf(u), out _); if (far < 0f) continue; if (!homeSeen.TryGetValue(u, out var l) || l.far < 0f) { homeSeen[u] = (now, far); continue; }
+            float far = HomeFar(b, PosOf(u), out _); if (far < 0f) continue; if (AiRules.PlaneHomeClean.On(b.Group.Plus) && HomeLook(b, u, far, now)) { HomeOrder(bus, b, new List<int> { u }, now); continue; } if (!homeSeen.TryGetValue(u, out var l) || l.far < 0f) { homeSeen[u] = (now, far); continue; }
             if (now - l.at < PlaneRules.LookAgain) continue; if (!PlaneRules.Again(l.far, far)) { homeSeen[u] = (now, far); continue; }
             S(b, "plane_home_again"); if (Few(againLogs++, 40)) Log($"FA_PLANE_HOME_AGAIN bot {b.Uid} t={now - b.BattleAt:0}: {unitIdOf.GetValueOrDefault(u)} uid {u} is {far:0} from its plane spawn, {l.far:0} {now - l.at:0} s ago (closed {l.far - far:0}): ordered home again");
             HomeOrder(bus, b, new List<int> { u }, now);
