@@ -1766,6 +1766,8 @@ import hj73d_team_price_1229;print('HJ-73D TEAM PRICE 1229',json.dumps(hj73d_tea
 import china_infantry_1229;print('CHINA INFANTRY 1229',json.dumps(china_infantry_1229.apply(t,g,ok,rec)))
 # Blood Wolves: 8 CH-901 instead of 12 (Lateralus 29 Dec 11:49). See lateralus/blood_wolves_ch901_1229.py.
 import blood_wolves_ch901_1229;print('BLOOD WOLVES CH-901 1229',json.dumps(blood_wolves_ch901_1229.apply(t,g,ok,rec)))
+# ZRZ-100 HJ-16 1,600 m, VU-T10 55 points (Osama 29 Dec 22:07). See osama_zrz100_vut10_1229.py.
+import osama_zrz100_vut10_1229;print('ZRZ-100 VU-T10 1229',json.dumps(osama_zrz100_vut10_1229.apply(t,g,ok,rec)))
 # KF51 Panther: its own 130 mm gun, autoloader, 12 / 6 / 6 rounds (Osama 29 Dec 02:15-02:17). New rows last in the uk block. See osama_kf51_1229.py.
 import osama_kf51_1229
 with g.scope('uk'):print('KF51 1229',json.dumps(osama_kf51_1229.apply(t,g,ok,rec)))
