@@ -1,0 +1,116 @@
+"""SEAD planes in groups by match time, for the general's bots of the PUBLIC BUILD 615 ONLY (Osama 30 Dec 2026, 02:19: "Deepseek should bring out SEAD missiles in 2-3 groups instead of single"; "maybe after 10 minutes he brings sead in groups of
+2 and then after 25 minutes its groups of 3"; Virgil V432, V472, V474; TARS #865). Builds from 616 on do it themselves (AiBuy.SeadGroup), 609 and 611 keep what they have.
+Before sead_two_at: nothing here. From then on:
+ - THE BRAKE. In 615 the staff buys a strike plane and one SEAD plane behind it; a single SEAD plane is only ever bought that way (Cover). strike_every, sent for every bot, stops both. Fighters and everything on the ground go on.
+ - THE GROUP. One bot pays all of it when its purse covers it; else the bots pay it together. Each plane is a "flight" line, which the game starts in its next look at that bot. A line goes out only when the PURSE of its bot covers it.
+   What is really left counts: "max N" of the deck text first, unit_limits once a plane was used. A bot mixes two SEAD models before a group gets smaller; a group gets smaller only when the decks have no more planes, never for lack of money.
+ - THE STRIKE PLANE. In the same answer the brake is off for the bots of the group that still have STRIKE in the purse, for BEHIND seconds: the staff picks plane and bombs by the target, as always.
+ - WHEN. A known long-range SAM or his own request: as soon as the purses cover the group. Else only with money for the strike plane. Not while a SEAD plane is up, not before the pause of the staff, longer when no strike plane followed the last group.
+   A bot that has just lost planes sits out as long as its staff does (100 s for each plane of the last 5 min).
+ - THE FLOOR (strike_gap_max, 300 s, 0: none). When the team has bought no strike plane for that long, the brake is off until one is up, also in an answer that starts a group (TARS #866). The staff then buys strike plane and ONE SEAD plane: meant so, counted as "floor" (Virgil V474: about 1.5 a match).
+ - NO GROUP POSSIBLE. With fewer than two SEAD planes left in all decks the brake is off for good: the staff buys as always.
+ - THE NEXT ANSWER replaces every line that is not bought yet, and one in twelve comes under 4 s after the last. So the answer behind a group waits until HOLD seconds have gone since the group left (hold()).
+ - HIS OWN SEAD LINES are bought one by one in 615. They are taken out and make the group due. He keeps the last word: "alone": true buys that one plane by itself, and in that answer no group starts.
+ready() and most() are the one check for the text he reads and for what is done here: without a deck (the bridge was restarted in the match), with the switch off, in another build, after a fault or with fewer than two planes left neither happens."""
+import re, time
+NAMES = {'sead_two_at': 0, 'sead_three_at': 1e9, 'strike_gap_max': 300}; BUILDS = (615,); EVERY, OFF, STRIKE, BEHIND, ALONE, HOLD = 100, 3600, 330, 45, 240, 6
+def size(t, tune):
+    """how many SEAD planes start together at this second; two_at 0 or missing: always one, as before"""
+    n = {k: tune.get(k, v) for k, v in NAMES.items()}
+    if n['sead_two_at'] <= 0 or t < n['sead_two_at']: return 1
+    return 3 if t >= n['sead_three_at'] else 2
+def plain(n): return re.sub(r'\s+', ' ', str(n)).strip().lower()
+class Groups:
+    """one match"""
+    def __init__(self): self.decks, self.caps, self.off, self.at, self.free, self.asked, self.had, self.lost, self.alone, self.t, self.left_at, self.seen, self.after, self.struck = {}, {}, '', -9999, {}, -9999, {}, {}, False, None, None, None, False, None; self.sum = {'groups': [], 'strikes_before': 0, 'strikes_after': 0, 'longest_without_strike': 0, 'alone': 0, 'floor': 0}
+    def ready(self, st, tune):
+        """before he is asked: learns the decks from the first state. True: groups are made in this match, from sead_two_at on"""
+        try:
+            if tune.get('sead_two_at', 0) <= 0 or st.get('v') != 2 or st.get('build') not in BUILDS or self.off: return False
+            if not self.decks and any(b.get('sead_planes') for b in st['bots']):
+                self.decks = {b['bot']: [p for p in b.get('sead_planes') or [] if p['price'] > 0] for b in st['bots']}
+                for b in st['bots']:      # "SEAD = MiG-35 230 max 2, ..." of the deck text
+                    d = re.sub(r'\s+', ' ', str(b.get('deck') or '')).lower(); self.caps[b['bot']] = {p['name']: int(m[1]) if (m := re.search(re.escape(plain(p['name'])) + r' \d+ max (\d+)', d)) else 9 for p in self.decks[b['bot']]}
+            return bool(self.decks)
+        except Exception as e: self.off = f'{type(e).__name__}: {e}'[:200]; return False
+    def hold(self, started, now=time.monotonic, sleep=time.sleep):
+        """right before the answer leaves"""
+        if self.left_at is not None and (w := self.left_at + HOLD - now()) > 0: sleep(min(w, HOLD))
+        self.left_at = now() if started else None
+    def left(self, b, name):
+        m = next((v for k, v in (b.get('unit_limits') or {}).items() if plain(k) == plain(name)), None)
+        if m is None: return self.caps.get(b['bot'], {}).get(name, 9)
+        m = re.search(r'(\d+) left', m); return int(m[1]) if m else 0
+    def shelf(self, b):
+        """the bot's SEAD planes that are left, one entry each, the one first that the game itself would take (AiBuy.BestSead: enough missiles, then the price), then its other models"""
+        l = [p for p in self.decks.get(b['bot'], []) if self.left(b, p['name']) > 0]
+        if not l: return []
+        need = min(4, max(p['missiles'] for p in l)); l.sort(key=lambda p: (p['missiles'] < need, p['price'])); return [(p['name'], p['price']) for p in l for _ in range(min(3, self.left(b, p['name'])))]
+    def most(self, st, tune):
+        """how many can start together at this second: the step by time, never more than the decks have left. 0: fewer than two left, no groups any more"""
+        n = size(st['t'], tune); return n if n < 2 else min(n, left) if (left := sum(len(self.shelf(b)) for b in st['bots'])) > 1 else 0      # at most three of a model counted: enough to know
+    def told(self, st, tune):
+        """the number he reads: the one step() works with; 1 (planes one by one, no rule text) when no group is possible any more, because his last questions still say 3. 0: he is told nothing, the state is older than the last one"""
+        try: return 0 if self.t is not None and st['t'] < self.t else max(1, self.most(st, tune))
+        except Exception as e: self.off = f'{type(e).__name__}: {e}'[:200]; return 0
+    def group(self, bots, n, strike):
+        """{bot: [(name, price)]}, or None. strike: one bot of it must have the money for the strike plane left. The strike plane's bot gives one plane, the others as even as it goes: the purses last longest"""
+        s = {b['bot']: self.shelf(b) for b in bots}; m = {b['bot']: b.get('plane_fund') or 0 for b in bots}; cost = lambda k, i: sum(p for _, p in s[k][:i]); got = {}
+        if strike:
+            lead = [k for k in s if s[k] and m[k] >= cost(k, 1) + STRIKE]
+            if not lead: return None
+            first = max(lead, key=lambda k: m[k] - cost(k, 1)); got[first] = 1
+        else: first = None
+        whole = [k for k in s if len(s[k]) >= n and m[k] >= cost(k, n) + (STRIKE if strike else 0)]
+        if whole: k = max(whole, key=lambda k: m[k] - cost(k, n)); return {k: s[k][:n]}
+        while sum(got.values()) < n:
+            free = [k for k in s if got.get(k, 0) < len(s[k]) and m[k] - cost(k, got.get(k, 0) + 1) >= (STRIKE if k == first else 0)]
+            if not free: return None
+            k = max(free, key=lambda k: m[k] - cost(k, got.get(k, 0))); got[k] = got.get(k, 0) + 1
+        return {k: s[k][:i] for k, i in got.items()}
+    def watch(self, bots, t, after=False):
+        """planes that are gone and brought no refund were lost; strike planes that came are counted for the summary and for the floor"""
+        if self.seen is None: self.seen = {}
+        if after and not self.after: self.after = True; self.struck = t
+        if after: self.sum['longest_without_strike'] = max(self.sum['longest_without_strike'], t - self.struck)
+        for b in bots:
+            up, back = sum((b.get('air') or {}).values()), b.get('refund_coming') or 0; was = self.had.get(b['bot'])
+            if was and up < was[0] and back <= was[1]: self.lost.setdefault(b['bot'], []).extend([t] * (was[0] - up))
+            st = (b.get('air') or {}).get('strike') or 0; new = max(0, st - self.seen.get(b['bot'], 0)); self.seen[b['bot']] = st
+            if new: self.sum['strikes_after' if after else 'strikes_before'] += new; self.struck = t
+            self.had[b['bot']] = up, back; self.lost[b['bot']] = [x for x in self.lost.get(b['bot'], []) if t - x <= 300]
+    def rests(self, b, t): l = self.lost.get(b['bot'], []); return bool(l) and t - l[-1] < min(300, 100 * len(l))
+    def step(self, st, ans, tune, alone=()):
+        """changes the answer; gives back what goes into the record, None: nothing to do with this state"""
+        if not self.ready(st, tune): return {'off': self.off} if self.off else None
+        try:
+            t, bots, buy = st['t'], st['bots'], ans.get('buy')
+            if self.t is not None and t < self.t: raise ValueError(f'time {self.t} -> {t}')
+            self.t = t; n = self.most(st, tune); self.watch(bots, t, n != 1)
+            if n == 1: return None
+            if not n: return {'group': 0, 'why': 'fewer than two SEAD planes left in all decks'}
+            every = tune.get('strike_every', EVERY); up = {b['bot']: b.get('air') or {} for b in bots}; sead = {(k, plain(p['name'])) for k, l in self.decks.items() for p in l}
+            # his own lines
+            mine = [q for q in buy or [] if not q.get('flight') and (q.get('bot'), plain(q.get('unit', ''))) in sead]; by_word = [q for q in mine if (q.get('bot'), plain(q.get('unit', ''))) in alone]; mine = [q for q in mine if q not in by_word]; self.sum['alone'] += len(by_word)
+            for q in by_word: q['count'] = 1
+            if mine: self.asked = t; buy = [q for q in buy if q not in mine]
+            if self.at > -9999 and t - self.at <= BEHIND + 30 and any(a.get('strike') for a in up.values()): self.alone = False
+            rec = {'group': n}; sam, his = bool(st.get('long_range_sams')), t - self.asked <= 90; pause = every if sam or his or not self.alone else max(every, ALONE)
+            flying = any(a.get('SEAD') for a in up.values()); ready = [b for b in bots if not self.rests(b, t)]; got = None
+            if not flying and not by_word and t - self.at >= pause and not ans.get('no_planes'): got = self.group(ready, n, True) or (self.group(ready, n, False) if sam or his else None)
+            if got:
+                self.at, self.asked, self.alone = t, -9999, True; by = {b['bot']: b for b in bots}; lines = []; self.free = {}
+                for k, l in got.items():
+                    for name in dict(l): lines.append({'bot': k, 'unit': name, 'count': sum(x == name for x, _ in l), 'group': 'A', 'flight': True})
+                    if by[k]['plane_fund'] - sum(p for _, p in l) >= STRIKE: self.free[k] = t + BEHIND
+                buy = lines + (buy or []); rec['start'] = {k: ', '.join(f'{sum(x == name for x, _ in l)} {name}' for name in dict(l)) for k, l in got.items()}; rec['for'] = 'SAM' if sam else 'his' if his else 'strike'; self.sum['groups'].append([t, n, len(got)])
+            gap = tune.get('strike_gap_max', NAMES['strike_gap_max']); late = gap > 0 and t - self.struck >= gap
+            if late: rec['floor'] = round(t - self.struck); self.sum['floor'] += 1
+            own = dict(ans.get('tune') or {}); own['strike_every'] = every if late else OFF; own['flight_save'] = 1200      # never fewer planes than asked for: short of money the line is gone with the next answer
+            for k, until in self.free.items():
+                if t < until and not late: own[f'strike_every@{k}'] = 0
+            if got: own['buys_per_answer'] = own.get('buys_per_answer', 3) + 2      # his own three stay his
+            ans['tune'] = own
+            if buy is not None: ans['buy'] = buy
+            return rec
+        except Exception as e: self.off = f'{type(e).__name__}: {e}'[:200]; return {'off': self.off}

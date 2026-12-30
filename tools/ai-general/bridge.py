@@ -10,6 +10,8 @@ try: import limits   # beside this file: the unit limits for the public 1.0.0
 except Exception as e: limits = None; print(f'UNIT LIMITS OFF, limits.py: {e!r}', flush=True)
 try: import income   # the income by how the match stands
 except Exception as e: income = None; print(f'DYNAMIC INCOME OFF, income.py: {e!r}', flush=True)
+try: import sead   # SEAD planes in groups by match time, build 615 only
+except Exception as e: sead = None; print(f'SEAD GROUPS OFF, sead.py: {e!r}', flush=True)
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 GAME = """This is Broken Arrow, a real-time tactics game (modern combined arms). Your team holds zones on a map; every zone you own gives its points all the time, so the
@@ -259,6 +261,8 @@ def purse(t):
 for _l in [k for k in SYSTEM if k.startswith('general2free')]: SYSTEM[_l + '+air'] = purse(SYSTEM[_l])
 # what stands in the state beside "unit_limits" (build 611 on, while its number unit_limits is on; Osama 29 Dec 2026, 21:57: "he can't bring above the unit limit"). The game counts and refuses at the purchase (CommanderLimits.cs). The server counts
 # nothing: from the lines of the last 45 s it cannot tell one purchase from two, and it does not see what the staff buys (TARS #862)
+# beside "sead_group" from the first step on, only where sead.py makes the groups (V432, V444, V472)
+SEAD_RULE = 'SEAD planes start together, "sead_group" of them at this minute, and a strike plane goes in behind them. When you ask for a SEAD plane by name, you get the whole group as soon as the purses for planes cover it: ask for that many in one line ("count"). Only when you want a single one on purpose, add "alone": true to the line.'
 LIMITS = 'A bot may bring of one unit only as many as a player\'s deck allows, for the whole match; what is destroyed is used up, what comes home is free again. "unit_limits" shows for each unit the bot has used how many of how many. Never ask for a unit with none left: it cannot be bought any more. Plan with other units of that bot\'s deck, or with another bot whose deck has it.'
 SYSTEM['officer2'] = """You are the officer of ONE battle group in Broken Arrow, a real-time tactics game. The general gave the group its job, a zone. You give its squads on foot their goals: a place and a task. The tanks and IFVs are led by the staff.
 
@@ -319,6 +323,7 @@ def tuned(t):
     ok = lambda k, v: isinstance(k, str) and re.fullmatch(r'[a-z0-9_]{1,40}(@\d{1,9})?', k) and isinstance(v, (int, float)) and not isinstance(v, bool) and abs(v) < 1e6   # NaN is not below it
     return dict([(k, v) for k, v in t.items() if ok(k, v)][:200]) if isinstance(t, dict) else {}
 SERVER = ('income_dynamic', 'score_first', 'income_max', 'income_min', 'worth_sign', 'worth_share', 'worth_money', 'worth_low', 'worth_high', 'income_from', 'income_per_minute')   # numbers for income.py: the game does not know them and would write a line about them with every answer
+SEAD_OWN = ('sead_two_at', 'sead_three_at', 'strike_gap_max')   # numbers for sead.py; the game reads the first two itself from build 616 on
 BEFORE = ('start_factor', 'income_factor')   # what the host's lobby asks for before the map loads (GET /numbers; StartNumbers.cs in the mod, Lateralus 28 Dec 2026): starting points and income of the general's side
 class Unknown(int):
     """known_enemy of a zone nobody has looked at: 0 for the triggers, as before, but a reminder says "unknown" and not 0"""
@@ -677,7 +682,13 @@ def main():
     p.add_argument('--url', default='https://opencode.ai/inference/go/openai/v1'); p.add_argument('--key-file', default='~/.config/ba-codex/opencode.key'); p.add_argument('--log', default='/tmp/ai-general.jsonl');
     p.add_argument('--gpt-key', default='~/.config/ba-codex/openai.key'); p.add_argument('--public', action='store_true', help='questions come from any host: Gate'); p.add_argument('--day-usd', type=float, default=150.0, help='emergency stop for abuse, not a budget'); p.add_argument('--stop-at', type=int, default=0, choices=[0, *range(50, 96)], metavar='0 or 50-95', help='0, the default: never stop (Osama 26 Dec 2026: "take off all limits"). 50-95: ask nothing once a limit of the OpenCode plan is this many %% used; other work runs on that plan'); a = p.parse_args(); OpenAI.stop = a.stop_at
     live, lock = {}, threading.Lock(); gate = Gate(os.path.join(os.path.dirname(os.path.abspath(a.log)), 'STOP'), a.day_usd) if a.public else None
-    began = set(); books = {}; purses = {}
+    began = set(); books = {}; purses = {}; flights = {}
+    def flights_of(match):
+        with lock:
+            if match not in flights:
+                for k in list(flights)[:-40]: flights.pop(k)
+                flights[match] = sead.Groups()
+            return flights[match]
     def purse_of(match):
         with lock:
             if match not in purses:
@@ -705,13 +716,14 @@ def main():
             code, out = (200, json.dumps({'tune': {k: v for k, v in tune().items() if k in BEFORE}})) if self.path.strip('/') == 'numbers' else (404, '{}')
             b = out.encode(); self.send_response(code); self.send_header('Content-Type', 'application/json'); self.send_header('Content-Length', str(len(b))); self.end_headers(); self.wfile.write(b)
         def do_POST(self):
-            path, _, match = self.path.strip('/').partition('/'); text = self.rfile.read(int(self.headers.get('Content-Length', 0))).decode(); t = time.time(); rec = dict(time=round(t, 1), match=match, level=path); code, out = 200, '{}'
+            path, _, match = self.path.strip('/').partition('/'); text = self.rfile.read(int(self.headers.get('Content-Length', 0))).decode(); t = time.time(); rec = dict(time=round(t, 1), match=match, level=path); code, out = 200, '{}'; air = None
             try:
                 if gate and path != 'general': raise PermissionError('only general')
                 if path == 'end':
                     with lock:
                         for k in [k for k in live if k[0] == match]: live.pop(k).close()
-                        began.discard(match); books.pop(match, None); purses.pop(match, None)
+                        began.discard(match); books.pop(match, None); purses.pop(match, None); g = flights.pop(match, None)
+                    if g and (g.sum['groups'] or g.sum['strikes_before']): rec['sead_summary'] = g.sum      # [second, planes, bots] of every group, strike planes before and after the first step, the longest time without one
                 else:
                     if gate:
                         with lock: gs = gate.check(match, text)
@@ -722,17 +734,24 @@ def main():
                     if isinstance(st, dict) and 'worth_ratio' in st: ratio = rec['worth_ratio'] = st.pop('worth_ratio'); text = json.dumps(st, ensure_ascii=False, separators=(',', ':'))      # what both sides really have (build 611 on, CommanderWorth.cs): for the income only, he must never see it (Osama 28 Dec 2026: "No don't let Deepseek see the whole army")
                     level = ('general2free' if st.get('free') else 'general2') + ('+memory' if st.get('memory') else '' if st.get('one_group') and st.get('free') else '+dev8' if gate else '') + ('+one' if st.get('one_group') and st.get('free') else '') + ('+open' if st.get('one_group') and st.get('free') and opening(match, st) else '') + ('+unknown' if st.get('unknown') and st.get('free') else '') + ('+own' if st.get('own_zones') and st.get('free') else '') + ('+air' if st.get('free') and any(0 < (b.get('air_share') or 0) <= 1 for b in st['bots']) else '') if path == 'general' and st.get('v') == 2 else path
                     if path == 'general' and st.get('v') == 2 and any(b.get('unit_limits') for b in st['bots']): text = json.dumps({**st, 'unit_limits_rule': LIMITS}, ensure_ascii=False)
-                    own = tune(); lim = book(match) if own.pop('unit_limits_server', 0) > 0 and limits and path == 'general' and st.get('v') == 2 else None      # the public 1.0.0 does not count itself (limits.py; its own switch, never sent to the game)
+                    own = tune(); numbers = dict(own); air = flights_of(match) if sead and path == 'general' and numbers.get('sead_two_at', 0) > 0 and st.get('build') in sead.BUILDS else None; air = air if air and air.ready(st, numbers) else None      # one check for the text and for the groups
+                    lim = book(match) if own.pop('unit_limits_server', 0) > 0 and limits and path == 'general' and st.get('v') == 2 else None      # the public 1.0.0 does not count itself (limits.py; its own switch, never sent to the game)
                     if income and own.get('income_dynamic', 0) > 0 and path == 'general' and st.get('v') == 2: own['income_factor'], rec['income'] = purse_of(match).step(st, own, ratio)      # income.py: one number for each match
-                    own = {k: v for k, v in own.items() if k.split('@')[0] not in (*SERVER, 'worth_ratio')}
+                    own = {k: v for k, v in own.items() if k.split('@')[0] not in (*SERVER, 'worth_ratio', *(SEAD_OWN if (st.get('build') or 0) < 616 else SEAD_OWN[2:]))}
                     if lim: text = text if (seen := lim.see(st)) is st else json.dumps(seen, ensure_ascii=False)
+                    if air and (k := air.told(st, numbers)): text = json.dumps({**json.loads(text), 'sead_group': k, **({'sead_group_rule': SEAD_RULE} if k > 1 else {})}, ensure_ascii=False)
                     if lim and not lim.off: lim.lines_most = max(1, int(own.get('buys_per_answer', 3))); own['buys_per_answer'] = lim.lines_most + 1      # one more, for the stamp
-                    raw, use = model(match, level, st.get('group', '') if level == 'officer2' else '').ask(text); m = re.search(r'\{.*\}', raw, re.S); ans = json.loads(m.group(0)); ans.pop('tune', None); ans.update({'tune': own} if own else {}); ans = Gate.clean(gs, ans) if gate else ans; over = lim.cut(st, ans) if lim else []; rec.update(({'limits': lim.record()} if lim else {}) | ({'over_limit': over} if over else {})); out = json.dumps(ans)
+                    raw, use = model(match, level, st.get('group', '') if level == 'officer2' else '').ask(text); m = re.search(r'\{.*\}', raw, re.S); ans = json.loads(m.group(0)); ans.pop('tune', None); ans.update({'tune': own} if own else {}); said = {(q.get('bot'), sead.plain(q.get('unit', ''))) for q in ans.get('buy') or [] if isinstance(q, dict) and q.get('alone') is True} if air and isinstance(ans.get('buy') or [], list) else ()
+                    ans = Gate.clean(gs, ans) if gate else ans
+                    if air and (r := air.step(st, ans, numbers, said)): rec['sead'] = r
+                    if lim and rec.get('sead', {}).get('start'): lim.lines_most += 2
+                    over = lim.cut(st, ans) if lim else []; rec.update(({'limits': lim.record()} if lim else {}) | ({'over_limit': over} if over else {})); out = json.dumps(ans)
                     if gate:
                         with lock: gate.paid(use.get('usd', 0))
                     rec.update(rulebook=level, rules=rules_id(level, os.path.dirname(os.path.abspath(a.log))) if level in SYSTEM else None, state=st, answer=json.loads(out), reminders=list(getattr(model(match, level), 'now', ())) if st.get('v') == 2 else [], **({'command': c} if (c := getattr(model(match, level), 'order', '')) else {}), **use)
             except PermissionError as e: code, out = 403, json.dumps({'error': str(e)}); rec['refused'] = str(e); rec['size'] = len(text)
             except Exception as e: code, out = 502, json.dumps({'error': str(e)[:300]}); rec['error'] = str(e)[:300]
+            if air: air.hold('start' in rec.get('sead', {}))
             rec['seconds'] = round(time.time() - t, 2)
             with lock, open(a.log, 'a') as f: f.write(json.dumps(rec) + '\n')
             b = out.encode(); self.send_response(code); self.send_header('Content-Type', 'application/json'); self.send_header('Content-Length', str(len(b))); self.end_headers(); self.wfile.write(b)
