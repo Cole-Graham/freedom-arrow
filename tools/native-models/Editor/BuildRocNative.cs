@@ -111,14 +111,14 @@ public static class BuildRocNative {
         var parts = new List<string> { BUILDER, JsonUtility.ToJson(u).Replace(",\"mounts\":\"\"", "").Replace(",\"parts\":\"\"", ""), FileMd5(u.body) };   // no mounts, no parts = the hash from before they existed
         foreach (var f in PartFams(u.parts)) FamInputs(f, parts);
         if (u.address == "FA/PLA2/cathq11") parts.Add("mast-panel-1");
-        if ((u.parts ?? "").Contains('@')) parts.Add("joint-2");   // kits on a joint are written the other way since 30 Dec 2026: build them again
+        if ((u.parts ?? "").Contains('@')) parts.Add("joint-3");   // kits on a joint are written the other way since 30 Dec 2026: build them again
         if (BuildSoldiers.Is(u)) { foreach (var f in BuildSoldiers.Inputs(u)) parts.Add(Path.GetFileName(f) + "=" + FileMd5(f)); return Md5(string.Join("\n", parts)); }
         foreach (var fam in u.fams) FamInputs(fam, parts);
         return Md5(string.Join("\n", parts));
     }
     static string TurretHash(TurretCfg t) {
         if (t.parts == "" && t.mounts == "") return Md5(BUILDER, File.ReadAllBytes(t.template));   // as before they existed
-        var l = new List<string> { BUILDER, t.parts, t.mounts, FileMd5(t.template) }; foreach (var f in PartFams(t.parts)) FamInputs(f, l); if (t.parts.Contains('@')) l.Add("joint-2"); return Md5(string.Join("\n", l));
+        var l = new List<string> { BUILDER, t.parts, t.mounts, FileMd5(t.template) }; foreach (var f in PartFams(t.parts)) FamInputs(f, l); if (t.parts.Contains('@')) l.Add("joint-3"); return Md5(string.Join("\n", l));
     }
     static IEnumerable<string> PartFams(string parts) => string.IsNullOrEmpty(parts) ? new string[0] : parts.Split(';').SelectMany(x => x.Split('=')[1].Split(',')).Where(f => f != "");
     static void FamInputs(string fam, List<string> parts) {
@@ -162,7 +162,9 @@ public static class BuildRocNative {
         md5.TransformFinalBlock(data, 0, data.Length); return BitConverter.ToString(md5.Hash).Replace("-", "").ToLowerInvariant();
     }
     // Write an asset made in this run to its path: into the existing asset when there is one (GUID and references kept), else a new asset.
-    internal static T Put<T>(T made, string path) where T : UnityEngine.Object {
+    // fresh: the old asset goes first. For meshes with a bone (kits on a joint): CopySerialized into one that was there left the OLD points under the new triangles, also with the bone set beforehand (seen in the Arsenal and by mesh_check.py, 30 Dec 2026).
+    internal static T Put<T>(T made, string path, bool fresh = false) where T : UnityEngine.Object {
+        if (fresh) AssetDatabase.DeleteAsset(path);
         var have = AssetDatabase.LoadAssetAtPath<T>(path);
         if (have == null) { AssetDatabase.CreateAsset(made, path); return made; }
         EditorUtility.CopySerialized(made, have); EditorUtility.SetDirty(have); UnityEngine.Object.DestroyImmediate(made); return have;
@@ -478,7 +480,7 @@ public static class BuildRocNative {
                 // The one bone of a kit on a joint goes on BEFORE the mesh is written to its asset. Until 30 Dec 2026 AddParts set it afterwards, on the asset: where that asset was there already from the last set, Unity took the OLD points
                 // for it and kept the new triangles. In set 0.2.196 the turret kits of the Scimitar and the Warrior were heaps of torn triangles (Osama 02:31). mesh_check.py looks for it in every bundle
                 if (joint != null) { mesh.boneWeights = Enumerable.Repeat(new BoneWeight { boneIndex0 = 0, weight0 = 1f }, mesh.vertexCount).ToArray(); mesh.bindposes = new[] { joint.worldToLocalMatrix * part.localToWorldMatrix }; }
-                mesh = Put(mesh, $"{OUT}/{mesh.name}.asset");
+                mesh = Put(mesh, $"{OUT}/{mesh.name}.asset", joint != null);
                 var go = new GameObject(L == 0 ? $"FAM_{bone}_{i}" : $"FAM_{bone}_{i}_L{L}"); go.transform.SetParent(part, false);
                 go.AddComponent<MeshFilter>().sharedMesh = mesh;
                 var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = order[i]; rs.Add(mr);
