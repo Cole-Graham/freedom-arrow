@@ -11,6 +11,7 @@ Card names: in every build a listed unit loses a leading "TEST " or "Test " (28 
 models.json, the native sets and their addresses use them.
 Checks: every name on the list is a unit; at the end of the batch no unit name has DEV or TEST in it (unit_status.check_names). The list is read by
 unit_status.py."""
+import pacific_infantry_1230
 import pacific_union_1230
 import roc_hook
 from unit_status import DEV_ONLY, NAME_TAG, is_dev_only
@@ -22,7 +23,7 @@ def test_units(t):
 
 def apply(t, g, ok, rec, version):
     U = t['Units']
-    names = {u.get('Name') for u in U.values() if u} | set(pacific_union_1230.VEHICLES)   # those are made after this section, and in dev builds only
+    names = {u.get('Name') for u in U.values() if u} | set(pacific_union_1230.VEHICLES) | set(pacific_infantry_1230.S)   # those are made after this section, and in dev builds only
     ok(not (DEV_ONLY - names), ('dev-only-units.json names a unit that does not exist', sorted(DEV_ONLY - names)[:10]))
     tests = test_units(t)
     SA, TA = t['SpecializationAvailabilitiesJson'], t['TransportAvailabilitiesJson']
