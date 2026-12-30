@@ -51,7 +51,7 @@ internal static partial class Commander
         }
         if (l.Count > 0) bus.Commands.HoldFireCommand.Invoke(Ints(l), false); return l.Count;
     }
-    static void CmdDrive(EcsEventBus bus, MoveComplexData d, [CallerMemberName] string by = "") { if (!Held(d.UnitList, by)) bus.Commands.MoveComplex.Invoke(d); }
+    static void CmdDrive(EcsEventBus bus, MoveComplexData d, [CallerMemberName] string by = "") { if (Held(d.UnitList, by)) return; TripDriven(d.UnitList, d.TargetVector, by); bus.Commands.MoveComplex.Invoke(d); }
     static void CmdUnload(EcsEventBus bus, UnloadCommandData d, [CallerMemberName] string by = "") { if (!Held(d.UnitsList, by)) bus.Commands.UnloadCommand.Invoke(d); }
     static void CmdRefund(EcsEventBus bus, NodeRefundData d, [CallerMemberName] string by = "") { if (!Held(d.UnitList, by)) bus.Commands.RefundCommand.Invoke(d); }
     static void CmdAir(EcsEventBus bus, NodeAirstrikeData d, [CallerMemberName] string by = "") { if (!Held(d.UnitList, by)) bus.Commands.AirstrikeCommand.Invoke(d); }

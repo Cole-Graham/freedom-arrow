@@ -1,7 +1,8 @@
 // FA Commander: a vehicle on its way to the repair that drives at the enemy instead. Osama 30 Dec 2026, watching fight 10362721: "I just watched deepseek charge a half health tank into the enemy just drove up to them", "and died". The tank
 // (T-80BVM, 43 %) had its order: 350 backwards, then to the dump behind it. It stood 9 s and drove 328 forward, at full speed, at the anti-tank teams in front of it. In six matches 7 of 225 tanks did that, 6 were lost. What moved them is not
 // known: nothing in the log says it. So this looks at the way and not at the cause (Virgil V429, V431): every 2 s, is it nearer to a known enemy than when it left, and not nearer to its dump? Then everything it holds is taken from it and it gets
-// a plain drive to the dump. The line says the order it was really carrying out, which is what we want to know. No hook. Counters: repair_wrong_way, repair_back_water, repair_back_turned
+// a plain drive to the dump. The line says the order it was really carrying out, which is what we want to know. No hook. Counters: repair_wrong_way, repair_wrong_way_halt, repair_back_water, repair_back_turned
+// It touches only a vehicle on its own way to the repair (the fixed code's trip), never one that is not, and no order of the general's to a group. Three times within 60 s and it stops: the vehicle halts where it is, with smoke, for 60 s (V438)
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -13,20 +14,35 @@ namespace FreedomArrow;
 
 internal static partial class Commander
 {
-    const float WrongBy = 60f, WrongEvery = 6f;
+    const float WrongBy = 60f, WrongEvery = 6f, HaltFor = 60f; const int WrongMost = 3;
     static readonly Dictionary<int, (Vector3 at, float foe, float dump, float asked)> tripFrom = new(); static int tripLogs;
+    static readonly Dictionary<int, List<float>> wrongs = new(); static readonly Dictionary<int, float> tripHalt = new();   // when it was turned round; halted until
+    // the last drive one of our own rules gave a vehicle on such a trip: which rule, when, where to. None: the game itself or an order from before
+    static readonly Dictionary<int, (string by, float at, Vector3 to)> tripDrive = new();
+    static void TripDriven(Il2CppSystem.Collections.Generic.IReadOnlyList<int> list, Vector3 to, string by)
+    {
+        if (tripFrom.Count == 0) return; var l = list?.TryCast<Il2CppSystem.Collections.Generic.List<int>>(); if (l != null) for (int i = 0; i < l.Count; i++) if (tripFrom.ContainsKey(l[i])) tripDrive[l[i]] = (by, Time.unscaledTime, to);
+    }
+    static void TripOver(int u) { tripFrom.Remove(u); wrongs.Remove(u); tripHalt.Remove(u); tripDrive.Remove(u); }
     // living ground enemies the side saw in the last 45 s
     static float NearestFoe(Bot b, Vector3 p, float now) => Known2(b).Where(e => now - e.T < 45f && e.Type is not (8 or 16)).Select(e => Flat(e.At, p)).DefaultIfEmpty(9999f).Min();
     // true: it was going wrong and has a new order. pos: where it is, rat: its dump
     static bool WrongWay(EcsEventBus bus, Bot b, int u, Role role, Vector3 pos, Vector3 rat, float since, bool rearm, float health, float now)
     {
         if (!AiRules.RepairWatch.On(b.Group.Plus) || role == Role.Heli || pos == Vector3.zero || Locked(u)) return false;
+        bool again = false; if (tripHalt.TryGetValue(u, out float until)) { if (now < until) return true; tripHalt.Remove(u); wrongs.Remove(u); again = true; }
         float foe = NearestFoe(b, pos, now), dump = Flat(pos, rat); if (!tripFrom.TryGetValue(u, out var t)) { tripFrom[u] = (pos, foe, dump, -99f); return false; }
         // measured against the enemies known now, from where it left and from where it is: a new enemy in front is not a wrong way
-        float then = NearestFoe(b, t.at, now); if (foe > 1200f || then - foe < WrongBy || dump < t.dump - 20f || Flat(pos, t.at) < WrongBy || now - t.asked < WrongEvery) return false;
-        string doing = OrderOf(u), to; ClearOrders(u); depotGo.Add(u); depotPlain.Add(u); try { to = SendToDepot(bus, b, u, since, rearm); } finally { depotGo.Remove(u); depotPlain.Remove(u); }
-        tripFrom[u] = (t.at, t.foe, t.dump, now);   // SendToDepot took it off: the way is measured from the first order on
-        S(b, "repair_wrong_way"); if (Few(tripLogs++, 60)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: {role} {u} ({health:P0} health) on its way to the repair drives at the enemy: {then:0} from one when it left, {foe:0} now, dump {t.dump:0} -> {dump:0}, {now - since:0} s after the order, it was carrying out {doing}: all orders taken, plain drive to {to}"); return true;
+        float then = NearestFoe(b, t.at, now); if (!again && (foe > 1200f || then - foe < WrongBy || dump < t.dump - 20f || Flat(pos, t.at) < WrongBy || now - t.asked < WrongEvery)) return false;
+        string doing = OrderOf(u), who = tripDrive.TryGetValue(u, out var o) && o.at >= since ? $"our last drive: {o.by}, {now - o.at:0} s ago, to {Flat(o.to, pos):0} from here" : "no drive of ours since the order", to = "", head = $"bot {b.Uid} t={now - b.BattleAt:0}: {role} {u} ({health:P0} health) on its way to the repair ";
+        var w = wrongs.TryGetValue(u, out var l) ? l : wrongs[u] = new(); w.RemoveAll(x => now - x > 60f); ClearOrders(u);
+        if (!again && w.Count >= WrongMost)
+        {   // turned round again and again it does not drive either
+            tripHalt[u] = now + HaltFor; b.RetreatSmoke.Remove(u); string smoke = RetreatSmoke(bus, b, u, role, now); S(b, "repair_wrong_way_halt"); if (Few(tripLogs++, 80)) Log(head + $"was turned round {w.Count} times in 60 s and still drives at the enemy, {foe:0} from one; it was carrying out {doing}; {who}: it halts here for {HaltFor:0} s{smoke}"); return true;
+        }
+        if (!again) w.Add(now); depotGo.Add(u); depotPlain.Add(u); try { to = SendToDepot(bus, b, u, since, rearm); } finally { depotGo.Remove(u); depotPlain.Remove(u); }
+        tripFrom[u] = (again ? pos : t.at, foe, again ? dump : t.dump, now);   // SendToDepot took it off: the way is measured from the first order on
+        S(b, again ? "repair_after_halt" : "repair_wrong_way"); if (Few(tripLogs++, 80)) Log(head + (again ? $"halted for {HaltFor:0} s, {foe:0} from an enemy: drives on to {to}" : $"drives at the enemy: {then:0} from one when it left, {foe:0} now, dump {t.dump:0} -> {dump:0}, {now - since:0} s after the order, it was carrying out {doing}; {who}: all orders taken ({w.Count} of {WrongMost} in 60 s), plain drive to {to}")); return true;
     }
     // the way back, not into water nor through it: straight first, then up to 60 degrees to either side; zero = none
     static Vector3 BackOut(Bot b, Vector3 at, Vector3 way)
@@ -40,7 +56,7 @@ internal static partial class Commander
     // the order a unit is carrying out by the game's own name, and how many wait behind it
     static string OrderOf(int u)
     {
-        try { var cc = OrdersOf(u); if (cc == null) return "an order that cannot be read"; var cur = cc._currentCommand; return $"{(cur == null ? "nothing" : cur.Cast<Il2CppSystem.Object>().GetIl2CppType().Name)} (+{cc.Commands.Count})"; }
+        try { var cc = OrdersOf(u); if (cc == null) return "an order that cannot be read"; var cur = cc._currentCommand; if (cur == null) return $"nothing (+{cc.Commands.Count})"; var mv = cur.TryCast<Il2CppBrokenArrow.Client.Ecs.Commands.BaseMoveCommand>(); return $"{cur.Cast<Il2CppSystem.Object>().GetIl2CppType().Name}{(mv == null ? "" : $" to ({mv.TargetPosition.x:0}, {mv.TargetPosition.z:0}), {Flat(mv.TargetPosition, PosOf(u)):0} from here")}{(cur.MoveComplexInterruption ? ", of a group drive" : "")}{(cur.IsRemoteCommand ? ", from another PC" : "")} (+{cc.Commands.Count})"; }
         catch (Exception x) { ordersUnread = true; Log("orders of a unit not readable: " + (x.InnerException ?? x).Message); return "an order that cannot be read"; }
     }
     // everything a unit was told, as in Resupply(); the next order starts from nothing
