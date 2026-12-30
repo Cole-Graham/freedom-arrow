@@ -74,7 +74,8 @@ internal sealed class AiBuy
         b = null; string ground = null;   // locked purse: a plane he cannot pay yet does not hold up his ground lines, nor a ground line his planes
         foreach (var q in Requests.Where(q => !q.Flight).ToList())
         {
-            if (q.Count <= 0) { Requests.Remove(q); continue; } var l = Match(q.Name);
+            if (q.Count <= 0) { Requests.Remove(q); continue; } if (Locked && HisSead(i, q)) continue;   // SeadAsked: several start together
+            var l = Match(q.Name);
             if (l.Count == 0) { l = StandOff(cards.Where(c => c.R == AiRole.Inf && c.Rides != null && c.Rides.Any(r => Named(r.Name, q.Name))).ToList()); if (l.Count > 0) q.Ride = q.Name; }   // a vehicle that only comes with a squad
             if (l.Count == 0) { Requests.Remove(q); Answers.Add((i.Age, $"{q.Name}: not in the deck")); continue; }
             if (q.Loadout != "" && l.Where(c => c.Loadout.Contains(q.Loadout, StringComparison.OrdinalIgnoreCase)).ToList() is { Count: > 0 } named) l = named; bool plane = l.All(c => c.R == AiRole.Air);
@@ -309,19 +310,31 @@ internal sealed class AiBuy
     // the SEAD plane behind it, never for one of the staff. Not locked: a bot that can never buy a plane again (no spawn point for planes: the Commander takes the cards out; no plane in its deck; every plane of its deck used up and none in the air that could come back)
     internal bool Locked => AiRules.AirPurse.On(Plus) && Tune.AirShare.For(Bot) > 0f && (airUp || cards.Any(c => c.R == AiRole.Air && Left(c) > 0)); bool airUp; float purseAt = -1f, lastSpend = -999f, hisPlaneAt = -999f; internal float PaidPlanes;
     float Cash(In i, AiCard c) => i.Money + (Locked && c.R == AiRole.Air ? PlaneFund : 0f);
-    // what is bought from the purse now: the SEAD plane behind a strike plane, then what the general named (with his_buys_always: Listed), then the staff's choice. waitsAir: what he named and the purse does not cover yet
+    // what is bought from the purse now: the SEAD plane behind a strike plane, then what the general named (with his_buys_always: Listed buys all but the SEAD planes), then the staff's choice. waitsAir: what he named and the purse does not cover yet
     string waitsAir;
     Buy HisPlanes(In i)
     {
-        waitsAir = null; if (coverFor != null && i.Age >= 60f) { var s = Sead(i); if (s == null) coverFor = null; else if (s.Cost <= Cash(i, s)) return Pay(i, Make(s, $"SEAD cover for {coverFor.U.Name}")); }
-        if (Always) return null; if (SeadAsked(i) is { } sead) { hisPlaneAt = -999f; return Pay(i, sead); } if (i.Age >= 60f && Named(i) is { } his) { hisPlaneAt = -999f; return Pay(i, his); } return null;
+        waitsAir = null; if (coverFor != null && i.Age >= 60f) { var s = Sead(i); if (s == null) coverFor = null; else { float cash = Cash(i, s); var f = i.SamsKnown > 0 ? Together(Flight(cash)) : null; if (f != null) f.Why = $"{f.Got} SEAD planes in front of {coverFor.U.Name}, a long-range SAM is known"; else if (s.Cost <= cash) f = Make(s, $"SEAD cover for {coverFor.U.Name}"); if (f != null) return Pay(i, f); } }
+        if (SeadAsked(i) is { } sead) { hisPlaneAt = -999f; return Pay(i, sead); } if (i.Age >= 60f && Named(i) is { } his) { hisPlaneAt = -999f; return Pay(i, his); } return null;
     }
     Buy StaffPlanes(In i)
     {
         // the staff spends only what he has not asked for in the last two minutes (Virgil V386)
         if (waitsAir != null || flight != null) hisPlaneAt = i.Age; if (i.Age < 60f || i.Age - hisPlaneAt < 120f) return null;
+        // Osama 29 Dec 2026, 23:18: "he needs to spend 25% of his income on planes and large sead" (Virgil V395): while a long-range SAM of the players is known, SEAD in strength comes before every other plane. The purse saves for at least three that start together
+        // (all the deck has left, when that is less); with one of them in the air the strike planes have their turn
+        if (i.SamsKnown > 0 && i.Seads == 0 && Flight(float.MaxValue).Count > 0) { if (i.NoPlanes || i.Age < SeadCapTime || Together(Flight(PlaneFund)) is not { } all) return null; all.Why = $"{all.Got} SEAD planes together against a long-range SAM"; return Pay(i, all); }
         planeTurn = true; var p = Planes(i, PlaneFund) ?? Spend(i); planeTurn = false; return p == null ? null : Pay(i, p);
     }
+    const int FlightLeast = 3, FlightMost = 5;
+    // SEAD planes that start together for so much money: the best kind first (BestSead), then the next when the deck has no more of it. Empty when the money does not cover three, or all that is left
+    List<AiCard> Flight(float money)
+    {
+        var all = cards.Where(c => Escorts(c) && Left(c) > 0 && (!c.PlusOnly || AiRules.SpecialLoadouts.On(Plus))).ToList(); var l = new List<AiCard>(); float cost = 0f; int left = 0; foreach (var g in all.GroupBy(c => c.U.Id)) left = (int)Math.Min(FlightLeast, left + (long)Left(g.First()));
+        while (l.Count < FlightMost) { var c = BestSead(all.Where(x => Left(x) > l.Count(y => y.U.Id == x.U.Id)).ToList()); if (c == null || cost + c.Cost > money) break; l.Add(c); cost += c.Cost; }
+        return l.Count >= left ? l : new();
+    }
+    Buy Together(List<AiCard> l) { if (l.Count == 0) return null; var b = Make(l[0], ""); foreach (var c in l.Skip(1)) { b.Extra.Add(c); b.Cost += c.Cost; } b.Got = l.Count; return b; }
     // the strike planes and fighters he asks for by name; until 29 Dec 2026 they came back with "planes are bought from their own budget"
     Buy Named(In i)
     {
@@ -331,8 +344,8 @@ internal sealed class AiBuy
             var l = Meant(q.Name, q.Loadout); if (l.Count == 0 || l.Any(c => c.R != AiRole.Air) || l.Any(Escorts)) continue; if (q.Count <= 0 || i.Age - q.At > (q.Opening ? 150f : 90f)) { Requests.Remove(q); continue; }
             var can = l.Where(Ok).ToList();
             if (can.Count == 0) { Requests.Remove(q); Answers.Add((i.Age, $"{q.Name}: {(i.NoPlanes ? "not now, planes were shot down a moment ago" : l.All(c => c.Strike) && i.Age < NoBombers ? "no strike planes in the first 3 minutes" : l.All(c => c.Strike) && i.Enemies == 0 ? "no enemy known to strike" : i.NoStrike ? "the last strike plane found no target, wait a little" : "not allowed now")}")); continue; }
-            float cover = coverFor == null && i.Seads == 0 && !i.MateSead && can.All(c => c.Strike && !c.Sead) ? Sead(i)?.Cost ?? 0f : 0f, money = i.Money + PlaneFund - cover; var pick = Plane(can, money);
-            if (pick.Cost > money) { string name = pick.U.Name.Trim(); waitsAir = $"{(name.Length > 30 ? name[..30] : name)}{(cover > 0f ? " and its SEAD plane" : "")} ({pick.Cost + cover:0}), purse {PlaneFund:0}"; continue; }
+            float cover = coverFor == null && i.Seads == 0 && !i.MateSead && can.All(c => c.Strike && !c.Sead) ? i.SamsKnown > 0 && Flight(float.MaxValue) is { Count: > 0 } f ? f.Take(FlightLeast).Sum(x => (float)x.Cost) : Sead(i)?.Cost ?? 0f : 0f, money = i.Money + PlaneFund - cover; var pick = Plane(can, money);
+            if (pick.Cost > money) { string name = pick.U.Name.Trim(); waitsAir = $"{(name.Length > 30 ? name[..30] : name)}{(cover > 0f ? " and its SEAD" : "")} ({pick.Cost + cover:0}), purse {PlaneFund:0}"; continue; }
             var b = Make(pick, $"asked for by the general, group {"ABCD"[q.For]}", q: q, only: true); b.For = q.For; b.Req = q; return b;
         }
         return null;
@@ -340,11 +353,10 @@ internal sealed class AiBuy
         bool Ok(AiCard c) => !i.NoPlanes && Allowed2(c) && (!c.Strike || i.Age >= NoBombers && i.Enemies > 0 && !i.NoStrike && Sead(i) != null);
     }
     bool Allowed2(AiCard c) => Left(c) > 0 && (!c.PlusOnly || AiRules.SpecialLoadouts.On(Plus)) && (!c.Far || Best) && !c.U.Name.Contains("A-10");
-    // money that lies in the purse wins nothing. When the rules above found nothing to buy: against a long-range SAM that holds the strikes back two or three SEAD planes together, else a fighter of its own while enemy planes are about
+    // money that lies in the purse wins nothing. When the rules above found nothing to buy: a fighter of its own while enemy planes are about
     Buy Spend(In i)
     {
         if (i.Age < SeadCapTime || i.Age - lastSpend < Tune.StrikeEvery.For(Bot) || i.NoPlanes) return null;
-        if (i.SamsKnown > 0 && i.Seads == 0 && Sead(i) is { } s && Math.Min(Left(s), (int)(PlaneFund / s.Cost)) is var n and >= 2) { n = Math.Min(n, 3); var b = Make(s, $"{n} SEAD planes against a long-range SAM"); for (int k = 1; k < n; k++) { b.Extra.Add(s); b.Cost += s.Cost; } b.Got = n; lastSpend = i.Age; return b; }
         if (i.PlanesAbout && i.Covers == 0 && i.SamsKnown == 0 && PlaneFund >= 600f && i.Age - lastFighter > Tune.FighterEvery.For(Bot))
         {
             var l = Enduring(cards.Where(c => c.Asf && Allowed2(c) && c.Cost <= PlaneFund).ToList()); if (l.Count > 0) { int dear = l.Max(c => c.Cost); lastSpend = i.Age; return Make(Pick(l.Where(c => c.Cost >= dear - 60)), "a fighter from the purse for planes, enemy planes are about"); }
@@ -371,8 +383,11 @@ internal sealed class AiBuy
     {
         foreach (var q in Requests.ToList())
         {
-            if (q.Flight || !HisSead(i, q)) continue; if (q.Count <= 0 || i.Age - q.At > (q.Opening ? 150f : 90f)) { Requests.Remove(q); continue; }
-            var c = BestSead(Match(q.Name).Where(Escorts).ToList()); if (c == null) continue; if (c.Cost > Cash(i, c)) { if (Locked) waitsAir ??= $"{c.U.Name.Trim()} ({c.Cost}), purse {PlaneFund:0}"; continue; } var b = Make(c, "SEAD plane asked for by the general", q: q); b.For = q.For; b.Req = q; return b;
+            if (q.Flight || !HisSead(i, q)) continue; if (q.Count <= 0 || !Always && i.Age - q.At > (q.Opening ? 150f : 90f)) { Requests.Remove(q); continue; }
+            var c = BestSead(Match(q.Name).Where(Escorts).ToList()); if (c == null) continue; if (c.Cost > Cash(i, c)) { if (Locked) waitsAir ??= $"{c.U.Name.Trim()} ({c.Cost}), purse {PlaneFund:0}"; continue; }
+            // several of them start together: he waits up to 60 s for three of what he asked, then for what there is
+            int n = Locked ? Math.Min(Math.Min(q.Count, Left(c)), (int)(Cash(i, c) / c.Cost)) : 1; if (q.Since < 0f) q.Since = i.Age; if (Locked && n < Math.Min(Math.Min(q.Count, Left(c)), FlightLeast) && i.Age - q.Since < 60f) { waitsAir ??= $"{q.Count} x {c.U.Name.Trim()} ({c.Cost} each), purse {PlaneFund:0}"; continue; }
+            var b = Make(c, "SEAD plane asked for by the general", q: q, only: Locked); for (int k = 1; k < n; k++) { b.Extra.Add(c); b.Cost += c.Cost; b.Got++; } b.For = q.For; b.Req = q; return b;
         }
         return null;
     }
