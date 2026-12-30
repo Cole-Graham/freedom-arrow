@@ -133,7 +133,7 @@ internal static partial class Commander
         if ((o.Kind != "" || o.Id.StartsWith("his")) && foe == null && zone != null && o.Do is "fire" or "strike") foe = Known2(a).Where(e => now - e.T < 75f && Flat(e.At, zone.transform.position) < 700f).OrderByDescending(e => e.Cost).ThenBy(e => now - e.T).FirstOrDefault();   // a zone: the dearest enemy known there, else its middle
         if (o.Kind != "" || o.Id.StartsWith("his")) { S(a, "his_direct"); S(a, "his_direct_" + o.Do); }
         var place = foe != null ? foe.At : zone != null ? zone.transform.position : o.Point ? new Vector3(o.X, a.Spawn.y, o.Z) : Vector3.zero;
-        DirectSay($"{o.Id} {o.Do}: {l.Count} unit(s) [{string.Join(",", l.Take(20).Select(x => x.u))}]{(place == Vector3.zero ? "" : $" at {place.x:0},{place.z:0}")}{(foe != null ? $", target {o.Target}" : "")}, for {o.For:0} s");
+        DirectSay($"{o.Id} {o.Do}: {l.Count} unit(s) [{string.Join(",", l.Take(20).Select(x => x.u))}]{(place == Vector3.zero ? "" : $" at {place.x:0},{place.z:0}")}{(foe != null ? $", target {o.Target}" : "")}, for {o.For:0} s{(o.Do is "fire" or "strike" ? AimedAt(a, place, 130f, now) : "")}");
         if (o.Do is "stop" or "hold_fire" or "free_fire" && untested.Add(o.Do)) DirectSay($"{o.Do} is UNTESTED in the game: first use");
         if (o.Do == "board") { Board(bus, o, j, l, now); return; }
         // more than one to a point: beside each other, seven in a row, 50 apart

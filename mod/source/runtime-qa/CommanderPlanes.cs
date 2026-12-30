@@ -265,7 +265,7 @@ internal static partial class Commander
                         if (next == PlaneRules.Strike.Home) { S(b, "strike_too_close"); GoHome(bus, b, tf, u, $"too close to fire, {Flat(p, s.Aim):0} to its target, its weapon reaches {load.reach:0}", now); continue; }
                         if (t.e == null) { if (s.Start < 0f || now - s.OrderedAt > 15f) idle = "no target"; }
                         else if (next == PlaneRules.Strike.Order) { s.OrderedAt = now; s.Aim = t.at; if (s.Start < 0f) s.Start = now; Fly(bus, tf, u, t.at, (int)Math.Clamp(load.reach + 500f, 800f, 4000f), 0); S(b, "plane_attack");   // the radius it may engage in. With 800 none of 6 planes in g68, g71 and g73 fired a missile: it was over its target before it was allowed to
-                            if (Few(planeLogs++, 120)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: plane {u} attacks {t.worth} points, {Flat(t.at, p):0} away"); }
+                            if (Few(planeLogs++, 120)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: plane {u} attacks {t.worth} points, {Flat(t.at, p):0} away{AimedAt(b, t.e.At, 130f, now)}"); }
                     }
                     left = Flat(p, s.Aim); if (s.Start >= 0f && s.Aim != Vector3.zero && !(s.FiredAt >= 0f && Dropped(u)) && (load.bombs ? PlaneRules.BombHigh(left, Tune.ClimbBombs.For(b.Uid), orderAt, bombRuns.ContainsKey(u)) : left < Math.Max(load.reach, 800f) + Tune.ClimbMissilesMargin.For(b.Uid))) climb.Add(u); else climb.Remove(u);   // the climb takes about 1,000
                     if (s.Start >= 0f && now - s.Start > (tf.Speed is > 1f and < 200f ? 120f : 75f)) { GoHome(bus, b, tf, u, "too long on one attack", now); continue; }   // an A-10 needs 72 s for 9,000

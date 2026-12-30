@@ -48,7 +48,7 @@ internal static partial class Commander
         bool guided = entByUid.TryGetValue(u, out var pe) && pe.IsAlive && BotPlaneGuns.Bombs(pe).guidedBombs;
         foreach (var x in picks) if (Drop(bus, b, tf, planes, guided ? x.e.Uid : 0, x.at)) { Begin(x); return; }
         if (guided && Drop(bus, b, tf, planes, 0, picks[0].at)) Begin(picks[0]);
-        void Begin((Seen e, Vector3 at, int worth) x) { bombRuns[u] = new BombRun { Target = x.e.Uid, Aim = x.at, At = now, Guided = guided }; S(b, "bomb_run"); if (Few(runLogs++, 60)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: bombing run of {u} on {x.worth} points, {Flat(p, x.at):0} away, aimed {Flat(x.at, x.e.At):0} ahead{(guided ? ", guided" : "")}{how}"); }
+        void Begin((Seen e, Vector3 at, int worth) x) { bombRuns[u] = new BombRun { Target = x.e.Uid, Aim = x.at, At = now, Guided = guided }; S(b, "bomb_run"); if (Few(runLogs++, 60)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: bombing run of {u} on {x.worth} points, {Flat(p, x.at):0} away, aimed {Flat(x.at, x.e.At):0} ahead{(guided ? ", guided" : "")}{how}{AimedAt(b, x.e.At, 130f, now)}"); }
     }
     // Planes that come home alive (Osama 23 Dec 2026: "The AI needs to be more cagey with its aircraft, it needs more self preservation, planes that are out of AAM should
     // evac, the only exception are CAS planes but once they take any bit of damage, they should prioritize returning to base to preserve the income"). Every second, plane by

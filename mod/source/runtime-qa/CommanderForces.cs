@@ -141,12 +141,12 @@ internal static partial class Commander
         {
             var zone = age >= f.Until ? null : zones?.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == f.Zone); if (zone == null) continue; var goal = zone.transform.position; var near = Known2(a).Where(e => now - e.T < 75f && e.Type is not (8 or 16) && Flat(e.At, goal) < 600f).ToList();
             float Round(Vector3 at) => near.Where(e => Flat(e.At, at) < 200f).Sum(e => e.Cost); bool fired = false; var marks = near.OrderByDescending(e => Round(e.At)).Take(3).ToList();
-            foreach (var t in marks) if (Barrage(bus, a, t.At, Math.Max(80f, Round(t.At)), now)) { fired = true; if (f.FiredAt < f.WaitAt || f.FiredAt < 0f) { f.FiredAt = age; if (Few(fireLogs++, 60)) Log($"t={age:0}: shells on {zone.Data.HUDText} as ordered, an enemy position worth {Round(t.At):0}"); } break; }
+            foreach (var t in marks) if (Barrage(bus, a, t.At, Math.Max(80f, Round(t.At)), now)) { fired = true; if (f.FiredAt < f.WaitAt || f.FiredAt < 0f) { f.FiredAt = age; if (Few(fireLogs++, 60)) Log($"t={age:0}: shells on {zone.Data.HUDText} as ordered, an enemy position worth {Round(t.At):0}{AimedAt(a, t.At, 200f, now)}"); } break; }
             f.Note = near.Count == 0 ? "no known enemy there" : fired ? "firing now" : WhyNoShells(bus, a, marks[0].At, now); bool waits = AiGeneral.Waits(f, age, near.Count > 0);
             if (waits) foreach (var g in TeamGroups(a)) if (g.Zone == f.Zone) { g.WaitFire = true; S(a, "fire_wait_3s"); }
             string told = waits ? "waits for the shells" : f.Wait ? "does not wait: " + new string(f.Note.Where(c => !char.IsDigit(c)).ToArray()) : ""; if (told != f.Told) { f.Told = told; if (told != "" && Few(fireLogs++, 60)) Log($"t={age:0}: the attack on {zone.Data.HUDText} {(waits ? told : "does not wait: " + f.Note)}"); }
         }
-        if (AsideBot("staff_shells", a, "fired guns without an order")) return; MortarInfantry(bus, team, now);
+        OwnFire(bus, team, now); if (AsideBot("staff_shells", a, "fired guns without an order")) return; MortarInfantry(bus, team, now);
         // Osama 24 Dec 2026: "I never see the AI LLM use arty or bombing with planes": without an order the guns and mortars that are loaded shell the dearest enemy position in their range by themselves
         foreach (var m in Masses(a, now)) if (Barrage(bus, a, m.at, m.worth, now)) { S(a, "shells_unordered"); break; }
     }
