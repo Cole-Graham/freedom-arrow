@@ -1,7 +1,6 @@
 {
  "1404": {
-  "7226": "FR Rafale F5",
-  "7249": "FR Rafale B"
+  "7226": "FR Rafale F5"
  },
  "1421": {
   "1421": "DE KF51 Panther"
@@ -236,6 +235,9 @@
  },
  "7236": {
   "7236": "IT Freccia APC"
+ },
+ "7249": {
+  "7249": "FR Rafale B"
  },
  "7255": {
   "7255": "UK FV107 Scimitar"

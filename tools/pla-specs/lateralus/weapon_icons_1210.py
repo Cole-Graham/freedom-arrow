@@ -11,6 +11,7 @@ SKIP = {'FA_PLA_OPT_MIRROR'}   # a paint-coating option picture, not a weapon
 # The weapon list mirrors both states, so both files face left. The loadout button does not mirror a custom picture, so both face right.
 # Values: the first 16 hexadecimal characters of the SHA-256 of each alpha channel (fill, outline). Look at both states before changing one.
 LIST_LEFT = {
+             'FA_PLA_ASMPA': ('4d00220853239a48', '546b671687e0ef01'),   # ASMP-A of the Rafale B, with the nuclear sign (Osama 30 Dec 2026; gear_icons.py)
              'FA_PLA_TW_WANCHIEN': ('dc2db7067f64ac1e', 'fc663c4ddf41f6a0'),   # Wan Chien of the F-CK-1 (Osama 30 Dec 2026; taiwan_icons.py)
              'FA_PLA_TW_TK3': ('7ecac8297f108646', '2e3ff90711808a99'),   # Tien Kung III launcher (Osama 30 Dec 2026; taiwan_icons.py)
              'FA_PLA_TW_HF2E': ('8d45a748f1c4737b', 'dfbf1c35e9a5dbbd'),   # Hsiung Feng IIE launcher (Osama 30 Dec 2026; taiwan_icons.py)
@@ -24,7 +25,8 @@ LIST_LEFT = {
              'FA_PLA_HJ16': ('894889da8068d9b7', '9afae3097cf9d4c0'),   # HJ-16 launcher (Osama 27 Dec 2026; tools/icons-src/make_cn_launchers.py)
              'FA_PLA_AIM424': ('ca9470ee4d410b29', 'c024eac3a3533f58'),   # AIM-424 Malice (Osama 26 Dec 2026; tools/icons-src/make_aim424.py)
              'FA_PLA_AARGMER': ('c57c2582d353c7e3', 'f1d58f23d7a4de21')}   # AGM-88G AARGM-ER (27 Dec 2026; tools/icons-src/make_aargmer.py)
-LOADOUT_RIGHT = {'FA_PLA_LOADOUT_WANCHIEN': ('5ed787b45792702a', '0446fd26315aec9e'),   # Wan Chien of the F-CK-1 (Osama 30 Dec 2026; taiwan_icons.py)
+LOADOUT_RIGHT = {'FA_PLA_LOADOUT_ASMPA': ('9938a8993bf88f88', '862addc4d836655b'),   # nuclear strike package of the Rafale B (Osama 30 Dec 2026; gear_icons.py)
+                 'FA_PLA_LOADOUT_WANCHIEN': ('5ed787b45792702a', '0446fd26315aec9e'),   # Wan Chien of the F-CK-1 (Osama 30 Dec 2026; taiwan_icons.py)
                  'FA_PLA_LOADOUT_HF2E': ('22e7529c2390db85', 'c36456d0d1a6e963'),   # Hsiung Feng IIE launcher (Osama 30 Dec 2026; taiwan_icons.py)
                  'FA_PLA_LOADOUT_MARTLET': ('0300360cd885992f', 'c18946d63c1d05b6'),
                  'FA_PLA_LOADOUT_BRIMSTONE': ('ef223ccbd32f04f1', 'ba13de801143a30e'),
@@ -35,6 +37,8 @@ LOADOUT_RIGHT = {'FA_PLA_LOADOUT_WANCHIEN': ('5ed787b45792702a', '0446fd26315aec
                  'FA_PLA_LOADOUT_HJ8H': ('6e0e04a401b47013', 'ecc17e157aa6a16e'),
                  'FA_PLA_LOADOUT_CH901': ('a9288b68545ccaaf', 'eef917e518d7a46c'),
                  'FA_PLA_LOADOUT_AARGMER': ('a8c617bf17c0b457', '25fdedfed9791fe5')}
+
+NUCLEAR = {'FA_PLA_ASMPA', 'FA_PLA_LOADOUT_ASMPA'}   # orange trefoil beside the weapon, as the base game's B61_NUKE, AGM86_NUKE, KH_102 and KINZHAL_NUKE
 
 # New standard (Lateralus 28 Dec 2026): cut out of a reference photo, 234 x 90, the size of 854 of the game's 895 weapon pictures, and a second picture at half size
 # (<name>_SMALL.png). The pictures below are from before it: most are 936 px without mip levels, of which the game skips most pixels, so their lines look broken.
@@ -107,7 +111,7 @@ def check(t, ok):
         if a in reviewed:
             shapes = tuple(hashlib.sha256(im.getchannel('A').tobytes()).hexdigest()[:16] for im in (fi, oi))
             ok(shapes == reviewed[a], f'{a}: shape changed. Check both states facing right before updating InfantryIcons.txt')
-        px = [p for p in fi.getdata() if p[3] > 200]
+        px = [p for p in fi.getdata() if p[3] > 200 and not (a in NUCLEAR and p[0] - p[2] > 60)]   # the orange sign beside the weapon does not count
         ok(px and sum(p[0] + p[1] + p[2] for p in px) / (3 * len(px)) > 220, f'weapon icon {a}: fill is a solid pale silhouette')
         same = {**LIST_LEFT, **LOADOUT_RIGHT}.get(a)
         if same:
