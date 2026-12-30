@@ -1,8 +1,8 @@
 {
   "id": "freedomarrow.gameplay",
   "name": "Freedom Arrow — 0.9 (China)",
-  "version": "1.0.1-dev.3",
+  "version": "1.0.1-dev.4",
   "type": "modpack",
-  "description": "Freedom Arrow 1.0.1-dev.3: dev build. Ten Taiwanese vehicles with new textures, a more metallic finish on the British and Boxer vehicles, Pacific Union and Testing nations, voices for every Taiwanese unit, their own weapon pictures and cards, European squads with cards of their own; and everything of 1.0.1-dev.2.",
+  "description": "Freedom Arrow 1.0.1-dev.4: dev build. The models of 1.0.1-dev.3 repaired: every model is the one of 1.0.1-dev.2 again, except the downloaded British packs and the Boxer set. Mouse-over crash fixed. And everything of 1.0.1-dev.3.",
   "repo": "Cole-Graham/freedom-arrow"
 }
