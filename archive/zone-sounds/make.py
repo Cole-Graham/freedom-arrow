@@ -1,5 +1,5 @@
-# The five zone sounds (Lateralus 29 Dec 2026, "combine the pitch/tone of 9B with the grouped pattern of 9D"; docs/engine/zone-sounds.md).
-# python tools/zone-sounds/make.py OUTDIR      numpy + ffmpeg. Every pulse holds its level (an alarm, not an instrument); urgency = more pulses, less gap.
+# The five zone sounds (Lateralus 29 Dec 2026, "combine the pitch/tone of 9B with the grouped pattern of 9D"; README.md here).
+# python archive/zone-sounds/make.py OUTDIR      numpy + ffmpeg. Every pulse holds its level (an alarm, not an instrument); urgency = more pulses, less gap.
 import sys,wave,subprocess,os
 import numpy as np
 SR=48000;rng=np.random.default_rng(11);REF=10**(-17/20)   # loudest 50 ms of zone-attack-4

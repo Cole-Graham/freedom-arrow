@@ -154,6 +154,8 @@ with (pkgview.Union([base,PREV_ASSETS]) if MODEL_BUILD else zipfile.ZipFile(base
     retired_scenarios=[n for n in z.namelist() if n.startswith('UserData/FreedomArrow/scenarios/') and not n.endswith('/') and n not in built]
     # 0.9.0-dev.43 (Osama 18 Nov: Delta loading screen 'third hand'): the loading folder is exact, so a replaced picture leaves the package.
     retired_scenarios+=[n for n in z.namelist() if n.startswith('UserData/FreedomArrow/loading/') and not n.endswith('/') and not (SRC/n).is_file()]
+    # The zone sounds of 1.0.1-dev.2 and dev.3 were taken out (Lateralus 30 Dec 2026; archive/zone-sounds): their files leave the package too.
+    retired_scenarios+=[n for n in z.namelist() if re.fullmatch(r'UserData/FreedomArrow/audio/zone-[\w-]+\.ogg',n) and not (SRC/n).is_file()]
     # ROC skin pictures from a dev base leave a release or RC (see the ROC M1A2T camo note above).
     if not roc_hook.dev_version(V):retired_scenarios+=[n for n in z.namelist() if n.startswith('UserData/FreedomArrow/FA_ROC_')]
     retired_scenarios+=[n for n in z.namelist() if re.fullmatch(r'UserData/FreedomArrow/FA_EU_\w+_ALBEDO\.png',n) and n not in _eus]

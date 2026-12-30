@@ -126,7 +126,7 @@ static class ZhOptions
     }
 
     // English text in the ActualArrow DLLs (TeamVoice.SettingsPage, MicTest, SpeerTab; FlatIncomeMod labels via SpeerTab.Ru) -> Simplified Chinese.
-    // Also the Freedom Arrow rows (FireMissionHotkey, ZoneSoundOption).
+    // Also the Freedom Arrow rows (FireMissionHotkey).
     public static readonly Dictionary<string,string> Table=new()
     {
         ["Mods"]="模组",
@@ -317,7 +317,5 @@ static class ZhOptions
         ["Drag a panel to move it  -  right-click a panel to put it back"]="拖动面板即可移动  -  右键面板将其复位",
         ["Fire mission key changes ammo"]="火力任务键切换弹药",
         ["With the fire mission panel open, pressing the fire mission key again picks the next ammo type (the game's own behaviour). Off: the key only opens the panel; change the ammo with the panel's buttons."]="火力任务面板打开时，再次按下火力任务键会切换到下一种弹药（游戏原版行为）。关：该键只打开面板；请用面板上的按钮切换弹药。",
-        ["Zone sounds"]="区域提示音",
-        ["Sounds when a zone is captured and when one of your team's zones is under attack. They follow the voice commands volume. Off: the game's own zone sounds."]="区域被占领，或己方区域遭到攻击时播放提示音。音量跟随语音指令音量。关闭：使用游戏自带的区域提示音。",
     };
 }

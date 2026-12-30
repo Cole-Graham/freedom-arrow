@@ -119,16 +119,6 @@ static class AlertSounds
     {
         if(Short("enemy-ready.ogg")&&readyLogs++<6)MelonLogger.Msg("FREEDOM_ARROW_ALERT_SOUNDS the entire enemy team is ready");
     }
-    // Zone sounds (Lateralus 29 Dec 2026, conquest/ZoneSounds.cs): inside the game's voice commands bus, so they follow that slider. The loudest 50 ms of
-    // zone-attack-4.ogg are -17 dB; at ZoneLevel that is about 4 dB below the loudest moments of a voice line.
-    const float ZoneLevel=0.5f;static IntPtr zoneChannel,zoneSound;
-    internal static bool Zone(string file)
-    {
-        if(dir.Length==0)return false;
-        FaAudio.GameAudio.Stop(ref zoneChannel,ref zoneSound);
-        zoneChannel=FaAudio.GameAudio.Play(Path.Combine(dir,file),FaAudio.GameAudio.VoiceBus,ZoneLevel,out zoneSound);
-        return zoneChannel!=IntPtr.Zero;
-    }
     static bool Short(string file)
     {
         try

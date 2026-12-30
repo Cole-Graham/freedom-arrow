@@ -129,8 +129,6 @@ public sealed partial class Prototype
             catch (Exception e) { harmOff = true; LoggerInstance.Error("FREEDOM_ARROW_HARM_FAILED: " + e.Message); }
             try { InstallAlertVolume(); }
             catch (Exception e) { alertOff = true; LoggerInstance.Error("FREEDOM_ARROW_ALERT_VOLUME_FAILED: " + e.Message); }
-            try { InstallZoneSounds(); }
-            catch (Exception e) { zoneSoundOff = true; LoggerInstance.Error("FREEDOM_ARROW_ZONE_SOUNDS_FAILED: the game's own zone sounds stay. " + e.Message); }
             ready = true; initialized = true;
             Log("initialized", new { config, implementation = "native mode retained; custom VP ledger; native final result" });
             LoggerInstance.Msg("Conquest prototype ready; scoring requires the pinned Local Skirmish guard and an offline game-mode service.");
