@@ -15,13 +15,14 @@ internal static class SeadCheck
     static void NoSead(List<AiCard> deck, string d)
     {
         if (!deck.Any(c => c.R == AiRole.Air && c.Strike && !c.Sead && !c.U.Name.Contains("A-10") && (AiDeck.Heavy(c) || AiDeck.Missiles(c) || c.Lgb >= 2))) return;
-        int Strikes(float number, int mates)
+        int asked = 0; int Strikes(float number, int mates, int fresh = -1)
         {
             Tune.StrikeBehindMate.Value = number; var b = New(deck); int n = 0;
-            for (float t = 400f; t < 1300f; t += 3f) { var i = In(3000f, t); i.DropTarget = i.MissileTarget = i.GuidedTarget = i.BigTarget = 500; i.Enemies = 12; i.MateSeads = mates; i.MateSead = mates > 0; var q = b.Decide(i); if (q != null && q.Card.Strike && !q.Card.Sead && q.Card.R == AiRole.Air) n++; }
+            for (float t = 400f; t < 1300f; t += 3f) { var i = In(3000f, t); i.DropTarget = i.MissileTarget = i.GuidedTarget = i.BigTarget = 500; i.Enemies = 12; i.MateSeads = mates; i.MateFresh = fresh < 0 ? mates : fresh; i.MateSead = mates > 0; var q = b.Decide(i); if (q != null && q.Card.Strike && !q.Card.Sead && q.Card.R == AiRole.Air) { n++; if (b.SeadAsk) asked++; } }
             Tune.StrikeBehindMate.Value = 0f; return n;
         }
         int off = Strikes(0f, 1), alone = Strikes(1f, 0), with = Strikes(1f, 1); Check("S9 strike plane behind a mate", off == 0 && alone == 0, $"{d}: number 0: {off}, no SEAD plane of the team up: {alone}, one up: {with}"); if (with > 0) behind++;
+        Check("S10 it asks no mate for another SEAD plane", asked == 0, $"{d}: {asked} of {with}"); int old = Strikes(1f, 2, 0); Check("S11 not behind planes that are low on fuel", old == 0, $"{d}: {old} behind two that go home soon");
     }
     static int behind;
     internal static int Run(List<(int id, int country, string name)> specs, Func<int, int, List<AiCard>> build, bool v)

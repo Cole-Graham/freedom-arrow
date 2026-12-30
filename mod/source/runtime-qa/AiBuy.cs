@@ -25,7 +25,7 @@ internal sealed class AiBuy
     internal struct In
     {
         public bool FighterNow, MateSead, SeadWanted, NoStrike; public int NeedAt; public float PlanePaid, Money, Age, RearNeed, OnHand; public Dictionary<AiRole, float> Value; public int LrSams, Spaags, Scouts, TeamScoutHelis, FrontAas, AaHelis, BigTarget, DropTarget, MissileTarget, GuidedTarget, EnemyPlanes, TeamStrikes, TeamGuns, TeamGunships, BigGuns, Mortars, Gunships, Strikes, Seads, Covers, Helis, CoverHelis, Tanks, Squads, Fighting, Rear, Enemies, ArmourGroups; public int LightTanks; public float LightValue; public int[] LightIn;   // the light tanks among Tanks and Value, and how many each group has
-        public bool EnemyArtillery, NoPlanes, PlanesAbout; public int SamsKnown, PlanesUp, MateSeads;   // PlanesAbout: an enemy plane was seen in the last 3 min. SamsKnown: long-range SAMs of the enemy known alive. MateSeads: SEAD planes of the team's other bots that are up or just bought: one group at a time, not one for each bot
+        public bool EnemyArtillery, NoPlanes, PlanesAbout; public int SamsKnown, PlanesUp, MateSeads, MateFresh;   // PlanesAbout: an enemy plane was seen in the last 3 min. SamsKnown: long-range SAMs of the enemy known alive. MateSeads: SEAD planes of the team's other bots that are up or just bought: one group at a time, not one for each bot. MateFresh: those of them a strike plane can still fly behind, over 80 % of their fuel left or just bought
            // NoPlanes: the bot lost planes a short while ago
     }
     internal sealed class Buy { public AiCard Card; public bool Must, Guard, Sent; public AiUnit Ride; public int RidePrice; public (int mod, int opt) RideItem; public bool RideArmed; public List<AiCard> Extra = new(); public int Cost; public float SupplyKg; public string Why = ""; public bool Scout, FrontAa; public int For, Got = 1; public Request Req; }   // Got: how many of the request it brings
@@ -198,8 +198,9 @@ internal sealed class AiBuy
         return true;
     }
     // A bot without a SEAD plane, none in its deck or none left, never bought a strike plane (Allowed: a strike plane needs one of its own to send first): bot 10 of match d44ec0c3, 30 Dec 2026, held 750 to 1,400 points for planes and
-    // bought two fighters. With strike_behind_mate it may, while a SEAD plane of another bot of its team is up or just bought (Virgil V493). Off (0) until the server says so
-    bool MateLeads(In i) => AiRules.StrikeBehindMate.On(Plus) && Tune.StrikeBehindMate.For(Bot) >= 0.5f && i.MateSeads > 0 && !cards.Any(c => Escorts(c) && Left(c) > 0); internal int BehindMate;
+    // bought two fighters. With strike_behind_mate it may, while a SEAD plane of another bot of its team is up with most of its fuel, or just bought (Virgil V493, V496). It asks nobody
+    // for another SEAD plane then (SeadAsk). Off (0) until the server says so
+    bool MateLeads(In i) => AiRules.StrikeBehindMate.On(Plus) && Tune.StrikeBehindMate.For(Bot) >= 0.5f && i.MateFresh > 0 && !cards.Any(c => Escorts(c) && Left(c) > 0); internal int BehindMate;
     // The force stays a fighting force (Osama 24 Dec 2026, 03:21: "once his infantry dies, he doesn't rebalance his force, this means near the end of the game most of his forces are artillery and AA rather than direct combat units",
     // "the AI needs to maintain its force composition"). Matches g68 and g70: tanks, IFVs, squads and anti-tank teams were 48 to 56 % of our units, 60 to 65 % of the normal AI's, and between 6 and 9 min 45 % of the money went to guns.
     // So while they are under 65 % of the ground army's value nothing else is bought, but for the first of each: long-range SAM and its escort, short-range AA, mortar. Supply, scouts and planes (their own budget) do not count
@@ -775,6 +776,6 @@ internal sealed class AiBuy
         if (Plus && !b.Sent && b.Req == null && Weak > 0 && !b.Scout && c.R is (AiRole.Armor or AiRole.Ifv or AiRole.Inf or AiRole.AT)) b.For = Weak;
         if (c.LrSam) LrBought++; if (b.Scout) lastScout = i.Age; if (b.Scout && c.U.Type == 8 && b.Req == null) ScoutHelis++; if (b.FrontAa) lastFront = i.Age; if (c.AaHeli) lastAaHeli = i.Age; if (c.R == AiRole.Arty && !c.Mortar) lastGun = i.Age; if (c.R == AiRole.Heli && !c.AaHeli && !b.Scout) lastGunship = i.Age;
         if (c.R == AiRole.Supply) { lastSupply = i.Age; if (i.Age < SupplyCapTime) EarlySupplyKg += b.SupplyKg; }
-        if (c.Sead) { coverFor = null; lastSead = i.Age; } else if (c.Strike && c.R == AiRole.Air) { lastStrike = i.Age; strikes++; if (MateLeads(i)) BehindMate++; coverFor = i.Seads > 0 || i.MateSead ? null : c; SeadAsk = i.Seads == 0 && i.MateSead; }
+        if (c.Sead) { coverFor = null; lastSead = i.Age; } else if (c.Strike && c.R == AiRole.Air) { lastStrike = i.Age; strikes++; if (MateLeads(i)) BehindMate++; coverFor = i.Seads > 0 || i.MateSead ? null : c; SeadAsk = i.Seads == 0 && i.MateSead && !MateLeads(i); }
     }
 }
