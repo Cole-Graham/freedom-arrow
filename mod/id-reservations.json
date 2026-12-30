@@ -129,6 +129,35 @@
      3399999
     ]
    }
+  },
+  {
+   "owner": "pacific",
+   "what": "Pacific Union: Korea and Japan specs, dev builds only (Osama)",
+   "branch": "codex/development",
+   "requested": "https://discord.com/channels/1566969627743879208/1567745029781454889",
+   "reserved": "2026-12-30",
+   "tables": {
+    "Units": [
+     7300,
+     7399
+    ],
+    "OptionsJson": [
+     31600,
+     31999
+    ],
+    "SpecializationsJson": [
+     110,
+     119
+    ],
+    "CountriesJson": [
+     6,
+     6
+    ],
+    "*": [
+     3400000,
+     3499999
+    ]
+   }
   }
  ]
 }

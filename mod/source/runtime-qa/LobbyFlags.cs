@@ -6,14 +6,14 @@ namespace FreedomArrow;
 // Lobby country flags (Osama 25 Nov 2026 01:4x PST, thread 1567745029781454889: "Please remove the EU flag from the lobby please for the time
 // being"). LobbyForcesSettings makes one button per country for each team's allowed-forces row; _countryButtons maps each button to the
 // country's flag name. The Eurocorp button (FA_EUROCORP_FLAG, country 5 "Eurocorp (Preview)") is switched off there only, so the Arsenal
-// and deck creation still show the Eurocorp preview. To show it again, remove its name from Hidden.
+// and deck creation still show the Eurocorp preview. To show it again, remove its name from Hidden. The Pacific Union (country 6, 30 Dec 2026) is a preview too.
 // No Harmony patch on LobbyForcesSettings (25 Nov 10:3x): the 0.9.7-dev.9..dev.15 postfix on LobbyForcesSettings.Init(TeamSide, ...) threw a
 // NullReferenceException in the Il2CppInterop trampoline for both teams, the forces rows were never set up and every new lobby stayed on the
 // loading screen (Osama: "I'm stuck at an infinite loading screen whenever I try to make a lobby"). A menu tick (every 15 frames, only while
 // in a lobby) hides the button instead; the game's own Init and UpdateAllowedCountries run untouched.
 static class LobbyFlags
 {
-    static readonly HashSet<string> Hidden = new() { "FA_EUROCORP_FLAG" };
+    static readonly HashSet<string> Hidden = new() { "FA_EUROCORP_FLAG", "FA_PACIFIC_UNION_FLAG" };
     static bool inMenu, logged, failed;
     public static void SceneChanged(string scene) => inMenu = scene == "Hangar_Scene";
     public static void Tick()
