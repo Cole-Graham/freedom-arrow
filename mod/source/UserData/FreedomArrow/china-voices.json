@@ -660,6 +660,98 @@
   },
   "6009": {
    "set": "Artillery/Regular"
+  },
+  "5038": {
+   "set": "ROC/Infantry",
+   "unit": "ROC-Marines"
+  },
+  "5035": {
+   "set": "ROC/Infantry",
+   "unit": "ROC-Marine-AT"
+  },
+  "5041": {
+   "set": "ROC/Infantry",
+   "unit": "ROC-Reserve-Marine"
+  },
+  "5037": {
+   "set": "ROC/Infantry",
+   "unit": "ROC-Marine-Frogmen"
+  },
+  "5036": {
+   "set": "ROC/Infantry",
+   "unit": "ROC-Marine-Frogmen"
+  },
+  "5073": {
+   "set": "ROC/Infantry",
+   "unit": "ROC-Marine-Frogmen"
+  },
+  "5045": {
+   "set": "ROC/Infantry",
+   "unit": "ROC-SF-Section"
+  },
+  "5076": {
+   "set": "ROC/Infantry",
+   "unit": "ROC-SF-Section"
+  },
+  "5056": {
+   "set": "ROC/Infantry",
+   "unit": "ROC-ASSC"
+  },
+  "5066": {
+   "set": "ROC/Infantry",
+   "unit": "ROC-ASSC"
+  },
+  "5044": {
+   "set": "ROC/Infantry",
+   "unit": "ROC-Scout"
+  },
+  "5046": {
+   "set": "ROC/Infantry",
+   "unit": "ROC-SF-Snipers"
+  },
+  "5047": {
+   "set": "ROC/Infantry",
+   "unit": "ROC-SF-M107"
+  },
+  "5040": {
+   "set": "ROC/Infantry",
+   "unit": "ROC-Mech-Riflemen"
+  },
+  "5039": {
+   "set": "ROC/Infantry",
+   "unit": "ROC-Mech-Riflemen"
+  },
+  "5042": {
+   "set": "ROC/Infantry",
+   "unit": "ROC-Reservists"
+  },
+  "5043": {
+   "set": "ROC/Infantry",
+   "unit": "ROC-Reservists"
+  },
+  "5034": {
+   "set": "ROC/Infantry",
+   "unit": "ROC-AA-Team"
+  },
+  "5060": {
+   "set": "ROC/Infantry",
+   "unit": "ROC-FGM-148-Team"
+  },
+  "5067": {
+   "set": "ROC/Infantry",
+   "unit": "ROC-Kestrel-ATGM-Team"
+  },
+  "5058": {
+   "set": "ROC/Infantry",
+   "unit": "ROC-TOW-Team"
+  },
+  "5063": {
+   "set": "ROC/Infantry",
+   "unit": "ROC-Spike-Team"
+  },
+  "5059": {
+   "set": "ROC/Infantry",
+   "unit": "ROC-SMAW-Team"
   }
  },
  "fallback": {
