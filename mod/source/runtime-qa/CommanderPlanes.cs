@@ -47,6 +47,11 @@ internal static partial class Commander
     {
         S(b, "strike_released"); if (Few(planeLogs++, 160)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: strike plane {u} releases {(s.Aim == Vector3.zero ? -1f : Flat(p, s.Aim)):0} from its target, its weapon reaches {Math.Max(reach, s.Reach):0}, {(s.Hurt ? "hit before" : "not hit")}");
     }
+    // distance to the nearest known enemy at a release, for the counters: strike_released_near_<500|1000|1500|far>
+    static void LetGo(Bot b, int u, Vector3 p, float now, bool first)
+    {
+        float d = Known2(b).Where(e => e.Type is 2 or 4).Select(e => Flat(e.At, p)).DefaultIfEmpty(-1f).Min(); letGo[u] = (now, d); if (first) S(b, d < 0f ? "strike_released_near_none" : d < 500f ? "strike_released_near_500" : d < 1000f ? "strike_released_near_1000" : d < 1500f ? "strike_released_near_1500" : "strike_released_near_far");
+    }
     static void Released(Bot b, int u, Sortie s, float now)
     {
         if (!s.Hurt || s.Told) return; s.Told = true; S(b, "strike_released_damaged"); if (Few(planeLogs++, 160)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: strike plane {u} released although it was hit");
@@ -89,6 +94,20 @@ internal static partial class Commander
     // enemy planes on our side of the front, seen in the last 4 s
     static List<Seen> Jets(Bot b, float now) => !jets.TryGetValue(b.Side, out var d) ? new() : d.Values.Where(e => now - e.T < 4f && Flat(e.At, b.Spawn) < Flat(b.Goal, b.Spawn) + 800f).ToList();
 
+    // Virgil V468-2 and V486-3, 30 Dec 2026, for Osama. Eight public matches: of 18 planes shot down after their job 12 died within 6 s of their last round and 4 more had not turned round; the order home came 4 s after that round, 1,200 further on, over the enemy.
+    // home_after_round: so many seconds after a round without another one the plane goes home, at once when none is left; 0: as until then (4 s for missiles, 8 for guided bombs, 1.2 else). A salvo's missiles leave 0.7 to 2 s apart. A guided bomb still gets its 3 s
+    // of laser. With it on, the order home is the clean one (PlaneHomeClean, V486: "they are the same order, make it one"), and it begins with a turn to the side where less AA is known (home_turn), then home
+    static bool CleanHome(Bot b) => AiRules.PlaneHomeClean.On(b.Group.Plus) && Tune.HomeAfterRound.For(b.Uid) > 0f;
+    static readonly Dictionary<int, float> homeTurn = new();   // uid: until when it flies its turn
+    static readonly Dictionary<int, (float at, float near)> letGo = new();   // uid: its last round, and how near the nearest known enemy was then
+    static bool HomeTurn(EcsEventBus bus, Bot b, TaskForce tf, int u, float now)
+    {
+        float secs = Tune.HomeTurn.For(b.Uid); var p = PosOf(u); float far = HomeFar(b, p, out var home); if (secs <= 0f || far < 1500f || p == Vector3.zero || tf.LastPos == Vector3.zero) return false;
+        var v = p - tf.LastPos; if (v.x * v.x + v.z * v.z < 400f) return false; var aa = Known2(b).Where(e => e.Role is AiUnit.SRSAM or AiUnit.LRSAM or AiUnit.AAInf && Flat(e.At, p) < 5000f).Select(e => (e.At.x, e.At.z)).ToList();
+        var (x, z, side) = PlaneRules.TurnAway(p.x, p.z, v.x, v.z, home.x, home.z, aa); if (side == 0) return false; if (!Locked(u)) { ClearOrders(u); Quiet(bus, b, u, true); } homeSeen[u] = (now, far); homeTurn[u] = now + secs; S(b, "plane_home_turn");
+        CmdDrive(bus, new MoveComplexData { TargetVector = new Vector3(x, p.y, z), PathfindingMethod = PathfindingMethod.Normal, RulesOfEngagement = RulesOfEngagementEnum.Aggressive, TransportBehavior = TransportBehaviorEnum.Nothing, DuringRide = DuringRideEnum.StayLoaded, ErrorRadius = 25f, LimitSpeed = false, UnitList = Ints(new List<int> { u }), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), NodeID = -9107 });
+        if (Few(homeTripLogs++, 80)) Log($"FA_PLANE_HOME bot {b.Uid} t={now - b.BattleAt:0}: plane {u} turns {(side < 0 ? "left" : "right")} away from {aa.Count} known AA for {secs:0.#} s, then home"); return true;
+    }
     static void GoHome(EcsEventBus bus, Bot b, TaskForce tf, int u, string why, float now)
     {
         if (AiRules.PlaneRuns.On(b.Group.Plus) && sorties.TryGetValue(u, out var run) && run.Strike && run.Start >= 0f && run.FiredAt < 0f && run.Aim != Vector3.zero)
@@ -96,9 +115,9 @@ internal static partial class Commander
             float left = Flat(PosOf(u), run.Aim); S(b, "strike_home_before_release"); S(b, left <= 2500f ? "strike_home_before_release_under_2500" : left <= 5000f ? "strike_home_before_release_under_5000" : "strike_home_before_release_farther"); why += $", {left:0} to go, nothing released";
         }
         if (sorties.TryGetValue(u, out var ends)) PlaneOut(u, ends);
-        var go = tf; if (tf.Units.Count > 1) { tf.Units.Remove(u); go = new TaskForce { Kind = Role.Air, StageAt = now, AbOff = tf.AbOff }; go.Units.Add(u); b.Forces.Add(go); }
+        var go = tf; if (tf.Units.Count > 1) { tf.Units.Remove(u); go = new TaskForce { Kind = Role.Air, StageAt = now, AbOff = tf.AbOff, LastPos = tf.LastPos, LastPosAt = tf.LastPosAt }; go.Units.Add(u); b.Forces.Add(go); }
         go.Home = true; go.Hurt = false; go.Stage = 0; go.OrderedAt = now; bombRuns.Remove(u); sorties.Remove(u); burnAt.Remove(u); climb.Remove(u); heightAt.Remove(u);
-        if (!AiRules.PlaneRuns.On(b.Group.Plus) || AiRules.PlaneHomeClean.On(b.Group.Plus)) HomeOrder(bus, b, new List<int> { u }, now);   // the ground guard sends the normal AI's planes home this way too
+        if (!AiRules.PlaneRuns.On(b.Group.Plus) || CleanHome(b)) { bool turns = false; if (CleanHome(b) && letGo.TryGetValue(u, out var lg) && now - lg.at < 12f) { S(b, "plane_home_after_round"); S(b, "plane_home_after_round_s", (int)Math.Round(now - lg.at)); turns = HomeTurn(bus, b, go, u, now); } if (!turns) HomeOrder(bus, b, new List<int> { u }, now); }   // the ground guard sends the normal AI's planes home this way too
         else { homeSeen[u] = (now, HomeFar(b, PosOf(u), out _)); CmdRefund(bus, new NodeRefundData { UnitList = Ints(new List<int> { u }), GroupName = "", BackToBase = true, Blocking = false, Queue = false }); }
         HomeBurner(bus, b, u, now); Note(b, u, "PlaneHome"); S(b, "plane_home"); if (Few(planeLogs++, 120)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: plane {u} goes home: {why}");
     }
@@ -138,7 +157,7 @@ internal static partial class Commander
     {
         foreach (var u in units)
         {
-            if (AiRules.PlaneHomeClean.On(b.Group.Plus) && !Locked(u)) { string did = OrderOf(u); ClearOrders(u); Quiet(bus, b, u, true); S(b, "plane_home_clean"); if (!homeTrips.ContainsKey(u)) { homeTrips[u] = new() { At = now, Did = did, Rounds = RoundsOf(u) }; if (Few(homeCleanLogs++, 60)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: plane {u} home, it was carrying out {did}"); } }
+            if (CleanHome(b) && !Locked(u)) { string did = OrderOf(u); ClearOrders(u); Quiet(bus, b, u, true); S(b, "plane_home_clean"); if (!homeTrips.ContainsKey(u)) { homeTrips[u] = new() { At = now, Did = did, Rounds = RoundsOf(u) }; if (Few(homeCleanLogs++, 60)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: plane {u} home, it was carrying out {did}"); } }
             var one = Ints(new List<int> { u }); float far = HomeFar(b, PosOf(u), out var to); homeSeen[u] = (now, far);
             if (far >= 0f) CmdDrive(bus, new MoveComplexData { TargetVector = to, PathfindingMethod = PathfindingMethod.Normal, RulesOfEngagement = RulesOfEngagementEnum.Aggressive, TransportBehavior = TransportBehaviorEnum.Nothing,
                 DuringRide = DuringRideEnum.StayLoaded, ErrorRadius = 25f, LimitSpeed = false, UnitList = one, AggressiveRadius = new AggressiveRadiusData(0, 0, 0), NodeID = -9106 });
@@ -149,10 +168,11 @@ internal static partial class Commander
     static int againLogs;
     static void HomeCheck(EcsEventBus bus, Bot b, TaskForce tf, float now)
     {
-        if (AiRules.PlaneHomeClean.On(b.Group.Plus)) { bool hunted = Hunted(tf, now); foreach (var u in tf.Units) if (homeQuiet.Contains(u) || !hunted && homeSeen.ContainsKey(u)) Quiet(bus, b, u, !hunted); }   // an enemy plane aims at it: it may fire
+        if (CleanHome(b)) { bool hunted = Hunted(tf, now); foreach (var u in tf.Units) if (homeQuiet.Contains(u) || !hunted && homeSeen.ContainsKey(u)) Quiet(bus, b, u, !hunted); }   // an enemy plane aims at it: it may fire
         foreach (var u in tf.Units.ToList())
         {
-            float far = HomeFar(b, PosOf(u), out _); if (far < 0f) continue; if (AiRules.PlaneHomeClean.On(b.Group.Plus) && HomeLook(b, u, far, now)) { HomeOrder(bus, b, new List<int> { u }, now); continue; } if (!homeSeen.TryGetValue(u, out var l) || l.far < 0f) { homeSeen[u] = (now, far); continue; }
+            if (homeTurn.TryGetValue(u, out float till)) { if (now < till) continue; homeTurn.Remove(u); HomeOrder(bus, b, new List<int> { u }, now); continue; }
+            float far = HomeFar(b, PosOf(u), out _); if (far < 0f) continue; if (CleanHome(b) && HomeLook(b, u, far, now)) { HomeOrder(bus, b, new List<int> { u }, now); continue; } if (!homeSeen.TryGetValue(u, out var l) || l.far < 0f) { homeSeen[u] = (now, far); continue; }
             if (now - l.at < PlaneRules.LookAgain) continue; if (!PlaneRules.Again(l.far, far)) { homeSeen[u] = (now, far); continue; }
             S(b, "plane_home_again"); if (Few(againLogs++, 40)) Log($"FA_PLANE_HOME_AGAIN bot {b.Uid} t={now - b.BattleAt:0}: {unitIdOf.GetValueOrDefault(u)} uid {u} is {far:0} from its plane spawn, {l.far:0} {now - l.at:0} s ago (closed {l.far - far:0}): ordered home again");
             HomeOrder(bus, b, new List<int> { u }, now);
@@ -245,7 +265,7 @@ internal static partial class Commander
                 // A strike plane whose last ground round is away is no strike plane any more: in match g60 one with air-to-air missiles left stayed as a fighter
                 // the last guided bomb still falls: 3 s of laser for it first
                 if (s.FiredAt >= 0f && Dropped(u)) climb.Remove(u);   // the last bomb is away: low at once, also while its laser still guides it
-                if (!strike && s.Strike) { if (s.FiredAt < 0f) { s.FiredAt = now; Away(b, u, s, p, load.reach, now); } Released(b, u, s, now); }   // the last round went in the same second as the first
+                if (!strike && s.Strike) { LetGo(b, u, p, now, s.FiredAt < 0f); if (s.FiredAt < 0f) { s.FiredAt = now; Away(b, u, s, p, load.reach, now); } Released(b, u, s, now); }   // the last round went in the same second as the first
                 if (!strike && s.Strike && !s.Hurt && bombRuns.TryGetValue(u, out var last) && last.Points != null) { Lase(b, u, p, 0, now); if (last.Lit != 0 && last.Drops.Count > 0 && now - last.Drops[^1] < 3f) continue; }
                 if (!strike && s.Strike) { S(b, "strike_home_empty"); GoHome(bus, b, tf, u, "its ground weapons are used up", now); continue; }
                 if (!strike)
@@ -271,12 +291,12 @@ internal static partial class Commander
                 }
                 if (strike)
                 {
-                    if (load.known) { if (s.First < 0) s.First = s.Rounds = load.rounds; if (load.rounds < s.Rounds) { s.Rounds = load.rounds; if (s.FiredAt < 0f) Away(b, u, s, p, s.Reach, now); s.FiredAt = now; } s.Reach = Math.Max(s.Reach, load.reach); }
+                    if (load.known) { if (s.First < 0) s.First = s.Rounds = load.rounds; if (load.rounds < s.Rounds) { s.Rounds = load.rounds; LetGo(b, u, p, now, s.FiredAt < 0f); if (s.FiredAt < 0f) Away(b, u, s, p, s.Reach, now); s.FiredAt = now; } s.Reach = Math.Max(s.Reach, load.reach); }
                     if (load.guidedBombs || bombRuns.ContainsKey(u)) Lase(b, u, p, load.bombCount, now);
                     if (s.FiredAt >= 0f) Released(b, u, s, now);
                     // every bomb it came to drop is away: home now, not 8 s after the last one; an unhurt plane gives the last one 3 s of laser first (Osama 27 Dec 2026: "priority is munitions drop then after he tries to survive"); 61 of 72 planes that had dropped were shot down, half of them within 7 s
                     if (s.FiredAt >= 0f && Dropped(u) && (s.Hurt || now - bombRuns[u].Drops[^1] >= 3f)) { GoHome(bus, b, tf, u, "its bombs are away", now); continue; }
-                    if (s.FiredAt >= 0f && now - s.FiredAt > (load.missile && !load.bombs ? 4f : load.guidedBombs ? s.Hurt ? 4f : 8f : 1.2f)) { GoHome(bus, b, tf, u, "its run is done", now); continue; }
+                    if (s.FiredAt >= 0f && now - s.FiredAt > (Tune.HomeAfterRound.For(b.Uid) is > 0f and var after ? after : load.missile && !load.bombs ? 4f : load.guidedBombs ? s.Hurt ? 4f : 8f : 1.2f)) { GoHome(bus, b, tf, u, "its run is done", now); continue; }
                     float orderAt = Tune.BombOrderAt.For(b.Uid); if (load.bombs && orderAt > 0f && !bombRuns.ContainsKey(u) && s.FiredAt < 0f && StrikePlace(b, u, p, load, tf.Speed > 60f ? tf.Speed : 150f, now) is { } place && PlaneRules.Approach(Flat(p, place), orderAt, false, false))
                     {   // low to where it has to climb; the bombing order itself takes it high
                         s.Aim = place; if (s.Start < 0f) s.Start = now; if (now - s.OrderedAt > 4f) { s.OrderedAt = now; place.y = p.y; Fly(bus, tf, u, place, 0, 0); S(b, "strike_low_approach"); }

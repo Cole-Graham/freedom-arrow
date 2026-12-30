@@ -71,6 +71,7 @@ internal static class Tune
         ClimbFighter = N("climb_fighter", 5000f, 0f, 20000f),           // a fighter: this near to an enemy plane
         SeadPostLow = N("sead_post_low", 0f, 0f, 1f),                   // 1: a SEAD plane at its post stays low while no SAM is known within that distance; 0: high at its post
         BombOrderAt = N("bomb_order_at", 0f, 0f, 20000f),               // the bombing order is given this far from the aim, until then the plane flies there low; 0: at once. The game itself takes a plane high the moment it has a bombing order
+        HomeAfterRound = N("home_after_round", 0f, 0f, 10f), HomeTurn = N("home_turn", 3f, 0f, 10f),   // a strike plane goes home so many seconds after its last round, at once when none is left, by the clean order home; first it turns away from the known AA for home_turn seconds (0: straight home). home_after_round 0: as until 30 Dec 2026
         SeadWait = N("sead_wait", 40f, 0f, 600f),                   // so long a strike plane waits for its SEAD plane, then it goes home
         SeadFireFar = N("sead_fire_far", 0f, 0f, 10000f),          // a SEAD plane stays this far from every long-range SAM we know, 200 inside the reach of its own missile at most, and turns back when it is 300 nearer; 0: 2,500, behind a strike 1,800 from its target
         // the fighters fight (Osama 28 Dec 2026: "if they get engaged by enemy planes they turn to engage?", "they just get shot at and don't react", "honestly it should be a bit more aggressive on the opener planes"; Virgil, NOTE193 and NOTE194)

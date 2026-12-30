@@ -7,6 +7,20 @@ internal static class PlaneRules
     // Keeps: from here on it keeps its aim. Fresh: another one must be this far from the plane, so it has room for a new run. Close: half its weapon's range and still not fired: home. Not a fixed 1,500: an AGM-65H reaches 1,250, and the
     // first one left at about 1,390 from the aim in the median of 56 planes (counted from the order, 250 a second)
     internal enum Strike { Keep, Order, Home } internal const float Keeps = 4000f, Fresh = 3000f, Every = 8f;
+    // Virgil V486-3, 30 Dec 2026: after its last round a plane turns away from the AA it knows, not over it. (px, pz) where it is, (vx, vz) its course; the two turns, 110 degrees left and right and 900 on; the one that keeps further from all known AA on the
+    // way there and on the first 2,000 home; equal within 100: the shorter way home. side: -1 left, 1 right, 0 no course known
+    internal static (float x, float z, int side) TurnAway(float px, float pz, float vx, float vz, float hx, float hz, System.Collections.Generic.IReadOnlyList<(float x, float z)> aa)
+    {
+        float v = System.MathF.Sqrt(vx * vx + vz * vz); if (v < 1f) return (px, pz, 0); vx /= v; vz /= v; (float x, float z, int side) best = (px, pz, 0); float bestNear = -1f, bestWay = 0f;
+        foreach (int side in new[] { -1, 1 })
+        {
+            float a = side * 110f * System.MathF.PI / 180f, c = System.MathF.Cos(a), s = System.MathF.Sin(a), x = px + (vx * c + vz * s) * 900f, z = pz + (vz * c - vx * s) * 900f; float way = System.MathF.Sqrt((hx - x) * (hx - x) + (hz - z) * (hz - z)), near = 9999f, k = way < 1f ? 0f : System.Math.Min(1f, 2000f / way);
+            foreach (var (qx, qz) in aa) near = System.Math.Min(near, System.Math.Min(Near(qx, qz, px, pz, x, z), Near(qx, qz, x, z, x + (hx - x) * k, z + (hz - z) * k)));
+            if (best.side == 0 || near > bestNear + 100f || near > bestNear - 100f && way < bestWay) { best = (x, z, side); bestNear = near; bestWay = way; }
+        }
+        return best;
+    }
+    static float Near(float qx, float qz, float ax, float az, float bx, float bz) { float dx = bx - ax, dz = bz - az, l = dx * dx + dz * dz, t = l < 1e-3f ? 0f : System.Math.Clamp(((qx - ax) * dx + (qz - az) * dz) / l, 0f, 1f), x = ax + dx * t - qx, z = az + dz * t - qz; return System.MathF.Sqrt(x * x + z * z); }
     internal static float Close(float reach) => 0.5f * System.Math.Max(reach, 800f);
     // left: to its aim, below 0 when it has none; offered: to the best target now, below 0 when there is none
     internal static Strike Next(float left, float offered, float sinceOrder, float reach, bool fired)

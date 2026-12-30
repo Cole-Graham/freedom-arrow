@@ -46,6 +46,10 @@ static class RegularCheck
         Check("no enemy known: no target for any load", !T(true, true, true, -1f, -1f)); Check("guided bombs up to 8,000", T(true, false, false, 7900f, -1f) && !T(true, false, false, 8100f, 100f));
         Check("other bombs up to 2,500", T(false, true, false, 2400f, -1f) && !T(false, true, false, 2600f, 100f)); Check("missiles and rockets within the patrol radius", T(false, false, true, -1f, 5900f) && !T(false, false, true, 100f, 6100f)); Check("nothing aboard: no target", !T(false, false, false, 10f, 10f));
         Check("a run goes on without a target in sight, however long", PlaneRules.Busy(true, 200f, 999f)); Check("an order just given counts", PlaneRules.Busy(false, 5f, 999f) && PlaneRules.Busy(false, 999f, 80f)); Check("then it is free", !PlaneRules.Busy(false, 11f, 91f));
+        // after its last round a plane turns away from the AA it knows (PlaneRules.TurnAway): flying north (z up), home in the south
+        var noAa = new List<(float x, float z)>(); var right = PlaneRules.TurnAway(0f, 0f, 0f, 100f, 0f, -8000f, new List<(float x, float z)> { (-900f, 300f) }); Check("AA on the left: it turns right", right.side == 1 && right.x > 700f && right.z < 0f);
+        var left = PlaneRules.TurnAway(0f, 0f, 0f, 100f, 0f, -8000f, new List<(float x, float z)> { (900f, 300f), (1200f, -200f) }); Check("AA on the right: it turns left", left.side == -1 && left.x < -700f && left.z < 0f);
+        Check("no AA known: the shorter way home", PlaneRules.TurnAway(0f, 0f, 0f, 100f, 6000f, -3000f, noAa).side == 1 && PlaneRules.TurnAway(0f, 0f, 0f, 100f, -6000f, -3000f, noAa).side == -1); Check("no course known: no turn", PlaneRules.TurnAway(0f, 0f, 0f, 0f, 0f, -8000f, noAa).side == 0);
         // buying
         var buy = new AiBuy(new(), new System.Random(1)); buy.Leans(1, 0f); Check("starts even", buy.Stance == 0f); buy.Leans(1, 30f); Check("moves slowly", buy.Stance is > 0.3f and < 0.5f); buy.Leans(1, 200f); Check("full attack", buy.Stance == 1f); buy.Leans(-1, 400f); Check("full defence", buy.Stance == -1f);
         Console.WriteLine($"regular: {n - bad} of {n} passed"); return bad > 0 ? 1 : 0;
