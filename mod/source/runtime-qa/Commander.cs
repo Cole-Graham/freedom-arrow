@@ -57,7 +57,7 @@ internal static partial class Commander
         public readonly List<Card> Cards = new(); public Vector3 Spawn; public int SpawnPoint;
         public readonly List<(int uid, Vector3 pos)> Spawns = new(), HeliSpawns = new(), PlaneSpawns = new(); public readonly List<Vector3> EnemySpawns = new(); public int Index; public Vector3 Goal; public int EnemyTeamUid;
         public readonly Dictionary<int, Role> Units = new(); public readonly List<TaskForce> Forces = new();
-        public float NextRetreat, RaidAt; public Raid Raid; public readonly Dictionary<int, Watcher> Watch = new(); public readonly Dictionary<int, float> Garrison = new(); public readonly Dictionary<int, int> RadarNo = new(); public float NextBuy, NextOrder, NextReport; public int Buys, Orders, Spent; public NodeSpawnMultiUnits Sink; public Role PendingRole; public float SinkAt;
+        public float NextRetreat, RaidAt; public Raid Raid; public readonly Dictionary<int, Watcher> Watch = new(); public readonly Dictionary<int, ReconJob> Recon = new(); public readonly Dictionary<int, float> Garrison = new(); public readonly Dictionary<int, int> RadarNo = new(); public float NextBuy, NextOrder, NextReport; public int Buys, Orders, Spent; public NodeSpawnMultiUnits Sink; public Role PendingRole; public float SinkAt;
         public bool SawEnemyArty; public float LastCounterBattery = -999f, NoStrikeAt = -999f; public AiBuy Plan; public AiBuy.Buy Bought; public readonly Dictionary<int, int> Used = new(), Counted = new();   // Used: card's unit -> bought minus returned; Counted: unit UID -> its card's unit
        
         public readonly Dictionary<int, float> Value = new();

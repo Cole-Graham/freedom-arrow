@@ -103,6 +103,7 @@ internal static class Tune
     // squads in buildings
     internal static readonly Number
         WatchCap = N("watch_cap", 0f, 0f, 50f),                    // no more anti-tank teams than this take a post on watch at one zone, all groups of the team together; those already there stay; 0: no cap
+        ReconWithGroup = N("recon_with_group", 0f, 0f, 2f),       // so many recon squads of each group go with it, up to 150 behind its first line, instead of to a post on watch (CommanderRecon.cs); 0: all go to posts, as before
         LeaveInfantry = N("leave_infantry", 1f, 0f, 12f),       // so many units stay on a middle zone at the front when the group goes on, at most half of its squads: anti-tank teams first, then squads, also those that sit in its houses; 1: one unit, the cheapest squad on foot
         GoNow = N("go_now", 0f, 0f, 1f),   // 1: the word "go" in a "take" job counts: "now" = everything the group can move sets out at once, nothing is waited for and the code does not take it back; "gather" = it gathers until he says now; a number = so many seconds, then it goes. No word: as before
         HisWordRules = N("his_word_rules", 0f, 0f, 1f),   // 1: a job of his counts for any group at any time, and he may set a rule of the staff aside ("rules", AiWord.cs) and give direct orders by kind; for the whole team; 0: as before

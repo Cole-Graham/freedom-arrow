@@ -100,6 +100,7 @@ internal static class AiRules
         LeaveGroupDrive = Llm("LeaveGroupDrive", "a unit with a new order leaves the group drive it was in"),
         CreepForward = Llm("CreepForward", "squads go ahead of the gathering group and look, squads left behind move up", "SquadMinds"),
         WatchPosts = Llm("WatchPosts", "anti-tank teams choose the building by what they see from it", "SquadMinds"),
+        ReconWithGroup = Llm("ReconWithGroup", "one or two recon squads of each group stay close behind its first line and move with it; how many is a number, recon_with_group, 0 at first (Virgil V458); recon squads of the ordinary bots go to a post on watch", "SquadMinds"),
         GarrisonStays = Llm("GarrisonStays", "a squad left behind keeps its building for 3 minutes"),
         HoldLine = Llm("HoldLine", "units that hold a zone stand in a line towards the enemy", "SquadMinds"),
         Press = Llm("Press", "squads push on into the buildings of an enemy position", "SquadMinds"),
