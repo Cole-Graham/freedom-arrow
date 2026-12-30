@@ -1419,6 +1419,10 @@
   "0461046825f0a3d2ffaa45a119c10298c83c485b8199c460070fa3de91c71870",
   "18c8a00dcc99e222dc050ea3dc9009e188156b8144fe1ec27039cfa0f2d811ee"
  ],
+ "UserData/FreedomArrow/Native/USRU2/fa_usru2_assets_fa_usru2_csk181transport.bundle": [
+  "d69498183fdcf825c03e84527c345745910667a5e84bcaca67fc98305487e783",
+  "7a3986dd59f7d12e4abe7912aea62136a8bd2e883cab943b5be875ebd2bd3a33"
+ ],
  "UserData/FreedomArrow/Native/USRU2/fa_usru2_assets_fa_usru2_deboxercrv.bundle": [
   "726cb825d2181fadcf2e2b2f62233435d9ab4cd55f06918d39c9b9b8423547ca",
   "5e0acdd9c8ed1a30b713cc1dd702ceed569015e190dc8346e887db8abdc4cafd"
@@ -1428,24 +1432,24 @@
   "3681c13edfd0643b35e11dae09b22d6ffd1042c1383fb8cec2e7c7bd1b59902c"
  ],
  "UserData/FreedomArrow/Native/USRU2/fa_usru2_assets_fa_usru2_degtkboxerv2.bundle": [
-  "b6374b792d292a3967d6217c693d8d5fdfcf17dcdeb808e78f9649e11d0b90a1",
-  "3889fa3b4f1bf33a4a58481aa51f05d004d2d8bb55d38108a5f7b32a9e312953"
+  "a0dc353eb99496655e3d84256303fd8576201d526774dc147f51ae555d856e29",
+  "aace0cf5eba6075e90ae6e323869d4ad4c149a528b3ed24eb637cffc038a2974"
  ],
  "UserData/FreedomArrow/Native/USRU2/fa_usru2_assets_fa_usru2_derch155.bundle": [
-  "9441eae4d58dc78c81f98bfdc3be1c377972802665ea6cb6daefd3246612a053",
-  "41e62d3460e0820e15a37eea122fc7628c3fef0bc615bf1409c5f16aa46075a9"
+  "8e6bf221683189905da3397f8c814de0b9c7e4a78032b57e1085fcaf61349950",
+  "5037f8138fc2deddcce59806cd29e9e1caa2b1db8df9e0e21c8c439a7e40b487"
  ],
  "UserData/FreedomArrow/Native/USRU2/fa_usru2_assets_fa_usru2_deschakalv2.bundle": [
-  "941aa864a0d12fb7906ec0d7c9ce364d765ac8f9366605497d7d39f6881f750d",
-  "3cd01e4c2785c8cd77f3899a5f521c94a20d90f763dcad43df3cf4ce219a6851"
+  "f93460db472590048f906cc5952586c2d82c0343fa145d3ca2b1582131a10367",
+  "2894cb4c096f4b9735589f2390612b56f6e6903b7d9d47d79356758745935edb"
  ],
  "UserData/FreedomArrow/Native/USRU2/fa_usru2_assets_fa_usru2_deskyranger30.bundle": [
   "bca1d86a83c051454201b29c5eb9eb78a0970f32f889f238d3e46b0fae2fdb3b",
   "2327f87d273781ac38cb583bc810e201a8841dab16291f81b335564ccd73f54a"
  ],
  "UserData/FreedomArrow/Native/USRU2/fa_usru2_assets_fa_usru2_deskyranger30v2.bundle": [
-  "1c629753fe41292437ce5a9f9158e81e2db952ceeba746fc9e4da9f49956e419",
-  "f414f1c7c0747146313b965252fcb4070ce94f2aae8e35481f9fdc3c907b2733"
+  "efb594acd7a10b4aad20abaf90dc2016aebbfb180014aa9ad2d31482b9d5f87f",
+  "87a0ab08f4210f054c331ad783d405a2a2ba2c60feec0ad30ece112f53015180"
  ],
  "UserData/FreedomArrow/Native/USRU2/fa_usru2_assets_fa_usru2_framx10rcr.bundle": [
   "f5195c49797a5823187755af96b5b6dfb6ed310aa015b8fbadb6dd432adb0908",
@@ -1504,8 +1508,8 @@
   "ad3b32748c44315177aae5d89a0f4c3e3abca5e4025e81e68ece4083dc8f1c37"
  ],
  "UserData/FreedomArrow/Native/USRU2/fa_usru2_assets_fa_usru2_ithitfire155.bundle": [
-  "52e19a200a7ef4913afc238a7134b6dcda883da2a5c340fcbd54c2804c796945",
-  "b413688aeb73d81ea4aae5b3a0d86e116573ecec838b7cbd21a0df183e376cb3"
+  "0cfae359abe1de2897c7565395b8b05ad8be79af293adc12f82214fac630f320",
+  "e6358c9489304771f037537666fecd1e8ede07825797d6f6cc3100ac6bd156fb"
  ],
  "UserData/FreedomArrow/Native/USRU2/fa_usru2_assets_fa_usru2_itotomatic.bundle": [
   "902c8b7f09727657b906b442ec402fc55daa29ffdcbd31a7f5e4c79180d0c166",
@@ -1540,12 +1544,12 @@
   "378e64087b077abf09d4cedc6bbae0bf6a28f64c4e18149ecd846ed68700c591"
  ],
  "UserData/FreedomArrow/Native/USRU2/fa_usru2_assets_fa_usru2_t_ajaxv2_rws.bundle": [
-  "e75f2837401881fdf286b06ed15e819241480825830f845af03d5abfbc8024f6",
-  "e75f2837401881fdf286b06ed15e819241480825830f845af03d5abfbc8024f6"
+  "dff1fc62760e05047e3ca5a3972a7e4654fec14e014463358c0a13661b47bcca",
+  "dff1fc62760e05047e3ca5a3972a7e4654fec14e014463358c0a13661b47bcca"
  ],
  "UserData/FreedomArrow/Native/USRU2/fa_usru2_assets_fa_usru2_t_ajaxv2_sight.bundle": [
-  "90905b082ce11f6bde385f3e8c38a031e7714ba51d2bf74be87dae73fbe5f3ea",
-  "90905b082ce11f6bde385f3e8c38a031e7714ba51d2bf74be87dae73fbe5f3ea"
+  "8444292a6282adf3219120021f2e96f48469e129b5ce3116fb2200c686b38765",
+  "8444292a6282adf3219120021f2e96f48469e129b5ce3116fb2200c686b38765"
  ],
  "UserData/FreedomArrow/Native/USRU2/fa_usru2_assets_fa_usru2_t_ares_us_ampv_m2.bundle": [
   "675101c89a64ad27f4a966dc9d3558a4cadaf9015911f2be71e71385b51b38fd",
@@ -1572,16 +1576,16 @@
   "e5aeb464a90ec8e46482d0070c5bc216d5626f1d039bc2f3653b69d8a60a35a6"
  ],
  "UserData/FreedomArrow/Native/USRU2/fa_usru2_assets_fa_usru2_t_bulldog_rws.bundle": [
-  "bc9bb9dbe939211b6e1d89eada9321706ad328c670300c91996aac0d63e4bc58",
-  "bc9bb9dbe939211b6e1d89eada9321706ad328c670300c91996aac0d63e4bc58"
+  "fdb752160ce7e491bc49828194ad1b4f9d6db4302d854caf94c7d40c481f7eee",
+  "fdb752160ce7e491bc49828194ad1b4f9d6db4302d854caf94c7d40c481f7eee"
  ],
  "UserData/FreedomArrow/Native/USRU2/fa_usru2_assets_fa_usru2_t_bulldog_us_m113a3_m2.bundle": [
-  "693a3eb7940c18a559fca6d6bc2409a6a34775d6b927cf1661cb2c04691af428",
-  "693a3eb7940c18a559fca6d6bc2409a6a34775d6b927cf1661cb2c04691af428"
+  "30b8036d9c8b5c19dc246339ebf4eca862b0503b0795ad894e9897964d9b9297",
+  "30b8036d9c8b5c19dc246339ebf4eca862b0503b0795ad894e9897964d9b9297"
  ],
  "UserData/FreedomArrow/Native/USRU2/fa_usru2_assets_fa_usru2_t_bulldog_us_m113a3_mk19.bundle": [
-  "4e66222758c942b7490ef7d87eb4969b401aba4503c2891ebffd3b21900cf986",
-  "4e66222758c942b7490ef7d87eb4969b401aba4503c2891ebffd3b21900cf986"
+  "c028c59e4bfda5aff34aca6820a1013ade52ade6760c2cb451cc2bb247f2dc41",
+  "c028c59e4bfda5aff34aca6820a1013ade52ade6760c2cb451cc2bb247f2dc41"
  ],
  "UserData/FreedomArrow/Native/USRU2/fa_usru2_assets_fa_usru2_t_fv432mortar_us_lav_m_81.bundle": [
   "efe6f6f684d9b6761dd7e449d9d48996f2830c567d864add912a3903d9ffb6c3",
@@ -1596,8 +1600,8 @@
   "5af2964144095c5fa49d8947b262e6af68e65296988cd998b2015d7c8e3ccbf8"
  ],
  "UserData/FreedomArrow/Native/USRU2/fa_usru2_assets_fa_usru2_t_scimitar_dlc2_fv107_scimitar.bundle": [
-  "0a951dcfe588fc475294b08a9ad69355c998a738d259b12d3e98d7a690bf1ec6",
-  "0a951dcfe588fc475294b08a9ad69355c998a738d259b12d3e98d7a690bf1ec6"
+  "56936cf7dd03c9eb2d52d21845f15f488bdda16a8d6b83a26fd8e285cc52c0fe",
+  "56936cf7dd03c9eb2d52d21845f15f488bdda16a8d6b83a26fd8e285cc52c0fe"
  ],
  "UserData/FreedomArrow/Native/USRU2/fa_usru2_assets_fa_usru2_t_skyrangerv2_us_stryker_shorad_stinger.bundle": [
   "d7217db665119fefc1e06619860c2abf11a997307a30634a37cd471154d7bcc1",
@@ -1616,8 +1620,8 @@
   "62381e28bbbb8bbc8cc98b1a7c7fe59b5d6ec3dfc579123c08cc572af08a60dc"
  ],
  "UserData/FreedomArrow/Native/USRU2/fa_usru2_assets_fa_usru2_testukboxermiv.bundle": [
-  "f97fbd4e531be1f5c38a719018627490e895dd4c394c4c81a21472158fdc8334",
-  "7b199d321727678b02ef79e88467044583cf0c8f7f435f10e3c294d1b76d88b4"
+  "35ef8cc04ef385618181e1ef56338c28b51fa00e44f36d91f84defb1a0d03f33",
+  "b05faf5c63de9bddaeb742a3bb91bca0a7185a0b6f9b79ee768a1f5bfbda3f23"
  ],
  "UserData/FreedomArrow/Native/USRU2/fa_usru2_assets_fa_usru2_testukchallenger3.bundle": [
   "f0eb2416f80bf401210351d46fd3be4a60053d5ff33a311be094a6e146a63ca3",
@@ -1632,44 +1636,44 @@
   "0e12f7ae5911795ec7bca681cd41367731e8507a64eb10644fbfc42c71be7fdc"
  ],
  "UserData/FreedomArrow/Native/USRU2/fa_usru2_assets_fa_usru2_ukajaxrecce.bundle": [
-  "08e4b1eb24862170dfe97f93bc2bcaad984a37bd430c4368f2e5d0c89239c7df",
-  "1c4d0777239c9e37d6517a30c797a52573719b20021ed07ae9a87b133c4782dd"
+  "6854a7be793ec1a80af8e25c3cdd9bad98b9c1435f9eb11391689cd1bbe67aa6",
+  "77af3fe73d9c312664b916e793a0a810cddb6b2d4e37d57f6facfa9de1a0198f"
  ],
  "UserData/FreedomArrow/Native/USRU2/fa_usru2_assets_fa_usru2_ukajaxv2.bundle": [
-  "f3388f1aa5e129d6f935018cf712276436930899e369d6134ef96b38560a300d",
-  "9d72400c520a9457b82d798e4f29387da20db8994164421081ece552557c7b4e"
+  "97b237bf1f04368a06c2c82953fb84172f1232bc5c31c4bc83aaa9a22adac8f5",
+  "45a91bd0d803c1de29216a76359774c5cf74f668876b8999bc2c7f79079812db"
  ],
  "UserData/FreedomArrow/Native/USRU2/fa_usru2_assets_fa_usru2_ukares.bundle": [
-  "df65551c09e51ff0eb11309ed75365f773b84f3222a2319b7ae4a01a120064af",
-  "f943fc696317ee7e3971a9e22f21a1c189fb90a32ca77e97808c1c074458325f"
+  "143d7eb8455f0b81ea98fcd2bf10fda45344ddda356b3b6b5f4dbdbf9784c41a",
+  "0fe6aa4a65b779fd1ade90e07891a9b059f9c503249faf01ce5daeef519f19e2"
  ],
  "UserData/FreedomArrow/Native/USRU2/fa_usru2_assets_fa_usru2_ukaresrecce.bundle": [
-  "34671de5f36daa20e1fa99e385aa46115dc0b4f285726d104952b0f177b8cc68",
-  "7896be505d55279b147b8d34d0de6641ff9771da6fd645bcf04c481c5b083d2f"
+  "76a0d276b6e23f772c762429fbf6e216ce05f7117860493d5323f0cf73b27bce",
+  "2813b21aab35e399c5f89bbc6f5ecec9b49ceb4913968cc1ad19296e41b66940"
  ],
  "UserData/FreedomArrow/Native/USRU2/fa_usru2_assets_fa_usru2_ukbulldogv2.bundle": [
-  "aaa58bb038f76855f6e7b88085fb51a08f95a32dd045db8c97ea3d9bf5ddf579",
-  "f8556641c6ffb0243c597d4d47468e84c6fae2966ccc6dd44077080f46b7cf20"
+  "a18e1b3c2ad58813cdb7e605e647eae9e3f2eb08ae015e0a75f4bcb6e007580f",
+  "507eb597a99d79d07375039872fc8596d34c5c6fa3119fbd45c135aa3a0e3e3a"
  ],
  "UserData/FreedomArrow/Native/USRU2/fa_usru2_assets_fa_usru2_ukchallenger2v2.bundle": [
   "73a42e246ed7fa2d1e1b6fd60b0ba0400205679e43d48e4e7e78944cd79cb271",
   "a63e723e9b0988e9433b8576c926f248afbadb0bdcef7f92de67b73bd8bd4fe0"
  ],
  "UserData/FreedomArrow/Native/USRU2/fa_usru2_assets_fa_usru2_ukfv107scimitar.bundle": [
-  "a443b273bb4599773117ad565b0e0e0a6049f3854e913961fa7b0cfa535280c6",
-  "bf0a7f5fbaf8f04cb4aa2a91e8f8a1b976535fe212cbd85c47ffe5a2c710ae6a"
+  "ab322e93d98dccf585e02232c3e127b06a4cf3927cccf9a4bf0db4d4712a4a7d",
+  "4b45c6f0daeca6dff186fcfd557ef9dfa5a25485118f7a190b74f9ada6e94aa7"
  ],
  "UserData/FreedomArrow/Native/USRU2/fa_usru2_assets_fa_usru2_ukfv432mortar.bundle": [
-  "8920053a4f474f089bb0298824585ce71bb9dec0a161df360f75fd412ac70b78",
-  "80bbf8026bbdc01d6e9973513ab354c994eb0ea5776c31c9d75a7a46f4740ade"
+  "09298ff39a301c94db9e4b291289c51b320bad5bc4360face190469dbad0be78",
+  "5ec4cfd77b5485ba22539cf40f9ac9aaa9be27bbefd1c2cb9fe4c09126cbb5ec"
  ],
  "UserData/FreedomArrow/Native/USRU2/fa_usru2_assets_fa_usru2_ukstormerhvmv2.bundle": [
-  "1c6aeff5e17659107f967b59567ac6148a4dfdaa77b7227010ab79eb98645987",
-  "b2fe97feaeef1117e681aa1b0c7e635dc99160504a51f553661e6dcc49e01c46"
+  "f8fbeeece7c0c21a34d72894aade01fdb54d87a1ae109fad88842644b33e2530",
+  "2f5f507a6662b6682a09f778fa8f46dee25d0edb6389b8f3c7379183e5ea8874"
  ],
  "UserData/FreedomArrow/Native/USRU2/fa_usru2_assets_fa_usru2_ukwarrior.bundle": [
-  "57d95841f040b8384f8c8e82cfb3297762a9e1155e5dc37531701c2a10fc9adc",
-  "ea75661079ad3bbd6f1ca35ca81815adb85c159b9394d64bdcc949cb5a579f04"
+  "07bb58b1119776635b515faa1c1dcf1e6e2590ec2889fff1ea415b45d241a34d",
+  "5373f19bcb63383c8dac6ba4a16765742f64e053a2bca06e65188ed22bca2cc3"
  ],
  "UserData/FreedomArrow/Native/USRU2/fa_usru2_assets_fa_usru2_ukwarriortow.bundle": [
   "be9ae177bdd425ebce9948011f908853129a77c91a80b01a1867d50c28cc77ad",
