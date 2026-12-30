@@ -114,6 +114,12 @@ internal static partial class Commander
         {
             float left = Flat(PosOf(u), run.Aim); S(b, "strike_home_before_release"); S(b, left <= 2500f ? "strike_home_before_release_under_2500" : left <= 5000f ? "strike_home_before_release_under_5000" : "strike_home_before_release_farther"); why += $", {left:0} to go, nothing released";
         }
+        // the price of going home early (Virgil V488): what a plane that had fired took home again, by kind of weapon. Counted with home_after_round 0 too, for the comparison
+        if (sorties.TryGetValue(u, out var spent) && spent.Strike && spent.FiredAt >= 0f && spent.First > 0)
+        {
+            int kept = RoundsOf(u) is >= 0 and var r ? Math.Min(r, spent.First) : spent.Rounds; string kind = bombRuns.ContainsKey(u) ? "bombs" : spent.Reach > 3000f ? "far_missiles" : "missiles"; S(b, "strike_passes_" + kind); S(b, "strike_rounds_fired_" + kind, spent.First - kept); if (kept > 0) S(b, "strike_rounds_kept_" + kind, kept);
+            if (kept > 0 && Few(homeTripLogs++, 80)) Log($"FA_PLANE_HOME bot {b.Uid} t={now - b.BattleAt:0}: plane {u} takes {kept} of {spent.First} {kind} home, its weapon reaches {spent.Reach:0}");
+        }
         if (sorties.TryGetValue(u, out var ends)) PlaneOut(u, ends);
         var go = tf; if (tf.Units.Count > 1) { tf.Units.Remove(u); go = new TaskForce { Kind = Role.Air, StageAt = now, AbOff = tf.AbOff, LastPos = tf.LastPos, LastPosAt = tf.LastPosAt }; go.Units.Add(u); b.Forces.Add(go); }
         go.Home = true; go.Hurt = false; go.Stage = 0; go.OrderedAt = now; bombRuns.Remove(u); sorties.Remove(u); burnAt.Remove(u); climb.Remove(u); heightAt.Remove(u);
