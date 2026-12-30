@@ -10,7 +10,7 @@ def torn(env):
         if o.type.name != 'Mesh': continue
         m = o.read(); h = MeshHandler(m); h.process()
         if not h.m_Vertices: continue
-        v = np.array(h.m_Vertices)[:, :3]; t = np.array([x for s in h.get_triangles() for x in s]).reshape(-1, 3)
+        v = np.array(h.m_Vertices)[:, :3]; t = np.array([[i + (s.baseVertex or 0) for i in x] for s, l in zip(m.m_SubMeshes, h.get_triangles()) for x in l]).reshape(-1, 3)      # a part counts its points from its own first one: without this the EU soldier (two sheets) looked torn
         bad = int((t >= len(v)).any(1).sum()); t = t[(t < len(v)).all(1)]
         if h.m_BoneWeights and h.m_Normals and len(t):
             n = np.array(h.m_Normals)[:, :3]; g = np.cross(v[t[:, 1]]-v[t[:, 0]], v[t[:, 2]]-v[t[:, 0]]); l = np.linalg.norm(g, axis=1); k = l > 1e-9
