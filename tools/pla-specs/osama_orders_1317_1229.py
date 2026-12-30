@@ -39,7 +39,7 @@ Jaguar's gun and reverse speed in euro_vehicle_weapons_1229.py, the two squad pi
   carrier: its M252, which is the L16A2 built under licence (50 HE, 50 smoke, 1,100 m), its machine gun, 60 points, three cards. One armour choice: the plain armour of the
   M113A3, the carrier the Bulldog card was copied from (the same numbers as the LAV-M's hull). It is the hull armour of the base game's own M113 mortar carrier, the M1064A3. The Bulldog's own armour row is his order of 28 Dec for the up-armoured Bulldog
   (HEAT 700, osama_bulldog_1228.py); the pack's mortar carrier is a plain FV432 without that kit and without bars. No supply. No number of our own (Virgil's decisions; his to change).
-  'UK FV107 Scimitar' ("scimitar we have a lot of paints and ugrade packages"): the base game's Scimitar (DLC2, 543) for the Iron Division's Recon tab in every number, with its
+  'UK FV107 Scimitar' ("scimitar we have a lot of paints and ugrade packages"): the base game's Scimitar (DLC2, 543) for the SAS spec's Recon tab (Osama 30 Dec 02:52; the Iron Division before) in every number, with its
   two armour choices; its machine gun under the British name L37A2 (the same row, euro_vehicle_weapons_1229.py).
   'DE GTK Boxer v2' ("we have UK and Germany Boxer variants in here"): every number of the GTK Boxer A2, same spec (92), the same squads ride it.
   'DE Schakal v2' ("I don't really want to replace the current RCT30 ... because they're good"): the pack's RCT30 on a card beside the Schakal, every number of it, same spec.
@@ -178,7 +178,7 @@ def early(t, g, ok, rec):
     card, = rows('SpecializationAvailabilitiesJson', UnitId=mu); g.put('SpecializationAvailabilitiesJson', card['Id'], {'MaxAvailabilityXp0': rows('SpecializationAvailabilitiesJson', UnitId=lav)[0]['MaxAvailabilityXp0']})
     out[MORTAR] = {'unit': mu, 'hull': c['copy_of'], 'weapons and price': f'{LAVM} ({lav})', 'cost': U[mu]['Cost'], 'cards': rows('SpecializationAvailabilitiesJson', UnitId=mu)[0]['MaxAvailabilityXp0']}   # 7254
     ok(U[one('Units', SCIM)]['CategoryType'] == 0 and U[one('Units', SCIM)]['Role'] == 13, (SCIM, 'a recon vehicle'))
-    out[SCIM_UK] = brief(osama_mars_1228.clone(t, g, ok, SCIM, SCIM_UK, SCIM_HUD, MECH))   # 7255
+    out[SCIM_UK] = brief(osama_mars_1228.clone(t, g, ok, SCIM, SCIM_UK, SCIM_HUD, SAS_SPEC))   # 7255; until 30 Dec in the Iron Division (Osama 02:52: "Scimitar should go to the SAS spec")
     for new, src, hud in ((GTK2, GTK, GTK2_HUD), (SCHAKAL2, SCHAKAL, SCHAKAL2_HUD)):   # 7256, 7257
         ok([r['SpecializationId'] for r in rows('SpecializationAvailabilitiesJson', UnitId=one('Units', src))] == [MARINES], (src, 'in the marine spec'))
         out[new] = brief(osama_mars_1228.clone(t, g, ok, src, new, hud, MARINES))
