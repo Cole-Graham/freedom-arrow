@@ -271,6 +271,8 @@ public class Runtime : MelonMod
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_SHOT_RELOAD_FAILED: not installed; no Shot Reload line. "+e.Message); }
         try { ArmorHeatText.Install(HarmonyInstance); }   // Lateralus 8 Dec 2026: armour tooltip reads 'HEAT armor'
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_ARMOR_HEAT_TEXT_FAILED: " + e.Message); }
+        try { EndScreenSpecs.Install(HarmonyInstance); }   // Osama 29 Dec 2026: no nation and specialization progress after a match
+        catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_END_SPECS_FAILED: " + e.Message); }
         try { HeliRangeCard.Install(HarmonyInstance); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_HELI_CARD_FAILED: not installed. "+e.Message); }
         AmmoTraitDisplay.Install(HarmonyInstance);
