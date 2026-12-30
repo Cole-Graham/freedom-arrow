@@ -298,8 +298,11 @@ internal sealed class AiBuy
     // a strike plane together with its SEAD plane
     float PlaneShare => Tune.PlaneShare.For(Bot); internal float PlaneFund; float hadMoney = -1f, hadPaid = -1f; bool planeTurn; bool? strikeDeck;
     // the budgets of the team work together: one bot buys the strike plane, another one with the money for it the SEAD plane (each alone had both only after 6 minutes). SeadAsk: this bot has just bought a strike plane without its own
-    int? strikeFloor; float? floorOfBombs; float bombFloor => floorOfBombs ??= FloorOfBombs();
-    float FloorOfBombs() { var l = cards.Where(c => c.R == AiRole.Air && c.Strike && !c.Sead && c.Lgb >= 2 && c.Cost <= 600 && !c.U.Name.Contains("A-10")).ToList(); float top = l.Count == 0 ? 0f : l.Max(c => c.Bomb); return top >= AiDeck.BigBomb ? AiDeck.BigBomb : top; }
+    int? strikeFloor;
+    // what counts as a guided-bomb plane: 2,000 lb while the deck has one LEFT, else its next best guided bombs, 0 without any: then the normal choice. Until 30 Dec 2026 it asked what the deck once had: in match d44ec0c3 both X-47B were used up
+    // at 1,146 s, and as long as a guided target stood no strike plane came at all, though F/A-18C, AV-8B Night attack and F-35B were left (Virgil V496, V499)
+    float bombFloor => FloorOfBombs();
+    float FloorOfBombs() { var l = cards.Where(c => c.R == AiRole.Air && c.Strike && !c.Sead && c.Lgb >= 2 && c.Cost <= 600 && !c.U.Name.Contains("A-10") && Left(c) > 0).ToList(); float top = l.Count == 0 ? 0f : l.Max(c => c.Bomb); return top >= AiDeck.BigBomb ? AiDeck.BigBomb : top; }
     int strikes; internal bool SeadAsk; int seadPrice; internal bool CanSead => seadPrice > 0 && PlaneFund >= seadPrice;   // the price of the one it would really buy: match g72, an A-10 waited 40 s for a SEAD plane a mate could not pay
     bool Fund(In i) => AiRules.PlaneBudget.On(Plus) && i.Age >= 60f;
     void Budget(In i)

@@ -68,6 +68,16 @@ internal static class SeadCheck
             var any = strike ?? deck.First(c => c.R == AiRole.Armor); { var b = New(deck); b.Decide(In(0f, 100f)); b.Orders.Add(new AiBuy.Order { Id = "o1", Name = any.U.Name.Trim(), Count = 2 }); var q = b.Decide(In(5000f, 103f, 0f, true)); var q2 = b.Decide(In(5000f, 106f, 0f, true)); Check("S5 force", q?.Card.U.Name.Trim() == any.U.Name.Trim() && q2?.Card.U.Name.Trim() == any.U.Name.Trim() && b.Orders.Count == 0 && b.Outcomes.Count == 1 && b.Outcomes[0].state == "done", $"{d}: 2 {any.U.Name.Trim()} in the third minute after losses: {string.Join(" / ", b.Outcomes)}"); }
             { var b = New(deck); b.Decide(In(0f, 100f)); b.Orders.Add(new AiBuy.Order { Id = "o2", Name = any.U.Name.Trim() }); b.Orders.Add(new AiBuy.Order { Id = "o3", Name = "Death Star" }); b.Orders.Add(new AiBuy.Order { Id = "o4", Name = any.U.Name.Trim(), Loadout = "no such thing" }); b.Decide(In(5f, 103f)); Check("S5 force refused", b.Orders.Count == 0 && b.Outcomes.Count == 3 && b.Outcomes.All(o => o.state == "refused") && b.Outcomes[0].why.Contains("not enough money") && b.Outcomes[1].why.Contains("not in the deck") && b.Outcomes[2].why.Contains("no loadout"), $"{d}: {string.Join(" / ", b.Outcomes)}"); }
         }
+        {   // S12, V499: the deck of bots 8 and 9 in match d44ec0c3 (Armored Brigade + USMC), a guided target of 380 known. Planes used up: none, both X-47B, every plane with guided bombs
+            var deck = build(4003, 2); string First(Func<string, bool> gone)
+            {
+                Tune.PlaneShare.Value = 1f; Tune.PlaneCap.Value = 5000f; var b = New(deck); b.Limit = id => (deck.First(c => c.U.Id == id).U.Name.Trim() is var n && gone(n) ? 2 : 0, 2); string first = "none"; float m = 0f;
+                for (float t = 1100f; t < 1700f && first == "none"; t += 3f) { m = Math.Min(m + 12f, 1500f); var i = In(m, t); i.Seads = 1; i.DropTarget = 300; i.MissileTarget = i.GuidedTarget = 380; i.BigTarget = 400; i.Enemies = 12; var q = b.Decide(i); if (q != null && q.Card.R == AiRole.Air && q.Card.Strike && !q.Card.Sead) first = q.Card.U.Name.Trim(); }
+                Tune.Reset(); return first;
+            }
+            var guided = deck.Where(c => c.R == AiRole.Air && c.Strike && !c.Sead && c.Lgb >= 2).Select(c => c.U.Name.Trim()).ToHashSet(); string all = First(n => false), x47 = First(n => n == "X-47B"), none = First(guided.Contains);
+            Check("S12 guided target", all == "X-47B", $"nothing used up: {all}"); Check("S12 guided target", x47 != "none" && x47 != "X-47B", $"X-47B used up: {x47}"); Check("S12 guided target", none != "none" && !guided.Contains(none), $"no guided-bomb plane left ({string.Join(", ", guided)}): {none}");
+        }
         Check("S9 strike plane behind a mate", behind > 0, $"{behind} decks without a SEAD plane buy one with the number on");
         Check("S0 decks", decks >= 5, $"{decks} specs with a SEAD plane"); Console.WriteLine($"sead-test: {passed} of {passed + failed} passed"); return failed > 0 ? 1 : 0;
     }
