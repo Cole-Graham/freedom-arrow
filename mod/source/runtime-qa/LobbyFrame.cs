@@ -69,7 +69,7 @@ static partial class RankedMenu
     }
     static void LobbyFrame()
     {
-        if(lobbyScreen==null||lobbyScreen.WasCollected)lobbyScreen=UnityEngine.Object.FindObjectOfType<LobbyScreen>();
+        lobbyScreen=LobbyParts.Screen;
         var ls=lobbyScreen;if(ls==null||!ls.gameObject.activeInHierarchy)return;
         var canvas=ls.GetComponentInParent<Canvas>();if(canvas==null)return;var root=canvas.rootCanvas.GetComponent<RectTransform>();
         float H=root.rect.height/2f,Wd=root.rect.width/2f;
@@ -93,7 +93,7 @@ static partial class RankedMenu
                 {
                     Shift("flags",fb,root,0f,(below-12f)-top,leaveLayout:true);
                     bot+=(below-12f)-top;
-                    foreach(var tp in UnityEngine.Object.FindObjectsOfType<Il2CppBrokenArrow.Client.Ecs.UI.Menu.Network.NetworkStatusTopPanel>())
+                    foreach(var tp in LobbyParts.TopPanels())
                     {
                         // the panel's own rect is a full-width strip; its visible box is the union of its drawn children narrower than 800 units
                         // (dev.4 aligned the strip, so the box stayed in the middle)

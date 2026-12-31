@@ -107,6 +107,7 @@ static class MenuNav
     }
     static void LobbyScreenReady(LobbyScreen __instance)
     {
+        LobbyParts.Seen(__instance);
         try
         {
             if(!ModLobbiesPage.Ready)return;

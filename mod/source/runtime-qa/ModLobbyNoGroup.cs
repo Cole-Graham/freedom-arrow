@@ -142,7 +142,7 @@ static class ModLobbyNoGroup
             showBox=B(pIsHost)&&!(B(pActive)&&Ranked())&&!RankedMenu.InRankedLobby&&mInvite.Invoke(null,probe) is true&&probe[0]!=null&&(fLobbyType??=AccessTools.Field(probe[0].GetType(),"lobbyType"))?.GetValue(probe[0]) is 2;
             if(showBox&&(privateButton==null||privateButton.WasCollected))
             {
-                var ls=UnityEngine.Object.FindObjectOfType<Il2CppBrokenArrow.Client.Ecs.UI.Menu.Network.Lobby.LobbySettings>();
+                var ls=LobbyParts.Settings;
                 privateButton=ls?._privateLobbyButton?.GetComponent<RectTransform>();
             }
             if(B(pActive))

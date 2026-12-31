@@ -238,7 +238,7 @@ static class DeepSeekLobby
     static void Labels(NetworkLobbyService l)
     {
         float now=Time.unscaledTime;if(now<nextLabels)return;nextLabels=now+0.25f;
-        if(!Shown){var s=UnityEngine.Object.FindObjectOfType<LobbySettings>();if(s!=null)settings=s;}
+        if(!Shown){var s=LobbyParts.Settings;if(s!=null)settings=s;}
         void Hide(GameObject g){if(g!=null&&g.activeSelf){g.SetActive(false);hiddenUi.Add(g);}}
         void Put(TextMeshProUGUI t,string s){if(t!=null&&t.text!=s)t.text=s;}
         if(FaUi.Alive(settings))
@@ -248,7 +248,7 @@ static class DeepSeekLobby
             Put(settings._scenarioDescription,FaUi.T("DeepSeek leads the enemy team. It has 1.5 x starting points and income.","DeepSeek 指挥敌方队伍，拥有 1.5 倍初始点数和收入。"));
             Hide(settings._publicOptionsButton?.gameObject);
         }
-        foreach(var v in UnityEngine.Object.FindObjectsOfType<LobbySlotView>()){
+        foreach(var v in LobbyParts.Slots()){
             if(v==null)continue;if(v.Index>=Slots3){Hide(v.gameObject);continue;}   // three a side
             if(v.EmptySlot is not {} es)continue;
             foreach(var b in new[]{es._botButton,es._lockButton,es._unlockButton})if(b!=null&&b.gameObject.activeSelf)b.gameObject.SetActive(false);   // no bots in the players' team, no locks: always 3v3

@@ -190,7 +190,7 @@ static class VsAiLobby
     static void BotCards()
     {
         float now=Time.unscaledTime;
-        if(now>=nextViews){nextViews=now+0.5f;botViews.Clear();foreach(var sv in UnityEngine.Object.FindObjectsOfType<LobbySlotView>())if(sv!=null&&sv.Status==LobbySlotStatus.OccupiedByBot)botViews.Add(sv);}
+        if(now>=nextViews){nextViews=now+0.5f;botViews.Clear();foreach(var sv in LobbyParts.Slots())if(sv!=null&&sv.Status==LobbySlotStatus.OccupiedByBot)botViews.Add(sv);}
         foreach(var sv in botViews)
         {
             if(sv==null||sv.WasCollected||sv.Status!=LobbySlotStatus.OccupiedByBot)continue;
@@ -237,7 +237,7 @@ static class VsAiLobby
         try{Record(l);}catch(Exception e){Err("record",e);}
         if(DeepSeekLobby.Here)return;   // its slots are its own (DeepSeekLobby.Seats)
         try{GptBots(l,now);}catch(Exception e){Err("chatgpt bots",e);}
-        foreach(var sv in UnityEngine.Object.FindObjectsOfType<LobbySlotView>())
+        foreach(var sv in LobbyParts.Slots())
         {
             if(sv==null||!sv.isActiveAndEnabled)continue;
             if(sv.Status!=LobbySlotStatus.OccupiedByBot&&removeButtons.TryGetValue(sv.Pointer,out var x)&&x!=null&&!x.WasCollected&&x.activeSelf)x.SetActive(false);   // X only on bot slots

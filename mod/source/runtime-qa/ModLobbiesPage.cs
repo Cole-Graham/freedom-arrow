@@ -161,7 +161,7 @@ static class ModLobbiesPage
         try
         {
             if(!hide){foreach(var cg in faded)if(cg!=null&&!cg.WasCollected){cg.alpha=1f;cg.blocksRaycasts=true;cg.interactable=true;}faded.Clear();return;}
-            foreach(var tp in UnityEngine.Object.FindObjectsOfType<Il2CppBrokenArrow.Client.Ecs.UI.Menu.Network.NetworkStatusTopPanel>())
+            foreach(var tp in LobbyParts.TopPanels())
             {
                 var cg=tp.GetComponent<CanvasGroup>()??tp.gameObject.AddComponent<CanvasGroup>();
                 if(cg.alpha>0f&&!faded.Contains(cg)){cg.alpha=0f;cg.blocksRaycasts=false;cg.interactable=false;faded.Add(cg);}
@@ -173,7 +173,7 @@ static class ModLobbiesPage
     {
         try
         {
-            foreach(var tp in UnityEngine.Object.FindObjectsOfType<Il2CppBrokenArrow.Client.Ecs.UI.Menu.Network.NetworkStatusTopPanel>())
+            foreach(var tp in LobbyParts.TopPanels())
             {
                 var parts=new List<string>();
                 foreach(var t in new[]{tp._statusText,tp._bottomText})if(t!=null&&t.gameObject.activeInHierarchy&&!string.IsNullOrWhiteSpace(t.text))parts.Add(t.text.Trim());

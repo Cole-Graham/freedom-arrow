@@ -59,7 +59,7 @@ static partial class RankedMenu
         try
         {
             if(HideWaitList())Door("wait list hidden");
-            foreach(var s in UnityEngine.Object.FindObjectsOfType<TeamPanelEmptySlot>()){var g=s._inviteButton?.gameObject;if(g!=null&&g.activeSelf){g.SetActive(false);hiddenUi.Add(g);}}
+            foreach(var s in LobbyParts.EmptySlots()){var g=s._inviteButton?.gameObject;if(g!=null&&g.activeSelf){g.SetActive(false);hiddenUi.Add(g);}}
             if(now>=nextConnect){nextConnect=now+5f;mPresence?.Invoke(null,new object[]{"connect",""});}   // the game sets it when it enters a lobby
             Back(lobby,me,now);
             if(lobby.IsHost)Outsiders(lobby,me,now);
@@ -70,7 +70,7 @@ static partial class RankedMenu
     internal static bool HideWaitList()
     {
         bool did=false;
-        foreach(var w in UnityEngine.Object.FindObjectsOfType<TeamWaitPanel>())
+        if(LobbyParts.Wait is {} w)
         {
             var cg=w.GetComponent<CanvasGroup>()??w.gameObject.AddComponent<CanvasGroup>();
             if(cg.alpha>0f||cg.blocksRaycasts){cg.alpha=0f;cg.blocksRaycasts=false;cg.interactable=false;fadedUi.Add(cg);did=true;}

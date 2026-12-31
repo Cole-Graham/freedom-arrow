@@ -101,7 +101,7 @@ static partial class RankedMenu
         if(lockStrips.Count==3&&lockStrips.TrueForAll(g=>FaUi.Alive(g)))return;
         if(Time.unscaledTime<nextStripTry)return;nextStripTry=Time.unscaledTime+1f;
         foreach(var g in lockStrips)if(FaUi.Alive(g))UnityEngine.Object.Destroy(g);lockStrips.Clear();
-        var ls=UnityEngine.Object.FindObjectOfType<LobbySettings>();if(ls==null)return;
+        var ls=LobbyParts.Settings;if(ls==null)return;
         Strip(ls._mapScenarioSelectionButton?.transform,FaUi.T("RANKED MAP · LOCKED","排位地图 · 已锁定"),0);
         Strip(ls._forcesContainer,FaUi.T("NATIONS LOCKED IN RANKED","排位中国家已锁定"),1);
         Strip(ls._publicOptionsButton?.transform,FaUi.T("LOCKED IN RANKED","排位中已锁定"),2);

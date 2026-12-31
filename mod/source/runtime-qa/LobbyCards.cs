@@ -125,11 +125,11 @@ static partial class RankedMenu
             // inactive objects, so the card of the slot a player moves into (inactive until then) waited for the next 0.25 s pass. The list now
             // takes every slot's card, active or not, and the wait list's cards; the per-frame pass picks a card up the frame it turns on.
             cardList.Clear();
-            foreach(var sv in UnityEngine.Object.FindObjectsOfType<LobbySlotView>()){var pi=sv?._playerInfo;if(pi!=null&&!pi.WasCollected&&!cardList.Contains(pi))cardList.Add(pi);}
-            foreach(var p in UnityEngine.Object.FindObjectsOfType<TeamPanelPlayerInfo>())if(!cardList.Contains(p))cardList.Add(p);
-            waitPanel??=UnityEngine.Object.FindObjectOfType<TeamWaitPanel>();
+            foreach(var sv in LobbyParts.Slots()){var pi=sv?._playerInfo;if(pi!=null&&!pi.WasCollected&&!cardList.Contains(pi))cardList.Add(pi);}
+            foreach(var p in LobbyParts.Players())if(!cardList.Contains(p))cardList.Add(p);
+            waitPanel=LobbyParts.Wait;
             foreach(var p in cardList)Card(p);
-            var tv=UnityEngine.Object.FindObjectOfType<TeamPanelView>();
+            var tv=LobbyParts.Teams;
             if(tv!=null){Header(tv._team1Identifier,roster);Header(tv._team2Identifier,roster);LobbyLayout(tv);}
             else RestoreFrame();   // dev.5 (Lateralus 17 Dec): in a lobby but on another menu, the shared READY panel goes back to the top middle
             ForcesCheck();
@@ -736,7 +736,7 @@ static partial class RankedMenu
     static void LobbyLayout(TeamPanelView tv)
     {
         try{Column(tv._team1Identifier,ColA);Column(tv._team2Identifier,ColB);}catch(Exception e){Say("col-err","columns: "+e.Message);}
-        try{foreach(var s in UnityEngine.Object.FindObjectsOfType<LobbySlotView>())SlotSize(s);}catch(Exception e){Say("slot-err","slots: "+e.Message);}
+        try{foreach(var s in LobbyParts.Slots())SlotSize(s);}catch(Exception e){Say("slot-err","slots: "+e.Message);}
         try{Forces();}catch(Exception e){Say("forces-err","forces: "+e.Message);}
         try{HeaderGap(tv._team1Identifier);HeaderGap(tv._team2Identifier);}catch(Exception e){Say("gap-err","header gap: "+e.Message);}
         try{LobbyFrame();}catch(Exception e){Say("frame-err","frame: "+e.Message);}
@@ -856,7 +856,7 @@ static partial class RankedMenu
     }
     static void Forces()
     {
-        var ls=UnityEngine.Object.FindObjectOfType<LobbySettings>();var box=ls==null?null:ls._forcesContainer;if(box==null)return;
+        var ls=LobbyParts.Settings;var box=ls==null?null:ls._forcesContainer;if(box==null)return;
         // the flags are 82 x 41 units at full size, so a row of square + 4 flags + label is ~490 wide: the box is scaled to 0.62 from its
         // left edge to fit the 320-unit left panel (dev.3 set it back to 1 and the rows ran into team A's column)
         if(Math.Abs(box.localScale.x-ForceScale)>0.005f)

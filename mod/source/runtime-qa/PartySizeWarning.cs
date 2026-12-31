@@ -35,6 +35,7 @@ static class PartySizeWarning
 
     static void TopPanel(NetworkStatusTopPanel __instance)
     {
+        LobbyParts.Seen(__instance);
         try{readyButton=__instance._button?.GetComponent<RectTransform>();}catch{readyButton=null;}
     }
 

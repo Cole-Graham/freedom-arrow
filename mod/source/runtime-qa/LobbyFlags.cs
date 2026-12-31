@@ -24,7 +24,7 @@ static class LobbyFlags
             GameServices.TryGetService<NetworkLobbyService>(out var lobby, false);
             if (lobby == null || lobby.LobbyId == 0) return;
             int hidden = 0;
-            foreach (var s in UnityEngine.Object.FindObjectsOfType<LobbyForcesSettings>())
+            foreach (var s in LobbyParts.Forces())
             {
                 var buttons = s?._countryButtons; if (buttons == null) continue;
                 foreach (var kv in buttons)

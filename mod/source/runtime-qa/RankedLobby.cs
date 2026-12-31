@@ -88,13 +88,13 @@ static partial class RankedMenu
         try
         {
             void Hide(GameObject g){if(g!=null&&g.activeSelf){g.SetActive(false);hiddenUi.Add(g);}}
-            foreach(var tp in UnityEngine.Object.FindObjectsOfType<NetworkStatusTopPanel>())
+            foreach(var tp in LobbyParts.TopPanels())
             {   // the whole panel, faded rather than disabled so the game's own lobby logic on it keeps running (Lateralus 2 Dec 13:4x)
                 Hide(tp._button?.gameObject);
                 var cg=tp.GetComponent<CanvasGroup>()??tp.gameObject.AddComponent<CanvasGroup>();
                 if(cg.alpha>0f){cg.alpha=0f;cg.blocksRaycasts=false;cg.interactable=false;fadedUi.Add(cg);}
             }
-            foreach(var p in UnityEngine.Object.FindObjectsOfType<TeamPanelPlayerInfo>())Hide(p._readyButton?.gameObject);
+            foreach(var p in LobbyParts.Players())Hide(p._readyButton?.gameObject);
         }
         catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_RANKED_LOBBY hide buttons: "+e.Message);}
     }
@@ -117,7 +117,7 @@ static partial class RankedMenu
     static void DeckInfoSet(TeamPanelPlayerInfo __instance){if(hidingDecks&&Enemy(__instance)){__instance.ToggleDeckInfo(false);HideEnemyMarks(__instance);}}
     static void RefreshPanels(bool show)
     {
-        foreach(var p in UnityEngine.Object.FindObjectsOfType<TeamPanelPlayerInfo>())
+        foreach(var p in LobbyParts.Players())
             try{if(p._clientInfo==null||p._clientInfo.IsBot)continue;if(show){p.ToggleDeckInfo(true);p.SetDeckInfo();}else if(Enemy(p)){p.ToggleDeckInfo(false);HideEnemyMarks(p);}}catch{}
         if(show)ShowEnemyMarks();
     }
