@@ -59,6 +59,7 @@ Set 0.2.200 has 384 battle models of vehicles and aircraft. All 384 use the old 
 ## What "own" means
 
 - **Own:** skeleton, bone positions, skin weights, meshes, materials, detail levels, turret prefab, wreck, wheel, suspension and track links.
+- **Shared weapon models are fine when it is the same real weapon,** for example the AIM-120 on the Typhoon (Lateralus, 30 December 2026: "Yeah sure, of course"). Vanilla planes share them too. A different weapon gets its own model: a J-20 does not carry the model of the Russian R-77.
 - **Same as vanilla on purpose:** bone names, the order of parents, and the rest rotation of turret, gun and steering bones. The game's code expects these. They are the format, not a borrowed rig.
 
 ## Movement in the Armory
@@ -79,6 +80,7 @@ So the Armory prefab needs the same skeleton, Animator, clips and `AnimationHub`
 - **What we know:** all their inputs, from the exported project: colour, normal and mask sheets, metal, smoothness, shadow strength from the vertex colours, camouflage sheet with tiling, emission, fine detail, and dirt (`_DirtProgress`). The export has no graph inside, only compiled code. We have to build the graph ourselves and match it by eye beside a vanilla tank.
 - **Why FANative changes the shader today:** our project builds HDRP/Lit without an HDRP settings asset, so only one variant comes out. The exported project holds the game's settings (`HDRenderPipelineAsset`, plus medium and low). With the same settings our own shader should get every variant it needs.
 - **Keep the game's input names,** above all `_DirtProgress`, so that the game's dirt can work on our vehicles.
+- **First use:** the Ares test (Lateralus, 30 December 2026: OK). If it does not match well enough, the Ares keeps the present shader for now.
 - **Test:** one vehicle beside a vanilla one, in the Armory and in a match: day, night, fog, low and high settings, frame time.
 
 ## How to make one
@@ -121,3 +123,4 @@ A package does not remove these today:
 - 2026-12-30 18:15 PST (America/Los_Angeles) — New page: Lateralus's definition of native, the vanilla layout measured on DLC3, how ours differs, and the steps for a Unity package.
 - 2026-12-30 18:1x PST (America/Los_Angeles) — All units get their own rig and Unity files, old ones too (Lateralus); added `borrow-list.csv` and what "own" means.
 - 2026-12-30 18:2x PST (America/Los_Angeles) — Movement in the Armory (`_demoState`, `AnimatorConnect`) and the plan for our own shader (Lateralus).
+- 2026-12-30 18:12 PST (America/Los_Angeles) — Shared weapon models allowed for the same real weapon; our own shader is part of the Ares test (Lateralus).
