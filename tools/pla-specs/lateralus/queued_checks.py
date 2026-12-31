@@ -219,7 +219,13 @@ if m>=key('0.9.5-dev.19'):
     bad+=[f'models.json has no entry for loadout row {u["Name"]}' for u in Ut.values() if u and (u.get('Name') or '').startswith('PLA ZBD-100') and u['Name'] not in _fm and u['Name'] not in _nat]
     _v=(_fm.get('PLA ZTZ-99A') or {}).get('variants') or []
     # 1 Dec 2026: the unit-animation pack (tools/unit-animations) moves the model to m_ztz99b_static_faa_<hash>.fam; kit 1.2.8 (3 Dec) adds _rev
-    if not any(__import__('re').sub(r'_faa_[0-9a-z_]+\.fam$','.fam',x.get('file',''))=='m_ztz99b_static.fam' for x in _v):bad.append('models.json: PLA ZTZ-99A has no ZTZ-99B variant (ztz99b-20261122/merge_models.py)')
+    # 30 Dec 2026 (Osama 19:48, Virgil V552; osama_looks_1230.py): the ZTZ-99A is native and its ZTZ-99B looks are unit rows of their own; then the rows and their model files must be there
+    if 'PLA ZTZ-99A' in _nat:
+        for _r,_a in (('PLA ZTZ-99A GL-6 APS (ZTZ-99B)','FA/PLA/ztz99b'),('PLA ZTZ-99A LSDW + GL-6 APS (ZTZ-99B)','FA/PLA/ztz99b'),('PLA ZTZ-99A Full Upgrade Package (ZTZ-99B2)','FA/PLA/ztz99b2')):
+            _u=[u for u in Ut.values() if u and u.get('Name')==_r];_b=_a.lower().replace('/','_')
+            if [u.get('ModelFileName') for u in _u]!=[_a]:bad.append(f'{_r}: no unit row with the model {_a}')
+            elif not all(f'UserData/FreedomArrow/Native/PLA/fa_pla_assets_{_b}{x}.bundle' in _n for x in ('','_armory')):bad.append(f'{_a}: native model file missing')
+    elif not any(__import__('re').sub(r'_faa_[0-9a-z_]+\.fam$','.fam',x.get('file',''))=='m_ztz99b_static.fam' for x in _v):bad.append('models.json: PLA ZTZ-99A has no ZTZ-99B variant (ztz99b-20261122/merge_models.py)')
     elif not all('UserData/FAModels/'+f in _n for x in _v for f in [x['file'],x['battle'],*x.get('lods',[])]):bad.append('ZTZ-99B variant files missing')
 # From 0.9.5-dev.20 (Osama 22 Nov 2026 03:07 PST: "the website button dissappears when you click anywhere on the menu"): no click-outside
 # hiding; the banner shows exactly while the music pack selector would (Home tab selected).
