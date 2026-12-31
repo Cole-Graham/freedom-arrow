@@ -318,7 +318,7 @@ public static class BuildRocNative {
         if (string.IsNullOrEmpty(parts)) return; var made = new HashSet<Transform>();
         // 30 Dec 2026: a base body without the plain-armour node (US_M60) gets an empty one under Chassis, on, so that a look can stand beside it or be the plain one (CM-11 ERA, M60A3 / Yongwu). Bodies that have it: nothing changes.
         if ((parts.Contains('+') || parts.Contains("BaseArmor")) && !go.GetComponentsInChildren<Transform>(true).Any(t => t.name == "BaseArmor")) {
-            var chassis = go.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Chassis") ?? throw new Exception($"{address}: neither BaseArmor nor Chassis");
+            var chassis = go.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Chassis") ?? (address.Contains("/t_") ? go.transform : throw new Exception($"{address}: neither BaseArmor nor Chassis"));   // a turret file has its armour nodes at the top (DLC2_FV107_scimitar)
             new GameObject("BaseArmor").transform.SetParent(chassis, false); Debug.Log($"FANATIVE {address}: BaseArmor node made");
         }
         foreach (var x in parts.Split(';')) {
