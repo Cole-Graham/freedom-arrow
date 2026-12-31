@@ -76,8 +76,9 @@ def main_lod(objects, groups):
 
 def queue(objects, ref, opaque):
     """render queue of a material. A shared one (29 Dec 2026: weapon stations share the vehicle's battle sheet, so its material has a bundle of its own) is known by the
-    caller: OPAQUE holds the path ids it read there and found opaque"""
-    if ref['m_FileID']: check(ref['m_PathID'] in opaque, 'external material'); return 2000
+    caller: OPAQUE holds the path ids it read there and found opaque, or (path id: queue) of all shared materials (30 Dec 2026: a turret file of our own shares
+    the glass and cut-out sheets of its hull too)"""
+    if ref['m_FileID']: check(ref['m_PathID'] in opaque, 'external material'); return opaque[ref['m_PathID']] if isinstance(opaque, dict) else 2000
     return objects[ref['m_PathID']].read().m_CustomRenderQueue
 
 def pack(objects, edits, removed, stats, opaque=()):
