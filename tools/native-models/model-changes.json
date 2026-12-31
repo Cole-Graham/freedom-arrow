@@ -318,6 +318,46 @@
     "ztz99b",
     "ztz99b2"
    ]
+  },
+  {
+   "asked": "Osama 30 Dec 2026 23:2x (Chinese turrets, msg 1588094739931074573), sorted by Virgil, V613 and V617; Kung Feng VI paint: Virgil V614 and V617",
+   "models": [
+    "csk181transport",
+    "degtkboxerv2",
+    "deskyranger30v2",
+    "hq13shorad",
+    "m_csz181_lo_static",
+    "m_csz181_lo_static_l1",
+    "m_csz181_lo_static_l2",
+    "m_gtkboxerv2_lo_static",
+    "m_gtkboxerv2_lo_static_l1",
+    "m_gtkboxerv2_lo_static_l2",
+    "m_skyrangerv2_lo_static",
+    "m_skyrangerv2_lo_static_l1",
+    "m_skyrangerv2_lo_static_l2",
+    "m_vut10_lo_static",
+    "m_vut10_lo_static_l1",
+    "m_vut10_lo_static_l2",
+    "m_z59d1_lo_static",
+    "m_z59d1_lo_static_l1",
+    "m_z59d1_lo_static_l2",
+    "m_zrz100_lo_static",
+    "m_zrz100_lo_static_l1",
+    "m_zrz100_lo_static_l2",
+    "m_zsd05hq13_lo_static",
+    "m_zsd05hq13_lo_static_l1",
+    "m_zsd05hq13_lo_static_l2",
+    "m_ztd05_lo_static",
+    "m_ztd05_lo_static_l1",
+    "m_ztd05_lo_static_l2",
+    "roc_kf6v2",
+    "rockungfengvi",
+    "rockungfengvi_armory",
+    "vut10",
+    "zrz100",
+    "ztd05",
+    "ztz59d"
+   ]
   }
  ]
 }
