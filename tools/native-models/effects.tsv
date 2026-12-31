@@ -1352,3 +1352,7 @@ FA_PLA2_ztz100	hub0/_deathState/0/_data[0]/Data[0]/Vfx	VFX_FIRE_SMOKE_VEH
 FA_PLA2_ztz100	hub0/_deathState/0/_data[0]/Data[1]/Vfx	Ground_Unit_Death
 FA_PLA2_ztz100aps	hub0/_deathState/0/_data[0]/Data[0]/Vfx	VFX_FIRE_SMOKE_VEH
 FA_PLA2_ztz100aps	hub0/_deathState/0/_data[0]/Data[1]/Vfx	Ground_Unit_Death
+FA_PLA2_hq9bs400	hub0/_deathState/0/_data[0]/Data[0]/Vfx	VFX_FIRE_SMOKE_VEH
+FA_PLA2_hq9bs400	hub0/_deathState/0/_data[0]/Data[1]/Vfx	VFX_Explosion_MediumPlus_500kg_HE_1
+FA_PLA2_hq9c	hub0/_deathState/0/_data[0]/Data[0]/Vfx	VFX_FIRE_SMOKE_VEH
+FA_PLA2_hq9c	hub0/_deathState/0/_data[0]/Data[1]/Vfx	VFX_Explosion_MediumPlus_500kg_HE_1

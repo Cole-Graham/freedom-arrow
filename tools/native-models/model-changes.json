@@ -251,5 +251,63 @@
     "ztz99b_armory"
    ]
   }
+ ],
+ "1.0.1-dev.9": [
+  {
+   "asked": "Osama 30 Dec 2026 21:58 (\"Make sure ROC tanks and ifv turrets turn in battle and helo propellers\"), 19:48 (\"Convert those\": HQ-9B, HQ-9C), 23:2x (Chinese turrets, msg 1588094739931074573), F-5E wear through Virgil V581, V590-V612",
+   "models": [
+    "hq9bs400",
+    "hq9bs400_armory",
+    "hq9c",
+    "hq9c_armory",
+    "roc_cheetah105",
+    "roc_cm11",
+    "roc_cm11_c",
+    "roc_cm11_x_O_ERA",
+    "roc_cm11_x_O_ERA_l1",
+    "roc_cm11_x_O_ERA_l2",
+    "roc_cm11era",
+    "roc_cm12",
+    "roc_cm21",
+    "roc_cm32",
+    "roc_cm33",
+    "roc_cm34",
+    "roc_ec225",
+    "roc_f5f",
+    "roc_m41d",
+    "roc_m60a3",
+    "roc_m60a3_c",
+    "roc_m60a3_x_O_BaseArmor",
+    "roc_m60a3_x_O_BaseArmor_l1",
+    "roc_m60a3_x_O_BaseArmor_l2",
+    "roc_m60a3_x_O_Yongwu",
+    "roc_m60a3_x_O_YongwuV2",
+    "roc_m60a3_x_O_YongwuV2_l1",
+    "roc_m60a3_x_O_YongwuV2_l2",
+    "roc_m60a3_x_O_Yongwu_l1",
+    "roc_m60a3_x_O_Yongwu_l2",
+    "roc_roclt",
+    "roc_yongwu",
+    "roc_yongwu2",
+    "roccheetah105",
+    "roccm11",
+    "roccm11_armory",
+    "roccm12",
+    "roccm21",
+    "roccm21_armory",
+    "roccm32",
+    "roccm33",
+    "roccm34",
+    "roccm34aacv",
+    "rocec225",
+    "rocf5f",
+    "rocf5f_armory",
+    "rocm41d",
+    "rocm60a3tts",
+    "rocm60a3tts_armory",
+    "rocroclt",
+    "ztz99a"
+   ]
+  }
  ]
 }

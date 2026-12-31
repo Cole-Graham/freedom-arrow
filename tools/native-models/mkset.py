@@ -66,6 +66,12 @@ MOUNTS={'FR Tiger HAP v2':'turret_1=-1.415,1.72,0.13;turret_2=1.415,1.72,0.13;tu
 # Torque component turns them, no script. The tail joint of the AH-6 is canted, ours stands straight: angles 0,0,0. Only in battle: the Armory needs no rigging.
 ROTORS={'TEST UK Lynx AH':'rot_blade_1=0,2.8,0.545;tail=-0.475,2.515,-6.76','TEST UK Scout AH.1':'rot_blade_1=0,2.48,1.15;tail1=-0.325,2.035,-4.735,0,0,0',
  'ROC EC225':'rot_blade_1=-0.062,3.745,2.14,2.42,0,0;tail=0.34,3.058,-6.9,0,0,0'}   # EC225 (Osama 30 Dec 2026 21:58, Virgil V590): its disc leans 2.4 degrees forward, the joint too, or it wobbles. The Dutch Cougar uses the same model
+# Muzzle point of the main gun on our own barrel end, not the stand-in's (Virgil V612, 30 Dec 2026: the turrets of these tanks turn now, sorted by him). Only in battle, as the rotors.
+ROTORS|={'PLA ZTZ-99A':'shell_spawn_0_0=-0.008,1.942,5.102',
+ 'PLA ZTZ-99A GL-6 APS (ZTZ-99B)':'shell_spawn_0_0=-0.001,1.720,5.103',
+ 'PLA ZTZ-99A Full Upgrade Package (ZTZ-99B2)':'shell_spawn_0_0=0.009,1.696,5.103',
+ 'PLA ZTZ-96B GL-6 APS (ZTZ-96B1)':'shell_spawn_0_0=0.001,1.778,5.050',
+ 'PLA ZTZ-98':'shell_spawn_0_0=-0.000,1.806,5.350'}
 # Euro units stand still in the Armory (Osama 30 Dec 2026 21:50 "turn off the animations for euro in the Armory", Virgil V589): an Armory model with a turret part of its own is built in one piece (flat). FAModels.AttachNative hangs a
 # part named after a joint on that joint when the Armory model is in place before the unit is finished (a card shown the second time), and there the game's idle list turns it. The 'still' units have an empty idle list.
 EURO=re.compile(r'(TEST )?(UK|DE|FR|IT|NL|NLDE) ')

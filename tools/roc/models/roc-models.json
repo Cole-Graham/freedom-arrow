@@ -90,11 +90,11 @@
  },
  "ROC CM-21": {
   "file": "m_roc_cm21_static.fam",
-  "battle": "m_roc_cm21_lo_static.fam",
+  "battle": "m_roc_cm21_h_lo_static.fam",
   "align": false,
   "lods": [
-   "m_roc_cm21_lo_static_l1.fam",
-   "m_roc_cm21_lo_static_l2.fam"
+   "m_roc_cm21_h_lo_static_l1.fam",
+   "m_roc_cm21_h_lo_static_l2.fam"
   ]
  },
  "ROC CM-32": {
