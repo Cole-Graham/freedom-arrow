@@ -12,7 +12,7 @@ namespace FreedomArrow;
 // and starts again from the beginning at the next return to the menus. A file is tried 3 times, then left alone. The game never waits for it.
 static class ReplayUpload
 {
-    const string Url="https://freedomarrow.app/replays/upload",Key="ISX9XIxTlI3LO85gxWK0ePRar6eeQ8eI";   // the same not-secret key as LogUpload
+    static readonly string Url=FaSite.Root+"/replays/upload";const string Key="ISX9XIxTlI3LO85gxWK0ePRar6eeQ8eI";   // the same not-secret key as LogUpload
     const int BytesPerSecond=128*1024,MaxBytes=32*1024*1024,Tries=3;
     sealed class Item{public long fight;public bool ranked;public int tries;public DateTime since;}
 #nullable disable

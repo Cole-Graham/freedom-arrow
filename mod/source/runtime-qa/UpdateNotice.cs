@@ -7,7 +7,7 @@ namespace FreedomArrow;
 // dev/test build (version with a suffix) shows nothing.
 public static class UpdateNotice
 {
-    const string Manifest="https://freedomarrow.app/manifest/live.json";
+    static readonly string Manifest=FaSite.Root+"/manifest/live.json";
     public static string Text { get; private set; }
     static bool gameUpdated;
     // Lateralus 17 Dec 2026 (Steam build 27471703 turned the mod off with only a log line): when the game binary no longer matches the

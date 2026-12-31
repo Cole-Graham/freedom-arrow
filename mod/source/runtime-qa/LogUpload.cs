@@ -19,7 +19,7 @@ namespace FreedomArrow;
 // playing they agree"). Also the SHA-256 of GameAssembly.dll and global-metadata.dat, so a patched game binary shows up next to the mod DLL list.
 static class LogUpload
 {
-    const string Url="https://freedomarrow.app/logs/upload";
+    static readonly string Url=FaSite.Root+"/logs/upload";
     // Not a secret: it ships in this DLL. It only keeps random web traffic off the upload address (Worker secret LOGKEY).
     const string Key="ISX9XIxTlI3LO85gxWK0ePRar6eeQ8eI";
     static readonly string[] MenuScenes={"Hangar_Scene","Void","EntryPoint"};

@@ -40,10 +40,10 @@ static class ThirdPartyGuard
     // deck's Tailscale address (*.ts.net); SteelPlate's CN sessions timed out every 60 s, his Hong Kong (VPN) session connected. The hub now goes
     // through freedomarrow.app (Cloudflare Worker fa-site, /hubs/* passed through to the same hub, WebSocket included).
     // Ranked test build (Lateralus 22 Nov 2026): RankedMenu.TestHub points ArrowQueue at the ranked test hub (/hubs/test) instead.
-    static readonly string Hub=RankedMenu.TestHub?RankedMenu.TestHubRoot+"/game":"https://freedomarrow.app/hubs/game";
-    static readonly string Stats=RankedMenu.TestHub?RankedMenu.TestHubRoot+"/stats":"https://freedomarrow.app/hubs/stats";
-    static readonly string[] OldHubs={"https://cyberdeck.tailf7ad82.ts.net/hubs/game","https://cyberdeck.tailf7ad82.ts.net/hubs/stats",
-        "https://freedomarrow.app/hubs/game","https://freedomarrow.app/hubs/stats","https://freedomarrow.app/hubs/test/game","https://freedomarrow.app/hubs/test/stats"};
+    static readonly string Hub=RankedMenu.TestHub?RankedMenu.TestHubRoot+"/game":FaSite.Root+"/hubs/game";
+    static readonly string Stats=RankedMenu.TestHub?RankedMenu.TestHubRoot+"/stats":FaSite.Root+"/hubs/stats";
+    static readonly string[] OldHubs=FaSite.Roots.Append("https://cyberdeck.tailf7ad82.ts.net")
+        .SelectMany(r=>new[]{"/hubs/game","/hubs/stats","/hubs/test/game","/hubs/test/stats","/hubs/test/hubs/game","/hubs/test/hubs/stats"},(r,p)=>r+p).ToArray();
     // ArrowQueue's own ban guard blocks the game's Skirmish button, which is how Freedom Arrow opens its offline Local AI
     // Skirmish. BALocalSkirmish already refuses every non-scenario online lobby (create, list, invite, quick search),
     // so ArrowQueue's guard is off while Freedom Arrow runs.
@@ -63,6 +63,7 @@ static class ThirdPartyGuard
             changed.Add((e,e.Value==url||Array.IndexOf(OldHubs,e.Value)>=0?"":e.Value));
             e.Value=url;
         }
+        FaSite.Log();
         MelonLogger.Msg($"FREEDOM_ARROW_MATCHMAKING: ArrowQueue uses {Hub}; its ban guard is off (Freedom Arrow's lobby rules apply)");
     }
     // 0.6 dev.11 (Osama, 7 November 2026): ArrowQueue names itself and ActualArrow in the menu ("Mod server · ArrowQueue",

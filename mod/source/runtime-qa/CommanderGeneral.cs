@@ -39,7 +39,7 @@ internal static partial class Commander
     static IntPtr gptSession; internal static float GptIncome(IntPtr session) => llm != null && gptSession != IntPtr.Zero && gptSession == session ? Tune.IncomeFactor.Value : VsAiLobby.GptIncome;
     static List<EnemyUnit> samsKnown = new();   // the long-range SAMs the general's side knows of, with their last place (CommanderPlanes.SamHolds)
     static AiGeneral llm; static string llmSide = "", llmMatch = ""; static float llmAt; static int llmErrors; static bool llmScored, llmOver; static HttpClient llmHttp;
-    internal static string AiRoot => (RankedMenu.TestHub ? RankedMenu.TestHubRoot : "https://freedomarrow.app/hubs") + "/ai";   // Osama 23 Dec 2026: any host; the key stays on the server
+    internal static string AiRoot => (RankedMenu.TestHub ? RankedMenu.TestHubRoot : FaSite.Root + "/hubs") + "/ai";   // Osama 23 Dec 2026: any host; the key stays on the server
     // flag: the offline test's flag file; gptSide: the side ChatGPT plays on a "vs AI ChatGPT" map, "" on every other map
     static void GeneralReset(string flag, string gptSide, IntPtr session)
     {
