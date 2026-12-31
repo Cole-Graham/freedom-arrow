@@ -35,7 +35,7 @@ S = {
     'KR Marine Recon': ('ROKMC Recon', MARINES, 61, 55, 4, SHOCK, 2.5, SCOUT, SWIM, RECON, [(2, 'K2C1', 'K201'), (1, 'K2C1', 'PZF3'), (2, 'K2C1', None), (1, 'K15', None)], {'PZF3': 3}),
     'KR Marine Snipers': ('ROKMC Snipers (K14)', MARINES, 68, 60, 4, SHOCK, 3, SCOUT, SWIM, SNIPER, [(1, 'K2C1', None), (1, 'K14', None)], {}),
     'KR Marine Raybolt': ('ROKMC Raybolt Team', MARINES, 408, 90, 4, SHOCK, 2, HEAVY, SWIM, ARMY, [(3, 'K2C1', None), (1, 'K2C1', 'RAYBOLT')], {}),
-    'KR Marine Metis-M': ('ROKMC Metis-M Squad', MARINES, 59, 60, 4, SHOCK, 2, GRENADE, SWIM, ARMY, [(2, 'K2C1', 'K201'), (1, 'K2C1', 'METISM'), (4, 'K2C1', None), (2, 'K15', None)], {}),   # the Riflemen with a Metis-M for their Panzerfaust (Osama 30 Dec 2026 20:19 "it should be a full rifle squad with the metis", Virgil V561); price open
+    'KR Marine Metis-M': ('ROKMC Metis-M Squad', MARINES, 59, 85, 4, SHOCK, 2, GRENADE, SWIM, ARMY, [(2, 'K2C1', 'K201'), (1, 'K2C1', 'METISM'), (4, 'K2C1', None), (2, 'K15', None)], {}),   # the Riflemen with a Metis-M for their Panzerfaust (Osama 30 Dec 2026 20:19 "it should be a full rifle squad with the metis", Virgil V561); 85 = our Riflemen 70 + the 15 the base game asks for an ATGM in the same squad (Virgil V570)
     'KR Marine Shingung': ('ROKMC Shingung Team', MARINES, 69, 50, 6, SHOCK, 2, AIRDEF, SWIM, ARMY, [(2, 'K2C1', None), (2, 'K2C1', 'SHINGUNG')], {}),
     'KR Marine K6': ('ROKMC K6 HMG Team', MARINES, 148, 35, 4, SHOCK, 2, HEAVY, SWIM, ARMY, [(2, 'K2C1', None), (2, 'K6', None)], {}),
     'KR Marine K4': ('ROKMC K4 AGL Team', MARINES, 149, 40, 4, SHOCK, 2, HEAVY, SWIM, ARMY, [(2, 'K2C1', None), (2, 'K4', None)], {}),

@@ -1,7 +1,7 @@
 """Unit cards of the European vehicles and aircraft in focolate's style (Osama 28 Dec 2026 17:52 PST, #virgil-fable: "make unit cards for all the european units"). They replace photos of the
 American unit each card was copied from. Rendered from our own models by tools/cards (README there); pictures FA_FOC_<unit id>-Portrait.jpg, the prefix CardIcons.cs loads on demand.
 - PICTURES: number in the picture's name -> the units that show it. Units with the same model share one picture (tools/native-models/native_hook.py MODEL_OF).
-  The Rafale F5 shows focolate's card of the Rafale C (1404); the Rafale B has that card with the nuclear sign (7249, Osama 30 Dec 2026).
+  The two Rafale variants show focolate's card of the Rafale C (1404); the nuclear sign of the Rafale B is on its unit icon, not on the card (Osama 30 Dec 2026 20:57).
 - A unit that shows a model of the base game keeps the game's own picture of that vehicle or aircraft. Squads keep the photo of the unit they were copied from.
 check(): no European vehicle or aircraft with a model of ours shows a picture of another vehicle."""
 import json, os
