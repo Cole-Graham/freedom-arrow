@@ -47,7 +47,7 @@ static class DeckFolder
     }
     // A copy of every mod deck before the game loads them, in Decks/FreedomArrow/backup/<UTC time>, only when a deck changed since the last copy.
     // Lateralus 31 Dec 2026 15:47 ("Yes"): Steam Cloud takes every *.dek under Decks, with subfolders, and at most 1,000 files per account; the copies
-    // filled that up. A copy is now "name.dek.bak" (to put one back: copy it to Decks/FreedomArrow without .bak). Older copies are renamed, none is deleted.
+    // filled that up. A copy is now "name.dek.bak" (to put one back: copy it to Decks/FreedomArrow without .bak). Older copies are renamed.
     const string CopyEnd=".bak";
     static void RenameOldCopies(string root)
     {
@@ -59,6 +59,28 @@ static class DeckFolder
             try{File.Move(f,f+CopyEnd,true);done++;}catch(Exception e){failed++;error??=e.Message;}
         }
         if(done+failed>0)MelonLogger.Msg($"FREEDOM_ARROW_DECK_FOLDER: {done} older deck copies renamed to .dek{CopyEnd}, so Steam Cloud no longer counts them"+(failed>0?$"; {failed} not renamed: {error}":""));
+    }
+    // Lateralus 31 Dec 2026 15:50: "we don't want backups saved forever, limit it to like 5 sets". Newest by the UTC time in the folder's name: Steam gives
+    // the folders new dates at an account change, and can leave them empty (an empty one is no set). Only our own copies in our own folders are deleted.
+    const int KeepSets=5;
+    static void DropOldSets(string root)
+    {
+        if(!Directory.Exists(root))return;
+        int kept=0,dropped=0;string error=null;
+        foreach(var d in Directory.GetDirectories(root).Where(d=>System.Text.RegularExpressions.Regex.IsMatch(Path.GetFileName(d),@"^\d{8}-\d{6}$")).OrderByDescending(d=>Path.GetFileName(d),StringComparer.Ordinal))
+        {
+            try
+            {
+                var copies=Directory.GetFiles(d).Where(f=>f.EndsWith(".dek"+CopyEnd,StringComparison.OrdinalIgnoreCase)||f.EndsWith(".dek",StringComparison.OrdinalIgnoreCase)).ToArray();
+                if(copies.Length>0&&kept<KeepSets){kept++;continue;}
+                foreach(var f in copies)File.Delete(f);
+                bool empty=Directory.GetFileSystemEntries(d).Length==0;   // a file the player put there stays
+                if(empty)Directory.Delete(d);
+                if(empty||copies.Length>0)dropped++;
+            }
+            catch(Exception e){error??=e.Message;}
+        }
+        if(dropped>0||error!=null)MelonLogger.Msg($"FREEDOM_ARROW_DECK_FOLDER: {dropped} old backup sets deleted, the newest {kept} kept"+(error!=null?"; "+error:""));
     }
     static void Snapshot(string mod)
     {
@@ -103,6 +125,7 @@ static class DeckFolder
                 File.WriteAllText(Path.Combine(mod,Marker),$"Freedom Arrow copied {copied} vanilla decks here on {DateTime.UtcNow:O}. Delete this file to copy missing vanilla decks again.\n");
             }
             Snapshot(mod);
+            try{DropOldSets(Path.Combine(mod,"backup"));}catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_DECK_FOLDER old backups: "+e.Message);}
             int have=Directory.GetFiles(mod,"*.dek",SearchOption.TopDirectoryOnly).Length;
             MelonLogger.Msg($"FREEDOM_ARROW_DECK_FOLDER: decks={mod}; trash={__instance._deckTrashPath}; imported={copied}; mod_decks={have}; vanilla folder not used");
             DiagnosticLog.Write("deck_folder",new{mod,trash=__instance._deckTrashPath,imported=copied,mod_decks=have});
