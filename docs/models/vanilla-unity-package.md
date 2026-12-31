@@ -6,7 +6,7 @@
 
 **Every Freedom Arrow unit gets its own rig and its own Unity files, old units too.** (Lateralus, 30 December 2026: "everything else just causes technical debt and performance issues, I want Osama to start giving all our units their own rigging and proper unity files and stop "borrowing" from other units in the game.")
 
-This is the target for all units. `adding-a-unit.md` describes the older `.fam` path, which does not meet it. No Freedom Arrow vehicle has been made this way yet, so the steps under "How to make one" are not yet proven in the game.
+This is the target for all units. `adding-a-unit.md` describes the older `.fam` path, which does not meet it. The first vehicle is the UK Ares. Its Blender part (steps 1 to 3, wreck, door animation) is done and checked in Blender on 30 December 2026. Unity and the game have not seen it yet, so steps 4 to 10 are not proven.
 
 ---
 
@@ -98,6 +98,17 @@ Unity 6000.3.24f1, HDRP 17.3, Addressables 2.9.1: the project `~/ba-native/fa-na
 9. **Addresses.** Give every prefab an Addressables address; the Armory prefab has the battle address plus `_armory`. Put the hull address in the unit row and the turret address in the turret row.
 10. **Hand over a `.unitypackage`** with the FBX files, textures, materials and prefabs, so that someone else can open and change it.
 
+### Worked example: the Ares
+
+Scripts: `tools/native-models/vehicle-rig` (`run.sh` runs them in order; paths point to the deck's work folder). What to link in Unity: `UK_Ares-links.md` there.
+
+- **Look for loose pieces before you cut.** The wheel arms, return rollers and rear door were joined in the seller's file only by name. Splitting by loose parts gave them all.
+- **Bones as in the AMPV:** `root/body`, one arm bone `L001`.. per road wheel under `root` with its wheel `LR001`.. below it, drive wheel, idler and rollers under `body`. Every bone has rotation 0 in Unity. `check_fbx.py` reads that back from the FBX.
+- **FBX from Blender:** keep the mesh data in FBX axes under an armature turned 90 degrees, export with `FBX_SCALE_ALL`, bones Y and X, no leaf bones. Then no node has a rotation or a scale.
+- **Tracks are a belt,** 82 segments with a small repeating sheet baked from the real links. The lower run follows the arm bones. In the old model both tracks together took 17,180 of 40,091 triangles near and 8,871 of 15,063 far; the belts take 1,312 and 144. The Armory keeps the modelled links.
+- **Triangles with base armour, old to new:** 43,204 to 27,336 near, 22,361 to 12,038 middle, 15,411 to 6,684 far. Not measured in the game yet.
+- **Not solved:** the bar armour still has 5,808 triangles at the far level; the vanilla AMPV's armour has 1,244.
+
 ### It is right when
 
 - The turret prefab, opened alone, shows the whole turret. The hull prefab, opened alone, shows no turret.
@@ -124,3 +135,4 @@ A package does not remove these today:
 - 2026-12-30 18:1x PST (America/Los_Angeles) — All units get their own rig and Unity files, old ones too (Lateralus); added `borrow-list.csv` and what "own" means.
 - 2026-12-30 18:2x PST (America/Los_Angeles) — Movement in the Armory (`_demoState`, `AnimatorConnect`) and the plan for our own shader (Lateralus).
 - 2026-12-30 18:12 PST (America/Los_Angeles) — Shared weapon models allowed for the same real weapon; our own shader is part of the Ares test (Lateralus).
+- 2026-12-30 18:4x PST (America/Los_Angeles) — First worked example, UK Ares: skeleton, skinning, track belts, wreck and door animation in Blender; scripts in `tools/native-models/vehicle-rig`.
