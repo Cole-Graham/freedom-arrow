@@ -115,7 +115,7 @@ public static class InstallDoctor
         sb.AppendLine($"Install check, {DateTime.Now:yyyy-MM-dd HH:mm}, {AppInfo.ShortName}");
         sb.AppendLine($"System: {(wine ? "Linux (Proton/Wine)" : "Windows")}; mod pack: {version ?? "none"}");
         foreach (var f in found) sb.AppendLine((f.Ok ? "OK   " : "FIX  ") + f.Title);
-        if (GameConnection.Result != null) sb.AppendLine("Server check at the last PLAY: " + GameConnection.Result);
+        if (GameConnection.Result != null) sb.AppendLine("Server check: " + GameConnection.Result);
         if (!string.IsNullOrEmpty(log))
         {
             sb.AppendLine("Log lines:");

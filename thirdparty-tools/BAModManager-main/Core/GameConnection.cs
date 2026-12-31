@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
+using System.Net.WebSockets;
+using System.Text;
 
 namespace BAModManager.Core;
 
@@ -31,11 +33,53 @@ public static class GameConnection
             var v4 = AskAsync(all, AddressFamily.InterNetwork); var v6 = AskAsync(all, AddressFamily.InterNetworkV6);
             var (ok4, text4) = await v4; var (ok6, text6) = await v6;
             IPv4Only = ok4 && !ok6 && all.Any(a => a.AddressFamily == AddressFamily.InterNetworkV6);
-            Result = $"IPv4 {text4}; IPv6 {text6}" + (IPv4Only ? "; the game is started without IPv6" : "");
+            Result = $"IPv4 {text4}; IPv6 {text6}; the way the game connects: {await SocketAsync(all)}" + (IPv4Only ? "; the game is started without IPv6" : "");
         }
         catch (Exception ex) { IPv4Only = false; Result = "no address for " + Address.Host + ": " + NetDiagnostics.Describe(ex); }
         NetDiagnostics.Append("game server check: " + Result);
     }
+
+    /// <summary>The game's own kind of connection (a web socket and the first line of the protocol). Security software can break this one while web
+    /// pages open. It works here and not in the game: something blocks BrokenArrow.exe itself.</summary>
+    private static async Task<string> SocketAsync(IPAddress[] all)
+    {
+        var clock = Stopwatch.StartNew();
+        try
+        {
+            using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(10));   // as the game
+            using var socket = new ClientWebSocket();
+            var uri = new UriBuilder(Address) { Scheme = Address.Scheme == "http" ? "ws" : "wss" }.Uri;
+            if (IPv4Only)
+            {
+                using var v4 = new HttpMessageInvoker(Handler(Array.FindAll(all, a => a.AddressFamily == AddressFamily.InterNetwork)));
+                await socket.ConnectAsync(uri, v4, stop.Token);
+                return await HelloAsync(socket, clock, stop.Token);
+            }
+            await socket.ConnectAsync(uri, stop.Token);
+            return await HelloAsync(socket, clock, stop.Token);
+        }
+        catch (OperationCanceledException) { return "no answer in 10 s"; }
+        catch (Exception ex) { return "failed: " + NetDiagnostics.Describe(ex); }
+    }
+
+    private static async Task<string> HelloAsync(ClientWebSocket socket, Stopwatch clock, CancellationToken ct)
+    {
+        await socket.SendAsync(Encoding.UTF8.GetBytes("{\"protocol\":\"json\",\"version\":1}\u001e"), WebSocketMessageType.Text, true, ct);
+        var answer = new byte[256]; var got = await socket.ReceiveAsync(answer, ct);
+        socket.Abort();
+        return Encoding.UTF8.GetString(answer, 0, got.Count).StartsWith("{}", StringComparison.Ordinal) ? $"works in {clock.Elapsed.TotalSeconds:0.0} s" : "another answer than ours";
+    }
+
+    private static SocketsHttpHandler Handler(IPAddress[] use) => new()
+    {
+        UseProxy = false,
+        ConnectCallback = async (c, ct) =>
+        {
+            var socket = new Socket(use[0].AddressFamily, SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
+            try { await socket.ConnectAsync(use, c.DnsEndPoint.Port, ct); return new NetworkStream(socket, ownsSocket: true); }
+            catch { socket.Dispose(); throw; }
+        },
+    };
 
     /// <summary>One whole request over this kind of address: a path can let the first packets through and lose the rest. Any HTTP answer counts.</summary>
     private static async Task<(bool, string)> AskAsync(IPAddress[] all, AddressFamily kind)
@@ -46,16 +90,7 @@ public static class GameConnection
         try
         {
             using var stop = new CancellationTokenSource(Limit);
-            using var client = new HttpClient(new SocketsHttpHandler
-            {
-                UseProxy = false,
-                ConnectCallback = async (c, ct) =>
-                {
-                    var socket = new Socket(kind, SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
-                    try { await socket.ConnectAsync(use, c.DnsEndPoint.Port, ct); return new NetworkStream(socket, ownsSocket: true); }
-                    catch { socket.Dispose(); throw; }
-                },
-            });
+            using var client = new HttpClient(Handler(use));
             using var answer = await client.GetAsync(Address, stop.Token);
             return (true, $"answers in {clock.Elapsed.TotalSeconds:0.0} s ({(int)answer.StatusCode})");
         }

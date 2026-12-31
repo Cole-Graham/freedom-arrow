@@ -971,11 +971,16 @@ internal sealed class LauncherForm : Form
     // ───────────────────────── help me install ─────────────────────────
 
     /// <summary>Optional, read-only: checks the game folder and explains what to fix. Nothing is changed or sent.</summary>
-    private void CheckInstall()
+    private async void CheckInstall()
     {
+        if (PinnedFreedomArrow.Enabled)
+        {   // 1.1.27: with the connection to the game server (Osama 31 Dec 2026, a player who cannot connect and is not technical); at most 16 s
+            UseWaitCursor = true;
+            try { await Task.Run(GameConnection.CheckAsync); } finally { UseWaitCursor = false; }
+        }
         var (findings, report) = InstallDoctor.Run(_gameDir);
         var sb = new System.Text.StringBuilder();
-        sb.AppendLine(T("This check only reads files in the Broken Arrow folder. It changes nothing and sends nothing."));
+        sb.AppendLine(T("This check reads files in the Broken Arrow folder and tests the connection to the Freedom Arrow server. It changes nothing."));
         sb.AppendLine();
         foreach (var f in findings)
         {
