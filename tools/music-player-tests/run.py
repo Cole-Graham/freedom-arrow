@@ -45,8 +45,10 @@ partial class Player : Base {
  const float BattleGap=120,CalmGap=10;
  static bool playedOnce;
  static string final="",finalFile,playingFile;
- const float FinalFade=3;
+ const float FinalFade=10;
  static float fadeEnd;
+ static readonly HashSet<string> finalPlayed=new();
+ static string PickFinal()=>FinalSongs.For(pack,folder,final) is { } f&&!finalPlayed.Contains(f)?f:null;
  static IntPtr system=(IntPtr)1,sound,channel;
  static Service service=new();
  static Random Rng=new(42);
@@ -72,17 +74,20 @@ suffix = r'''
   foreach(var f in new[]{"Main Menu Vanilla","USA - Fight For Peace","USA - Comanche Down"})FileAt($"USA/Battle/{f}.mp3");
   FileAt("Black Hawk Down/Battle/Final/GLA theme 09.mp3");
   pack="USA";queues.Clear();Switch(null);Switch(FolderFor(50));queues[folder]=new(){Path.Combine(folder,"Combat.mp3")};Frame(p,20000);Check(Last=="Combat.mp3","Final: battle song first");
-  SetFinal("Close");Frame(p,20001);Check(Last=="Combat.mp3","Final: no hard cut");Frame(p,20002.5f);Check(Math.Abs(Fmod.Volume-volume/2)<.001,"Final: fade");
-  Frame(p,20004);Check(Last=="USA - Comanche Down.mp3"&&Fmod.Volume==volume,"Final: close song at full level");
-  int n=Fmod.Started.Count;End(p,20200);Check(Fmod.Started.Count==n+1&&Last=="USA - Comanche Down.mp3","Final: again without a pause");
-  SetFinal("Winning");Frame(p,20201);Frame(p,20204);Check(Last=="Main Menu Vanilla.mp3","Final: winning song");
-  SetFinal("Losing");Frame(p,20205);SetFinal("Winning");Frame(p,20206);n=Fmod.Started.Count;Frame(p,20210);Check(Fmod.Started.Count==n&&Fmod.Volume==volume,"Final: cancelled fade");
-  SetFinal("Losing");Frame(p,20211);Frame(p,20214);Check(Last=="USA - Fight For Peace.mp3","Final: losing song");
-  Switch(FolderFor(61)??FolderFor(62));Frame(p,20215);Check(Last=="Win.mp3","Final: end song wins");End(p,20300);Check(playedOnce,"Final: end song once");
-  pack="Black Hawk Down";SetFinal("");Switch(FolderFor(50));SetFinal("Close");End(p,20301);Check(Last=="GLA theme 09.mp3","Final: GLA 09");
-  SetFinal("Winning");Check(finalFile==null,"Final: missing song falls back");n=Fmod.Started.Count;End(p,20302);Frame(p,20421);Check(Fmod.Started.Count==n,"Final: normal pause");Frame(p,20423);Check(Fmod.Started.Count==n+1,"Final: normal song");
-  SetFinal("");Check(!Files(folder).Any(f=>f.Contains("09.mp3")&&f.Contains("theme")),"GLA 09 in the shuffle");
-  Console.WriteLine("PASS final phase: 3 s fade, no pauses, change of state, cancelled fade, end song wins, missing song falls back, GLA 09 only here");
+  foreach(var i in Enumerable.Range(1,4))FileAt($"USA/Battle/Other{i}.mp3");
+  bool Outcome()=>FinalSongs.Is(pack,folder,Fmod.Started.Last());
+  SetFinal("Close");Frame(p,20001);Check(Last=="Combat.mp3","Final: no hard cut");Frame(p,20006);Check(Math.Abs(Fmod.Volume-volume/2)<.001,"Final: 10 s fade");
+  Frame(p,20010.9f);Check(Last=="Combat.mp3","Final: fade not over");Frame(p,20011);Check(Last=="USA - Comanche Down.mp3"&&Fmod.Volume==volume,"Final: close song at full level");
+  for(int i=0;i<8;i++){Gap(p,20200+i*100,10);Check(!Outcome(),"Final: an outcome song came again or from the shuffle");}
+  SetFinal("Winning");Frame(p,21001);Frame(p,21011);Check(Last=="Main Menu Vanilla.mp3","Final: winning song");
+  SetFinal("Losing");Frame(p,21012);SetFinal("Winning");Frame(p,21014);int n=Fmod.Started.Count;Frame(p,21030);Check(Fmod.Started.Count==n&&Fmod.Volume==volume,"Final: cancelled fade");
+  SetFinal("Close");Frame(p,21031);Frame(p,21042);Check(Fmod.Started.Count==n,"Final: close song again in one match");
+  SetFinal("Losing");Frame(p,21043);Frame(p,21053);Check(Last=="USA - Fight For Peace.mp3","Final: losing song");
+  Switch(FolderFor(62));Frame(p,21054);Check(Last=="Win.mp3","Final: end song wins");End(p,21100);Check(playedOnce,"Final: end song once");
+  pack="Black Hawk Down";SetFinal("");Check(finalPlayed.Count==0,"Final: new match starts clean");Switch(FolderFor(50));SetFinal("Close");End(p,21101);Check(Last=="GLA theme 09.mp3","Final: GLA 09");
+  SetFinal("Winning");Check(finalFile==null,"Final: missing song falls back");Gap(p,21200,10);
+  SetFinal("");Gap(p,21400,120);Check(!Files(folder).Any(f=>f.Contains("GLA theme 09")),"GLA 09 in the shuffle");
+  Console.WriteLine("PASS final phase: 10 s fade, each song once a match, then other songs with 10 s pauses, change of state, cancelled fade, end song wins, missing song falls back, GLA 09 only here");
  }
  static void Rule() {
   string R(params (int own,int other,int left,int times)[] m){var r=new FreedomArrow.Conquest.FinalRule();var o=new List<string>();foreach(var x in m)for(int i=0;i<x.times;i++)o.Add(r.Next(x.own,x.other,300,x.left-i,false));return string.Join(",",o.Distinct());}

@@ -12,7 +12,7 @@ The Game music selection retains the published 1.3.11 native-voice gate. Custom 
 
 The regression occurred because 1.4.0 was based on source without the 1.3.11 menu changes. Live logs showed the GLA opener repeated at 22:51:09 and 22:54:59 on 9 November 2026. Host tests execute the actual OnUpdate, PlayNext, Switch and FolderFor methods with a simulated clock/FMOD channel. They retain the legacy gap tests and add forced random outcomes, exclusion of stray menu files, and no double gap for the new compilations. Audible playback remains untested in a new game run.
 
-**Final phase (1.6.0).** When a team has 240 of 300 points or 5 minutes are left, the song that plays fades out in 3 s and the pack's own song for "likely won", "likely lost" or "close game" plays without pauses until the match ends. The songs are in `FinalSongs.cs`, the rule is in `mod/source/conquest/FinalPhase.cs` (a lead of 60 points; a change counts after 60 s). With "Game music" the game's own ending plays (FMOD parameter EndPhase = 3). `Battle/Final/` holds songs that only play here.
+**Final phase (1.6.0).** When a team has 240 of 300 points or 5 minutes are left, the song that plays fades out in 10 s and the pack's own song for "likely won", "likely lost" or "close game" plays once. After it the other battle songs go on with 10 s pauses until the match ends. The songs are in `FinalSongs.cs`, the rule is in `mod/source/conquest/FinalPhase.cs` (a lead of 60 points; a change counts after 60 s). With "Game music" the game's own ending plays (FMOD parameter EndPhase = 3). `Battle/Final/` holds songs that only play here.
 
 Build with `dotnet build -c Release -p:GameDir=/path/to/game`. Run `python ../music-player-tests/run.py` with dotnet on PATH.
 
@@ -29,3 +29,5 @@ Build with `dotnet build -c Release -p:GameDir=/path/to/game`. Run `python ../mu
 - 2026-11-11 13:10:01 PST (America/Los_Angeles) — Imported the verified1.5.0 player source into complete PLA Build23; the packaged DLL is pinned to the independently installed/tested SHA from source4712dba.
 
 - 2026-12-31 15:13 PST (America/Los_Angeles) — Added the final phase songs (Lateralus); host tests follow GameAudio and cover the final phase.
+
+- 2026-12-31 15:19 PST (America/Los_Angeles) — Final phase: 10 s fade, the song plays once (Lateralus).

@@ -50,15 +50,19 @@ public sealed class Player : MelonMod
         else if (type != 50 && type != 100) { battleStart = -1f; SetFinal(""); }
     }
     // Final phase of a match: "", "Winning", "Losing" or "Close", set by the runtime (mod/source/conquest/FinalPhase.cs). The song that plays
-    // fades out, then finalFile plays without pauses until the state changes or the match ends.
+    // fades out, then finalFile plays once (Lateralus 31 Dec 2026: "Make the fade time 10 seconds, and don't repeat the song"). After it the
+    // other battle songs go on, with the short pause; no song of the final phase plays twice in a match.
     static string final = "", finalFile, playingFile;
-    const float FinalFade = 3f;
+    const float FinalFade = 10f;
+    static readonly HashSet<string> finalPlayed = new();
+    static string PickFinal() => FinalSongs.For(pack, folder, final) is { } f && !finalPlayed.Contains(f) ? f : null;
     static float fadeEnd;
     public static void SetFinal(string state)
     {
         if (state == final) return;
         final = state;
-        finalFile = FinalSongs.For(pack, folder, final);
+        if (final == "") finalPlayed.Clear();
+        finalFile = PickFinal();
         Melon<Player>.Logger.Msg($"FA_MUSIC final phase '{final}' -> {(finalFile == null ? "no song of its own" : Path.GetFileName(finalFile))}");
     }
     static readonly string[] Extensions = { ".mp3", ".ogg", ".wav", ".flac" };
@@ -301,7 +305,7 @@ public sealed class Player : MelonMod
             try { service?.CurrentInstance?.SetVolume(1f); } catch { }
         }
         folder = next;
-        finalFile = FinalSongs.For(pack, folder, final);
+        finalFile = PickFinal();
         menuSequence.Reset();
         resumeAt = 0f;
         playedOnce = false;
@@ -391,7 +395,7 @@ public sealed class Player : MelonMod
                 if (channel != IntPtr.Zero && (Path.GetFileName(folder) == "Battle" || (Path.GetFileName(folder) == "Menu" && pack == "Black Hawk Down" && MenuSequence.CompilationFiles(pack, folder).Count == 0)))
                 {
                     StopTrack();
-                    var gap = Path.GetFileName(folder) == "Menu" ? MenuSequence.MenuGapSeconds(pack) : Path.GetFileName(playingDir) == "Calm" ? CalmGap : BattleGap;
+                    var gap = Path.GetFileName(folder) == "Menu" ? MenuSequence.MenuGapSeconds(pack) : Path.GetFileName(playingDir) == "Calm" || final != "" ? CalmGap : BattleGap;
                     resumeAt = UnityEngine.Time.unscaledTime + gap;
                     Melon<Player>.Logger.Msg($"FA_MUSIC song pause {gap:0} s");
                 }
@@ -403,6 +407,7 @@ public sealed class Player : MelonMod
     // True while the final phase decides what plays.
     static bool FinalFrame(bool playing)
     {
+        if (!playing && finalFile != null && playingFile == finalFile) { finalPlayed.Add(finalFile); finalFile = null; }   // played to its end
         if (finalFile == null || (playing && playingFile == finalFile))
         {
             if (fadeEnd > 0f) { fadeEnd = 0f; GameAudio.SetLevel(channel, GameAudio.MusicBus, volume); }
@@ -415,6 +420,7 @@ public sealed class Player : MelonMod
             if (now < fadeEnd) { GameAudio.SetLevel(channel, GameAudio.MusicBus, volume * (fadeEnd - now) / FinalFade); return true; }
         }
         StopTrack();
+        finalPlayed.Add(finalFile);
         if (!Start(finalFile, folder, "final phase, " + final)) finalFile = null;
         return true;
     }
@@ -466,6 +472,13 @@ public sealed class Player : MelonMod
         {
             // Packs with no designated opener keep their previous random menu behavior.
             if (Path.GetFileName(dir) == "Menu") queue = queues[dir] = Files(dir).OrderBy(_ => Rng.Next()).ToList();
+            // The final phase: a song that stands for won, lost or close is not picked by the shuffle.
+            if (final != "")
+            {
+                var other = queue.Where(f => !FinalSongs.Is(pack, folder, f)).ToList();
+                if (other.Count == 0) other = Files(dir).Where(f => !FinalSongs.Is(pack, folder, f)).OrderBy(_ => Rng.Next()).ToList();
+                if (other.Count > 0) queue = queues[dir] = other;
+            }
             if (queue.Count == 0) { folder = null; return; }
             file = queue[0];
             queue.RemoveAt(0);
