@@ -233,6 +233,7 @@ static class SpottingCap
     }
     public static void CardAfter(UnitInfoCard __instance,Units __0)
     {
+        ArmoryModelLog.Shown(__0);
         if(cardBroken||__0==null)return;
         try
         {
