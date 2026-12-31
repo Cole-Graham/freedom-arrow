@@ -1855,6 +1855,7 @@ with g.scope('pacific'):
     print('PACIFIC UNION 1230: squads',json.dumps(pacific_infantry_1230.squads(t,g,ok,rec,roc_hook.dev_version(V)),ensure_ascii=False),'| rides',pacific_infantry_1230.rides(t,g,ok,roc_hook.dev_version(V)))
     _old=squad_reload['squads'];squad_reload=unit_standards.check(t,ok,rec);_pu={str(v['unit']) for v in (rec.get('pacific_infantry_1230') or {}).values()}
     ok(all(squad_reload['squads'].get(k)==v for k,v in _old.items()) and all(k.split(':')[-1] in _pu or k.split(':')[0] in _pu for k in set(squad_reload['squads'])-set(_old)),('only the new squads get a reload row',sorted(set(squad_reload['squads'])-set(_old))))
+    print('PACIFIC UNION 1230: later',json.dumps(pacific_union_1230.vehicles(t,g,ok,rec,roc_hook.dev_version(V),_heli,pacific_union_1230.LATER),ensure_ascii=False))   # last in the block: no unit above gets another number
 print('PF-98 LABELS 1229: at the end',json.dumps(osama_pf98_labels_1229.verify(t,ok,rec),ensure_ascii=False))
 print('UK PACKS 1229: at the end',json.dumps(uk_packs_1229.verify(t,ok,rec),ensure_ascii=False))
 print('ORDERS 1317 1229: at the end',json.dumps(osama_orders_1317_1229.verify(t,ok,rec),ensure_ascii=False))

@@ -9,6 +9,7 @@ previews ... Korea and Japan specs"; flag FA_PACIFIC_UNION_FLAG (sun over waves,
 vehicles() (Virgil V423, 3): the Korean and Japanese vehicles and aircraft the base game has the model of. Every number is the one of the unit it copies: price, armour, weapons, optics. Loadouts the
 country does not have are left out (KEEP), nothing is added or renamed. The two AH-1S stand on the AH-1W and the HMV on the Humvee, their closest relatives in the game. Three of the types serve in both specs
 of a country; one unit stands in one spec only, so the second spec has another variant (K55A1 and K55A1 (ROKMC); UH-60JA of the army and UH-60J of the air force).
+F-15SE (Osama 31 Dec 2026 09:32: "Japan's air spec should get the silent eagle", Virgil V642): copy of our own F-15SE in the American airborne spec (5), which keeps its card; the model comes through MODEL_OF in tools/native-models/native_hook.py.
 Not here: K9 (Osama hid the card in November for its look), Type 74 (he had the cards removed on 26 November; Virgil V425), trucks. Nothing seen in the game.
 Later: Taiwan and an Australian mechanized spec join (his words). Rows come from the 'pacific' reserved block."""
 PUBLIC = False
@@ -93,18 +94,22 @@ VEHICLES = {   # internal name: (card name, the unit it copies, spec, cards)
     'JP CH-47JA': ('CH-47JA Chinook', 'CH-47 Chinook', SOG, 2), 'JP AH-64D': ('AH-64DJP Apache Longbow', 'AH-64D Longbow', SOG, 2), 'JP F-15J': ('F-15J Eagle', 'F-15C Eagle', SOG, 2),
     'JP F-35A': ('F-35A (JASDF)', 'F-35A', SOG, 2), 'JP C-130H': ('C-130H (JASDF)', 'C-130J-30 Hercules', SOG, 2),
 }
+LATER = {   # added after dev builds had the units above and the squads: a call of its own at the end, so that no unit there gets another number (saved decks)
+    'JP F-15SE': ('F-15SE Silent Eagle (JASDF)', 'F-15SE Silent Eagle', SOG, 2),
+}
 LINKS = ('UnitArmorsJson', 'UnitPropulsionsJson', 'UnitAbilitiesJson', 'SensorUnitsJson', 'TurretUnitsJson', 'WeaponAmmunitionsJson')
 TURRETS, ABILITIES = [f'Turret{i}Id' for i in range(21)], [f'Ability{i}Id' for i in (1, 2, 3)]
 
 
-def vehicles(t, g, ok, rec, dev, heli):
+def vehicles(t, g, ok, rec, dev, heli, VEHICLES=VEHICLES):
     """last of all, so that a copy has every number its source has at the end; heli: helicopter-range.json, whose unit list was made before"""
     from unit_status import DEV_ONLY
+    from osama_loadout_names_1224 import NAMES   # runs after this one and knows the source's options only: the copy gets the same names here
     if not (dev or PUBLIC): return 'not in this build'
     U = t['Units']; rows = lambda tab, **kw: sorted([r for r in t[tab].values() if r and all(r.get(k) == v for k, v in kw.items())], key=lambda r: r['Id'])
     ids = {}; [ids.setdefault((u.get('Name') or '').strip(), []).append(i) for i, u in U.items() if u]
     huds = {(u.get('HUDName') or '').strip() for i, u in U.items() if u}; card0 = rows('SpecializationAvailabilitiesJson', SpecializationId=MARINES)[0]; out = {}
-    ok(set(KEEP) <= set(VEHICLES) and not set(VEHICLES) - DEV_ONLY, ('on dev-only-units.json', sorted(set(VEHICLES) - DEV_ONLY)))
+    ok((VEHICLES is LATER or set(KEEP) <= set(VEHICLES)) and not set(VEHICLES) - DEV_ONLY, ('on dev-only-units.json', sorted(set(VEHICLES) - DEV_ONLY)))
     for name, (hud, source, spec, cards) in VEHICLES.items():
         ok(len(ids.get(source, ())) == 1 and name not in ids and hud not in huds, (name, hud, 'one source, new names', ids.get(source))); p, = ids[source]; huds.add(hud)
         u = g.add('Units', {**U[p], 'Name': name, 'HUDName': hud, 'CountryId': COUNTRY, 'DisplayInArmory': True, 'Description': None, 'OriginalName': None, 'OriginalCost': 0, 'ContentMembership': -1})
@@ -115,8 +120,8 @@ def vehicles(t, g, ok, rec, dev, heli):
             opts = sorted(rows('OptionsJson', ModificationId=m['Id']), key=lambda o: (o.get('Order') or 0, o['Id'])); want = keep.get(m['UIName'])
             mine = [o for o in opts if want is None or o['UIName'] in want]; gone += [o for o in opts if o not in mine]; kept += mine
             ok(mine and (want is None or len(mine) == len(want)) and not any(o.get('ReplaceUnitId') for o in opts), (name, m['UIName'], 'options of', source, [o['UIName'] for o in opts]))
-            n = g.add('ModificationsJson', m, {'UnitId': u}); std = any(o.get('IsDefault') for o in mine)
-            for k, o in enumerate(mine): g.add('OptionsJson', o, {'ModificationId': n, **({} if len(mine) == len(opts) else {'Order': k, 'IsDefault': bool(o.get('IsDefault')) if std else k == 0})})
+            n = g.add('ModificationsJson', m, {'UnitId': u}); names = NAMES.get(source, {}); std = any(o.get('IsDefault') for o in mine)
+            for k, o in enumerate(mine): g.add('OptionsJson', o, {'ModificationId': n, **({'UIName': names[o['Id']][1]} if o['Id'] in names else {}), **({} if len(mine) == len(opts) else {'Order': k, 'IsDefault': bool(o.get('IsDefault')) if std else k == 0})})
         for f, tab, col in ((TURRETS, 'TurretUnitsJson', 'TurretId'), (ABILITIES, 'UnitAbilitiesJson', 'AbilityId')):   # what only a dropped option brought does not come along
             drop = {o[k] for o in gone for k in f if o.get(k)} - {o[k] for o in kept for k in f if o.get(k)}
             for r in rows(tab, UnitId=p):
@@ -131,5 +136,5 @@ def vehicles(t, g, ok, rec, dev, heli):
         g.add('SpecializationAvailabilitiesJson', card0, {'UnitId': u, 'SpecializationId': spec, 'MaxAvailabilityXp0': cards})
         if p in heli['heliUnits']: heli['heliUnits'] = sorted({*heli['heliUnits'], u})
         out[name] = {'unit': u, 'hud': hud, 'copy_of': f'{source} ({p})', 'cost': U[u]['Cost'], 'cards': cards, 'spec': spec, 'loadouts': len(kept)}
-    rec['pacific_union_vehicles_1230'] = out
+    rec['pacific_union_vehicles_1230'] = {**rec.get('pacific_union_vehicles_1230', {}), **out}
     return {v['hud']: v['cost'] for v in out.values()}

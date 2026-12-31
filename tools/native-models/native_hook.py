@@ -162,6 +162,7 @@ MODEL_OF = {'UK Typhoon FGR4': 'DE Eurofighter Typhoon', 'UK Wildcat HMA2': 'TES
             # Osama 29 Dec 2026 03:22 to 03:27: the Tornado GR4 is back in the SAS spec on the German Tornado IDS model ("we have the german one"), in its Royal Air Force sheet (PAINT_FIRST)
             'UK Tornado GR4': 'TEST DE Tornado IDS',
             'UK Typhoon F2': 'DE Eurofighter Typhoon',
+            'JP F-15SE': 'F-15SE Silent Eagle',   # Osama 31 Dec 2026 09:32 (tools/pla-specs/pacific_union_1230.py): Japan's card on our F-15SE, no markings of its own
             'IT Typhoon T1': 'DE Eurofighter Typhoon', 'IT Typhoon T3': 'DE Eurofighter Typhoon',   # Osama 30 Dec 2026 03:1x (tools/pla-specs/osama_italy_typhoon_1230.py)
             # Spec 92 (Osama 27 Dec 2026; tools/pla-specs/nlde_marines_1227.py): the Dutch Leopard 2A6MA2 is the German Leopard 2A6, the Dutch Fennek the German one
             'NL Leopard 2A6MA2': 'DE Leopard 2A6', 'NL Fennek LVB': 'TEST DE Fennek MG3',
