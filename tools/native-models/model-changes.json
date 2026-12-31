@@ -109,5 +109,16 @@
     "rocthunderbolt2000"
    ]
   }
+ ],
+ "1.0.1-dev.6": [
+  {
+   "asked": "Osama 30 Dec 2026 18:0x (\"Can you bring the old sky bow model back as a different version\"), 18:27 (\"give the old sky bow the same texture treatment we gave the other models\") and 19:17 through Virgil V542-V547: old truck Armory, old truck battle, today's truck battle",
+   "models": [
+    "roc_tk3",
+    "roc_tk3v2",
+    "roctienkungiii",
+    "roctienkungiiiv2"
+   ]
+  }
  ]
 }
