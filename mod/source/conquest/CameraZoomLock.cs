@@ -25,7 +25,8 @@ public sealed partial class Prototype
     [DllImport("kernel32.dll")] static extern bool FlushInstructionCache(IntPtr process,IntPtr address,UIntPtr size);
 
     // Validate the complete pair before any write. Accept our earlier one-site patch and repeat installs.
-    internal static bool[] PlanCameraZoom(byte[][] current)
+    // free = our patch (the wheel only zooms), false = the game's own code (zooming in on a unit makes the camera follow it).
+    internal static bool[] PlanCameraZoom(byte[][] current,bool free=true)
     {
         if(current.Length!=ZoomCallRvas.Length)throw new ArgumentException("expected both camera call sites");
         var change=new bool[current.Length];
@@ -35,7 +36,7 @@ public sealed partial class Prototype
             if(bytes.Length!=13||!bytes.Skip(5).SequenceEqual(ZoomTails[i])||
                 (!bytes.Take(5).SequenceEqual(ZoomCallsOld[i])&&!bytes.Take(5).SequenceEqual(ZoomCallNew)))
                 throw new InvalidOperationException($"unexpected camera code at RVA {ZoomCallRvas[i]:X}; camera patch aborted before writes");
-            change[i]=!bytes.Take(5).SequenceEqual(ZoomCallNew);
+            change[i]=!bytes.Take(5).SequenceEqual(free?ZoomCallNew:ZoomCallsOld[i]);
         }
         return change;
     }
@@ -52,20 +53,22 @@ public sealed partial class Prototype
             if(!VirtualProtect(at,(UIntPtr)5,old,out _))throw new InvalidOperationException("camera protection restore failed");
         }
     }
-    static void InstallCameraZoomLock()
+    static void InstallCameraZoomLock()=>SetCameraFollow(CameraFollow.On);
+    // Osama 30 Dec 2026 ("I want to reintroduce the camera following the units", "from the vanilla game", "make it an option to turn on and off, it's on by default"): runtime-qa/CameraFollow.cs has the option.
+    internal static void SetCameraFollow(bool follow)
     {
         var module=Process.GetCurrentProcess().Modules.Cast<ProcessModule>().FirstOrDefault(m=>m.ModuleName.Equals("GameAssembly.dll",StringComparison.OrdinalIgnoreCase))
             ?? throw new InvalidOperationException("GameAssembly.dll not found");
         var previous=ZoomCallRvas.Select(rva=>{var b=new byte[13];Marshal.Copy(module.BaseAddress+rva,b,0,b.Length);return b;}).ToArray();
-        var change=PlanCameraZoom(previous);var touched=new List<int>();
+        var change=PlanCameraZoom(previous,!follow);var touched=new List<int>();
         try
         {
             for(int i=0;i<change.Length;i++)if(change[i])
             {
-                touched.Add(i);WriteCameraZoom(module.BaseAddress+ZoomCallRvas[i],ZoomCallNew);
+                touched.Add(i);WriteCameraZoom(module.BaseAddress+ZoomCallRvas[i],follow?ZoomCallsOld[i]:ZoomCallNew);
             }
             var after=ZoomCallRvas.Select(rva=>{var b=new byte[13];Marshal.Copy(module.BaseAddress+rva,b,0,b.Length);return b;}).ToArray();
-            if(PlanCameraZoom(after).Any(x=>x))throw new InvalidOperationException("camera patch readback failed");
+            if(PlanCameraZoom(after,!follow).Any(x=>x))throw new InvalidOperationException("camera patch readback failed");
         }
         catch
         {
@@ -76,6 +79,7 @@ public sealed partial class Prototype
             }
             throw;
         }
+        if(follow){MelonLogger.Msg($"FREEDOM_ARROW_CAMERA_FOLLOW on: the game's own code at both wheel sites ({change.Count(x=>x)} put back); zooming in on a unit makes the camera follow it");return;}
         MelonLogger.Msg("FREEDOM_ARROW_CAMERA_ZOOM_LOCK installed: both wheel follow checks bypassed; unit labels no longer consume zoom; native UI gates retained (2/2 sites verified)");
     }
 }
