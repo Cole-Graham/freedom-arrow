@@ -109,6 +109,20 @@ Scripts: `tools/native-models/vehicle-rig` (`run.sh` runs them in order; paths p
 - **Triangles with base armour, old to new:** 43,204 to 27,336 near, 22,361 to 12,038 middle, 15,411 to 6,684 far. Not measured in the game yet.
 - **Not solved:** the bar armour still has 5,808 triangles at the far level; the vanilla AMPV's armour has 1,244.
 
+### Second worked example: the Ajax v2, with a turret, through Unity
+
+Built on 31 December 2026 (Osama: "Can we test his unity native method on the Ajax (it has a turret)"). Hull, two turret files, wreck and Armory pair came out of Unity and were drawn from the built files. **Not seen in the game yet.** Scripts and settings: `tools/native-models/vehicle-rig/uk-ajax-v2`; the Unity part is `tools/native-models/Editor/BuildVehicle.cs`.
+
+- **The game's components are taken over, the links are set by name.** `BuildVehicle` opens a base-game vehicle of the same kind (the Bradley), keeps its components with their numbers, sets every link to our bone of the same name and throws the rest away. A link that finds nothing stops the build. The log lists all links (`FAVEHICLE ... link`).
+- **It checks that nothing is borrowed.** After saving it reads what the prefab needs from the project; a file of another vehicle stops the build.
+- **Rig type of the FBX: Generic.** With None, Unity drops the skin weights and there are no skinned meshes at all.
+- **Only the bones a mesh uses.** Blender's exporter links every mesh to every bone (45 for an armour kit that needs one). `only_used_bones()` in `common.py` stops that.
+- **Turret file:** `root/body/turret_0/weapon_0_1_2`, the body bone at the same place as in the hull file. `UnitPrefabTurretInfo` sits on `turret_0`. Meshes at the top of the prefab, root bone `body`, as in `US_M2A3_ERA`.
+- **Lower levels of an armour choice are children of that choice,** so that they go off with it.
+- **Decal layer 513 on every renderer,** as the game's vehicles have it: roads and craters are not painted onto the vehicle.
+- **No passenger seats in the prefab:** each hidden seat costs time in a match, and `native_pack.py` takes them out of our models anyway.
+- **One Unity run takes about 30 seconds** (three hulls, four turret files), the package export another 30.
+
 ### It is right when
 
 - The turret prefab, opened alone, shows the whole turret. The hull prefab, opened alone, shows no turret.
@@ -136,3 +150,4 @@ A package does not remove these today:
 - 2026-12-30 18:2x PST (America/Los_Angeles) — Movement in the Armory (`_demoState`, `AnimatorConnect`) and the plan for our own shader (Lateralus).
 - 2026-12-30 18:12 PST (America/Los_Angeles) — Shared weapon models allowed for the same real weapon; our own shader is part of the Ares test (Lateralus).
 - 2026-12-30 18:4x PST (America/Los_Angeles) — First worked example, UK Ares: skeleton, skinning, track belts, wreck and door animation in Blender; scripts in `tools/native-models/vehicle-rig`.
+- 2026-12-31 08:1x PST (America/Los_Angeles) — Second worked example, Ajax v2: turret files, Unity build script, what Unity needed; not seen in the game yet.

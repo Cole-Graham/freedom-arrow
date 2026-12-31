@@ -1,0 +1,35 @@
+{
+ "folder": "Assets/FAVehicles/UK_Ajax",
+ "fbx": "UK_Ajax_turret_rws_armory",
+ "mats": [
+  {
+   "slot": "UK_Ajax_battle",
+   "tex": "m_ajaxv2_lo_static_tex0.png",
+   "matflat": "m_ajaxv2_lo_static.matflat.json"
+  },
+  {
+   "slot": "UK_Ajax_Body",
+   "tex": "m_ajaxv2_static_tex0.png",
+   "matflat": "m_ajaxv2_static.matflat.json"
+  },
+  {
+   "slot": "UK_Ajax_Kits",
+   "tex": "m_ajaxv2_static_tex1.png",
+   "matflat": "m_ajaxv2_static.matflat.json"
+  },
+  {
+   "slot": "UK_Ajax_Running",
+   "tex": "m_ajaxv2_static_tex2.png",
+   "matflat": "m_ajaxv2_static.matflat.json"
+  }
+ ],
+ "lodSize": 0,
+ "lodCenter": [
+  0,
+  2.5926304,
+  0.0111654
+ ],
+ "heights": [
+  0.0001
+ ]
+}

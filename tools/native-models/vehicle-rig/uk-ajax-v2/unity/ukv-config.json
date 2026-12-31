@@ -1,0 +1,84 @@
+{
+ "units": [
+  {
+   "name": "UK Ajax v2 own rig",
+   "unit": 0,
+   "slug": "ukajaxn1",
+   "address": "FA/UKV/ukajaxn1",
+   "body": "Assets/Rip/Resources_moved/ModelPrefabs/US/US_M2A3.prefab",
+   "fams": [],
+   "yaw": 0,
+   "scale": 1,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dustPoint": [],
+   "turrets": [
+    {
+     "id": -72520,
+     "address": "FA/UKV/t_ajaxn_sight",
+     "template": "Assets/Rip/Resources_moved/ModelPrefabs/US/Turrets/US_M2A3_New/US_M2A3_ERA.prefab",
+     "vehicle": "ukajax_turret_sight.json"
+    },
+    {
+     "id": -72521,
+     "address": "FA/UKV/t_ajaxn_rws",
+     "template": "Assets/Rip/Resources_moved/ModelPrefabs/US/Turrets/US_M2A3_New/US_M2A3_ERA.prefab",
+     "vehicle": "ukajax_turret_rws.json"
+    }
+   ],
+   "vehicle": "ukajax.json"
+  },
+  {
+   "name": "UK Ajax v2 own rig, modelled links",
+   "unit": 0,
+   "slug": "ukajaxn2",
+   "address": "FA/UKV/ukajaxn2",
+   "body": "Assets/Rip/Resources_moved/ModelPrefabs/US/US_M2A3.prefab",
+   "fams": [],
+   "yaw": 0,
+   "scale": 1,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dustPoint": [],
+   "turrets": [],
+   "vehicle": "ukajax_links.json"
+  },
+  {
+   "name": "UK Ajax v2 own rig",
+   "unit": 0,
+   "slug": "ukajaxn1_armory",
+   "address": "FA/UKV/ukajaxn1_armory",
+   "body": "Assets/Rip/Resources_moved/ModelPrefabs/US/US_M2A3.prefab",
+   "fams": [],
+   "yaw": 0,
+   "scale": 1,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dustPoint": [],
+   "turrets": [
+    {
+     "id": -72530,
+     "address": "FA/UKV/t_ajaxn_sight_armory",
+     "template": "Assets/Rip/Resources_moved/ModelPrefabs/US/Turrets/US_M2A3_New/US_M2A3_ERA.prefab",
+     "vehicle": "ukajax_turret_sight_armory.json"
+    },
+    {
+     "id": -72531,
+     "address": "FA/UKV/t_ajaxn_rws_armory",
+     "template": "Assets/Rip/Resources_moved/ModelPrefabs/US/Turrets/US_M2A3_New/US_M2A3_ERA.prefab",
+     "vehicle": "ukajax_turret_rws_armory.json"
+    }
+   ],
+   "vehicle": "ukajax_armory.json"
+  }
+ ]
+}

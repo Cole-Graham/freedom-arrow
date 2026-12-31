@@ -179,6 +179,27 @@
      3599999
     ]
    }
+  },
+  {
+   "owner": "ownrig",
+   "what": "Test rows for the Ajax v2 made the vanilla way (Osama, 31 Dec 2026): no cards, dev builds only",
+   "branch": "codex/development",
+   "requested": "https://discord.com/channels/1566969627743879208/1567745029781454889",
+   "reserved": "2026-12-31",
+   "tables": {
+    "Units": [
+     7450,
+     7459
+    ],
+    "OptionsJson": [
+     32750,
+     32799
+    ],
+    "*": [
+     3600000,
+     3609999
+    ]
+   }
   }
  ]
 }

@@ -70,6 +70,7 @@ public class Mod : MelonMod
     {
         log = LoggerInstance;
         if (!Directory.Exists(NativeDir)) { log.Msg($"FANATIVE installed: no {NativeDir}; nothing to load"); step = Step.Off; return; }
+        Measure.Start(NativeDir, log);
         mapMode = File.Exists(Path.Combine(NativeDir, "make-effect-map.txt"));
         diag = File.Exists(Path.Combine(NativeDir, "diag-effects.txt"));
         if (mapMode) { log.Msg($"FANATIVE installed 0.2.0 MAP MODE: loads every model and stand-in at the menu and writes {EffectsFile}; no hook"); return; }
@@ -108,7 +109,8 @@ public class Mod : MelonMod
     static readonly Dictionary<IntPtr, (bool ok, float at)> trackState = new();
     static bool tracksOff; static int trackChecks, trackSkips;
     static bool TrackOk(Transform t) => t == null || t.GetComponent<Renderer>() != null;
-    static bool TracksPrefix(Il2CppBrokenArrow.Client.Ecs.Animations.Tracks __instance)
+    static bool TracksPrefix(Il2CppBrokenArrow.Client.Ecs.Animations.Tracks __instance) { if (!Measure.On) return TrackGuard(__instance); long t = System.Diagnostics.Stopwatch.GetTimestamp(); var ok = TrackGuard(__instance); Measure.Track(t); return ok; }
+    static bool TrackGuard(Il2CppBrokenArrow.Client.Ecs.Animations.Tracks __instance)
     {
         if (tracksOff || __instance == null) return true;
         try
@@ -249,7 +251,8 @@ public class Mod : MelonMod
     }
 
     // The hook. modelRoot is the new unit model (a copy of the prefab named "<prefab>(Clone)"); vanilla models return at the name check.
-    static void AfterInject(GameObject modelRoot)
+    static void AfterInject(GameObject modelRoot) { if (!Measure.On) { Prepare(modelRoot); return; } long t = System.Diagnostics.Stopwatch.GetTimestamp(); Prepare(modelRoot); try { Measure.Model(modelRoot, t); } catch (Exception ex) { Measure.On = false; log.Error($"FANATIVE cost first error, turned off: {ex}"); } }
+    static void Prepare(GameObject modelRoot)
     {
         if (hookOff || modelRoot == null) return;
         try
@@ -633,7 +636,8 @@ public class Mod : MelonMod
         }
     }
 
-    public override void OnUpdate()
+    public override void OnUpdate() { if (!Measure.On) { Work(); return; } long t = System.Diagnostics.Stopwatch.GetTimestamp(); Work(); Measure.Frame(t); }
+    void Work()
     {
         try
         {

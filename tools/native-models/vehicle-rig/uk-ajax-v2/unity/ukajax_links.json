@@ -1,0 +1,97 @@
+{
+ "folder": "Assets/FAVehicles/UK_Ajax",
+ "fbx": "UK_Ajax_links",
+ "wreck": "Destroyed_Ajax",
+ "wreckName": "Destroyed_Ajax",
+ "mats": [
+  {
+   "slot": "UK_Ajax_battle",
+   "tex": "m_ajaxv2_lo_static_tex0.png",
+   "matflat": "m_ajaxv2_lo_static.matflat.json"
+  },
+  {
+   "slot": "UK_Ajax_Track",
+   "png": "UK_Ajax_Track"
+  },
+  {
+   "slot": "UK_Ajax_wreck",
+   "png": "UK_Ajax_wreck",
+   "smoothness": 0.15
+  },
+  {
+   "slot": "UK_Ajax_wreck_track",
+   "png": "UK_Ajax_wreck_track",
+   "smoothness": 0.15
+  }
+ ],
+ "lodSize": 7.8174157,
+ "lodCenter": [
+  0,
+  2.5926304,
+  0.0111654
+ ],
+ "heights": [
+  0.1,
+  0.04,
+  0.002
+ ],
+ "wreckHeights": [
+  0.1,
+  0.01,
+  0.0015
+ ],
+ "keep": [
+  {
+   "name": "Entrances",
+   "at": [
+    0,
+    0.868,
+    0.286
+   ],
+   "yaw": 0
+  },
+  {
+   "name": "Door",
+   "at": [
+    -0.32,
+    0.55,
+    -4.05
+   ],
+   "yaw": 0
+  },
+  {
+   "name": "Door (1)",
+   "at": [
+    0.36,
+    0.55,
+    -4.05
+   ],
+   "yaw": 0
+  },
+  {
+   "name": "VFXPoint_OnSmokeAbility",
+   "at": [
+    0,
+    4.76,
+    8.06
+   ],
+   "yaw": 0
+  }
+ ],
+ "turn": [
+  {
+   "name": "exhaust",
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "yaw": 180
+  }
+ ],
+ "arms": 7,
+ "wheels": 12,
+ "maxStroke": 0.2,
+ "wheelSpeed": 70,
+ "tracksSpeed": 0
+}

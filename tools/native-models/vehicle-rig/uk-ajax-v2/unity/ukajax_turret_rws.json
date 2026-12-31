@@ -1,0 +1,22 @@
+{
+ "folder": "Assets/FAVehicles/UK_Ajax",
+ "fbx": "UK_Ajax_turret_rws",
+ "mats": [
+  {
+   "slot": "UK_Ajax_battle",
+   "tex": "m_ajaxv2_lo_static_tex0.png",
+   "matflat": "m_ajaxv2_lo_static.matflat.json"
+  }
+ ],
+ "lodSize": 7.8174157,
+ "lodCenter": [
+  0,
+  2.5926304,
+  0.0111654
+ ],
+ "heights": [
+  0.1,
+  0.04,
+  0.002
+ ]
+}

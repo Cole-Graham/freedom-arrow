@@ -10,8 +10,8 @@ namespace FANative {
 public static class BuildRocNative {
     // Build list: units-config.json (mkconfig.py: roc-units.json + the ripped templates). One body prefab per unit, one stripped turret prefab
     // per ROC-only turret row. yaw/scale/offset/dustPoint are the FAModels entry's holder transform, baked into the meshes here.
-    [Serializable] internal class TurretCfg { public int id; public string template, address; public string parts = "", mounts = ""; public bool still; }
-    [Serializable] internal class UnitCfg { public string name, slug, address, body; public int unit; public string[] fams; public float yaw, scale = 1; public float[] offset, dustPoint; public TurretCfg[] turrets; public bool still, holder, flat, armory, armoryOnly; public string keep = "", mounts = "", parts = ""; public bool unrig, whole; }
+    [Serializable] internal class TurretCfg { public int id; public string template, address; public string parts = "", mounts = "", vehicle = ""; public bool still; }
+    [Serializable] internal class UnitCfg { public string name, slug, address, body; public int unit; public string[] fams; public float yaw, scale = 1; public float[] offset, dustPoint; public TurretCfg[] turrets; public bool still, holder, flat, armory, armoryOnly; public string keep = "", mounts = "", parts = "", vehicle = ""; public bool unrig, whole; }
     [Serializable] class Config { public UnitCfg[] units; }
     static Config Cfg => JsonUtility.FromJson<Config>(File.ReadAllText(Environment.GetEnvironmentVariable("FA_UNITS") ?? "/home/sam/ba-native/units-config.json"));
     internal static string SET => Environment.GetEnvironmentVariable("FA_SET") ?? "ROC";   // bundle set: ROC, PLA ...
@@ -31,7 +31,7 @@ public static class BuildRocNative {
     static bool Seed => Environment.GetEnvironmentVariable("FA_SEED") == "1";
     static readonly Dictionary<string, string> fileMd5 = new();
 
-    [Serializable] class MatP { public string key; public float metallic, smoothness, cutoff = 0.5f, opacity = 1f; public string alpha = "OPAQUE"; public bool clearGlass, preserveSpecular; public float[] metallicRemap, smoothnessRemap, emissive; public string donor; public bool sourceCanopy, ownFilm; }
+    [Serializable] internal class MatP { public string key; public float metallic, smoothness, cutoff = 0.5f, opacity = 1f; public string alpha = "OPAQUE"; public bool clearGlass, preserveSpecular; public float[] metallicRemap, smoothnessRemap, emissive; public string donor; public bool sourceCanopy, ownFilm; }
     [Serializable] class MatList { public MatP[] items; }
     [Serializable] class MatEntry { public string key; public MatP val; }
 
@@ -81,6 +81,7 @@ public static class BuildRocNative {
             }
         }
         foreach (var (path, addr) in SharedMaterials(cfg.units)) settings.CreateOrMoveEntry(AssetDatabase.AssetPathToGUID(path), group, false, false).address = addr;
+        foreach (var (path, addr) in BuildVehicle.Shared(cfg.units)) settings.CreateOrMoveEntry(AssetDatabase.AssetPathToGUID(path), group, false, false).address = addr;
         foreach (var (path, addr) in BuildSoldiers.Shared(cfg.units)) settings.CreateOrMoveEntry(AssetDatabase.AssetPathToGUID(path), group, false, false).address = addr;
         AssetDatabase.SaveAssets();
         File.WriteAllLines(INPUTS, inputs.OrderBy(kv => kv.Key, StringComparer.Ordinal).Select(kv => kv.Key + "\t" + kv.Value));
@@ -108,7 +109,8 @@ public static class BuildRocNative {
     // Unit inputs: config entry, every .fam with its .matflat.json, every texture file its sub-meshes or materials name (.fat, _n, _mask),
     // the template prefab and BUILDER.
     static string UnitHash(UnitCfg u) {
-        var parts = new List<string> { BUILDER, JsonUtility.ToJson(u).Replace(",\"mounts\":\"\"", "").Replace(",\"parts\":\"\"", "").Replace(",\"unrig\":false", "").Replace(",\"whole\":false", "").Replace(",\"still\":false", ""), FileMd5(u.body) };   // no mounts, no parts = the hash from before they existed
+        var parts = new List<string> { BUILDER, JsonUtility.ToJson(u).Replace(",\"mounts\":\"\"", "").Replace(",\"parts\":\"\"", "").Replace(",\"vehicle\":\"\"", "").Replace(",\"unrig\":false", "").Replace(",\"whole\":false", "").Replace(",\"still\":false", ""), FileMd5(u.body) };   // no mounts, no parts = the hash from before they existed
+        if (u.vehicle != "") return Md5(string.Join("\n", parts.Concat(BuildVehicle.Inputs(u.vehicle))));   // a vehicle made the vanilla way (BuildVehicle.cs)
         foreach (var f in PartFams(u.parts)) FamInputs(f, parts);
         if (u.address == "FA/PLA2/cathq11") parts.Add("mast-panel-1");
         if ((u.parts ?? "").Contains('@')) parts.Add("joint-4");   // kits on a joint are written the other way since 30 Dec 2026, and have a mesh name of their own (4): build them again
@@ -117,6 +119,7 @@ public static class BuildRocNative {
         return Md5(string.Join("\n", parts));
     }
     static string TurretHash(TurretCfg t) {
+        if (t.vehicle != "") return Md5(string.Join("\n", BuildVehicle.Inputs(t.vehicle).Append(BUILDER).Append(FileMd5(t.template))));
         if (t.parts == "" && t.mounts == "") return Md5(BUILDER, File.ReadAllBytes(t.template));   // as before they existed
         var l = new List<string> { BUILDER, t.parts, t.mounts, FileMd5(t.template) }; foreach (var f in PartFams(t.parts)) FamInputs(f, l); if (t.parts.Contains('@')) l.Add("joint-3"); if (t.still) l.Add("still"); return Md5(string.Join("\n", l));
     }
@@ -247,6 +250,7 @@ public static class BuildRocNative {
 
     static string BuildBody(UnitCfg u) {
         if (BuildSoldiers.Is(u)) return BuildSoldiers.Build(u);
+        if (u.vehicle != "") return BuildVehicle.Build(u.vehicle, u.body, u.address, false);
         if (u.holder) return BuildBodyHolder(u);
         var go = Instantiate(u.body); var hs = LevelHeights(go, u); StripRenderers(go, "");
         var root = go.transform.Find("root") ?? go.transform;
@@ -536,6 +540,7 @@ public static class BuildRocNative {
     }
 
     static string BuildTurret(TurretCfg t) {
+        if (t.vehicle != "") return BuildVehicle.Build(t.vehicle, t.template, t.address, true);
         var go = Instantiate(t.template); var hs = Heights(go, 3, false); StripRenderers(go, "");
         var lg = go.GetComponent<LODGroup>(); if (lg) UnityEngine.Object.DestroyImmediate(lg);
         MoveMounts(go, t.mounts, t.address); AddParts(go, t.parts, t.address, hs, false); if (t.still) Still(go, t.address);
@@ -622,9 +627,9 @@ public static class BuildRocNative {
         return rs.ToArray();
     }
     internal static string Str(BinaryReader br) { int n = br.ReadInt32(); return System.Text.Encoding.UTF8.GetString(br.ReadBytes(n)); }
-    static Dictionary<string, MatP> ParseMatJson(string s) => JsonUtility.FromJson<MatList>(s).items.ToDictionary(m => m.key, m => m);
+    internal static Dictionary<string, MatP> ParseMatJson(string s) => JsonUtility.FromJson<MatList>(s).items.ToDictionary(m => m.key, m => m);
     static readonly Dictionary<string, Material> matCache = new();
-    static Material Mat(string dir, string tex, Color col, Dictionary<string, MatP> mats) {
+    internal static Material Mat(string dir, string tex, Color col, Dictionary<string, MatP> mats) {
         string key = $"{tex}|{col.r:F4},{col.g:F4},{col.b:F4},{col.a:F4}";
         mats.TryGetValue(key, out var p); p ??= new MatP();
         // 12 Dec (Lateralus: white J-31 / Z-9WA): the cache key includes this model's surface settings. With texture|colour alone, the first

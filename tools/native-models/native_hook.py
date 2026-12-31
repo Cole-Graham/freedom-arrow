@@ -223,7 +223,7 @@ def data_step(override, z, assets, release=False):
     guns = json.loads(_bytes(override, z, TURRETS)); own = 0
     for r in guns.values():
         n = (r.get('Name') or '') if isinstance(r, dict) else ''
-        at = next((x for x in (f'FA/{s}/t_{n[4:].strip()}' for s in ('USRU2', 'USRU')) if x in have), None) if n.startswith('UKP ') else None
+        at = next((x for x in (f'FA/{s}/t_{n[4:].strip()}' for s in ('USRU2', 'USRU', 'UKV')) if x in have), None) if n.startswith('UKP ') else None
         if at: r['ModelFileName'] = at; own += 1
     override[TURRETS] = json.dumps(guns, ensure_ascii=False, separators=(',', ':')).encode()
     override[UNITS] = json.dumps(units, ensure_ascii=False, separators=(',', ':')).encode()
@@ -235,6 +235,7 @@ def data_step(override, z, assets, release=False):
         assert to and not miss, f'Euro squads name bodies the INF set does not have: {miss}'
         for k, x in to.items(): squads[k]['ModelFileName'] = x
         override[SQUADS] = json.dumps(squads, ensure_ascii=False, separators=(',', ':')).encode(); men = len(to)
+    if not release: override[PRE + "measure.txt"] = b'dev build: FANative writes what new models cost (Measure.cs)\n'
     assert DLL.is_file(), f'{DLL} missing: build mod/native-loader (dotnet build -c Release -p:GameDir=...) before packaging'
     override[DLL_NAME] = DLL.read_bytes()
     return {'native_units': len(native), 'unit_rows': rows, 'own_turrets': own, 'native_soldiers': men, 'addresses_in_assets': len(have)}
