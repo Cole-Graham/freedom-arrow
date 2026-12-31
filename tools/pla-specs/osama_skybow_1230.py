@@ -6,7 +6,7 @@ It waits for its model: until the newest native set has unit 5068 with a model o
 import json, sys
 from pathlib import Path
 CARD, OTHER = 'ROC Tien Kung III', 'ROC Tien Kung III v2'
-NAMES = ('Military Truck', 'Commercial Truck')   # the two buttons: today's model, the old one. PROPOSALS, Virgil decides
+NAMES = ('Military Truck', 'Commercial Truck')   # the two buttons: today's model, the old one (Virgil V544)
 HUD = 'Tien Kung III (Commercial)'   # the variant's name in battle: no two units share one
 SLOT = {'Name': 'UnitVariant ROC Tien Kung III', 'Type': 7, 'UIName': 'Custom_Slot_Unit_variant', 'ThumbnailFileName': None, 'Order': 0}
 LOOK = {CARD: ('FA_PLA_VEH_ROC_TK3V2', 'FA_ROC_VEH_TK3V2-Portrait', 'FA_PLA_LOADOUT_TK3V2'), OTHER: ('FA_PLA_VEH_ROC_TK3', 'FA_ROC_VEH_TK3-Portrait', 'FA_PLA_LOADOUT_TK3')}   # card icon, photo, button; the card showed the old truck's until now
