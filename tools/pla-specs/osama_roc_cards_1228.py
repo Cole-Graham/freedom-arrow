@@ -56,7 +56,7 @@ def apply(t, g, ok, rec, dev):
         g.put('OptionsJson', GMG, {**blank, 'ModificationId': SLOT, 'Name': 'ROC CM-32 T91 station', 'UIName': 'T91 40mm AGL', 'OptionPicture': 'MK19', 'IsDefault': False, 'Order': 1,
                                    'Turret0Id': gmg, 'ReplaceUnitName': U[b]['HUDName'], 'ThumbnailOverride': U[b]['ThumbnailFileName'], 'PortraitOverride': U[b]['PortraitFileName']})
     for r in rows('TransportAvailabilitiesJson', UnitId=b): g.remove('TransportAvailabilitiesJson', r['Id'])
-    g.put('Units', b, {'DisplayInArmory': False, 'IsUnitModification': True})
+    g.put('Units', b, {'DisplayInArmory': False})   # not marked as a swap: no option points at it, and the game wrote "Couldn't find replace unit modification with id 0" at every start (Virgil V621, 31 Dec 2026)
     x, y = O[HMG], O[GMG]
     ok(set(x) == set(y) == set(armour) and slots(a) == ['Custom_Slot_Armor', 'Custom_Slot_Weapon_package'] and (x['Cost'], y['Cost'], x['ReplaceUnitId'], y['ReplaceUnitId']) == (0, 0, 0, 0)
        and (x['ReplaceUnitName'], y['ReplaceUnitName']) == ('CM-32 Clouded Leopard', 'CM-33 Clouded Leopard') and guns(x['Turret0Id']) == [DEFAULT_M2, T74] and guns(y['Turret0Id']) == [T91, T74]
