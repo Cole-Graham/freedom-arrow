@@ -10,7 +10,8 @@ Option Cost = default + 30, so the card costs 30 more than the M60A3 TTS. Armour
 variant in tools/roc/models/roc-models.json (option name below). Runs after every other ROC row."""
 CARD, CHEETAH = 'ROC M60A3 TTS', 'ROC Cheetah 105'
 NAME, HUD, PLUS = 'ROC M60A3 Yongwu', 'Yongwu', 30
-ROUNDS = {'TC113 APFSDS': 21, 'TC113 Canister': 42}
+# Osama 30 Dec 2026 21:27: "M60A3 MLU shouldn't have 63 rounds total... Something is wrong here" (Virgil V580): the gun brings the Cheetah 105's own load (read from its rows), not Tim's 21 + 42 of 11 Dec.
+TOTAL = 33
 # Tim Gery 11 Dec 07:4x #roc: "Change the front armor to 500 KE / 700 HEAT" (was 500 / 500).
 ARMOR = {'KinArmorFront': 500, 'HeatArmorFront': 700}
 M85, M2 = 83, 18
@@ -40,12 +41,9 @@ def apply(t, g, ok, rec):
     nk = g.add('TurretsJson', cup, {'Name': 'CupolaTurret M60A3 Yongwu', 'ParentTurretId': nt})
     for x in rows('TurretWeaponsJson', TurretId=cup['Id']): g.add('TurretWeaponsJson', x, {'TurretId': nk, 'WeaponId': M2})
     for r in rows('TurretUnitsJson', UnitId=uid): g.add('TurretUnitsJson', r, {'TurretId': {mt: nt, cup['Id']: nk}[r['TurretId']]})
-    # rounds: XT112 21 APFSDS + 42 canister (card rounds = Quantity x HUDMultiplier); the Cheetah's M2 belt; the M60A3's M240 row already exists
-    byname = {A[r['AmmunitionId']]['HUDName'].strip(): r['AmmunitionId'] for r in rows('WeaponAmmunitionsJson', UnitId=cid, WeaponId=xt)}
-    for order, (hud, n) in enumerate(ROUNDS.items()):
-        a = byname[hud]; m = A[a].get('HUDMultiplier') or 1
-        ok(n % m == 0, (NAME, hud, 'HUDMultiplier', m))
-        g.add('WeaponAmmunitionsJson', {'UnitId': uid, 'WeaponId': xt, 'AmmunitionId': a, 'Quantity': n // m, 'Order': order})
+    # rounds: the XT112's as on the Cheetah (card rounds = Quantity x HUDMultiplier); the Cheetah's M2 belt; the M60A3's M240 row already exists
+    load = sorted(rows('WeaponAmmunitionsJson', UnitId=cid, WeaponId=xt), key=lambda r: r['Order'])
+    for r in load: g.add('WeaponAmmunitionsJson', r, {'UnitId': uid})
     ok(not rows('WeaponAmmunitionsJson', UnitId=uid, WeaponId=M2), (NAME, 'no M2 belt on the M60A3 yet'))
     for r in rows('WeaponAmmunitionsJson', UnitId=cid, WeaponId=M2): g.add('WeaponAmmunitionsJson', r, {'UnitId': uid})
     # armour: the default option's armour with the Yongwu front, linked to the card like the CM-11 ERA armour
@@ -55,11 +53,11 @@ def apply(t, g, ok, rec):
                                       'ArmorId': arm, 'Turret0Id': nt, 'ReplaceUnitName': HUD})
     # readback
     TW = lambda tid: sorted(W[x['WeaponId']]['HUDName'].strip() for x in rows('TurretWeaponsJson', TurretId=tid))
-    main = {A[r['AmmunitionId']]['HUDName'].strip(): r['Quantity'] * (A[r['AmmunitionId']].get('HUDMultiplier') or 1) for r in rows('WeaponAmmunitionsJson', UnitId=uid, WeaponId=xt)}
+    count = lambda u: {A[r['AmmunitionId']]['HUDName'].strip(): r['Quantity'] * (A[r['AmmunitionId']].get('HUDMultiplier') or 1) for r in rows('WeaponAmmunitionsJson', UnitId=u, WeaponId=xt)}; main = count(uid)
     a = t['ArmorsJson'][arm]; o = O[oid]
     opts = [(x['UIName'], x['Cost'], bool(x['IsDefault'])) for x in sorted(rows('OptionsJson', ModificationId=slot['Id']), key=lambda x: x['Order'])]
     ok(TW(nt) == ['M240', 'XT112 105mm'] and TW(nk) == ['M2 Browning'] and TW(mt) != TW(nt) and T[nk]['ParentTurretId'] == nt and not T[nt]['IsDefault']
-       and T[nt]['ModelFileName'] == T[mt]['ModelFileName'] and main == ROUNDS and sum(main.values()) == 63
+       and T[nt]['ModelFileName'] == T[mt]['ModelFileName'] and main == count(cid) and len(main) == 2 and sum(main.values()) == TOTAL
        and all(a[k] == v for k, v in ARMOR.items()) and all(a[k] == t['ArmorsJson'][dflt['ArmorId']][k] for k in a if k not in (*ARMOR, 'Id', 'Name', 'IsDefault'))
        and opts == [('M60A1', dflt['Cost'], True), (HUD, dflt['Cost'] + PLUS, False)] and o['ReplaceUnitId'] == 0 and not o.get('MobilityId')
        and not o.get('MainSensorId') and sorted(r['TurretId'] for r in rows('TurretUnitsJson', UnitId=uid)) == sorted([mt, cup['Id'], nt, nk])
