@@ -143,13 +143,20 @@
    "asked": "Osama 30 Dec 2026 20:58 (\"I want the rigging for UK to be like how we did the Chinese units in live right now\"), 20:59 (\"Armory doesn't need rigging but in live we have basic rigging like helo rotors and turrets\"), 21:11 (\"CM21 and CM22 need materials pass\"), 21:41 (\"You gotta fix the warrior\"), 21:42 (\"for the recce vehicles, you made the camo netting metal\"), 21:50 (\"turn off the animations for euro in the Armory\"), Virgil V568-V591",
    "models": [
     "ajaxrecce",
-    "ajaxrecce_static_tex0_mask.fat",
     "ajaxv2",
     "ares",
     "aresrecce",
-    "aresrecce_static_tex0_mask.fat",
     "boxermiv",
     "bulldog2",
+    "bulldog2_x_T_gmg",
+    "bulldog2_x_T_gmg_l1",
+    "bulldog2_x_T_gmg_l2",
+    "bulldog2_x_T_m2",
+    "bulldog2_x_T_m2_l1",
+    "bulldog2_x_T_m2_l2",
+    "bulldog2_x_T_rws",
+    "bulldog2_x_T_rws_l1",
+    "bulldog2_x_T_rws_l2",
     "deboxercrv",
     "dedingo2",
     "degtkboxerv2",
@@ -216,8 +223,7 @@
     "ukwarrior",
     "ukwarriortow",
     "warriortow",
-    "warriorv2",
-    "warriorv2_static_tex0_mask.fat"
+    "warriorv2"
    ]
   },
   {

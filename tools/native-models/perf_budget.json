@@ -114,6 +114,14 @@
    },
    "fa_usru_assets_fa_usru_ukchallenger2.bundle": {
     "tex_mib": 17.0
+   },
+   "fa_pla_assets_fa_pla_ztz96b1.bundle": {
+    "tex_mib": 48.4,
+    "why": "Virgil V595, 30 Dec 2026: ZTZ-96B1 and ZTZ-99B2 carry the same battle sheets as the live build, byte for byte, so no more memory than players have today. Sam ordered the move into FA Native with the look unchanged (19:42) and the Chinese tanks left as they are (21:40). Halving the sheets is his decision and is open."
+   },
+   "fa_pla_assets_fa_pla_ztz99b2.bundle": {
+    "tex_mib": 49.5,
+    "why": "Virgil V595, 30 Dec 2026: ZTZ-96B1 and ZTZ-99B2 carry the same battle sheets as the live build, byte for byte, so no more memory than players have today. Sam ordered the move into FA Native with the look unchanged (19:42) and the Chinese tanks left as they are (21:40). Halving the sheets is his decision and is open."
    }
   }
  }
