@@ -618,6 +618,7 @@ public sealed class LauncherService
         psi.Environment["SteamAppId"] = id;
         psi.Environment["SteamGameId"] = id;
         if (GameConnection.IPv4Only) psi.Environment[GameConnection.Setting] = "1";
+        if (GameConnection.UseMirror) psi.Environment[GameConnection.MirrorSetting] = "1";
         return Process.Start(psi) ?? throw new InvalidOperationException(T("Couldn't start the game"));
     }
 

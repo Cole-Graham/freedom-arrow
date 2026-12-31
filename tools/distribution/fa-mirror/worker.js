@@ -1,7 +1,7 @@
 // fa-mirror: second address for the public Freedom Arrow downloads (Lateralus 10 Dec 2026, thread 1567745029781454889: a player's
 // network blocks freedomarrow.app). Serves the same R2 bucket at https://fa-mirror.freedomarrow.workers.dev, read-only, and only the
 // download folders. The launcher still checks the signed list and every file's SHA-256, so this address can't change what is accepted.
-const ALLOW = [/^manifest\/(live|dev)\.signed\.json$/, /^gameplay\/[^/]+$/, /^assets\/[^?#]+$/, /^launcher\/[^/]+$/, /^site\/(data\/news\.json|launcher-[^/]+)$/];
+const ALLOW = [/^manifest\/(live|dev)\.signed\.json$/, /^manifest\/live\.json$/, /^gameplay\/[^/]+$/, /^assets\/[^?#]+$/, /^launcher\/[^/]+$/, /^site\/(data\/news\.json|launcher-[^/]+)$/];
 
 function range(header, size) {
   const m = /^bytes=(\d*)-(\d*)$/.exec(header || '');
@@ -12,8 +12,16 @@ function range(header, size) {
   return { offset: start, length: end - start + 1 };
 }
 
+// Osama 30 and 31 Dec 2026, thread 1573418243715113213: a player's provider (Comcast) answers for freedomarrow.app, so the game never reached the
+// lobbies. The game asks the same paths here when the launcher says so (mod FaSite.cs): the hub goes to the same server as in Worker fa-site, web
+// socket included; the two uploads go to fa-site, which checks their key and size.
+const HUB = 'https://cyberdeck.tailf7ad82.ts.net', SITE = 'https://freedomarrow.app';
+
 export default {
   async fetch(req, env) {
+    const url = new URL(req.url);
+    if (url.pathname.startsWith('/hubs/')) return fetch(new Request(HUB + url.pathname + url.search, req));
+    if (req.method === 'POST' && (url.pathname === '/logs/upload' || url.pathname === '/replays/upload')) return fetch(new Request(SITE + url.pathname, req));
     if (req.method !== 'GET' && req.method !== 'HEAD') return new Response('Method not allowed', { status: 405, headers: { Allow: 'GET, HEAD' } });
     const key = decodeURIComponent(new URL(req.url).pathname.slice(1));
     if (key === '') return new Response('Freedom Arrow download mirror. Use the launcher: https://freedomarrow.app\n', { headers: { 'Content-Type': 'text/plain' } });
