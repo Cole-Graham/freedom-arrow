@@ -66,7 +66,7 @@ S = {
 CARD = {MARINES: 'MARINES', ARMORED: 'ARMORED', MECH: 'MECH', SOG: 'SOG'}   # placeholder picture: the prefix FA_EU_INF_ is the one CardIcons.cs loads by itself
 KEY = {'PZF3': 1, 'CG3': 1, 'CG4': 1, 'RAYBOLT': 1, 'LMAT': 1, 'METISM': 1, 'SHINGUNG': 1, 'T91': 1, 'LAW': 2, 'K15': 2, 'K3': 2, 'MK3': 2, 'MINIMI': 2, 'PARA': 2, 'K6': 1, 'K4': 1, 'M2': 1, 'K14': 1, 'M24': 1}   # who falls late, as in eurocorp_infantry_1224.KEY
 OPTICS = {AIRDEF: 41, SCOUT: 3}
-RIDES = {MARINES: ('KR KAAV7A1', 'KR BMP-3', 'KR UH-60P', 'KR CH-47D'), ARMORED: ('K200 KIFV', 'K21 KNIFV', 'TEST KR AS21 Redback'), MECH: ('Type 89 FV', 'JP HMV', 'JP UH-60JA'), SOG: ('JP AAV7A1', 'JP V-22B', 'JP UH-60J', 'JP CH-47JA')}
+RIDES = {MARINES: ('KR KAAV7A1', 'KR UH-60P', 'KR CH-47D'), ARMORED: ('K200 KIFV', 'K21 KNIFV', 'TEST KR AS21 Redback', 'KR BMP-3'), MECH: ('Type 89 FV', 'JP HMV', 'JP UH-60JA'), SOG: ('JP AAV7A1', 'JP V-22B', 'JP UH-60J', 'JP CH-47JA')}
 
 
 def squads(t, g, ok, rec, dev):
