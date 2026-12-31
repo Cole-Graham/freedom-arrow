@@ -1,10 +1,10 @@
 {
- "about": "Joints, armour parts, stations and turret prefabs of models whose options show (Osama 29 Dec 2026, his British packs; made by work/uk-packs-1229/b/mkparts.py from the models). mkset.py puts them into the set's config; BuildRocNative.cs AddParts, MoveMounts, BuildTurret. unrig (Osama 30 Dec 2026, \"unrig all the UK stuff\", Virgil V563): no part of this model hangs on a moving joint.",
+ "about": "Joints, armour parts, stations and turret prefabs of models whose options show (Osama 29 Dec 2026, his British packs; made by work/uk-packs-1229/b/mkparts.py from the models). mkset.py puts them into the set's config; BuildRocNative.cs AddParts, MoveMounts, BuildTurret. still (Osama 30 Dec 2026: UK turrets as the Chinese units, no rigging in the Armory; Virgil V568, V569): turret and gun turn in a match, nothing moves in the Armory (BuildRocNative.Still).",
  "units": {
   "UK Ajax v2": {
    "slug": "ajaxv2",
    "mounts": "",
-   "parts": "BaseArmor=m_ajaxv2_x_O_BaseArmor.fam,m_ajaxv2_x_O_BaseArmor_l1.fam,m_ajaxv2_x_O_BaseArmor_l2.fam;Brat=m_ajaxv2_x_O_Brat.fam,m_ajaxv2_x_O_Brat_l1.fam,m_ajaxv2_x_O_Brat_l2.fam",
+   "parts": "BaseArmor@body=m_ajaxv2_x_O_BaseArmor.fam,m_ajaxv2_x_O_BaseArmor_l1.fam,m_ajaxv2_x_O_BaseArmor_l2.fam;Brat@body=m_ajaxv2_x_O_Brat.fam,m_ajaxv2_x_O_Brat_l1.fam,m_ajaxv2_x_O_Brat_l2.fam",
    "turrets": [
     {
      "tag": "ajaxv2_sight",
@@ -19,7 +19,7 @@
      "parts": "turret_0=m_ajaxv2_x_T_rws.fam,m_ajaxv2_x_T_rws_l1.fam,m_ajaxv2_x_T_rws_l2.fam"
     }
    ],
-   "unrig": true
+   "still": true
   },
   "UK Ajax Recce": {
    "slug": "ajaxrecce",
@@ -38,12 +38,13 @@
      "mounts": "turret_0=-0,2.162,-0.728;weapon_0_1_2=0.05,2.498,0.189;recoil_0_0=0.05,2.555,3.428;shell_spawn_0_0=0.05,2.555,3.508;shell_spawn_1_0=0.3,2.548,0.789",
      "parts": ""
     }
-   ]
+   ],
+   "still": true
   },
   "UK Ares": {
    "slug": "ares",
    "mounts": "",
-   "parts": "BaseArmor=m_ares_x_O_BaseArmor.fam,m_ares_x_O_BaseArmor_l1.fam,m_ares_x_O_BaseArmor_l2.fam;Armored=m_ares_x_O_Armored.fam,m_ares_x_O_Armored_l1.fam,m_ares_x_O_Armored_l2.fam",
+   "parts": "BaseArmor@body=m_ares_x_O_BaseArmor.fam,m_ares_x_O_BaseArmor_l1.fam,m_ares_x_O_BaseArmor_l2.fam;Armored@body=m_ares_x_O_Armored.fam,m_ares_x_O_Armored_l1.fam,m_ares_x_O_Armored_l2.fam",
    "turrets": [
     {
      "tag": "ares_us_ampv_m2",
@@ -51,7 +52,8 @@
      "mounts": "body/turret_0=0.63,2.582,0.184;weapon_0=0.63,3.247,0.204;shell_spawn_0=0.63,3.382,1.389",
      "parts": ""
     }
-   ]
+   ],
+   "still": true
   },
   "UK Ares Recce": {
    "slug": "aresrecce",
@@ -64,40 +66,41 @@
      "mounts": "body/turret_0=0.63,2.582,0.174;weapon_0=0.63,3.247,0.194;shell_spawn_0=0.63,3.382,1.379",
      "parts": ""
     }
-   ]
+   ],
+   "still": true
   },
   "UK Warrior": {
    "slug": "warrior",
    "mounts": "turret_0=-0.15,1.918,-0.306;weapon_0_1_2=-0.15,2.263,0.214;recoil_0=-0.12,2.273,2.58;shell_spawn_0_0=-0.12,2.273,2.66;shell_spawn_1_0=0.1,2.313,0.814;shell_spawn_2_0=-0.75,2.563,0.414",
-   "parts": "BaseArmor=m_warriorv2_x_O_BaseArmor.fam,m_warriorv2_x_O_BaseArmor_l1.fam,m_warriorv2_x_O_BaseArmor_l2.fam;Brat=m_warriorv2_x_O_Brat.fam,m_warriorv2_x_O_Brat_l1.fam,m_warriorv2_x_O_Brat_l2.fam;+Brat2=m_warriorv2_x_O_Brat2.fam,m_warriorv2_x_O_Brat2_l1.fam,m_warriorv2_x_O_Brat2_l2.fam;BaseArmor@turret_0=m_warriorv2_x_TO_BaseArmor.fam,m_warriorv2_x_TO_BaseArmor_l1.fam,m_warriorv2_x_TO_BaseArmor_l2.fam;Brat@turret_0=m_warriorv2_x_TO_Brat.fam,m_warriorv2_x_TO_Brat_l1.fam,m_warriorv2_x_TO_Brat_l2.fam;Brat2@turret_0=m_warriorv2_x_TO_Brat2.fam,m_warriorv2_x_TO_Brat2_l1.fam,m_warriorv2_x_TO_Brat2_l2.fam",
+   "parts": "BaseArmor@body=m_warriorv2_x_O_BaseArmor.fam,m_warriorv2_x_O_BaseArmor_l1.fam,m_warriorv2_x_O_BaseArmor_l2.fam;Brat@body=m_warriorv2_x_O_Brat.fam,m_warriorv2_x_O_Brat_l1.fam,m_warriorv2_x_O_Brat_l2.fam;+Brat2@body=m_warriorv2_x_O_Brat2.fam,m_warriorv2_x_O_Brat2_l1.fam,m_warriorv2_x_O_Brat2_l2.fam;BaseArmor@turret_0=m_warriorv2_x_TO_BaseArmor.fam,m_warriorv2_x_TO_BaseArmor_l1.fam,m_warriorv2_x_TO_BaseArmor_l2.fam;Brat@turret_0=m_warriorv2_x_TO_Brat.fam,m_warriorv2_x_TO_Brat_l1.fam,m_warriorv2_x_TO_Brat_l2.fam;Brat2@turret_0=m_warriorv2_x_TO_Brat2.fam,m_warriorv2_x_TO_Brat2_l1.fam,m_warriorv2_x_TO_Brat2_l2.fam",
    "turrets": [],
-   "unrig": true
+   "still": true
   },
   "UK Bulldog v2": {
    "slug": "bulldog",
    "mounts": "",
-   "parts": "BaseArmor=m_bulldog2_x_O_BaseArmor.fam,m_bulldog2_x_O_BaseArmor_l1.fam,m_bulldog2_x_O_BaseArmor_l2.fam;Armored=m_bulldog2_x_O_Armored.fam,m_bulldog2_x_O_Armored_l1.fam,m_bulldog2_x_O_Armored_l2.fam;+Iraq=m_bulldog2_x_O_Iraq.fam,m_bulldog2_x_O_Iraq_l1.fam,m_bulldog2_x_O_Iraq_l2.fam",
+   "parts": "BaseArmor@body=m_bulldog2_x_O_BaseArmor.fam,m_bulldog2_x_O_BaseArmor_l1.fam,m_bulldog2_x_O_BaseArmor_l2.fam;Armored@body=m_bulldog2_x_O_Armored.fam,m_bulldog2_x_O_Armored_l1.fam,m_bulldog2_x_O_Armored_l2.fam;+Iraq@body=m_bulldog2_x_O_Iraq.fam,m_bulldog2_x_O_Iraq_l1.fam,m_bulldog2_x_O_Iraq_l2.fam",
    "turrets": [
     {
      "tag": "bulldog_us_m113a3_m2",
      "template": "Assets/Rip/Resources_moved/ModelPrefabs/US/Turrets/US_M113A3/US_M113A3_M2.prefab",
      "mounts": "turret_0=0.58,1.937,0.736;weapon_0=0.58,2.172,1.211;shell_spawn_0=0.58,2.279,2.387",
-     "parts": "turret_0=m_bulldog2_x_T_m2.fam,m_bulldog2_x_T_m2_l1.fam,m_bulldog2_x_T_m2_l2.fam"
+     "parts": "turret_0=m_bulldog2_x_T_m2.fam,m_bulldog2_x_T_m2_l1.fam,m_bulldog2_x_T_m2_l2.fam;weapon_0=m_bulldog2_x_G_m2.fam,m_bulldog2_x_G_m2_l1.fam,m_bulldog2_x_G_m2_l2.fam"
     },
     {
      "tag": "bulldog_us_m113a3_mk19",
      "template": "Assets/Rip/Resources_moved/ModelPrefabs/US/Turrets/US_M113A3/US_M113A3_MK19.prefab",
      "mounts": "turret_0=0.58,2.037,0.736;weapon_0=0.58,2.702,0.756;shell_spawn_0=0.58,2.837,1.941",
-     "parts": "turret_0=m_bulldog2_x_T_gmg.fam,m_bulldog2_x_T_gmg_l1.fam,m_bulldog2_x_T_gmg_l2.fam"
+     "parts": "turret_0=m_bulldog2_x_T_gmg.fam,m_bulldog2_x_T_gmg_l1.fam,m_bulldog2_x_T_gmg_l2.fam;weapon_0=m_bulldog2_x_G_gmg.fam,m_bulldog2_x_G_gmg_l1.fam,m_bulldog2_x_G_gmg_l2.fam"
     },
     {
      "tag": "bulldog_rws",
      "template": "Assets/Rip/Resources_moved/ModelPrefabs/US/Turrets/US_M113A3/US_M113A3_M2.prefab",
      "mounts": "turret_0=0.58,2.037,0.736;weapon_0=0.58,2.702,0.756;shell_spawn_0=0.58,2.837,1.941",
-     "parts": "turret_0=m_bulldog2_x_T_rws.fam,m_bulldog2_x_T_rws_l1.fam,m_bulldog2_x_T_rws_l2.fam"
+     "parts": "turret_0=m_bulldog2_x_T_rws.fam,m_bulldog2_x_T_rws_l1.fam,m_bulldog2_x_T_rws_l2.fam;weapon_0=m_bulldog2_x_G_rws.fam,m_bulldog2_x_G_rws_l1.fam,m_bulldog2_x_G_rws_l2.fam"
     }
    ],
-   "unrig": true
+   "still": true
   },
   "UK FV432 Mortar": {
    "slug": "fv432mortar",
@@ -110,12 +113,13 @@
      "mounts": "turret_0=-0,0.634,-1.477;turret_0/weapon_0=-0,0.684,-1.477;turret_0/weapon_0/shell_spawn_0=-0,1.734,-1.027;turret_1=0.58,1.937,0.703;turret_1/weapon_0=0.58,2.172,1.178;turret_1/weapon_0/shell_spawn_0=0.58,2.257,1.882",
      "parts": ""
     }
-   ]
+   ],
+   "still": true
   },
   "UK FV107 Scimitar": {
    "slug": "scimitar",
    "mounts": "",
-   "parts": "BaseArmor=m_scimitar_x_O_BaseArmor.fam,m_scimitar_x_O_BaseArmor_l1.fam,m_scimitar_x_O_BaseArmor_l2.fam;Armored=m_scimitar_x_O_Armored.fam,m_scimitar_x_O_Armored_l1.fam,m_scimitar_x_O_Armored_l2.fam;+Bars=m_scimitar_x_O_Bars.fam,m_scimitar_x_O_Bars_l1.fam,m_scimitar_x_O_Bars_l2.fam",
+   "parts": "BaseArmor@body=m_scimitar_x_O_BaseArmor.fam,m_scimitar_x_O_BaseArmor_l1.fam,m_scimitar_x_O_BaseArmor_l2.fam;Armored@body=m_scimitar_x_O_Armored.fam,m_scimitar_x_O_Armored_l1.fam,m_scimitar_x_O_Armored_l2.fam;+Bars@body=m_scimitar_x_O_Bars.fam,m_scimitar_x_O_Bars_l1.fam,m_scimitar_x_O_Bars_l2.fam",
    "turrets": [
     {
      "tag": "scimitar_dlc2_fv107_scimitar",
@@ -124,7 +128,7 @@
      "parts": "BaseArmor@turret_0=m_scimitar_x_TO_BaseArmor.fam,m_scimitar_x_TO_BaseArmor_l1.fam,m_scimitar_x_TO_BaseArmor_l2.fam;Armored@turret_0=m_scimitar_x_TO_Armored.fam,m_scimitar_x_TO_Armored_l1.fam,m_scimitar_x_TO_Armored_l2.fam;+Bars@turret_0=m_scimitar_x_TO_Bars.fam,m_scimitar_x_TO_Bars_l1.fam,m_scimitar_x_TO_Bars_l2.fam"
     }
    ],
-   "unrig": true
+   "still": true
   },
   "UK Stormer HVM v2": {
    "slug": "stormerv2",
@@ -143,7 +147,8 @@
      "mounts": "turret_0=-0,1.975,-1.773;weapon_0_1=-0,2.655,-1.773;shell_spawn_0_0=0,2.663,-1.113;shell_spawn_1_0=0.1,2.755,-1.173;weapon_1=0,2.655,-1.773;shell_spawn_0=0.35,2.705,-1.023",
      "parts": ""
     }
-   ]
+   ],
+   "still": true
   },
   "TEST UK Boxer MIV": {
    "slug": "boxermiv",
@@ -174,7 +179,8 @@
      "mounts": "turret_0=-0,2.637,-2.503;weapon_0_1=-0,3.302,-2.483;shell_spawn_0_0=-0,3.438,-1.298;shell_spawn_1_0=0.35,3.402,-2.083",
      "parts": ""
     }
-   ]
+   ],
+   "still": true
   },
   "DE GTK Boxer v2": {
    "slug": "gtkboxerv2",
@@ -253,9 +259,9 @@
   "UK Warrior TOW": {
    "slug": "warrior",
    "mounts": "turret_0=-0.15,1.918,-0.306;weapon_0_1_2=-0.15,2.263,0.214;recoil_0=-0.12,2.273,2.58;shell_spawn_0_0=-0.12,2.273,2.66;shell_spawn_1_0=0.1,2.313,0.814;shell_spawn_2_0=-1.183,2.58,-0.2",
-   "parts": "BaseArmor=m_warriorv2_x_O_BaseArmor.fam,m_warriorv2_x_O_BaseArmor_l1.fam,m_warriorv2_x_O_BaseArmor_l2.fam;Brat=m_warriorv2_x_O_Brat.fam,m_warriorv2_x_O_Brat_l1.fam,m_warriorv2_x_O_Brat_l2.fam;+Brat2=m_warriorv2_x_O_Brat2.fam,m_warriorv2_x_O_Brat2_l1.fam,m_warriorv2_x_O_Brat2_l2.fam;BaseArmor@turret_0=m_warriorv2_x_TO_BaseArmor.fam,m_warriorv2_x_TO_BaseArmor_l1.fam,m_warriorv2_x_TO_BaseArmor_l2.fam;Brat@turret_0=m_warriorv2_x_TO_Brat.fam,m_warriorv2_x_TO_Brat_l1.fam,m_warriorv2_x_TO_Brat_l2.fam;Brat2@turret_0=m_warriorv2_x_TO_Brat2.fam,m_warriorv2_x_TO_Brat2_l1.fam,m_warriorv2_x_TO_Brat2_l2.fam",
+   "parts": "BaseArmor@body=m_warriorv2_x_O_BaseArmor.fam,m_warriorv2_x_O_BaseArmor_l1.fam,m_warriorv2_x_O_BaseArmor_l2.fam;Brat@body=m_warriorv2_x_O_Brat.fam,m_warriorv2_x_O_Brat_l1.fam,m_warriorv2_x_O_Brat_l2.fam;+Brat2@body=m_warriorv2_x_O_Brat2.fam,m_warriorv2_x_O_Brat2_l1.fam,m_warriorv2_x_O_Brat2_l2.fam;BaseArmor@turret_0=m_warriorv2_x_TO_BaseArmor.fam,m_warriorv2_x_TO_BaseArmor_l1.fam,m_warriorv2_x_TO_BaseArmor_l2.fam;Brat@turret_0=m_warriorv2_x_TO_Brat.fam,m_warriorv2_x_TO_Brat_l1.fam,m_warriorv2_x_TO_Brat_l2.fam;Brat2@turret_0=m_warriorv2_x_TO_Brat2.fam,m_warriorv2_x_TO_Brat2_l1.fam,m_warriorv2_x_TO_Brat2_l2.fam",
    "turrets": [],
-   "unrig": true
+   "still": true
   }
  }
 }

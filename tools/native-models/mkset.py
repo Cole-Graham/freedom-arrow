@@ -45,22 +45,29 @@ def flat(mjpath,out):
 # .mat.json keys were linked, so a texture used by the mesh but not listed there (J-31 body, its borrowed J-35N wing sheet, Z-9 body,
 # K21 105) never reached the builder, and BuildRocNative.Fat() made those materials without a colour map (white).
 import struct
-def famtex(path):
+def famtex(path,bones=None):   # bones: a set that gets the part names
     d=open(path,'rb').read();assert d[:4]==b'FAM1',path;o=4;out=set()
     np_=struct.unpack_from('<i',d,o)[0];o+=4
     for _ in range(np_):
-        n=struct.unpack_from('<i',d,o)[0];o+=4+n;ns=struct.unpack_from('<i',d,o)[0];o+=4
+        n=struct.unpack_from('<i',d,o)[0];o+=4+n;ns=struct.unpack_from('<i',d,o)[0];o+=4;bones is None or bones.add(d[o-4-n:o-4].decode())
         for _ in range(ns):
             n=struct.unpack_from('<i',d,o)[0];o+=4;t=d[o:o+n].decode();o+=n+16
             nv=struct.unpack_from('<i',d,o)[0];o+=4+nv*32;ni=struct.unpack_from('<i',d,o)[0];o+=4+ni*4
             if t:out.add(t)
     return out
+def turretpart(path):b=set();famtex(path,b);return bool(b-{'root'})
 def link(f):
     if os.path.exists(S+f) and not os.path.exists(D+'/'+f):os.symlink(S+f,D+'/'+f)
 slug=lambda n:re.sub(r'[^a-z0-9]+','',n.lower().replace('pla ','').replace('catalogue','cat'))[:40]
 # Loadout weapons hang on the stand-in's bones turret_<n>. MOUNTS puts those bones onto our model's own pylons (metres from the model's origin: x right, y up, z forward), in battle and in the Armory.
 # Tiger HAP v2 (Osama 28 Dec 2026: "hellfires added to tiger"): the AH-1W's pylons are 1.00 and 1.59 m out, the Tiger's 1.42 and 2.01 m; the seller's fixed pods are off the model.
 MOUNTS={'FR Tiger HAP v2':'turret_1=-1.415,1.72,0.13;turret_2=1.415,1.72,0.13;turret_3=-2.005,1.57,0.13;turret_4=2.005,1.57,0.13'}
+# Rotors (Osama 30 Dec 2026: "in live we have basic rigging like helo rotors and turrets", Virgil V568, V571): the .fam has the blades as parts named after the stand-in's rotor joints; the joints go to our hubs and the game's own
+# Torque component turns them, no script. The tail joint of the AH-6 is canted, ours stands straight: angles 0,0,0. Only in battle: the Armory needs no rigging.
+ROTORS={'TEST UK Lynx AH':'rot_blade_1=0,2.8,0.545;tail=-0.475,2.515,-6.76','TEST UK Scout AH.1':'rot_blade_1=0,2.48,1.15;tail1=-0.325,2.035,-4.735,0,0,0'}
+# Euro units stand still in the Armory (Osama 30 Dec 2026 21:50 "turn off the animations for euro in the Armory", Virgil V589): an Armory model with a turret part of its own is built in one piece (flat). FAModels.AttachNative hangs a
+# part named after a joint on that joint when the Armory model is in place before the unit is finished (a card shown the second time), and there the game's idle list turns it. The 'still' units have an empty idle list.
+EURO=re.compile(r'(TEST )?(UK|DE|FR|IT|NL|NLDE) ')
 # parts.json (Osama 29 Dec 2026, his British packs): models whose armour and weapon choices show: joints, kits under the nodes the armour rows name, stations and turret prefabs of our own (BuildRocNative.AddParts).
 PF=os.path.join(os.path.dirname(os.path.abspath(__file__)),'parts.json');PARTS=json.load(open(PF))['units'] if os.path.exists(PF) else {}
 cfg=[];miss=[]
@@ -80,7 +87,7 @@ for u in U:
         if n and len(n)<sum(1 for _,a in k if a):raise SystemExit(f"{u['name']}: Armory kits missing: {[a for _,a in k if a and a not in n]}")
         lone=[f for f in os.listdir(S) if f.startswith(e['file'].replace('_static.fam','_xa_')) and f.endswith('.fam') and f not in n]
         if lone:raise SystemExit(f"{u['name']}: Armory kits without a battle kit of the same name: {lone}")
-        if n:fine=';'.join(f'{q}={a}' for q,a in k)
+        if n:fine=';'.join(f"{q.removesuffix('@body')}={a}" for q,a in k)   # @body: the joint a hull kit rocks with in a match; the Armory file hangs on no joint
     more=[f for p in ([pt['parts']]+[t['parts'] for t in pt['turrets']] if pt else []) for x in p.split(';') if x for f in x.split('=')[1].split(',') if f]+[x.split('=')[1] for x in fine.split(';') if x.split('=')[-1]]
     for f in fams+([e['file']] if arm else [])+more:
         link(f);stem=f[:-4]
@@ -92,15 +99,15 @@ for u in U:
                 for suf in ('','_n','_mask'):link(t[:-4]+suf+'.fat')
     c=dict(name=u['name'],unit=u['unit'],slug=slug(u['name']),address='FA/'+SET+'/'+slug(u['name']),body='Assets/Rip/'+b,fams=fams,
         yaw=e.get('yaw',0),scale=e.get('scale',1),offset=e.get('offset',[0,0,0]),dustPoint=e.get('dustPoint',[]),turrets=[],holder=True,flat=False,armory=False,keep=e.get('keep',''))
-    if u['name'] in MOUNTS:c['mounts']=MOUNTS[u['name']]
+    if u['name'] in MOUNTS|ROTORS:c['mounts']=(MOUNTS|ROTORS)[u['name']]
     if pt:
         if pt['mounts']:c['mounts']=pt['mounts']
         if pt['parts']:c['parts']=pt['parts']
         if any(t['parts'] for t in pt['turrets']) or pt['parts']:c['keep']='FAO_'
-        c['turrets']=[dict(id=-(10*u['unit']+i),address='FA/'+SET+'/t_'+t['tag'],template=t['template'],parts=t['parts'],mounts=t['mounts'],**({'unrig':True} if pt.get('unrig') else {})) for i,t in enumerate(pt['turrets'])]
-        if pt.get('unrig') and '@' in pt['parts']:c['unrig']=True   # BuildRocNative.AddParts
+        c['turrets']=[dict(id=-(10*u['unit']+i),address='FA/'+SET+'/t_'+t['tag'],template=t['template'],parts=t['parts'],mounts=t['mounts'],**({'still':True} if pt.get('still') else {})) for i,t in enumerate(pt['turrets'])]
+        if pt.get('still'):c['still']=True   # BuildRocNative.Still
     cfg.append(c)
-    if arm:cfg.append({**{k:v for k,v in c.items() if k!='parts'},**({'parts':fine} if fine else {}),'turrets':[],'slug':c['slug']+'_armory','address':c['address']+'_armory','fams':[e['file']],'armoryOnly':True})
+    if arm:cfg.append({**{k:v for k,v in c.items() if k not in('parts','still') and not(k=='mounts' and u['name'] in ROTORS)},**({'parts':fine} if fine else {}),'turrets':[],'slug':c['slug']+'_armory','address':c['address']+'_armory','fams':[e['file']],'armoryOnly':True,**({'unrig':True} if c.get('still') and '@' in fine else {}),**({'flat':True} if EURO.match(u['name']) and not c.get('still') and turretpart(S+e['file']) else {})})
 json.dump(dict(units=cfg),open(H+'/'+low+'-config.json','w'),indent=1)
 open(H+'/'+low+'-templates.txt','w').write('\n'.join(sorted(set(c['body'][11:] for c in cfg))))
 print(sum(1 for c in cfg if not c.get('armoryOnly')),'units,',sum(1 for c in cfg if c.get('armoryOnly')),'with an Armory-only address; missing templates',miss);print(len(os.listdir(D)),'input files')

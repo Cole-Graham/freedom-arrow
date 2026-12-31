@@ -1,5 +1,5 @@
 {
- "_about": "Surface values the native builder uses instead of the model files' own (surface.py, mkset.py): model file -> sheet|colour -> value. Osama 28 Dec 2026: twelve Chinese models looked wet (smoothness masks left near white by the conversion; now 0.10..0.36 or 0..0.42, the base game's Pantsyr has 0.16..0.41); Type 74 windows 10 % white -> 2.5 %. Osama 30 Dec 2026 \"M41D materials is too shiny\": its masks are flat (metal 0.5, smoothness 0.56, as the seller shipped them); paint now without metal at smoothness 0.2, tracks 0.3 and 0.25.",
+ "_about": "Surface values the native builder uses instead of the model files' own (surface.py, mkset.py): model file -> sheet|colour -> value. Osama 28 Dec 2026: twelve Chinese models looked wet (smoothness masks left near white by the conversion; now 0.10..0.36 or 0..0.42, the base game's Pantsyr has 0.16..0.41); Type 74 windows 10 % white -> 2.5 %. Osama 30 Dec 2026 \"M41D materials is too shiny\": its masks are flat (metal 0.5, smoothness 0.56, as the seller shipped them); paint now without metal at smoothness 0.2, tracks 0.3 and 0.25. Osama 30 Dec 2026 21:11 \"CM21 and CM22 need materials pass...looks too shiny?\": one model, side plates 0.71 smooth up to 0.84, now 0.53 up to 0.61, metal 0.21 -> 0.17, bare edges 0.8. ON PURPOSE below \"finish 3\" of the other Taiwanese vehicles (Virgil V577): a later finish pass must not pull it back.",
  "models": {
   "m_ctl181_lo_static_faa_0d42fc8470d4": {
    "m_ctl181_lo_static_tex0.png|1.0000,1.0000,1.0000,1.0000": {
@@ -1112,6 +1112,54 @@
     "smoothnessRemap": [
      0,
      0.45
+    ]
+   }
+  },
+  "m_roc_cm21_static": {
+   "m_roc_cm21_static_tex0.png|1.0000,1.0000,1.0000,1.0000": {
+    "metallicRemap": [
+     0.0,
+     0.8
+    ],
+    "smoothnessRemap": [
+     0.05,
+     0.72
+    ]
+   }
+  },
+  "m_roc_cm21_lo_static": {
+   "m_roc_cm21_lo_static_tex0.png|1.0000,1.0000,1.0000,1.0000": {
+    "metallicRemap": [
+     0.0,
+     0.8
+    ],
+    "smoothnessRemap": [
+     0.05,
+     0.72
+    ]
+   }
+  },
+  "m_roc_cm21_lo_static_l1": {
+   "m_roc_cm21_lo_static_tex0.png|1.0000,1.0000,1.0000,1.0000": {
+    "metallicRemap": [
+     0.0,
+     0.8
+    ],
+    "smoothnessRemap": [
+     0.05,
+     0.72
+    ]
+   }
+  },
+  "m_roc_cm21_lo_static_l2": {
+   "m_roc_cm21_lo_static_tex0.png|1.0000,1.0000,1.0000,1.0000": {
+    "metallicRemap": [
+     0.0,
+     0.8
+    ],
+    "smoothnessRemap": [
+     0.05,
+     0.72
     ]
    }
   }

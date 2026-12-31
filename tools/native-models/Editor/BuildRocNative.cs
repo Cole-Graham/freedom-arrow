@@ -10,8 +10,8 @@ namespace FANative {
 public static class BuildRocNative {
     // Build list: units-config.json (mkconfig.py: roc-units.json + the ripped templates). One body prefab per unit, one stripped turret prefab
     // per ROC-only turret row. yaw/scale/offset/dustPoint are the FAModels entry's holder transform, baked into the meshes here.
-    [Serializable] internal class TurretCfg { public int id; public string template, address; public string parts = "", mounts = ""; public bool unrig; }
-    [Serializable] internal class UnitCfg { public string name, slug, address, body; public int unit; public string[] fams; public float yaw, scale = 1; public float[] offset, dustPoint; public TurretCfg[] turrets; public bool holder, flat, armory, armoryOnly; public string keep = "", mounts = "", parts = ""; public bool unrig; }
+    [Serializable] internal class TurretCfg { public int id; public string template, address; public string parts = "", mounts = ""; public bool still; }
+    [Serializable] internal class UnitCfg { public string name, slug, address, body; public int unit; public string[] fams; public float yaw, scale = 1; public float[] offset, dustPoint; public TurretCfg[] turrets; public bool still, holder, flat, armory, armoryOnly; public string keep = "", mounts = "", parts = ""; public bool unrig; }
     [Serializable] class Config { public UnitCfg[] units; }
     static Config Cfg => JsonUtility.FromJson<Config>(File.ReadAllText(Environment.GetEnvironmentVariable("FA_UNITS") ?? "/home/sam/ba-native/units-config.json"));
     internal static string SET => Environment.GetEnvironmentVariable("FA_SET") ?? "ROC";   // bundle set: ROC, PLA ...
@@ -108,7 +108,7 @@ public static class BuildRocNative {
     // Unit inputs: config entry, every .fam with its .matflat.json, every texture file its sub-meshes or materials name (.fat, _n, _mask),
     // the template prefab and BUILDER.
     static string UnitHash(UnitCfg u) {
-        var parts = new List<string> { BUILDER, JsonUtility.ToJson(u).Replace(",\"mounts\":\"\"", "").Replace(",\"parts\":\"\"", "").Replace(",\"unrig\":false", ""), FileMd5(u.body) };   // no mounts, no parts = the hash from before they existed
+        var parts = new List<string> { BUILDER, JsonUtility.ToJson(u).Replace(",\"mounts\":\"\"", "").Replace(",\"parts\":\"\"", "").Replace(",\"unrig\":false", "").Replace(",\"still\":false", ""), FileMd5(u.body) };   // no mounts, no parts = the hash from before they existed
         foreach (var f in PartFams(u.parts)) FamInputs(f, parts);
         if (u.address == "FA/PLA2/cathq11") parts.Add("mast-panel-1");
         if ((u.parts ?? "").Contains('@')) parts.Add("joint-4");   // kits on a joint are written the other way since 30 Dec 2026, and have a mesh name of their own (4): build them again
@@ -118,7 +118,7 @@ public static class BuildRocNative {
     }
     static string TurretHash(TurretCfg t) {
         if (t.parts == "" && t.mounts == "") return Md5(BUILDER, File.ReadAllBytes(t.template));   // as before they existed
-        var l = new List<string> { BUILDER, t.parts, t.mounts, FileMd5(t.template) }; foreach (var f in PartFams(t.parts)) FamInputs(f, l); if (t.parts.Contains('@')) l.Add("joint-3"); if (t.unrig) l.Add("unrig"); return Md5(string.Join("\n", l));
+        var l = new List<string> { BUILDER, t.parts, t.mounts, FileMd5(t.template) }; foreach (var f in PartFams(t.parts)) FamInputs(f, l); if (t.parts.Contains('@')) l.Add("joint-3"); if (t.still) l.Add("still"); return Md5(string.Join("\n", l));
     }
     static IEnumerable<string> PartFams(string parts) => string.IsNullOrEmpty(parts) ? new string[0] : parts.Split(';').SelectMany(x => x.Split('=')[1].Split(',')).Where(f => f != "");
     static void FamInputs(string fam, List<string> parts) {
@@ -275,7 +275,7 @@ public static class BuildRocNative {
     // animation-pivot mod sees it), hides the stand-in's own meshes (keep regex in the holder name) and paints it.
     static string BuildBodyHolder(UnitCfg u) {
         var go = Instantiate(u.body); var hs = LevelHeights(go, u); StripRenderers(go, u.keep ?? "");
-        MoveMounts(go, u.mounts, u.address); AddParts(go, u.parts, u.address, hs, u.unrig);
+        MoveMounts(go, u.mounts, u.address); AddParts(go, u.parts, u.address, hs, u.unrig); if (u.still) Still(go, u.address);
         var root = go.transform.Find("root") ?? go.transform;
         var h = new GameObject("FAM_holder" + (string.IsNullOrEmpty(u.keep) ? "" : "|keep=" + u.keep)).transform; h.SetParent(root, false);
         h.localPosition = u.offset != null && u.offset.Length == 3 ? new Vector3(u.offset[0], u.offset[1], u.offset[2]) : Vector3.zero;
@@ -300,7 +300,8 @@ public static class BuildRocNative {
         foreach (var m in mounts.Split(';')) {
             var kv = m.Split('='); var f = kv[1].Split(',').Select(v => float.Parse(v, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
             var b = Joint(go, kv[0], address); var was = b.position;
-            b.position = go.transform.TransformPoint(new Vector3(f[0], f[1], f[2])); Debug.Log($"FANATIVE {address}: mount {kv[0]} {was} -> {b.position}");
+            b.position = go.transform.TransformPoint(new Vector3(f[0], f[1], f[2])); if (f.Length == 6) b.rotation = go.transform.rotation * Quaternion.Euler(f[3], f[4], f[5]);   // three more numbers: its angles (a tail rotor joint that is canted on the stand-in)
+            Debug.Log($"FANATIVE {address}: mount {kv[0]} {was} -> {b.position}");
         }
     }
 
@@ -310,9 +311,7 @@ public static class BuildRocNative {
     // - A turret prefab of our own can carry a station the same way: NODE = one of its bones.
     // Each part has a LODGroup of its own: the game's BaLodGroup joins the groups under a unit level by level, and in the Armory, where FANative switches the body's group off, the part still shows one
     // level. Its objects are called FAO_*, not FAM_*: FANative's Armory swap removes loose FAM_* parts, and FAModels hides what is not FAM_* unless the holder's keep pattern names it (mkset.py: keep FAO_).
-    // unrig (Osama 30 Dec 2026 on the UK vehicles, "unrig all the UK stuff", Virgil V563): no part hangs on a moving joint of the borrowed unit; all of the model is one piece fixed to the hull. A part tied to a joint goes under
-    // its node without the joint, a station of a turret prefab under the prefab's root: the game moves only the joint itself onto the hull (UnitModelBuilder.IntegrateBaseTurret), the rest of the prefab stays where it was put.
-    // The choices still switch: the nodes and the turret prefabs are the same.
+    // unrig (the Armory prefab of a vehicle whose turret is in the hull file): a part tied to a joint goes under its node without the joint, so that nothing hangs on a joint there. The choices still switch.
     static void AddParts(GameObject go, string parts, string address, float[] heights, bool unrig) {
         if (string.IsNullOrEmpty(parts)) return; var made = new HashSet<Transform>();
         // 30 Dec 2026: a base body without the plain-armour node (US_M60) gets an empty one under Chassis, on, so that a look can stand beside it or be the plain one (CM-11 ERA, M60A3 / Yongwu). Bodies that have it: nothing changes.
@@ -328,10 +327,10 @@ public static class BuildRocNative {
                 var beside = all.FirstOrDefault(t => t.name == "BaseArmor") ?? throw new Exception($"{address}: no BaseArmor node to stand beside");
                 if (node == null) { node = new GameObject(name).transform; node.SetParent(beside.parent, false); node.gameObject.SetActive(false); made.Add(node); }
             } else node = all.Where(t => t.name == name).OrderBy(t => Depth(t)).FirstOrDefault() ?? throw new Exception($"{address}: no node {name}");
-            var tied = at.Length > 1 && !unrig; if (unrig && at.Length == 1 && System.Text.RegularExpressions.Regex.IsMatch(name, @"^(turret|weapon|recoil)_\d")) node = go.transform;
+            var tied = at.Length > 1 && !unrig;
             // The hull part and the turret part of one choice need meshes of their own names: until 30 Dec 2026 both were <address>_<choice>_L<n>, the second replaced the first, and the hull armour of the Warrior had no mesh (sets 0.2.198 to 0.2.201)
             if (kv[1] == "") continue;   // a node alone: the choice takes parts off and adds none here
-            var h = new GameObject("FAO_" + name + (at.Length > 1 ? "_" + at[1] : "")).transform; h.position = Vector3.zero; h.rotation = Quaternion.identity;
+            var h = new GameObject("FAO_" + name + (at.Length > 1 && at[1] != "body" ? "_" + at[1] : "")).transform;   // hull kits on the body joint keep their plain name: FANative finds the battle kit of an Armory kit by it h.position = Vector3.zero; h.rotation = Quaternion.identity;
             var fams = kv[1].Split(','); var levels = new List<LOD>();
             for (int L = 0; L < fams.Length; L++) levels.Add(new LOD(heights[Math.Min(L, heights.Length - 1)], ImportFamParts(Path.Combine(IN, fams[L]), h, $"{address.Replace('/', '_')}_{name}{(at.Length > 1 ? "_" + at[1] : "")}_L{L}", L, false, tied ? Joint(go, at[1], address) : null, parts.Contains('@'))));
             foreach (var t in h.GetComponentsInChildren<Transform>(true)) if (t.name.StartsWith("FAM_")) t.name = "FAO_" + t.name[4..];
@@ -354,6 +353,15 @@ public static class BuildRocNative {
             var lg = h.gameObject.AddComponent<LODGroup>(); lg.SetLODs(levels.ToArray()); lg.RecalculateBounds();
             h.SetParent(node, true);
             Debug.Log($"FANATIVE {address}: part {name} on {node.parent?.name}/{node.name} ({(node.gameObject.activeSelf ? "shown" : "off until chosen")}), {string.Join("+", levels.Select(l => l.renderers.Length))} renderer(s)");
+        }
+    }
+    // still (Osama 30 Dec 2026 on the UK vehicles: turrets turn in a match "like how we did the Chinese units", "Armory doesn't need rigging"; Virgil V568, V569): the borrowed turret idles in the Armory: AnimationHub._demoState holds an
+    // AxisRandom that turns turret_0 by up to 45 degrees, and with it every kit on the joint, while our Armory model stands still. Without the list the joint stays at rest there. A match uses _gameState and does not change.
+    static void Still(GameObject go, string address) {
+        foreach (var mb in go.GetComponentsInChildren<MonoBehaviour>(true)) {
+            if (mb == null || mb.GetType().Name != "AnimationHub") continue;
+            var so = new SerializedObject(mb); var l = so.FindProperty("_demoState") ?? throw new Exception($"{address}: AnimationHub without _demoState");
+            int n = l.arraySize; l.arraySize = 0; so.ApplyModifiedPropertiesWithoutUndo(); Debug.Log($"FANATIVE {address}: {n} idle movement(s) of the Armory taken out");
         }
     }
     // A joint by name, or by the end of its path where two have one name ("turret_0/weapon_0" on the M109A6: its roof gun has a weapon_0 too).
@@ -528,7 +536,7 @@ public static class BuildRocNative {
     static string BuildTurret(TurretCfg t) {
         var go = Instantiate(t.template); var hs = Heights(go, 3, false); StripRenderers(go, "");
         var lg = go.GetComponent<LODGroup>(); if (lg) UnityEngine.Object.DestroyImmediate(lg);
-        MoveMounts(go, t.mounts, t.address); AddParts(go, t.parts, t.address, hs, t.unrig);
+        MoveMounts(go, t.mounts, t.address); AddParts(go, t.parts, t.address, hs, false); if (t.still) Still(go, t.address);
         SetRootRenderers(go, go.GetComponentsInChildren<Renderer>(true).Where(r => r.name.StartsWith("FAO_")).ToArray());
         return Save(go, t.address);
     }
@@ -545,7 +553,19 @@ public static class BuildRocNative {
         }
     }
 
+    // Two parts saved under one mesh name: the second replaced the first, and the hull armour of the Warrior was empty in every choice (sets 0.2.198 to 0.2.201). Every part of ours needs a mesh of its own; an armour part or station needs triangles.
+    static void CheckParts(GameObject go, string addr) {
+        var seen = new Dictionary<string, string>();
+        foreach (var r in go.GetComponentsInChildren<Renderer>(true)) {
+            if (!r.name.StartsWith("FAM_") && !r.name.StartsWith("FAO_")) continue;
+            var m = r is SkinnedMeshRenderer k ? k.sharedMesh : r.GetComponent<MeshFilter>()?.sharedMesh; var who = r.transform.parent?.name + "/" + r.name;
+            if (m == null) throw new Exception($"{addr}: part {who} has no mesh");
+            if (r.name.StartsWith("FAO_") && Enumerable.Range(0, m.subMeshCount).Sum(i => (long)m.GetIndexCount(i)) == 0) throw new Exception($"{addr}: part {who} has 0 triangles");
+            var id = AssetDatabase.GetAssetPath(m); if (id == "") id = m.name; if (seen.TryGetValue(id, out var other)) throw new Exception($"{addr}: {other} and {who} share the mesh {id}"); seen[id] = who;
+        }
+    }
     internal static string Save(GameObject go, string addr) {
+        CheckParts(go, addr);
         // Components whose script lives in the game's Assembly-CSharp-firstpass (crew/driver markers, e.g. AH-1W 'Pilot_Helicopter') have no stub
         // here and Unity refuses to save a prefab with a missing script: removed, and every removal logged.
         foreach (var t in go.GetComponentsInChildren<Transform>(true)) {

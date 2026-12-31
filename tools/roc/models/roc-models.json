@@ -19,26 +19,13 @@
   ]
  },
  "ROC CM-11": {
-  "file": "m_roc_cm11_static.fam",
-  "battle": "m_roc_cm11_lo_static.fam",
-  "align": false,
+  "file": "m_roc_cm11_c_static.fam",
+  "battle": "m_roc_cm11_c_lo_static.fam",
   "lods": [
-   "m_roc_cm11_lo_static_l1.fam",
-   "m_roc_cm11_lo_static_l2.fam"
+   "m_roc_cm11_c_lo_static_l1.fam",
+   "m_roc_cm11_c_lo_static_l2.fam"
   ],
-  "variants": [
-   {
-    "options": [
-     "ROC CM-11 ERA"
-    ],
-    "file": "m_roc_cm11era_static.fam",
-    "battle": "m_roc_cm11era_lo_static.fam",
-    "lods": [
-     "m_roc_cm11era_lo_static_l1.fam",
-     "m_roc_cm11era_lo_static_l2.fam"
-    ]
-   }
-  ]
+  "align": false
  },
  "ROC Antelope": {
   "file": "m_roc_antelope_static.fam",
@@ -147,37 +134,13 @@
   ]
  },
  "ROC M60A3 TTS": {
-  "file": "m_roc_m60a3_static.fam",
-  "battle": "m_roc_m60a3_lo_static.fam",
-  "align": false,
+  "file": "m_roc_m60a3_c_static.fam",
+  "battle": "m_roc_m60a3_c_lo_static.fam",
   "lods": [
-   "m_roc_m60a3_lo_static_l1.fam",
-   "m_roc_m60a3_lo_static_l2.fam"
+   "m_roc_m60a3_c_lo_static_l1.fam",
+   "m_roc_m60a3_c_lo_static_l2.fam"
   ],
-  "variants": [
-   {
-    "options": [
-     "ROC M60A3 Yongwu"
-    ],
-    "file": "m_roc_yongwu_static.fam",
-    "battle": "m_roc_yongwu_lo_static.fam",
-    "lods": [
-     "m_roc_yongwu_lo_static_l1.fam",
-     "m_roc_yongwu_lo_static_l2.fam"
-    ]
-   },
-   {
-    "options": [
-     "ROC M60A3 Yongwu v2"
-    ],
-    "file": "m_roc_yongwu2_static.fam",
-    "battle": "m_roc_yongwu2_lo_static.fam",
-    "lods": [
-     "m_roc_yongwu2_lo_static_l1.fam",
-     "m_roc_yongwu2_lo_static_l2.fam"
-    ]
-   }
-  ]
+  "align": false
  },
  "ROC F-CK-1": {
   "file": "m_roc_fck1_static.fam",
