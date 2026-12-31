@@ -358,6 +358,14 @@
     "ztd05",
     "ztz59d"
    ]
+  },
+  {
+   "asked": "Virgil V648, 31 Dec 2026 (\"YES, on codex/development for dev.9\"): the four aim constraints of the M2A2 switched off, 54.9 -> 91.8 fps with 240 Warriors; no mesh, sheet or joint changes",
+   "models": [
+    "demarder1a3",
+    "ukwarrior",
+    "ukwarriortow"
+   ]
   }
  ]
 }

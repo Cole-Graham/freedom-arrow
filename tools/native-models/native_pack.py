@@ -6,10 +6,13 @@ Battle-bundle packing for native Chinese models, per detail level:
 - on the last level, wheels and rollers (FAA parts) join the hull too;
 - surfaces with the same material inside a merged renderer become one draw (submesh);
 - passenger seat placeholders (UnitSeatAnimation 2) are removed.
+- (31 Dec 2026) pairs of parts that aim at each other are switched off in the models named in aim-pairs.json (aim_pairs.py);
 - (18 Dec, far level) a 4th detail level: the whole last level baked into one opaque piece (add_far).
 Transparent surfaces (render queue >= 2450) and different renderer settings are never mixed. A bundle that fails any check stays as it was."""
 import hashlib, json, struct, sys, os, glob, collections, re
 import UnityPy
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import aim_pairs
 
 class Skip(Exception): pass
 def check(ok, why):
@@ -291,6 +294,7 @@ def transform(blob, far=True, opaque=()):
         except Skip as e:
             for i in new: bundle.assets_file.objects.pop(i, None)
             new.clear(); stats['far_skipped'] += 1; stats['far_why:' + str(e)] += 1
+    stats['aim_off'] += aim_pairs.switch_off(objects, edits)
     if not edits: return None, stats
     table = bundle.read_typetree(); (key, record), = table['m_Container']; refs = table['m_PreloadTable']
     check(record['preloadIndex'] == 0 and record['preloadSize'] == len(refs), 'unexpected asset index')
