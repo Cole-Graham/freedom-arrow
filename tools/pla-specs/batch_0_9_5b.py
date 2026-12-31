@@ -1756,6 +1756,10 @@ import osama_skybow_1230
 with g.scope('roc'):print('SKY BOW 1230',json.dumps(osama_skybow_1230.apply(t,g,ok,rec,roc_hook.dev_version(V))))
 import osama_m60a3_name_1230
 with g.scope('roc'):print('M60A3 NAME 1230',json.dumps(osama_m60a3_name_1230.apply(t,g,ok,rec)))
+# Canister effect of the Cheetah 105 and the M60A3 TTS, a trial of two looks (Osama 30 Dec 2026 20:5x). See osama_canister_fx_1230.py.
+import osama_canister_fx_1230
+if roc_hook.dev_version(V):
+    with g.scope('roc'):print('CANISTER FX 1230',json.dumps(osama_canister_fx_1230.apply(t,g,ok,rec)))
 # T91 CQC: 0.75 damage a second, own round (Osama 30 Dec 2026 03:33). See osama_t91cqc_1230.py.
 import osama_t91cqc_1230
 with g.scope('roc'):print('T91 CQC 1230',json.dumps(osama_t91cqc_1230.apply(t,g,ok,rec,roc_hook.dev_version(V)),ensure_ascii=False))
