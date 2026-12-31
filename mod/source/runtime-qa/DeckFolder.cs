@@ -46,10 +46,25 @@ static class DeckFolder
         return false;
     }
     // A copy of every mod deck before the game loads them, in Decks/FreedomArrow/backup/<UTC time>, only when a deck changed since the last copy.
+    // Lateralus 31 Dec 2026 15:47 ("Yes"): Steam Cloud takes every *.dek under Decks, with subfolders, and at most 1,000 files per account; the copies
+    // filled that up. A copy is now "name.dek.bak" (to put one back: copy it to Decks/FreedomArrow without .bak). Older copies are renamed, none is deleted.
+    const string CopyEnd=".bak";
+    static void RenameOldCopies(string root)
+    {
+        if(!Directory.Exists(root))return;
+        int done=0,failed=0;string error=null;
+        foreach(var f in Directory.GetFiles(root,"*.dek",SearchOption.AllDirectories))
+        {
+            if(!f.EndsWith(".dek",StringComparison.OrdinalIgnoreCase))continue;
+            try{File.Move(f,f+CopyEnd,true);done++;}catch(Exception e){failed++;error??=e.Message;}
+        }
+        if(done+failed>0)MelonLogger.Msg($"FREEDOM_ARROW_DECK_FOLDER: {done} older deck copies renamed to .dek{CopyEnd}, so Steam Cloud no longer counts them"+(failed>0?$"; {failed} not renamed: {error}":""));
+    }
     static void Snapshot(string mod)
     {
         try
         {
+            RenameOldCopies(Path.Combine(mod,"backup"));
             var files=Directory.GetFiles(mod,"*.dek",SearchOption.TopDirectoryOnly).OrderBy(f=>f,StringComparer.Ordinal).ToArray();
             if(files.Length==0)return;
             string sig=string.Join("|",files.Select(f=>Path.GetFileName(f)+":"+new FileInfo(f).Length+":"+File.GetLastWriteTimeUtc(f).Ticks));
@@ -58,7 +73,7 @@ static class DeckFolder
             if(File.Exists(last)&&File.ReadAllText(last)==sig)return;
             string to=Path.Combine(root,DateTime.UtcNow.ToString("yyyyMMdd-HHmmss"));
             Directory.CreateDirectory(to);
-            foreach(var f in files)File.Copy(f,Path.Combine(to,Path.GetFileName(f)),true);
+            foreach(var f in files)File.Copy(f,Path.Combine(to,Path.GetFileName(f)+CopyEnd),true);
             File.WriteAllText(last,sig);
             MelonLogger.Msg($"FREEDOM_ARROW_DECK_FOLDER: {files.Length} deck(s) backed up to {to}");
         }
