@@ -17,6 +17,7 @@ awk -F'\t' '{n=$1; sub(/.*\//,"",n); print n "\t" $2 "\t" $3}' "$LIST" > $T/list
 cut -f1 "$LIST" | tar -chf - -P -T - --transform 's|.*/||' | $SSH $R "tar -xf - -C $D"
 scp -q -o BatchMode=yes $T/list.txt $R:$D/list.txt; scp -q -o BatchMode=yes "$HERE/Editor/FACrunch.cs" $R:ba-native/fa-native/Assets/Editor/FACrunch.cs
 $SSH $R bash -s <<EOF
+[ -s ~/ba-native/cores ] && taskset -a -pc "\$(cat ~/ba-native/cores)" \$\$ >/dev/null   # the cores this may use, as in build-sets.sh
 cd ~/ba-native && FA_CRUNCH_DIR=\$HOME/$D FA_CRUNCH_Q=$Q nice -n 19 timeout 14400 \$HOME/Unity/Hub/Editor/6000.3.24f1/Editor/Unity -batchmode -nographics -quit -buildTarget StandaloneWindows64 -projectPath \$HOME/ba-native/fa-native -executeMethod FANative.FACrunch.Run -logFile \$HOME/$D/unity.log
 echo unity rc=\$?; tail -1 \$HOME/$D/crunch.log; grep -c FAILED \$HOME/$D/crunch.log || true
 EOF
