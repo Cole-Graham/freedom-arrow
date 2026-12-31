@@ -153,6 +153,7 @@ public partial class Mod : MelonMod
     static readonly List<(GameObject root, string unit, float t)> nativeViews = new();
     static void AttachNative(GameObject root, string unit)
     {
+        NoteNative(root, unit);
         if (root.name.StartsWith("FA_", StringComparison.Ordinal)) lodPin.Add((root, unit, Time.realtimeSinceStartup));
         Transform holder = null, r0 = root.transform.Find("root") ?? root.transform;   // cheap: runs for every vanilla spawn too
         for (int i = 0; i < r0.childCount; i++) if (r0.GetChild(i).name.StartsWith("FAM_holder")) { holder = r0.GetChild(i); break; }

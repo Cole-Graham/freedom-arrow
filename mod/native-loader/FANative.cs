@@ -138,7 +138,7 @@ public class Mod : MelonMod
         {
             int n = armoryLoads.Count; armoryPending.Clear();
             foreach (var h in armoryLoads.Values) if (h.IsValid()) Addressables.Release(h);
-            armoryLoads.Clear(); log.Msg($"FANATIVE Armory swap: scene {sceneName}: {n} Armory model(s) released");
+            armoryLoads.Clear(); armoryUsed.Clear(); armoryShown.Clear(); armoryMats.Clear(); painted.Clear(); log.Msg($"FANATIVE Armory swap: scene {sceneName}: {n} Armory model(s) released");
         }
     }
 
@@ -468,8 +468,52 @@ public class Mod : MelonMod
     static void QueueArmory(GameObject root, string name)
     {
         if (armoryOff || !armory.TryGetValue(name, out var a) || !InMenu) return;
+        if (!trimLooked) try { LookTrim(); } catch (Exception ex) { trimOff = true; log.Error($"FANATIVE Armory memory turned off: {ex.Message}"); }
         if (!armoryLoads.ContainsKey(a)) armoryLoads[a] = Addressables.LoadAssetAsync<GameObject>(a);
+        armoryUsed.Remove(a); armoryUsed.Add(a); trimAt = Time.realtimeSinceStartup + 1f;
         armoryPending.Add((root, a));
+    }
+    // Virgil V615, 31 Dec 2026: every Armory model stayed loaded until the menu was left, about 240 MB more for each card opened (Sam's dev.5 and dev.6 logs). The last KEEP stay, older ones are let go.
+    // Never one that a living object still shows, is still loading, waits for its swap, or belongs to a unit with paint schemes (FAModels keeps copies of its materials that point to these textures).
+    // Off with an empty file UserData/FreedomArrow/keep-armory-models.txt.
+    const int KEEP = 6;
+    static readonly List<string> armoryUsed = new();                       // addresses, the last used at the end
+    static readonly List<(GameObject root, string addr)> armoryShown = new();
+    static readonly Dictionary<string, HashSet<int>> armoryMats = new();   // address -> its materials in litDone: a model that is loaded again needs its shader again
+    static float trimAt; static bool trimOff, trimLooked; static int trimmed; static double trimmedMb; static System.Reflection.MethodInfo hasPaint;
+    static void LookTrim()   // before the first model is swapped in
+    {
+        trimLooked = true; trimOff = File.Exists(Path.Combine(MelonLoader.Utils.MelonEnvironment.UserDataDirectory, "FreedomArrow", "keep-armory-models.txt"));
+        foreach (var asm in AppDomain.CurrentDomain.GetAssemblies()) hasPaint ??= asm.GetType("FAModels.Mod", false)?.GetMethod("HasPaintSchemes", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
+        if (hasPaint == null) trimOff = true;   // an FAModels that cannot say which units have paints
+        log.Msg($"FANATIVE Armory memory: {(trimOff ? "every Armory model stays loaded" : $"the last {KEEP} Armory models stay loaded")}");
+    }
+    static void TrimArmory()
+    {
+        trimAt = 0; if (trimOff) return;
+        armoryShown.RemoveAll(x => x.root == null);
+        for (int i = 0; i < armoryUsed.Count - KEEP; i++)
+        {
+            var a = armoryUsed[i];
+            if (!armoryLoads.TryGetValue(a, out var h) || !h.IsDone || armoryShown.Any(x => x.addr == a) || armoryPending.Any(x => x.addr == a) || painted.Contains(a)) continue;
+            double mb = Weight(h); if (h.IsValid()) Addressables.Release(h);
+            armoryLoads.Remove(a); armoryUsed.RemoveAt(i--); if (armoryMats.Remove(a, out var ids)) litDone.ExceptWith(ids);
+            trimmed++; trimmedMb += mb; log.Msg($"FANATIVE Armory memory: {a} let go, {mb:F0} MB; {armoryLoads.Count} loaded, {painted.Count} of them stay (paint schemes), {trimmed} let go so far ({trimmedMb:F0} MB)");
+        }
+    }
+    static readonly HashSet<string> painted = new();
+    // textures as they lie in memory (with their smaller copies) and meshes
+    static double Weight(AsyncOperationHandle<GameObject> h)
+    {
+        double b = 0; var seen = new HashSet<int>(); if (h.Status != AsyncOperationStatus.Succeeded || h.Result == null) return 0;
+        foreach (var r in h.Result.GetComponentsInChildren<Renderer>(true))
+        {
+            var mesh = r.TryCast<SkinnedMeshRenderer>()?.sharedMesh ?? r.GetComponent<MeshFilter>()?.sharedMesh; if (mesh != null && seen.Add(mesh.GetInstanceID())) b += mesh.vertexCount * 48.0;
+            foreach (var m in r.sharedMaterials)
+                if (m != null) foreach (var n in new[] { "_BaseColorMap", "_NormalMap", "_MaskMap" })
+                    if (m.HasProperty(n) && m.GetTexture(n)?.TryCast<Texture2D>() is { } t && seen.Add(t.GetInstanceID())) b += t.width * (double)t.height * (t.format is TextureFormat.DXT1 or TextureFormat.DXT1Crunched or TextureFormat.BC4 ? .5 : 1) * (t.mipmapCount > 1 ? 4 / 3.0 : 1) * (t.isReadable ? 2 : 1);
+        }
+        return b / 1048576;
     }
     static Transform Holder(Transform t)
     {
@@ -575,9 +619,11 @@ public class Mod : MelonMod
                 foreach (var mt in r.sharedMaterials)
                 {
                     if (mt == null || !litDone.Add(mt.GetInstanceID())) continue;
+                    if (!armoryMats.TryGetValue(a, out var ids)) armoryMats[a] = ids = new(); ids.Add(mt.GetInstanceID());
                     BindLit(mt); mats++;
                 }
             }
+            armoryShown.Add((root, a)); if (hasPaint?.Invoke(null, new object[] { root }) is true) painted.Add(a); trimAt = Time.realtimeSinceStartup + 1f;
             var lg = root.GetComponent<LODGroup>(); if (lg != null) lg.enabled = false;   // one level now: always drawn
             if (newH.name.Contains("|whole")) whole.Add((root, a, Time.realtimeSinceStartup));
             var upr = root.GetComponent<Il2CppBrokenArrow.Client.Ecs.Spawn.UnitPrefabRoot>();
@@ -599,6 +645,7 @@ public class Mod : MelonMod
             if (watch.Count > 0) try { Probe(); } catch (Exception ex) { watch.Clear(); probe = false; log.Error($"FANATIVE probe first error, turned off: {ex}"); }
             if (armoryPending.Count > 0 && !armoryOff)
                 try { SwapArmory(); } catch (Exception ex) { armoryOff = true; armoryPending.Clear(); log.Error($"FANATIVE Armory swap first error, turned off (the Armory shows the battle models): {ex}"); }
+            if (trimAt > 0 && Time.realtimeSinceStartup >= trimAt && InMenu) try { TrimArmory(); } catch (Exception ex) { trimOff = true; log.Error($"FANATIVE Armory memory first error, turned off (every Armory model stays loaded): {ex}"); }
             switch (step)
             {
                 case Step.Wait:

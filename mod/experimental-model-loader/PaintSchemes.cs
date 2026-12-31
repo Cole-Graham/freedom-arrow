@@ -86,6 +86,12 @@ public partial class Mod
         return 0;
     }
 
+    // FANative asks before it lets an Armory model go: the scheme copies (paintMats) point to the textures of that model
+    // `live` holds only the units with paints, so every native model says here once, by its name, whether a unit that uses it has some. A name never seen: true, the model stays loaded.
+    static readonly Dictionary<string, bool> nativePaints = new();
+    static void NoteNative(GameObject root, string unit) { var n = root.name; if (n.StartsWith("FA_", StringComparison.Ordinal)) nativePaints[n] = HasPaint(unit) || nativePaints.TryGetValue(n, out var had) && had; }
+    public static bool HasPaintSchemes(GameObject root) => root == null || !nativePaints.TryGetValue(root.name, out var has) || has;
+
     // Called after a model is built for a unit (Apply) and when the player picks a scheme. Returns the number of renderers that show a scheme
     // sheet (0 for the default scheme).
     static bool HasPaint(string unit) => paintSchemes.TryGetValue(unit, out var l) && l is { Length: > 0 };
