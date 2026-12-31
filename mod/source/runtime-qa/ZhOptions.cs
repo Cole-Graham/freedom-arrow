@@ -315,6 +315,8 @@ static class ZhOptions
         ["Play a match, then open the settings from the in-game menu - your HUD shows up here and you can move its panels."]="先进行一场比赛，然后从游戏内菜单打开设置——你的界面会显示在这里，可以移动其中的面板。",
         ["Open the settings during a match to see your HUD here."]="在比赛中打开设置，即可在这里看到你的界面。",
         ["Drag a panel to move it  -  right-click a panel to put it back"]="拖动面板即可移动  -  右键面板将其复位",
+        ["Camera follows units"]="镜头跟随单位",
+        ["Zooming in with the mouse wheel over a unit makes the camera follow it (the game's own behaviour). Off: the wheel only zooms. Double-clicking a unit follows it either way."]="在单位上用滚轮拉近时，镜头会跟随该单位（游戏原版行为）。关：滚轮只缩放。无论开关，双击单位都会跟随。",
         ["Fire mission key changes ammo"]="火力任务键切换弹药",
         ["With the fire mission panel open, pressing the fire mission key again picks the next ammo type (the game's own behaviour). Off: the key only opens the panel; change the ammo with the panel's buttons."]="火力任务面板打开时，再次按下火力任务键会切换到下一种弹药（游戏原版行为）。关：该键只打开面板；请用面板上的按钮切换弹药。",
     };
