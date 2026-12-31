@@ -61,6 +61,26 @@ Set 0.2.200 has 384 battle models of vehicles and aircraft. All 384 use the old 
 - **Own:** skeleton, bone positions, skin weights, meshes, materials, detail levels, turret prefab, wreck, wheel, suspension and track links.
 - **Same as vanilla on purpose:** bone names, the order of parents, and the rest rotation of turret, gun and steering bones. The game's code expects these. They are the format, not a borrowed rig.
 
+## Movement in the Armory
+
+Our units must move in the Armory as vanilla units do: turrets turn, weapons deploy, doors open (Lateralus, 30 December 2026). The game does this itself when the prefab has the parts for it. No code of ours is needed.
+
+- **Idle turret and gun:** `AnimationHub` has a list `_demoState`, separate from the battle list `_gameState`. `AxisRandom` in it turns a bone a little to each side; `PositionRandom` moves one. `HideMesh` hides a part. 45 of the 90 DLC3 prefabs use the list.
+- **Doors, deploy, radar, reload:** an Animator with clips, and `AnimatorConnect` in `AnimationHub`, which names the trigger for each event (load, unload, radar on, aim, move, reload). In the Armory the game plays these triggers by itself (`TriggerRandomAnimationInHangar`). Three fields control it: `_hangarExcludedTriggers`, `_hangarOrderedTriggers` and `_hangarAnimationSpeed`.
+- **Examples to open:** `DLC3_BPM97` (doors), `DLC3_S400` (launcher and radar), `DLC3_2S43_Malva` (deploy, with its own `Hangar` clip).
+
+So the Armory prefab needs the same skeleton, Animator, clips and `AnimationHub` as the battle prefab. Make them once and use them in both.
+
+## Our own shader
+
+**Goal: a Freedom Arrow vehicle shader, built in our Unity project and shipped with the models, so that FANative no longer changes shaders.** Not made yet.
+
+- **What vanilla uses:** of 73 materials on the DLC3 vehicles and aircraft, 32 use `UnitV4_Camo`, 23 `UnitV3`, 15 `HDRP/Lit`, 3 an infantry shader. The first two are Shader Graphs made by Steel Balalaika.
+- **What we know:** all their inputs, from the exported project: colour, normal and mask sheets, metal, smoothness, shadow strength from the vertex colours, camouflage sheet with tiling, emission, fine detail, and dirt (`_DirtProgress`). The export has no graph inside, only compiled code. We have to build the graph ourselves and match it by eye beside a vanilla tank.
+- **Why FANative changes the shader today:** our project builds HDRP/Lit without an HDRP settings asset, so only one variant comes out. The exported project holds the game's settings (`HDRenderPipelineAsset`, plus medium and low). With the same settings our own shader should get every variant it needs.
+- **Keep the game's input names,** above all `_DirtProgress`, so that the game's dirt can work on our vehicles.
+- **Test:** one vehicle beside a vanilla one, in the Armory and in a match: day, night, fog, low and high settings, frame time.
+
 ## How to make one
 
 Unity 6000.3.24f1, HDRP 17.3, Addressables 2.9.1: the project `~/ba-native/fa-native`. Keep a vanilla vehicle of the same kind open beside yours and compare the Inspector, component by component.
@@ -79,6 +99,7 @@ Unity 6000.3.24f1, HDRP 17.3, Addressables 2.9.1: the project `~/ba-native/fa-na
 ### It is right when
 
 - The turret prefab, opened alone, shows the whole turret. The hull prefab, opened alone, shows no turret.
+- In the Armory it moves as a vanilla unit of its kind does.
 - Turning `turret_0` by hand in the editor turns the turret and its guns, and nothing else.
 - Nothing in the package comes from another vehicle: no stand-in body, turret, track or wreck.
 - There is no object named `FAM_*`, `FAO_*` or `FA_LOD*`.
@@ -90,12 +111,13 @@ Unity 6000.3.24f1, HDRP 17.3, Addressables 2.9.1: the project `~/ba-native/fa-na
 
 A package does not remove these today:
 
-- **Effects.** The exported project has only placeholders for the game's effects, so FANative fills in muzzle, smoke and death effects by name.
-- **Shaders.** The game ships several copies of HDRP/Lit; FANative gives our materials the copy that has the right programs.
+- **Effects.** The exported project has only placeholders for the game's effects, so FANative fills in muzzle, smoke and death effects by name. All our models together use 26 different ones; they could be made as our own VFX Graph effects later.
+- **Shaders.** The game ships several copies of HDRP/Lit; FANative gives our materials the copy that has the right programs. Ends with our own shader (above).
 
-- **Picking the Armory model.** The game knows one model per unit, so some code has to choose the Armory one. With complete prefabs it only has to choose; it must not move or attach parts. Not written yet: today's swap works on the `FAM_holder` layout only, and it does not cover turret prefabs.
+- **Picking the Armory model.** The game knows one model per unit, so some code has to choose the Armory one. With complete prefabs it only has to choose, at the moment the game loads the model, so the game then animates the Armory prefab itself; it must not move or attach parts. Not written yet: today's swap works on the `FAM_holder` layout only, and it does not cover turret prefabs.
 
 ## Document change log
 
 - 2026-12-30 18:15 PST (America/Los_Angeles) — New page: Lateralus's definition of native, the vanilla layout measured on DLC3, how ours differs, and the steps for a Unity package.
 - 2026-12-30 18:1x PST (America/Los_Angeles) — All units get their own rig and Unity files, old ones too (Lateralus); added `borrow-list.csv` and what "own" means.
+- 2026-12-30 18:2x PST (America/Los_Angeles) — Movement in the Armory (`_demoState`, `AnimatorConnect`) and the plan for our own shader (Lateralus).
