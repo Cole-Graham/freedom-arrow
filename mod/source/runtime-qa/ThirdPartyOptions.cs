@@ -22,6 +22,10 @@ namespace FreedomArrow;
 //   No player's setting or saved layout is changed: set HudEditors to true and all of it is back.
 // - Score panel stays put (Lateralus 29 Dec 2026, same thread, "Yes"): FlatIncomeMod.Layout.Heal pulls a panel back when part of it is off the screen and saves
 //   that shift for good. It checked the score panel every 2 s, also when nobody had moved it. Skipped for the score panel only, whatever HudEditors is.
+// - A changed row is saved at once (Osama 31 Dec 2026: the follow camera needs "an option to turn on and off"; Virgil V653). FlatIncomeMod hides the Apply button on our tab, because its own rows
+//   save at once, but the rows TeamVoice adds there (its own, HudQuick's, ours) wait for that button: Back threw the change away. SettingsPage.Pump runs every frame; the prefix looks at
+//   the number of waiting changes and does nothing while it is 0. Else, on our tab and with the mouse button up (a slider is saved when it is let go), it calls TeamVoice's own ApplyPending.
+//   On the game's own tabs nothing changes, their Apply button is there.
 // Logs: one install line per part with the patched method, the first time each part acts, the first error (that part then stays out).
 static class ThirdPartyOptions
 {
@@ -35,6 +39,7 @@ static class ThirdPartyOptions
 
     public static void Install(HarmonyLib.Harmony h)
     {
+        SaveAtOnce(h);
         Patch(h,"TeamVoice.SettingsPage","Ext",nameof(NoRow),"settings rows ArrowQueue Mode / CreateOpen, HudQuick EconomyBar not built");
         Patch(h,"HudQuick.Economy","Draw",nameof(NoEconomy),"economy bar not drawn");
         Patch(h,"FlatIncomeMod.CompactScorePanel","Update",nameof(NoCompactInReplay),"compact score panel off in replays");
@@ -56,6 +61,31 @@ static class ThirdPartyOptions
         var ours=new HarmonyMethod(typeof(ThirdPartyOptions),prefix){priority=Priority.First};   // First: before TeamVoice translates the rows
         if(post)h.Patch(m,postfix:ours);else h.Patch(m,prefix:ours);
         MelonLogger.Msg($"FREEDOM_ARROW_THIRD_PARTY_OPTIONS installed: {type}.{method} ({(post?"postfix":"prefix")}): {what}");
+    }
+
+    static Dictionary<string,object> waiting;static System.Reflection.FieldInfo ourTab,gameWaits;static System.Reflection.MethodInfo apply,button;static bool saveBroken,saveSaid;
+    static void SaveAtOnce(HarmonyLib.Harmony h)
+    {
+        try   // reading _pending starts TeamVoice.SettingsPage earlier than before: a failure there costs only this part
+        {
+            var page=AccessTools.TypeByName("TeamVoice.SettingsPage");
+            waiting=page==null?null:AccessTools.Field(page,"_pending")?.GetValue(null) as Dictionary<string,object>;ourTab=page==null?null:AccessTools.Field(page,"_inSpeer");apply=page==null?null:AccessTools.Method(page,"ApplyPending");
+            gameWaits=page==null?null:AccessTools.Field(page,"_gameChanges");button=page==null?null:AccessTools.Method(page,"SetApplyButton");
+            if(waiting==null||ourTab==null||apply==null||gameWaits==null||button==null){MelonLogger.Warning("FREEDOM_ARROW_THIRD_PARTY_OPTIONS TeamVoice.SettingsPage._pending/_inSpeer/ApplyPending/_gameChanges/SetApplyButton not found: changed rows on our tab still wait for Apply");return;}
+            Patch(h,"TeamVoice.SettingsPage","Pump",nameof(SaveChanged),"a changed row on our tab is saved at once");
+        }
+        catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_THIRD_PARTY_OPTIONS save at once not installed, changed rows on our tab still wait for Apply: "+(e.InnerException??e).Message);}
+    }
+    static void SaveChanged()
+    {
+        if(waiting.Count==0||saveBroken)return;
+        try
+        {
+            if(ourTab.GetValue(null) is not true||UnityEngine.InputSystem.Mouse.current?.leftButton.isPressed==true)return;
+            var rows=string.Join(", ",waiting.Keys);apply.Invoke(null,null);button.Invoke(null,new[]{gameWaits.GetValue(null)});   // the Apply button of the game's tabs stays lit only for the game's own waiting changes
+            if(!saveSaid){saveSaid=true;MelonLogger.Msg($"FREEDOM_ARROW_THIRD_PARTY_OPTIONS saved at once: {rows}");}
+        }
+        catch(Exception e){saveBroken=true;MelonLogger.Error("FREEDOM_ARROW_THIRD_PARTY_OPTIONS save at once: "+(e.InnerException??e).Message);}
     }
 
     static bool NoScoreShift(string __0)   // __0 = the panel's path; false = skip
