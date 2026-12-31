@@ -12,24 +12,31 @@ public static class UpdateNotice
     static bool gameUpdated;
     // Lateralus 17 Dec 2026 (Steam build 27471703 turned the mod off with only a log line): when the game binary no longer matches the
     // package, the main menu says so. This notice wins over the out-of-date notice. Called from Runtime.Apply's GameAssembly check.
-    // 18 Dec 2026 (Lateralus "go", thread 1583499670162907299): 8 players on older Steam builds were told to wait for an FA patch;
-    // they need to update Broken Arrow instead. These are the game builds before the one this package is pinned to.
-    static readonly HashSet<string> OlderGame=new(StringComparer.OrdinalIgnoreCase){
-        "b1203f10ed3af8495c4dca564add08020399ca2a3b0ab6aa29acce5f156f1bf7",   // Steam 27387233 (BA 1.5.0)
-        "e81cf51362576aa1a6260c4b9c9c25dd3c8c66b98b8c99e3fa56b37f3ce8ea90",   // Steam 27085931 (2 Dec 2026)
-    };
-    public static void GameUpdated(string gameHash=null)
+    // 31 Dec 2026 (Lateralus "Yes I want both", thread 1568104480459722894): the game's own version number is compared with "game_version" in
+    // compatibility.json. The list of older game files that stood here missed 1.5.0.1, so its players were told to wait for our patch.
+    public static void GameUpdated(string gameHash,string wanted)
     {
         if(gameUpdated)return;
         gameUpdated=true;
-        if(gameHash!=null&&OlderGame.Contains(gameHash))
+        string have=UnityEngine.Application.version;
+        var h=Parse(have);var w=Parse(wanted);
+        string kind;
+        if(h!=null&&w!=null&&Newer(w,h))
         {
-            Text="Your Broken Arrow is out of date. Close the game and update Broken Arrow in Steam; Freedom Arrow needs the latest game version.\n你的 Broken Arrow 版本过旧。请关闭游戏，在 Steam 中更新 Broken Arrow；Freedom Arrow 需要最新的游戏版本。";
-            MelonLogger.Warning("FREEDOM_ARROW_GAME_UPDATED_NOTICE: GameAssembly.dll is an older game build ("+gameHash[..8]+"); update-in-Steam notice shown in the main menu");
-            return;
+            kind="older game, update-in-Steam";
+            Text=$"Your Broken Arrow is out of date ({have}, Freedom Arrow needs {wanted}). Close the game and update Broken Arrow in Steam.\n你的 Broken Arrow 版本过旧（{have}，Freedom Arrow 需要 {wanted}）。请关闭游戏，在 Steam 中更新 Broken Arrow。";
         }
-        Text="Vanilla game updated. Freedom Arrow will not function until the FA developers release a compatibility patch.\n原版游戏已更新。在 FA 开发者发布兼容补丁之前，Freedom Arrow 无法运行。";
-        MelonLogger.Warning("FREEDOM_ARROW_GAME_UPDATED_NOTICE: GameAssembly.dll does not match this package; notice shown in the main menu");
+        else if(h!=null&&w!=null&&Newer(h,w))
+        {
+            kind="newer game, wait-for-patch";
+            Text="Vanilla game updated. Freedom Arrow will not function until the FA developers release a compatibility patch.\n原版游戏已更新。在 FA 开发者发布兼容补丁之前，Freedom Arrow 无法运行。";
+        }
+        else
+        {
+            kind="same or unknown version, check-the-files";
+            Text="Your Broken Arrow files are not the ones Freedom Arrow needs. Close the game and use Verify integrity of game files in Steam. If this stays, wait for a Freedom Arrow patch.\n你的 Broken Arrow 文件与 Freedom Arrow 所需的不一致。请关闭游戏，在 Steam 中验证游戏文件的完整性。如果仍然出现此提示，请等待 Freedom Arrow 补丁。";
+        }
+        MelonLogger.Warning($"FREEDOM_ARROW_GAME_UPDATED_NOTICE: GameAssembly.dll ({gameHash[..8]}) does not match this package; game {have}, needed {wanted}: {kind} notice shown in the main menu");
     }
     public static void Start(string installed)
     {

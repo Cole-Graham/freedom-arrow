@@ -1,5 +1,7 @@
 {
   "game_assembly_sha256": "b0c539d983b6bdeaa7d12e037c836489f92e76d328e1c545af1cd5cd024c90e6",
+  "game_version": "1.5.0.2",
+  "steam_build": 27569374,
   "source_plaintext_sha256": {
     "Units": "a9ce8930ecd1508c08d32e3a31e51f09ca07ab843c1eed7ab6ccb86bedda09c4",
     "AbilitiesJson": "89f841d235d86037519474e12766b4660ddf9c953a55d7393dd59708f6bc67d3",

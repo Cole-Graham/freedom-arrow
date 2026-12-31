@@ -7,7 +7,7 @@
 ## Steps
 
 1. **Get the new game files** in their own folder (GameAssembly.dll, global-metadata.dat, data.unity3d, the regenerated Il2CppAssemblies). Keep the older folders; the comparison needs them.
-2. **Update the pins and rebuild every DLL** against the new files: three `compatibility.json`, `InterceptLead.GameHash`, the camera zoom addresses. Compare the 24 data tables, and list each vanilla change next to our own value (`steam-27387233.md` shows how).
+2. **Update the pins and rebuild every DLL** against the new files: three `compatibility.json` (the one in `UserData/FreedomArrow` also has `game_version` and `steam_build`: the menu message and the launcher tell a player with an older game to update in Steam by these two), `InterceptLead.GameHash`, the camera zoom addresses. Compare the 24 data tables, and list each vanilla change next to our own value (`steam-27387233.md` shows how).
 3. **Sweep the hooks.** Make a `dump.cs` of the new build with Il2CppDumper (it must read metadata version 39), then:
    ```
    python tools/game-update/hook_sweep.py sweep --old OLD_GAME OLD_DUMP --new NEW_GAME NEW_DUMP --package LAST_GAMEPLAY.bamod --ilspy ILSPYCMD

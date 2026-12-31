@@ -707,7 +707,7 @@ public class Runtime : MelonMod
             string gameHash=Sha(File.ReadAllBytes(assembly));
             if (gameHash != compatibility["game_assembly_sha256"].GetValue<string>())
             {
-                try { UpdateNotice.GameUpdated(gameHash); } catch (Exception n) { MelonLogger.Warning("FREEDOM_ARROW_GAME_UPDATED_NOTICE off: "+n.Message); }
+                try { UpdateNotice.GameUpdated(gameHash,(string)compatibility["game_version"]); } catch (Exception n) { MelonLogger.Warning("FREEDOM_ARROW_GAME_UPDATED_NOTICE off: "+n.Message); }
                 throw new InvalidDataException("GameAssembly build mismatch");
             }
             var schema=JsonNode.Parse(File.ReadAllText(Path.Combine(Root,"reference-schema.json"))).AsObject();
