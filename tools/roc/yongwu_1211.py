@@ -10,7 +10,7 @@ Option Cost = default + 30, so the card costs 30 more than the M60A3 TTS. Armour
 variant in tools/roc/models/roc-models.json (option name below). Runs after every other ROC row."""
 CARD, CHEETAH = 'ROC M60A3 TTS', 'ROC Cheetah 105'
 NAME, HUD, PLUS = 'ROC M60A3 Yongwu', 'Yongwu', 30
-ROUNDS = {'TC113 105mm APFSDS': 21, 'TC113 105mm Canister': 42}
+ROUNDS = {'TC113 APFSDS': 21, 'TC113 Canister': 42}
 # Tim Gery 11 Dec 07:4x #roc: "Change the front armor to 500 KE / 700 HEAT" (was 500 / 500).
 ARMOR = {'KinArmorFront': 500, 'HeatArmorFront': 700}
 M85, M2 = 83, 18
@@ -30,7 +30,7 @@ def apply(t, g, ok, rec):
     mt = dflt['Turret0Id']
     (cup,) = [T[r['TurretId']] for r in rows('TurretUnitsJson', UnitId=uid) if T[r['TurretId']].get('ParentTurretId') == mt]
     ok(U[uid]['ModelFileName'] == 'US_M60' and dflt['UIName'] == 'M60A1' and dflt['IsDefault'] and not any(o.get('Name') == NAME for o in O.values() if o)
-       and W[xt]['HUDName'].strip() == 'XT112' and not W[xt]['AutoLoaded'] and W[M2]['HUDName'].strip() == 'M2 Browning'
+       and W[xt]['HUDName'].strip() == 'XT112 105mm' and not W[xt]['AutoLoaded'] and W[M2]['HUDName'].strip() == 'M2 Browning'
        and sorted(x['WeaponId'] for x in rows('TurretWeaponsJson', TurretId=cup['Id'])) == [M85], (NAME, 'M60A3 TTS turret slot, M85 cupola, manual XT112'))
     # turrets: copies of the M60A3 main turret (stand-in model kept) and cupola; XT112 in place of the 105 mm, M2 in place of the M85
     gun = [x['WeaponId'] for x in rows('TurretWeaponsJson', TurretId=mt) if W[x['WeaponId']]['HUDName'].strip() != 'M240']
@@ -58,7 +58,7 @@ def apply(t, g, ok, rec):
     main = {A[r['AmmunitionId']]['HUDName'].strip(): r['Quantity'] * (A[r['AmmunitionId']].get('HUDMultiplier') or 1) for r in rows('WeaponAmmunitionsJson', UnitId=uid, WeaponId=xt)}
     a = t['ArmorsJson'][arm]; o = O[oid]
     opts = [(x['UIName'], x['Cost'], bool(x['IsDefault'])) for x in sorted(rows('OptionsJson', ModificationId=slot['Id']), key=lambda x: x['Order'])]
-    ok(TW(nt) == ['M240', 'XT112'] and TW(nk) == ['M2 Browning'] and TW(mt) != TW(nt) and T[nk]['ParentTurretId'] == nt and not T[nt]['IsDefault']
+    ok(TW(nt) == ['M240', 'XT112 105mm'] and TW(nk) == ['M2 Browning'] and TW(mt) != TW(nt) and T[nk]['ParentTurretId'] == nt and not T[nt]['IsDefault']
        and T[nt]['ModelFileName'] == T[mt]['ModelFileName'] and main == ROUNDS and sum(main.values()) == 63
        and all(a[k] == v for k, v in ARMOR.items()) and all(a[k] == t['ArmorsJson'][dflt['ArmorId']][k] for k in a if k not in (*ARMOR, 'Id', 'Name', 'IsDefault'))
        and opts == [('M60A1', dflt['Cost'], True), (HUD, dflt['Cost'] + PLUS, False)] and o['ReplaceUnitId'] == 0 and not o.get('MobilityId')

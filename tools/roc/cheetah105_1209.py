@@ -14,12 +14,12 @@ MK19_TURRETS = {903, 904}
 # Tim Gery 9 Dec 03:5x (#roc): "The M68A2 on the Cheetah 105 has been renamed the XT112 and converted to manual loading, with a reload time of
 # 4-5 seconds". The Cheetah gets its own copy of the M68A2 (weapon 24 is shared with the Stryker MGS): HUDName 'XT112', AutoLoaded False,
 # MagazineReloadTime 4-5 s (MGS 6-7 s). Its turret 30 and M2 swivel 108 are copied too (as roc.py M41D_FCS), so the MGS keeps the M68A2.
-GUN = {'old': 'M68A2 105mm', 'Name': 'ROC MainGun 105 Cheetah XT112', 'HUDName': 'XT112', 'AutoLoaded': False,
+GUN = {'old': 'M68A2 105mm', 'Name': 'ROC MainGun 105 Cheetah XT112', 'HUDName': 'XT112 105mm', 'AutoLoaded': False,
        'MagazineReloadTimeMin': 4.0, 'MagazineReloadTimeMax': 5.0}
 # Tim Gery 9 Dec 04:0x (#roc): "The M900A1 round for the Cheetah 105 has been renamed the XT112 105mm APFSDS; its armor-piercing capability is
 # now 400mm at close range and 350mm at long range". Own copy of the MGS M900A1 round (shared with the Stryker MGS).
 # Tim Gery 9 Dec 04:1x (#roc): "The M900A1 round for the Cheetah 105 has been renamed the TC113 105mm APFSDS" (was 'XT112 105mm APFSDS').
-APFSDS = {'old': 'M900A1 APFSDS', 'Name': 'ROC Round 105 Cheetah TC113 APFSDS', 'HUDName': 'TC113 105mm APFSDS',
+APFSDS = {'old': 'M900A1 APFSDS', 'Name': 'ROC Round 105 Cheetah TC113 APFSDS', 'HUDName': 'TC113 APFSDS',
           # Tim Gery 10 Dec 02:2x (#roc): "Adjust the penetration values for the TC113 105mm APFSDS to 450mm at close range and 400mm at long range" (was 400 / 350).
           # Tim Gery 11 Dec 03:5x (#roc): "The penetration of the TC113 APFSDS ammunition for the Cheetah 105 has been changed to 375mm (long
           # range) and 425mm (short range)" (was 450 / 400).
@@ -29,11 +29,12 @@ APFSDS = {'old': 'M900A1 APFSDS', 'Name': 'ROC Round 105 Cheetah TC113 APFSDS', 
 # Own copy of the HESH round (shared with the Stryker MGS): GroundRange 400 raw = 800 m on the card (card metres = raw x 2), penetration 30
 # close and long, Damage 16, ArmorTargeted 1 = kinetic armour (a canister is not a shaped or squash-head charge; HESH is 2 = HEAT). TargetType
 # 39 (ground, infantry, vehicle, ship), ResupplyTime, SupplyCost, quantity, blast radius, stress and trajectory stay the HESH's.
-CANISTER = {'old': 'M393A1 HESH', 'Name': 'ROC Round 105 Cheetah TC113 Canister', 'HUDName': 'TC113 105mm Canister',
+CANISTER = {'old': 'M393A1 HESH', 'Name': 'ROC Round 105 Cheetah TC113 Canister', 'HUDName': 'TC113 Canister',
             # Tim Gery 11 Dec 03:1x (#roc): "Increase the penetration of TC113 canister ammunition to 50mm" (was 30 close and long).
             # Tim Gery 11 Dec 03:5x: "damage of the TC113 Canister ... changed to 14" (was 16); 20 Dec 04:04 (#roc): "Reduce the ammunition damage of
-            # the TC113 Canister to 12". Osama 30 Dec 2026 03:2x (Virgil V445): "ROC TC113 should be 10 damage", then "actually 11 damage is fine"
-            'PenetrationAtMinRange': 50.0, 'PenetrationAtGroundRange': 50.0, 'Damage': 11.0, 'ArmorTargeted': 1,
+            # the TC113 Canister to 12". Osama 30 Dec 2026 03:2x (Virgil V445): "ROC TC113 should be 10 damage", then "actually 11 damage is fine";
+            # 21:13 "canister shot back to 12 damage" (Virgil V575). 21:14: the gun carries the calibre ("XT112 105mm"), its rounds do not, so that "TC113 Canister" shows whole on the card
+            'PenetrationAtMinRange': 50.0, 'PenetrationAtGroundRange': 50.0, 'Damage': 12.0, 'ArmorTargeted': 1,
             # Tim Gery 9 Dec 04:2x (#roc): "Changed TC113 105mm Canister to Kinetic Armor-Piercing; removed 'Blast and Spread.'": no blast area
             # (HESH 10/10 raw = 20 m on the card). Dispersion stays 1.8 / 1.5, the gun's normal aim spread, the same as the APFSDS.
             # Tim Gery 10 Dec 02:2x (#roc): "Equip the TC113 105mm Canister 3m with a proximity fuze. Change the blast radius to 25m. Update the
@@ -50,7 +51,7 @@ COPIES = ('UnitAbilitiesJson', 'SensorUnitsJson', 'TurretUnitsJson', 'WeaponAmmu
 
 # Tim Gery 9 Dec 04:3x (#roc): "The ammunition loadout for the Cheetah 105 has been changed to: 16 rounds of TC113 105mm APFSDS / 17 rounds of
 # TC113 105mm Canister" (was 6 / 12). Card rounds = Quantity x HUDMultiplier; the quantity is set from the card number.
-CARD_ROUNDS = {'TC113 105mm APFSDS': 16, 'TC113 105mm Canister': 17}
+CARD_ROUNDS = {'TC113 APFSDS': 16, 'TC113 Canister': 17}
 
 def apply(t, g, ok, rec):
     U = t['Units']
@@ -132,7 +133,7 @@ def apply(t, g, ok, rec):
     ok(sorted(r['TurretId'] for r in rows('TurretUnitsJson', UnitId=uid)) == sorted([nt, nk]) and T[nk]['ParentTurretId'] == nt
        and T[nt]['ModelFileName'] == T[30]['ModelFileName'] and not rows('WeaponAmmunitionsJson', UnitId=uid, WeaponId=gw)
        and all(W[nw][k] == v for k, v in GUN.items() if k != 'old') and W[gw]['HUDName'].strip() == GUN['old'] and W[gw]['AutoLoaded'] is True
-       and (W[gw]['MagazineReloadTimeMin'], W[gw]['MagazineReloadTimeMax']) == (6.0, 7.0) and guns.count('XT112') == 2 and GUN['old'] not in guns,
+       and (W[gw]['MagazineReloadTimeMin'], W[gw]['MagazineReloadTimeMax']) == (6.0, 7.0) and guns.count('XT112 105mm') == 2 and GUN['old'] not in guns,
        (NAME, 'XT112 readback, MGS M68A2 unchanged', guns))
     AM = t['AmmunitionsJson']
     (ap,) = [r for r in rows('WeaponAmmunitionsJson', UnitId=uid, WeaponId=nw) if AM[r['AmmunitionId']]['HUDName'].strip() == APFSDS['old']]
