@@ -141,11 +141,21 @@ namespace FreedomArrow
             var fails = new SortedDictionary<string, (int n, string first)>(); void Fail(string rule, string what) { var f = fails.GetValueOrDefault(rule); fails[rule] = (f.n + 1, f.first ?? what); }
             if (Environment.GetEnvironmentVariable("TUNE") is { Length: > 0 } tuned) Tune.Read(JsonDocument.Parse("{\"tune\":{" + tuned + "}}").RootElement, Console.WriteLine);   // numbers of the server for this run
             var stats = new Dictionary<int, Dictionary<string, double>>(); var decks = new HashSet<string>(); int bots = 0; bool free = Environment.GetEnvironmentVariable("PLUS") == "4", full = free || Environment.GetEnvironmentVariable("PLUS") == "3", requests = full || Environment.GetEnvironmentVariable("PLUS") == "2";   // PLUS=2: the LLM's team with a request for a random unit every minute; PLUS=3: with a list that is never empty; PLUS=4: the same, and the general has his own half of the money (AiBuy.Free)
+            // CHOSEN=file: decks of players ([[times, {country, specs, cards: [{unit, ride, mods, ridemods}]}]]) instead of drawn ones, one bot each (Osama 31 Dec 2026: "I want the players to be able to choose their own decks for the AI"). Counts what a player's deck does to the rules
+            var chosen = Environment.GetEnvironmentVariable("CHOSEN") is { Length: > 0 } cf ? JsonDocument.Parse(File.ReadAllText(cf)).RootElement.EnumerateArray().Select(x => x[1]).Where(x => x.GetProperty("country").GetInt32() is 1 or 2 or 4).ToList() : null; int next = 0; var stuck = new List<string>(); if (chosen != null) matches = (chosen.Count + 2) / 3;
             for (int m = 0; m < matches; m++)
-                foreach (int country in new[] { 1, 2, 4 })
+                foreach (int country0 in new[] { 1, 2, 4 })
                 {
+                    if (chosen != null && next >= chosen.Count) break; int country = chosen == null ? country0 : chosen[next].GetProperty("country").GetInt32();
                     var rng = new System.Random(m * 10 + country); var live = db.Specs.Where(s => s.country == country).Select(s => s.id).ToList();
                     var specs = AiDeck.PickSpecs(db, live, Profiles[country], rng, out var prof); var cards = AiDeck.Build(db, specs, country, true, out var log); bots++;
+                    if (chosen != null)
+                    {
+                        var d = chosen[next++]; List<int> L(JsonElement x, string f) => x.TryGetProperty(f, out var v) ? v.EnumerateArray().Select(y => y.GetInt32()).ToList() : new(); specs = L(d, "specs"); prof = "chosen by a player";
+                        var given = d.GetProperty("cards").EnumerateArray().Select(x => new AiDeck.DeckCard { Unit = x.GetProperty("unit").GetInt32(), Ride = x.TryGetProperty("ride", out var r) ? r.GetInt32() : 0, Opts = L(x, "mods"), RideOpts = L(x, "ridemods") }).ToList();
+                        cards = AiDeck.FromDeck(db, given, specs, out log); if (cards.Count == 0) { stuck.Add($"deck {next}: {log}"); bots--; continue; }
+                        foreach (var c in cards) { var g = given.Where(x => x.Unit == c.U.Id).ToList(); if (g.Count == 0) Fail("chosen: only units of the deck", c.U.Name); if (c.Items != null && !g.Any(x => x.Opts.Where(o => AiFacts.Slots(c.U.Id).Any(sl => sl.Options.Any(y => y.Id == o))).All(o => c.Items.Any(i => i.opt == o)))) Fail("chosen: the loadout of the deck", c.U.Name); if (c.PlusOnly) Fail("chosen: every bot may buy the card", c.U.Name); }
+                    }
                     string deck = string.Join("+", specs.OrderBy(x => x)); if (decks.Add(country + ":" + deck) && verbose) Console.WriteLine($"deck {deck} ({prof}): {log}");
                     var buy = new AiBuy(cards, rng) { Plus = Environment.GetEnvironmentVariable("PLUS") is "1" or "2" or "3" or "4", Free = free }; var units = new List<Unit>(); float money = 1500f, stock = 0f, idle = 0f, worst = 0f; var pending = new List<(float t, float kg)>(); AiCard cover = null; float coverAt = 0f;
                     double S(string k, double v) { if (!stats.TryGetValue(country, out var d)) stats[country] = d = new(); return d[k] = d.GetValueOrDefault(k) + v; }
@@ -190,6 +200,7 @@ namespace FreedomArrow
                     if (lrDeck && buy.LrBought == 0) Fail("3 every bot gets a long-range SAM", who);
                 }
             foreach (var (co, d) in stats) { double n = d["bots"]; Console.WriteLine($"country {co}: per bot in 20 min: {string.Join(", ", d.Where(k => k.Key != "bots").OrderBy(k => k.Key).Select(k => $"{k.Key} {k.Value / n:0.#}"))}"); }
+            if (stuck.Count > 0) Console.WriteLine($"{stuck.Count} deck(s) without a card a bot can play: {string.Join(" / ", stuck.Take(5))}");
             Console.WriteLine($"{bots} bots, {decks.Count} different decks, {fails.Count} rule(s) failed"); foreach (var f in fails) Console.WriteLine($"FAIL rule {f.Key}: {f.Value.n} times, first: {f.Value.first}");
             return fails.Count == 0 ? 0 : 1;
         }

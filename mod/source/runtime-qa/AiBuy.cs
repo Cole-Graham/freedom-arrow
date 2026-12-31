@@ -28,7 +28,7 @@ internal sealed class AiBuy
         public bool EnemyArtillery, NoPlanes, PlanesAbout; public int SamsKnown, PlanesUp, MateSeads, MateFresh;   // PlanesAbout: an enemy plane was seen in the last 3 min. SamsKnown: long-range SAMs of the enemy known alive. MateSeads: SEAD planes of the team's other bots that are up or just bought: one group at a time, not one for each bot. MateFresh: those of them a strike plane can still fly behind, over 80 % of their fuel left or just bought
            // NoPlanes: the bot lost planes a short while ago
     }
-    internal sealed class Buy { public AiCard Card; public bool Must, Guard, Sent; public AiUnit Ride; public int RidePrice; public (int mod, int opt) RideItem; public bool RideArmed; public List<AiCard> Extra = new(); public int Cost; public float SupplyKg; public string Why = ""; public bool Scout, FrontAa; public int For, Got = 1; public Request Req; }   // Got: how many of the request it brings
+    internal sealed class Buy { public AiCard Card; public bool Must, Guard, Sent; public AiUnit Ride; public int RidePrice; public (int mod, int opt) RideItem; public List<(int mod, int opt)> RideItems; public bool RideArmed; public List<AiCard> Extra = new(); public int Cost; public float SupplyKg; public string Why = ""; public bool Scout, FrontAa; public int For, Got = 1; public Request Req; }   // Got: how many of the request it brings
     // what the general asked for (Osama 23 Dec 2026: "he can request units to buy given the situation"). For: the group of the bot it joins. After the long-range SAM, the AA helicopter and the scouts; the
     // rules in Allowed hold for it too. Done and refused requests go back to him in the next state
     // Opening: the shopping list of the deployment phase (Osama 23 Dec 2026: "it should probably do the opening purchase and opener too that's the most important"); later answers add to it, they do
@@ -267,10 +267,10 @@ internal sealed class AiBuy
             // anti-tank and recon teams ride a vehicle that can resupply infantry when one costs at most 25 more: it parks behind their building
             if (!ifv && c.R is AiRole.AT or AiRole.Recon) b.Ride = c.Rides.FirstOrDefault(r => AiFacts.Supply(r.Id) && AiDeck.Price(r) <= AiDeck.Price(c.Rides[0]) + 25) ?? b.Ride;
             if (q != null) b.Ride = c.Rides.FirstOrDefault(r => string.Equals(r.Name.Trim(), q.Ride, StringComparison.OrdinalIgnoreCase)) ?? c.Rides.FirstOrDefault(r => Named(r.Name, q.Ride)) ?? c.Rides.Where(r => AiDeck.Price(r) <= AiDeck.Price(c.Rides[0]) + 50).OrderByDescending(r => AiFacts.Fast(r.Id)).ThenByDescending(r => AiFacts.Cannon(r.Id).has).First();   // his ride does not take this squad: a fast one before a tracked one (match g39: ZBL-08 asked for, ZBD-04A came, 45 s later at the zones)
-            b.RidePrice = AiDeck.Price(b.Ride);
+            b.RidePrice = AiDeck.Price(b.Ride) + c.RideExtra; b.RideItems = c.RideItems;   // a chosen deck: its transport as it is in the deck
             // The LLM's team: line squads and anti-tank teams ride something with an autocannon (Osama 23 Dec 2026: "the AI needs to buy less transports that only have HMGs and buy proper armed IFV's like ones with
             // autocannons at the very least"), also when the general asked for one with a machine gun, as long as it costs at most 50 more than the cheapest ride. The gun may be a loadout option (AiFacts.Cannon)
-            if (AiRules.CannonRides.On(Plus) && c.R is AiRole.Inf or AiRole.AT && !(only && q.Ride != "" && Named(b.Ride.Name, q.Ride)))
+            if (c.RideItems == null && AiRules.CannonRides.On(Plus) && c.R is AiRole.Inf or AiRole.AT && !(only && q.Ride != "" && Named(b.Ride.Name, q.Ride)))
             {
                 (AiUnit ride, int price, (bool has, int mod, int opt, int extra) gun) With(AiUnit r) { var g = AiFacts.Cannon(r.Id); return (r, AiDeck.Price(r) + g.extra, g); }
                 var mine = With(b.Ride); if (!mine.gun.has) { var armed = c.Rides.Select(With).Where(x => x.gun.has && x.price <= AiDeck.Price(c.Rides[0]) + 50).OrderBy(x => x.price).ToList(); if (armed.Count > 0) mine = Any(armed.Where(x => x.price <= armed[0].price + 15).ToList()); }

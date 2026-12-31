@@ -66,6 +66,7 @@ static class DeckFolder
     }
     static void Before(DeckService __instance)
     {
+        BotDecks.Service=__instance;
         string vanilla=__instance.DecksFolderPath,trash=__instance._deckTrashPath;
         if(string.IsNullOrEmpty(vanilla)||Path.GetFileName(vanilla.TrimEnd('/','\\'))==Sub)return;
         string mod=Path.Combine(vanilla,Sub);

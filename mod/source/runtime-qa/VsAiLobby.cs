@@ -94,7 +94,7 @@ static class VsAiLobby
                 }
                 else if(Time.unscaledTime-createAt>120f)createAt=-1f;
             }
-            Forget();if(Current)Slots();
+            BotDecks.InLobby(LobbyId());Forget();if(Current)Slots();
             if(LobbyId()!=0){Names();BotCards();}
         }
         catch(Exception e){Err("tick",e);}
@@ -241,6 +241,7 @@ static class VsAiLobby
         {
             if(sv==null||!sv.isActiveAndEnabled)continue;
             if(sv.Status!=LobbySlotStatus.OccupiedByBot&&removeButtons.TryGetValue(sv.Pointer,out var x)&&x!=null&&!x.WasCollected&&x.activeSelf)x.SetActive(false);   // X only on bot slots
+            if(sv.Status!=LobbySlotStatus.OccupiedByBot)BotDecks.Hide(sv);
             if(sv.Status==LobbySlotStatus.Free&&sv.EmptySlot is {} es&&es.BotButton is {} add)
             {
                 if(!add.gameObject.activeSelf)add.gameObject.SetActive(true);
@@ -262,6 +263,7 @@ static class VsAiLobby
                     foreach(var b2 in new[]{es2._lockButton,es2._unlockButton})
                         if(b2!=null&&b2.gameObject.activeSelf)b2.gameObject.SetActive(false);
                 RemoveButton(sv,()=>RemoveBot(side,idx));
+                BotDecks.Button(sv,side,idx);
                 if(bs.KickButton is {} kick)Wire(kick,()=>RemoveBot(side,idx));
             }
         }
@@ -333,6 +335,7 @@ static class VsAiLobby
     {
         var l=Lobby();if(l==null||!l.IsHost)return;
         l.ChangeSlotStatus(side,idx,LobbySlotStatus.Free,0,0);added.Remove($"{side}|{idx}");
+        BotDecks.Forget(side,idx);
         if(removes++<6)Say($"bot removed: {side} slot {idx} ({why})");
     }
     // a bot name index not used by another bot in this lobby (dev.7: every bot got name 0)

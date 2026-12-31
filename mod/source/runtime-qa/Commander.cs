@@ -188,7 +188,7 @@ internal static partial class Commander
             // the nation buttons of the lobby (Lateralus 28 Dec 2026), without a choice there the host's nation for his team and a drawn one for the other: BotNations.cs
             bool own = side == (me?.TeamSide.ToString() ?? "Alpha"); int slotNo = int.Parse(slot.Split('|')[1]);
             b.Country = offlineTest ? BotNations.Offline(own, hostCountry) : VsAiLobby.BotNation(p.TeamSide, slotNo, own, hostCountry);
-            BuildDeck(db, b);
+            BuildDeck(db, b, offlineTest ? null : BotDecks.Of(slot));
             b.SpawnPoint = SpawnPointFor(b.TeamUid, out b.Spawn); SpawnPointFor(b.EnemyTeamUid, out b.EnemySpawn); SpawnPoints(b); b.Index = bots.Count(x => x.Side == side);
             // Home is a ground spawn (Osama 23 Dec 2026, Dam: "they did buy them but sent them the wrong way?"). SpawnPointFor takes the team's first spawn point in the file, on Dam for Alpha the one for planes, thousands off the map:
             // the front line, the depots and all three long-range SAMs were placed on the way there. The normal AI still has it, until Osama or Lateralus want it changed
@@ -226,10 +226,21 @@ internal static partial class Commander
         public AiUnit Get(int id) { if (units.TryGetValue(id, out var a)) return a; try { return Of(db.GetUnitById(id, false)); } catch { return null; } }
     }
     static GameDb gameDb;
-    static void BuildDeck(DataBaseService db, Bot b)
+    static void PlanFor(Bot b) => b.Plan = new AiBuy(b.Cards, rng) { Plus = b.Group.Plus, Bot = b.Uid, Limit = id => LimitOf(b, id) };
+    static void BuildDeck(DataBaseService db, Bot b, string chosen)
     {
         gameDb ??= new GameDb(db); var names = new Dictionary<int, string>();
         foreach (var s in Each(db.GetSpecializationsByCountryId(b.Country))) if (s != null && s.ShowInHangar && !AiDeck.InDevelopment(s.Id, (s.Name ?? "") + " " + (s.UIName ?? ""))) names[s.Id] = s.Name ?? "";
+        // the deck the host chose for this bot in the lobby (BotDecks.cs); anything wrong with it: the bot gets a drawn deck as always
+        if (chosen != null)
+            try
+            {
+                var d = DeckCodes.Decode(chosen); var cs = AiDeck.FromDeck(gameDb, d.Cards.Select(k => new AiDeck.DeckCard { Unit = k.Unit, Ride = k.Transport, Opts = k.Mods, RideOpts = k.TransportMods }), new List<int> { d.Spec1, d.Spec2 }, out string said);
+                if (!cs.Any(c => c.U.Infantry || c.U.Vehicle)) throw new InvalidOperationException("no ground unit in it a bot can play");
+                b.Country = d.Country; b.Specs = new[] { d.Spec1, d.Spec2 }; b.Deck = "chosen by the host"; b.Cards.AddRange(cs); PlanFor(b);
+                Log($"bot {b.Uid}: deck chosen by the host, country {d.Country}, specs {d.Spec1}+{d.Spec2}: {said}"); return;
+            }
+            catch (Exception e) { b.Cards.Clear(); Log($"bot {b.Uid}: the deck the host chose can not be used ({e.Message}), a drawn one instead"); }
         // vanilla's bot profiles (AiConfig.AiProfilePresets, Russia and USA only) are spec 11 "Editor" (hidden) + one real spec; China has FA's own pairs
         var profiles = new List<(string name, int a, int b)>();
         try { var all = Il2CppBrokenArrow.Client.Ecs.Configs.GameConfig.Instance?.AiConfig?.AiProfilePresets; if (all != null) foreach (var p in all) if (p != null && (int)p.Country == b.Country) profiles.Add((p.TechName, p.Spec2Id, 0)); }
@@ -246,7 +257,7 @@ internal static partial class Commander
             if (same.All(names.ContainsKey)) { pick = same; profile = "fixed by the test"; } else Log($"bot {b.Uid}: test deck {string.Join("+", same)} is not possible for country {b.Country}, a random one instead");
         }
         if (AiRules.PlaneBudget.On(b.Group.Plus) && profile != "fixed by the test") pick = AiDeck.WithBombs(gameDb, names.Keys.ToList(), pick, b.Country, rng, ref profile);
-        b.Deck = string.Join(" + ", pick.Select(s => names[s])); b.Cards.AddRange(AiDeck.Build(gameDb, pick, b.Country, true, out string log)); b.Plan = new AiBuy(b.Cards, rng) { Plus = b.Group.Plus, Bot = b.Uid, Limit = id => LimitOf(b, id) }; b.Specs = pick.ToArray();
+        b.Deck = string.Join(" + ", pick.Select(s => names[s])); b.Cards.AddRange(AiDeck.Build(gameDb, pick, b.Country, true, out string log)); PlanFor(b); b.Specs = pick.ToArray();
         Log($"bot {b.Uid}: deck '{b.Deck}' (bot profile {profile}, specs {string.Join("+", pick)}): {log}");
     }
     internal static IEnumerable<T> Each<T>(Il2CppSystem.Collections.Generic.IEnumerable<T> src)
@@ -973,7 +984,7 @@ internal static partial class Commander
         if (card.R == Role.Supply) unit.Cargo.Supply = Mathf.RoundToInt(buy.SupplyKg);
         if (buy.Ride != null)
         {
-            var t = Make(buy.Ride.Id, (UnitCategoryType)buy.Ride.Category); if (buy.RideItem.mod > 0) t.Items.Add(new ModDataItem { ModID = buy.RideItem.mod, OptionID = buy.RideItem.opt }); t.Cargo.Slots.Add(unit); foreach (var e in buy.Extra) t.Cargo.Slots.Add(Of(e)); unit = t;
+            var t = Make(buy.Ride.Id, (UnitCategoryType)buy.Ride.Category); if (buy.RideItem.mod > 0) t.Items.Add(new ModDataItem { ModID = buy.RideItem.mod, OptionID = buy.RideItem.opt }); if (buy.RideItems != null) foreach (var (mod, opt) in buy.RideItems) t.Items.Add(new ModDataItem { ModID = mod, OptionID = opt }); t.Cargo.Slots.Add(unit); foreach (var e in buy.Extra) t.Cargo.Slots.Add(Of(e)); unit = t;
         }
         var list = new Il2CppSystem.Collections.Generic.List<UnitModData>(); list.Add(unit); if (buy.Ride == null) foreach (var e in buy.Extra) list.Add(Of(e));   // a flight starts together
         b.Sink = new NodeSpawnMultiUnits(); b.Sink.Units = new Il2CppBrokenArrow.ScriptEngine.Editor.Properties.UnitObject(0); b.Sink.Assign = false; b.SinkAt = Time.unscaledTime; b.PendingRole = card.R; b.Bought = buy;
