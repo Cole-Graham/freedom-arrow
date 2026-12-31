@@ -1,5 +1,7 @@
 # Adding a new unit model (native)
 
+> **This is the older `.fam` path. New vehicles are made as a Unity package, the vanilla way: `vanilla-unity-package.md`** (Lateralus, 30 December 2026). The unit data, dev-only list, packing and gates below still apply.
+
 **A new unit model ships only as a native model: a Unity prefab in one of our native sets, loaded by the game itself.** A `models.json` entry is the build input, not the way the unit ships (Lateralus, 19 December 2026; `AGENTS.md`, "No new units through FAModels"). This page is the path one new unit takes, written from the first run: TEST RU Object 195, 19 December 2026.
 
 Two checks stop a model build that skips a step:
@@ -122,3 +124,4 @@ Osama saw both in his game ("the fuel tanks and shovels move with the turret"). 
 - 2026-12-27 16:4x PST (America/Los_Angeles) - Battle triangle and texture limit of 1.25x vanilla named; `perf_gate.gate` needs the unit rows for it (Lateralus).
 - 2026-12-28 12:32 PST (America/Los_Angeles) - The dev-only list also gives the DEV tag; ROC is on it; no DEV or TEST in names (Lateralus).
 - 2026-12-29 10:2x PST (America/Los_Angeles) - Object 195 is off the dev-only list and ships from 1.0.0 (Lateralus). The next release native sets must be built with the new list: rc.1's do not hold the model.
+- 2026-12-30 18:15 PST (America/Los_Angeles) — Marked as the older path; new vehicles follow `vanilla-unity-package.md` (Lateralus).
