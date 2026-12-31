@@ -7,7 +7,7 @@ What it checks, per bundle with a unit model (the largest LODGroup):
 - levels:  the last detail level has at most far_pieces pieces (native_pack.py adds a one-piece far level) - dev.14.
 - pieces:  renderers per level 0-2 within the budget for the unit's model (default or per-model limit) - dev.13 packing.
 - pivots:  animated parts (FAA| wheels, doors, guns) per model within the budget - each is written every frame (dev.15/16).
-- aim:     no two parts that aim at each other (31 Dec 2026, 240 Warriors 54.9 -> 91.8 fps without them), unless aim-pairs.json leaves the model its pairs with a reason.
+- links:   no links (Unity constraints) that move nothing, or no more than the model's number in idle-links.json (31 Dec 2026: 240 Warriors 54.9 -> 91.8 fps without four of them).
 - packed:  the bundle is the packed copy pinned in pack_inputs.json (a new or changed model that skipped native_pack.py fails).
 - tris, textures (Lateralus 27 Dec 2026: "Yes 1.25x sounds good"): triangles of detail level 0 and the memory of the textures the model
   draws, each at most battle.factor x the vanilla median of the unit's Role. Models that were over on 27 Dec 2026 are in battle.known_over
@@ -19,7 +19,7 @@ import json, struct, re, collections, sys, hashlib
 from pathlib import Path
 import UnityPy
 sys.path.insert(0, str(Path(__file__).parent))
-import aim_pairs
+import idle_links
 
 HERE = Path(__file__).parent
 SUFFIX = re.compile(r'_L\d$')
@@ -48,8 +48,7 @@ def measure(blob):
             if n.startswith('FAM_FAA|'): pivots.add(SUFFIX.sub('', n[4:]))
     tris, tex = weight(objs, t)
     looks = [o for o in lods if o.path_id != lod.path_id and part(o)]
-    pairs = [] if aim_pairs.model(objs) in aim_pairs.LIST['leave'] else [f'{a} <-> {b}' for *_, a, b in aim_pairs.find(objs)]
-    return dict(aim=pairs, levels=len(per), pieces=per, seats=seats, pivots=len(pivots), tris=tris, tex_mib=tex, all_looks_mib=weight(objs, {'m_LODs': [x for o in [lod, *looks] for x in o.read_typetree()['m_LODs']]})[1] if looks else tex)
+    return dict(idle_links=idle_links.problem(objs), levels=len(per), pieces=per, seats=seats, pivots=len(pivots), tris=tris, tex_mib=tex, all_looks_mib=weight(objs, {'m_LODs': [x for o in [lod, *looks] for x in o.read_typetree()['m_LODs']]})[1] if looks else tex)
 
 def weight(objs, lod):
     """(triangles on detail level 0, MiB in memory of the textures the model's renderers draw on any level). The sheets of the hidden vanilla
@@ -93,7 +92,7 @@ def check(name, m, budget, packed_ok, roles=None):
         bad('levels', f"{m['levels']} detail levels, the last one {m['pieces'][-1]} pieces (limit {lim['far_pieces']}: native_pack.py adds a one-piece far level)")
     for i, p in enumerate(m['pieces'][:3]):
         if p > lim['pieces'][i]: bad('pieces', f"{p} pieces on detail level {i} (limit {lim['pieces'][i]}) - merge parts or run native_pack.py")
-    if m['aim']: bad('aim', f"parts that aim at each other: {', '.join(m['aim'])} - a model on the base game's M2A2 or a gun brings them, they cost frames (aim_pairs.py). Name it in aim-pairs.json: off, or leave with a reason")
+    if m['idle_links']: bad('links', m['idle_links'] + ' - a body of the base game brings them, they cost frames (idle_links.py). Switch them off, or raise the number in idle-links.json with a reason')
     if m['pivots'] > lim['pivots']: bad('pivots', f"{m['pivots']} animated parts (limit {lim['pivots']}) - each one is moved every frame")
     if roles is not None:
         b = budget['battle']; known = b['known_over'].get(key, {}); lt, lm = limits(name, roles, b)

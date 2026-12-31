@@ -366,6 +366,18 @@
     "ukwarrior",
     "ukwarriortow"
    ]
+  },
+  {
+   "asked": "Virgil V651, 31 Dec 2026 (\"dev.9, European cards, the same way as the Warrior ... the PAIRS off\"): links of the base-game bodies that move nothing switched off; no mesh, sheet or joint changes",
+   "models": [
+    "deflakpanzergepard",
+    "itfrecciaamc",
+    "ithimars",
+    "t_ajaxrecce_us_m2a3_aps",
+    "t_fv432mortar_us_lav_m_81",
+    "t_stormerv2_us_m6_linebacker_base",
+    "testdeiristslm"
+   ]
   }
  ]
 }

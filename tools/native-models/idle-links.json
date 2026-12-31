@@ -1,0 +1,293 @@
+{
+ "_about": "See idle_links.py. off: the pairs of links are switched off when the model is packed. leave: idle links the model may keep, with their number. A number goes up only with a reason, and a model moves to off only with an order.",
+ "asked": "Virgil V648 and V651, 31 Dec 2026, on the measurements C538: Warrior, Warrior TOW, Marder 1A3; then Gepard, IRIS-T SLM (TEST DE), Freccia AMC, Italian HIMARS and the turret files of Ajax Recce, FV432 Mortar and Stormer HVM v2",
+ "off": [
+  "fa_usru2_itfrecciaamc",
+  "fa_usru2_ithimars",
+  "fa_usru2_t_ajaxrecce_us_m2a3_aps",
+  "fa_usru2_t_fv432mortar_us_lav_m_81",
+  "fa_usru2_t_stormerv2_us_m6_linebacker_base",
+  "fa_usru2_ukwarrior",
+  "fa_usru2_ukwarriortow",
+  "fa_usru_deflakpanzergepard",
+  "fa_usru_demarder1a3",
+  "fa_usru_testdeiristslm"
+ ],
+ "leave": {
+  "fa_pla2_cathq11": {
+   "n": 3,
+   "links": "scope_01.001 (Rotation), PistonRotation_00.001 (Aim), piston_0.001 (Aim)",
+   "why": "had them before the check; Osama decides (V651)"
+  },
+  "fa_pla2_cathq16": {
+   "n": 3,
+   "links": "scope_01.001 (Rotation), PistonRotation_00.001 (Aim), piston_0.001 (Aim)",
+   "why": "had them before the check; Osama decides (V651)"
+  },
+  "fa_pla2_cathq6a": {
+   "n": 3,
+   "links": "scope_01.001 (Rotation), piston_0.001 (Aim), PistonRotation_00.001 (Aim)",
+   "why": "had them before the check; Osama decides (V651)"
+  },
+  "fa_pla2_catpcl09": {
+   "n": 9,
+   "links": "porshen2_right_end. (Aim), porshen2_right_start (Aim), porshen4_start (Aim), Porshen3_start (Aim), porshen2_left_end (Aim), porshen4_end (Aim), gear_malva (Rotation), Porshen3_end (Aim), porshen2_left_start (Aim)",
+   "why": "Chinese gun in public, nothing shows on them; Osama decides (V651)"
+  },
+  "fa_pla2_catpcl181sh15": {
+   "n": 9,
+   "links": "Porshen3_start (Aim), porshen2_left_end (Aim), porshen2_right_start (Aim), porshen4_start (Aim), gear_malva (Rotation), porshen2_right_end. (Aim), Porshen3_end (Aim), porshen4_end (Aim), porshen2_left_start (Aim)",
+   "why": "Chinese gun in public, nothing shows on them; Osama decides (V651)"
+  },
+  "fa_pla2_catphl16": {
+   "n": 2,
+   "links": "Rod (Aim), Weapon_Rod_Helper (Aim)",
+   "why": "had them before the check; Osama decides (V651)"
+  },
+  "fa_pla2_catphl191ar3": {
+   "n": 2,
+   "links": "Rod (Aim), Weapon_Rod_Helper (Aim)",
+   "why": "had them before the check; Osama decides (V651)"
+  },
+  "fa_pla2_catplz83": {
+   "n": 9,
+   "links": "porshen2_left_start (Aim), gear_malva (Rotation), porshen2_right_start (Aim), porshen4_end (Aim), Porshen3_start (Aim), porshen4_start (Aim), porshen2_left_end (Aim), porshen2_right_end. (Aim), Porshen3_end (Aim)",
+   "why": "Chinese gun in public, nothing shows on them; Osama decides (V651)"
+  },
+  "fa_pla2_catz21": {
+   "n": 1,
+   "links": "Head (Rotation)",
+   "why": "had them before the check; Osama decides (V651)"
+  },
+  "fa_pla2_fk2000": {
+   "n": 2,
+   "links": "radar_1 (Aim), aim_radar_1 (Aim)",
+   "why": "had them before the check; Osama decides (V651)"
+  },
+  "fa_pla2_fk3000": {
+   "n": 6,
+   "links": "weapon_2 (Rotation), aim_radar_1 (Aim), weapon_4 (Rotation), radar_1 (Aim), weapon_6 (Rotation), weapon_5 (Rotation)",
+   "why": "had them before the check; Osama decides (V651)"
+  },
+  "fa_pla2_hhq10": {
+   "n": 4,
+   "links": "R_Rod_Main_Helper (Aim), R_Rod_Helper (Aim), L_Rod_Main_Helper (Aim), L_Rod_Helper (Aim)",
+   "why": "had them before the check; Osama decides (V651)"
+  },
+  "fa_pla2_phl03": {
+   "n": 2,
+   "links": "Rod (Aim), Weapon_Rod_Helper (Aim)",
+   "why": "had them before the check; Osama decides (V651)"
+  },
+  "fa_pla2_phl191cruise": {
+   "n": 2,
+   "links": "Rod (Aim), Weapon_Rod_Helper (Aim)",
+   "why": "had them before the check; Osama decides (V651)"
+  },
+  "fa_pla2_reconz21": {
+   "n": 1,
+   "links": "Head (Rotation)",
+   "why": "had them before the check; Osama decides (V651)"
+  },
+  "fa_pla2_sr5": {
+   "n": 2,
+   "links": "AIM2 (Aim), AIM1 (Aim)",
+   "why": "had them before the check; Osama decides (V651)"
+  },
+  "fa_pla_cathq12ks1": {
+   "n": 3,
+   "links": "scope_01.001 (Rotation), PistonRotation_00.001 (Aim), piston_0.001 (Aim)",
+   "why": "had them before the check; Osama decides (V651)"
+  },
+  "fa_usru2_frleclercxlrv3": {
+   "n": 1,
+   "links": "scope_01 (Rotation)",
+   "why": "had them before the check (31 Dec 2026), no order"
+  },
+  "fa_usru2_frvabhot": {
+   "n": 1,
+   "links": "scope_0 (Rotation)",
+   "why": "had them before the check (31 Dec 2026), no order"
+  },
+  "fa_usru2_itariete": {
+   "n": 1,
+   "links": "scope_01 (Rotation)",
+   "why": "had them before the check (31 Dec 2026), no order"
+  },
+  "fa_usru2_itfrecciaamc": {
+   "n": 3,
+   "links": "Neck (LookAt), recoil_0 (Parent), anim_recoil_0 (Parent)",
+   "why": "what is left after its pairs, not in the order"
+  },
+  "fa_usru2_m1e3abrams": {
+   "n": 1,
+   "links": "scope_01 (Rotation)",
+   "why": "had them before the check (31 Dec 2026), no order"
+  },
+  "fa_usru2_mgm166losat": {
+   "n": 5,
+   "links": "ATGM02 (Aim), AntiAircraftSight00 (Rotation), ATGM01 (Aim), AntiAircraftSight01 (Aim), AntiAircraftSight02 (Aim)",
+   "why": "public American card; Osama decides (V651)"
+  },
+  "fa_usru2_object640blackeagle": {
+   "n": 1,
+   "links": "helper (Rotation)",
+   "why": "had them before the check (31 Dec 2026), no order"
+  },
+  "fa_usru2_t_ajaxrecce_us_m2a3_aps": {
+   "n": 1,
+   "links": "AntiAircraftSight00 (Rotation)",
+   "why": "what is left after its pairs, not in the order"
+  },
+  "fa_usru2_t_ajaxrecce_us_m2a3_era": {
+   "n": 1,
+   "links": "AntiAircraftSight00 (Rotation)",
+   "why": "had them before the check (31 Dec 2026), no order"
+  },
+  "fa_usru2_t_ajaxv2_rws": {
+   "n": 1,
+   "links": "AntiAircraftSight00 (Rotation)",
+   "why": "had them before the check (31 Dec 2026), no order"
+  },
+  "fa_usru2_t_ajaxv2_sight": {
+   "n": 1,
+   "links": "AntiAircraftSight00 (Rotation)",
+   "why": "had them before the check (31 Dec 2026), no order"
+  },
+  "fa_usru2_t_skyrangerv2_us_stryker_shorad_stinger": {
+   "n": 2,
+   "links": "helper (Rotation), scope_01 (Rotation)",
+   "why": "had them before the check (31 Dec 2026), no order"
+  },
+  "fa_usru2_t_stormerv2_us_m6_linebacker_a3": {
+   "n": 1,
+   "links": "Rotation2 (Rotation)",
+   "why": "had them before the check (31 Dec 2026), no order"
+  },
+  "fa_usru2_t_stormerv2_us_m6_linebacker_base": {
+   "n": 1,
+   "links": "AntiAircraftSight00 (Rotation)",
+   "why": "what is left after its pairs, not in the order"
+  },
+  "fa_usru2_testukchallenger3": {
+   "n": 1,
+   "links": "scope_01 (Rotation)",
+   "why": "had them before the check (31 Dec 2026), no order"
+  },
+  "fa_usru2_ukchallenger2v2": {
+   "n": 1,
+   "links": "scope_01 (Rotation)",
+   "why": "had them before the check (31 Dec 2026), no order"
+  },
+  "fa_usru2_ukwarrior": {
+   "n": 1,
+   "links": "AntiAircraftSight00 (Rotation)",
+   "why": "what is left after its pairs, not in the order"
+  },
+  "fa_usru2_ukwarriortow": {
+   "n": 1,
+   "links": "AntiAircraftSight00 (Rotation)",
+   "why": "what is left after its pairs, not in the order"
+  },
+  "fa_usru_abramsx": {
+   "n": 1,
+   "links": "scope_01 (Rotation)",
+   "why": "had them before the check (31 Dec 2026), no order"
+  },
+  "fa_usru_deflakpanzergepard": {
+   "n": 6,
+   "links": "Head (Rotation), scope_privod (Aim), radar (Rotation), aim_point (Position), scope (Rotation), Neck (Rotation)",
+   "why": "what is left after its pairs, not in the order"
+  },
+  "fa_usru_dekf51panther": {
+   "n": 1,
+   "links": "scope_01 (Rotation)",
+   "why": "had them before the check (31 Dec 2026), no order"
+  },
+  "fa_usru_deleopard2a6": {
+   "n": 1,
+   "links": "scope_01 (Rotation)",
+   "why": "had them before the check (31 Dec 2026), no order"
+  },
+  "fa_usru_deleopard2a7": {
+   "n": 1,
+   "links": "scope_01 (Rotation)",
+   "why": "had them before the check (31 Dec 2026), no order"
+  },
+  "fa_usru_demarder1a3": {
+   "n": 1,
+   "links": "AntiAircraftSight00 (Rotation)",
+   "why": "what is left after its pairs, not in the order"
+  },
+  "fa_usru_frleclercxlr": {
+   "n": 1,
+   "links": "scope_01 (Rotation)",
+   "why": "had them before the check (31 Dec 2026), no order"
+  },
+  "fa_usru_k263vulcan": {
+   "n": 8,
+   "links": "scope_privod (Aim), turret_piston (Aim), Neck (Rotation), Head (Rotation), aim_point (Position), radar (Rotation), scope (Rotation), weapon_piston (Aim)",
+   "why": "had them before the check; Osama decides (V651)"
+  },
+  "fa_usru_rocah64e": {
+   "n": 1,
+   "links": "Head (Rotation)",
+   "why": "Taiwan; Osama decides (V651)"
+  },
+  "fa_usru_roccm22": {
+   "n": 2,
+   "links": "stanok_01 (Aim), aim_helper (Aim)",
+   "why": "Taiwan; Osama decides (V651)"
+  },
+  "fa_usru_rocm110a2": {
+   "n": 12,
+   "links": "LbladeSupport_01 (Aim), RbladeSupport_01 (Aim), turret_helper_aim (Aim), AZ_rotationHelper00 (Aim), RbladeSupport (Aim), Head (LookAt), AZ_helper (Aim), LbladeSupport (Aim), turret_helper (Aim), weapon_helper01 (Aim), weapon_helper00 (Aim), AZ_helper01 (Aim)",
+   "why": "Taiwan; Osama decides (V651)"
+  },
+  "fa_usru_rocthunderbolt2000": {
+   "n": 2,
+   "links": "AIM1_1 (Aim), AIM1 (Aim)",
+   "why": "Taiwan; Osama decides (V651)"
+  },
+  "fa_usru_testframx10phot": {
+   "n": 1,
+   "links": "scope_0 (Rotation)",
+   "why": "had them before the check (31 Dec 2026), no order"
+  },
+  "fa_usru_testukfv102striker": {
+   "n": 1,
+   "links": "scope_0 (Rotation)",
+   "why": "had them before the check (31 Dec 2026), no order"
+  },
+  "fa_usru_testukfv120spartanmilan": {
+   "n": 1,
+   "links": "scope_0 (Rotation)",
+   "why": "had them before the check (31 Dec 2026), no order"
+  },
+  "fa_usru_testukfv438swingfire": {
+   "n": 1,
+   "links": "scope_0 (Rotation)",
+   "why": "had them before the check (31 Dec 2026), no order"
+  },
+  "fa_usru_testuklandrover101": {
+   "n": 3,
+   "links": "Doors_Armored (Rotation), Doors_Armored3 (Rotation), Doors_Armored2 (Rotation)",
+   "why": "had them before the check (31 Dec 2026), no order"
+  },
+  "fa_usru_testuklsv": {
+   "n": 3,
+   "links": "Doors_Armored3 (Rotation), Doors_Armored (Rotation), Doors_Armored2 (Rotation)",
+   "why": "had them before the check (31 Dec 2026), no order"
+  },
+  "fa_usru_ukchallenger2": {
+   "n": 1,
+   "links": "scope_01 (Rotation)",
+   "why": "had them before the check (31 Dec 2026), no order"
+  },
+  "fa_usru_ukmrzr": {
+   "n": 3,
+   "links": "Doors_Armored (Rotation), Doors_Armored2 (Rotation), Doors_Armored3 (Rotation)",
+   "why": "had them before the check (31 Dec 2026), no order"
+  }
+ }
+}
