@@ -1,5 +1,5 @@
 {
- "about": "Joints, armour parts, stations and turret prefabs of models whose options show (Osama 29 Dec 2026, his British packs; made by work/uk-packs-1229/b/mkparts.py from the models). mkset.py puts them into the set's config; BuildRocNative.cs AddParts, MoveMounts, BuildTurret. still (Osama 30 Dec 2026: UK turrets as the Chinese units, no rigging in the Armory; Virgil V568, V569): turret and gun turn in a match, nothing moves in the Armory (BuildRocNative.Still).",
+ "about": "Joints, armour parts, stations and turret prefabs of models whose options show (Osama 29 Dec 2026, his British packs; made by work/uk-packs-1229/b/mkparts.py from the models). mkset.py puts them into the set's config; BuildRocNative.cs AddParts, MoveMounts, BuildTurret. still (Osama 30 Dec 2026: UK turrets as the Chinese units, no rigging in the Armory; Virgil V568, V569): turret and gun turn in a match, nothing moves in the Armory (BuildRocNative.Still). whole (Osama 30 Dec 2026 21:58, Taiwan turrets; Virgil V590, V596): the Armory model is the whole vehicle, so FANative does not draw the turret file's parts there.",
  "units": {
   "UK Ajax v2": {
    "slug": "ajaxv2",
@@ -262,6 +262,69 @@
    "parts": "BaseArmor@body=m_warriorv2_x_O_BaseArmor.fam,m_warriorv2_x_O_BaseArmor_l1.fam,m_warriorv2_x_O_BaseArmor_l2.fam;Brat@body=m_warriorv2_x_O_Brat.fam,m_warriorv2_x_O_Brat_l1.fam,m_warriorv2_x_O_Brat_l2.fam;+Brat2@body=m_warriorv2_x_O_Brat2.fam,m_warriorv2_x_O_Brat2_l1.fam,m_warriorv2_x_O_Brat2_l2.fam;BaseArmor@turret_0=m_warriorv2_x_TO_BaseArmor.fam,m_warriorv2_x_TO_BaseArmor_l1.fam,m_warriorv2_x_TO_BaseArmor_l2.fam;Brat@turret_0=m_warriorv2_x_TO_Brat.fam,m_warriorv2_x_TO_Brat_l1.fam,m_warriorv2_x_TO_Brat_l2.fam;Brat2@turret_0=m_warriorv2_x_TO_Brat2.fam,m_warriorv2_x_TO_Brat2_l1.fam,m_warriorv2_x_TO_Brat2_l2.fam",
    "turrets": [],
    "still": true
+  },
+  "ROC CM-11": {
+   "slug": "roc_cm11",
+   "mounts": "",
+   "parts": "+ERA@body=m_roc_cm11_x_O_ERA.fam,m_roc_cm11_x_O_ERA_l1.fam,m_roc_cm11_x_O_ERA_l2.fam",
+   "turrets": [
+    {
+     "tag": "cm11_us_m60_a1",
+     "template": "Assets/Rip/Resources_moved/ModelPrefabs/US/Turrets/US_M60/US_M60_A1.prefab",
+     "mounts": "turret_0=0,1.6,-0.67;turret_0_0=0.62,2.7,-1.42;turret_0_0/weapon_0=0.98,3.085,-1.0;turret_0_0/weapon_0/shell_spawn_0=0.98,3.085,0.034;weapon_0_1=0,1.89,0.55;recoil_0_0=0,1.89,1.55;shell_spawn_0_0=0,1.89,4.65;shell_spawn_1_0=-0.25,2.010,1.15",
+     "parts": "turret_0=m_roc_cm11_x_T.fam,m_roc_cm11_x_T_l1.fam,m_roc_cm11_x_T_l2.fam;+ERA@turret_0=m_roc_cm11_x_TO_ERA.fam,m_roc_cm11_x_TO_ERA_l1.fam,m_roc_cm11_x_TO_ERA_l2.fam"
+    }
+   ],
+   "still": true,
+   "whole": true
+  },
+  "ROC M60A3 TTS": {
+   "slug": "roc_m60a3",
+   "mounts": "",
+   "parts": "BaseArmor@body=m_roc_m60a3_x_O_BaseArmor.fam,m_roc_m60a3_x_O_BaseArmor_l1.fam,m_roc_m60a3_x_O_BaseArmor_l2.fam;+Yongwu@body=m_roc_m60a3_x_O_Yongwu.fam,m_roc_m60a3_x_O_Yongwu_l1.fam,m_roc_m60a3_x_O_Yongwu_l2.fam;+YongwuV2@body=m_roc_m60a3_x_O_YongwuV2.fam,m_roc_m60a3_x_O_YongwuV2_l1.fam,m_roc_m60a3_x_O_YongwuV2_l2.fam",
+   "turrets": [
+    {
+     "tag": "m60a3_us_m60_a1",
+     "template": "Assets/Rip/Resources_moved/ModelPrefabs/US/Turrets/US_M60/US_M60_A1.prefab",
+     "mounts": "turret_0=0,1.8,-0.63;turret_0_0=0.6,2.75,-1.15;turret_0_0/weapon_0=0.495,2.97,-0.6;turret_0_0/weapon_0/shell_spawn_0=0.495,2.97,0.196;weapon_0_1=0,2.088,0.6;recoil_0_0=0,2.088,1.6;shell_spawn_0_0=0,2.088,4.72;shell_spawn_1_0=-0.25,2.208,1.20",
+     "parts": "turret_0=m_roc_m60a3_x_TO_BaseArmor.fam,m_roc_m60a3_x_TO_BaseArmor_l1.fam,m_roc_m60a3_x_TO_BaseArmor_l2.fam"
+    },
+    {
+     "tag": "m60a3yongwu_us_m60_a1",
+     "template": "Assets/Rip/Resources_moved/ModelPrefabs/US/Turrets/US_M60/US_M60_A1.prefab",
+     "mounts": "turret_0=0,1.8,-0.63;turret_0_0=-0.45,2.85,-0.6;turret_0_0/weapon_0=-0.56,3.296,-0.4;turret_0_0/weapon_0/shell_spawn_0=-0.56,3.296,0.497;weapon_0_1=0,2.285,0.2;recoil_0_0=0,2.285,1.2;shell_spawn_0_0=0,2.285,4.863;shell_spawn_1_0=-0.25,2.405,0.80",
+     "parts": "turret_0=m_roc_m60a3_x_TO_Yongwu.fam,m_roc_m60a3_x_TO_Yongwu_l1.fam,m_roc_m60a3_x_TO_Yongwu_l2.fam"
+    },
+    {
+     "tag": "m60a3yongwu2_us_m60_a1",
+     "template": "Assets/Rip/Resources_moved/ModelPrefabs/US/Turrets/US_M60/US_M60_A1.prefab",
+     "mounts": "turret_0=0,1.8,-0.63;turret_0_0=-0.45,2.85,-0.6;turret_0_0/weapon_0=-0.56,3.296,-0.4;turret_0_0/weapon_0/shell_spawn_0=-0.56,3.296,0.497;weapon_0_1=0,2.285,0.2;recoil_0_0=0,2.285,1.2;shell_spawn_0_0=0,2.285,4.863;shell_spawn_1_0=-0.25,2.405,0.80",
+     "parts": "turret_0=m_roc_m60a3_x_TO_YongwuV2.fam,m_roc_m60a3_x_TO_YongwuV2_l1.fam,m_roc_m60a3_x_TO_YongwuV2_l2.fam"
+    }
+   ],
+   "still": true,
+   "whole": true
+  },
+  "ROC CM-21": {
+   "slug": "roc_cm21",
+   "mounts": "",
+   "parts": "",
+   "turrets": [
+    {
+     "tag": "cm21_us_m113a3_m2",
+     "template": "Assets/Rip/Resources_moved/ModelPrefabs/US/Turrets/US_M113A3/US_M113A3_M2.prefab",
+     "mounts": "turret_0=0,1.66,0.27;weapon_0=0,2.15,0.65;shell_spawn_0=-0.013,2.184,1.561",
+     "parts": "turret_0=m_roc_cm21_x_T.fam,m_roc_cm21_x_T_l1.fam,m_roc_cm21_x_T_l2.fam"
+    },
+    {
+     "tag": "cm21_us_m113a3_mk19",
+     "template": "Assets/Rip/Resources_moved/ModelPrefabs/US/Turrets/US_M113A3/US_M113A3_MK19.prefab",
+     "mounts": "turret_0=0,1.66,0.27;weapon_0=0,2.15,0.65;shell_spawn_0=-0.013,2.184,1.561",
+     "parts": "turret_0=m_roc_cm21_x_T.fam,m_roc_cm21_x_T_l1.fam,m_roc_cm21_x_T_l2.fam"
+    }
+   ],
+   "still": true,
+   "whole": true
   }
  }
 }

@@ -11,7 +11,7 @@ public static class BuildRocNative {
     // Build list: units-config.json (mkconfig.py: roc-units.json + the ripped templates). One body prefab per unit, one stripped turret prefab
     // per ROC-only turret row. yaw/scale/offset/dustPoint are the FAModels entry's holder transform, baked into the meshes here.
     [Serializable] internal class TurretCfg { public int id; public string template, address; public string parts = "", mounts = ""; public bool still; }
-    [Serializable] internal class UnitCfg { public string name, slug, address, body; public int unit; public string[] fams; public float yaw, scale = 1; public float[] offset, dustPoint; public TurretCfg[] turrets; public bool still, holder, flat, armory, armoryOnly; public string keep = "", mounts = "", parts = ""; public bool unrig; }
+    [Serializable] internal class UnitCfg { public string name, slug, address, body; public int unit; public string[] fams; public float yaw, scale = 1; public float[] offset, dustPoint; public TurretCfg[] turrets; public bool still, holder, flat, armory, armoryOnly; public string keep = "", mounts = "", parts = ""; public bool unrig, whole; }
     [Serializable] class Config { public UnitCfg[] units; }
     static Config Cfg => JsonUtility.FromJson<Config>(File.ReadAllText(Environment.GetEnvironmentVariable("FA_UNITS") ?? "/home/sam/ba-native/units-config.json"));
     internal static string SET => Environment.GetEnvironmentVariable("FA_SET") ?? "ROC";   // bundle set: ROC, PLA ...
@@ -108,7 +108,7 @@ public static class BuildRocNative {
     // Unit inputs: config entry, every .fam with its .matflat.json, every texture file its sub-meshes or materials name (.fat, _n, _mask),
     // the template prefab and BUILDER.
     static string UnitHash(UnitCfg u) {
-        var parts = new List<string> { BUILDER, JsonUtility.ToJson(u).Replace(",\"mounts\":\"\"", "").Replace(",\"parts\":\"\"", "").Replace(",\"unrig\":false", "").Replace(",\"still\":false", ""), FileMd5(u.body) };   // no mounts, no parts = the hash from before they existed
+        var parts = new List<string> { BUILDER, JsonUtility.ToJson(u).Replace(",\"mounts\":\"\"", "").Replace(",\"parts\":\"\"", "").Replace(",\"unrig\":false", "").Replace(",\"whole\":false", "").Replace(",\"still\":false", ""), FileMd5(u.body) };   // no mounts, no parts = the hash from before they existed
         foreach (var f in PartFams(u.parts)) FamInputs(f, parts);
         if (u.address == "FA/PLA2/cathq11") parts.Add("mast-panel-1");
         if ((u.parts ?? "").Contains('@')) parts.Add("joint-4");   // kits on a joint are written the other way since 30 Dec 2026, and have a mesh name of their own (4): build them again
@@ -277,7 +277,7 @@ public static class BuildRocNative {
         var go = Instantiate(u.body); var hs = LevelHeights(go, u); StripRenderers(go, u.keep ?? "");
         MoveMounts(go, u.mounts, u.address); AddParts(go, u.parts, u.address, hs, u.unrig); if (u.still) Still(go, u.address);
         var root = go.transform.Find("root") ?? go.transform;
-        var h = new GameObject("FAM_holder" + (string.IsNullOrEmpty(u.keep) ? "" : "|keep=" + u.keep)).transform; h.SetParent(root, false);
+        var h = new GameObject("FAM_holder" + (u.whole ? "|whole" : "") + (string.IsNullOrEmpty(u.keep) ? "" : "|keep=" + u.keep)).transform; h.SetParent(root, false);
         h.localPosition = u.offset != null && u.offset.Length == 3 ? new Vector3(u.offset[0], u.offset[1], u.offset[2]) : Vector3.zero;
         h.localRotation = Quaternion.Euler(0, u.yaw, 0); h.localScale = Vector3.one * (u.scale == 0 ? 1 : u.scale);
         var levels = new List<Renderer[]>();
@@ -290,6 +290,8 @@ public static class BuildRocNative {
                 t.position = h.TransformPoint(new Vector3(Mathf.Abs(u.dustPoint[0]) * (was.x < 0 ? -1f : 1f), u.dustPoint[1], u.dustPoint[2]));
             }
         if (!u.flat && !u.armoryOnly && !u.unrig) AttachToBones(go, h, u.address);
+        // FANative hides the turret file's kits by this name beside a whole Armory model: a kit of the Armory model itself with such a name would vanish too (Virgil V599)
+        if (u.whole && go.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name.StartsWith("FAO_") && t.name.Contains("turret_")) is { } own) throw new Exception($"{u.address}: whole Armory model with a turret kit of its own: {own.name}");
         SetRootRenderers(go, levels.SelectMany(x => x).Concat(go.GetComponentsInChildren<Renderer>(true).Where(r => r.name.StartsWith("FAO_"))).ToArray());
         return Save(go, u.address);
     }

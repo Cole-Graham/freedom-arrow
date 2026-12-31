@@ -1902,6 +1902,9 @@ with g.scope('pacific'):print('TESTING NATION 1230',json.dumps(testing_nation_12
 import osama_looks_1230
 _looks={**osama_looks_1230.read(SRC/'UserData/FreedomArrow'),'helicopter-range.json':_heli}
 with g.scope('looks'):print('LOOKS 1230',json.dumps(osama_looks_1230.apply(t,g,ok,rec,_looks),ensure_ascii=False));print('LOOKS 1230: parts',json.dumps(osama_looks_1230.parts(t,g,ok,rec),ensure_ascii=False))
+# CM-11, M60A3 TTS and CM-21: turret rows that name our turret files, so that the turret turns with its loadout look (Osama 30 Dec 2026 21:58). See roc_turrets_1230.py.
+import roc_turrets_1230
+with g.scope('looks'):print('ROC TURRETS 1230',json.dumps(roc_turrets_1230.apply(t,g,ok,rec),ensure_ascii=False))
 _heli['heliUnits']=sorted(set(_heli['heliUnits'])|set(_HR.contract(t)['heliUnits']));print('OLD DECK CARDS after the looks',old_deck_cards.check(t,a.vanilla,ok))
 import check_field_types;_ft=check_field_types.off(lambda tab:patches[tab],a.vanilla);ok(not _ft,('field types the game would refuse (package.py stops on it too, ten minutes later)',len(_ft),_ft[:8]));print('FIELD TYPES: as the live tables')
 if a.check:print('checks',checks,'(check only, nothing written)');sys.exit(0)
