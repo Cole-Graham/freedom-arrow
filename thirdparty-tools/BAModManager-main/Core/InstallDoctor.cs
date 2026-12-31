@@ -29,7 +29,15 @@ public static class InstallDoctor
         bool loader = File.Exists(Path.Combine(gameDir, "version.dll")) && Directory.Exists(Path.Combine(gameDir, "MelonLoader"));
         var logPath = Path.Combine(gameDir, "MelonLoader", "Latest.log");
         string log = "";
-        try { if (File.Exists(logPath)) log = File.ReadAllText(logPath); } catch (IOException) { /* the game has it open */ }
+        try
+        {
+            if (File.Exists(logPath))
+            {   // also while the game runs and writes it
+                using var r = new StreamReader(new FileStream(logPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete));
+                log = r.ReadToEnd();
+            }
+        }
+        catch (IOException) { /* the game has it open */ }
         var loaderLine = log.Split('\n').FirstOrDefault(l => l.Contains("MelonLoader v", StringComparison.Ordinal))?.Trim();
         found.Add(loader
             ? new(true, T("MelonLoader is installed."), loaderLine ?? "")
@@ -107,10 +115,12 @@ public static class InstallDoctor
         sb.AppendLine($"Install check, {DateTime.Now:yyyy-MM-dd HH:mm}, {AppInfo.ShortName}");
         sb.AppendLine($"System: {(wine ? "Linux (Proton/Wine)" : "Windows")}; mod pack: {version ?? "none"}");
         foreach (var f in found) sb.AppendLine((f.Ok ? "OK   " : "FIX  ") + f.Title);
+        if (GameConnection.Result != null) sb.AppendLine("Server check at the last PLAY: " + GameConnection.Result);
         if (!string.IsNullOrEmpty(log))
         {
             sb.AppendLine("Log lines:");
             var lines = log.Split('\n');
+            foreach (var line in lines.Where(l => l.Contains("Queue server:", StringComparison.Ordinal)).TakeLast(3)) sb.AppendLine("  " + line.Trim());
             foreach (var line in lines.Where(l => l.Contains("MelonLoader v", StringComparison.Ordinal)).Take(1)
                 .Concat(lines.Where(l => l.Contains("_VERIFIED", StringComparison.Ordinal) || l.Contains("_APPLIED", StringComparison.Ordinal)
                     || l.Contains("_FAILED", StringComparison.Ordinal) || l.Contains("mismatch", StringComparison.OrdinalIgnoreCase)

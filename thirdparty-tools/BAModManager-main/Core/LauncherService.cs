@@ -617,6 +617,7 @@ public sealed class LauncherService
         var id = GameLocator.FindSteamAppId(gameDir) ?? ManagerConfig.SteamAppId;
         psi.Environment["SteamAppId"] = id;
         psi.Environment["SteamGameId"] = id;
+        if (GameConnection.IPv4Only) psi.Environment[GameConnection.Setting] = "1";
         return Process.Start(psi) ?? throw new InvalidOperationException(T("Couldn't start the game"));
     }
 

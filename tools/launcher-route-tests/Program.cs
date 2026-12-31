@@ -11,6 +11,12 @@ var progress = new Direct<LaunchProgress>(p =>
     done = p.Done ?? done;
     if (p.Text.Contains("Assets") && p.Done > 30 << 20) { pack = true; cts.Cancel(); }   // the full pack from Google Drive has begun: enough
 });
+if (name == "game-server")   // ipv6.sh: PROGRAM game-server URL yes|no (is the game to be started without IPv6?)
+{
+    GameConnection.Address = new Uri(args[1]); await GameConnection.CheckAsync();
+    Check(GameConnection.IPv4Only == (args[2] == "yes"), $"game-server: {(GameConnection.IPv4Only ? "without IPv6" : "as always")} after {clock.Elapsed.TotalSeconds:0.0} s; {GameConnection.Result}");
+    return;
+}
 if (name == "payload")   // PROGRAM payload PACK.bamod GAMEDIR(pack unzipped): the last check before the start tells how far it is
 {
     var seen = new List<double>(); var tell = new Direct<LaunchProgress>(p => { seen.Add(p.Fraction ?? -1); Console.WriteLine("  " + p.Text); });

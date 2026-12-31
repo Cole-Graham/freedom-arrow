@@ -793,6 +793,7 @@ internal sealed class LauncherForm : Form
         {
             var progress = new Progress<LaunchProgress>(ShowProgress);
             await _launcher.PrepareModsAsync(dir, progress, Log, CancellationToken.None);
+            if (PinnedFreedomArrow.Enabled && !LinuxSteam.IsWine) await Task.Run(GameConnection.CheckAsync);   // after the downloads, on a quiet line
             RefreshCard();
 
             ShowProgress(new LaunchProgress(T("Starting {0}…", _cfg.GameName), Stage: LaunchStage.Start));
