@@ -120,5 +120,22 @@
     "roctienkungiiiv2"
    ]
   }
+ ],
+ "1.0.1-dev.7": [
+  {
+   "asked": "Osama 30 Dec 2026 20:30 (\"I fucking told you to unrig all the UK stuff you still have them rigged horribly\", \"Or fix the scimitar\"), Virgil V563: turret kits and stations fixed to the hull",
+   "models": [
+    "t_ajaxv2_rws",
+    "t_ajaxv2_sight",
+    "t_bulldog_rws",
+    "t_bulldog_us_m113a3_m2",
+    "t_bulldog_us_m113a3_mk19",
+    "t_scimitar_dlc2_fv107_scimitar",
+    "ukwarrior",
+    "ukwarrior_armory",
+    "ukwarriortow",
+    "ukwarriortow_armory"
+   ]
+  }
  ]
 }

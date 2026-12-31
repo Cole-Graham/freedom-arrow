@@ -5,7 +5,11 @@ import sys, glob, os
 def torn(env):
     import numpy as np
     from UnityPy.helpers.MeshHelper import MeshHandler
-    out = []
+    out = []; objs = {o.path_id: o for o in env.objects}
+    for o in env.objects:      # a piece of ours without a mesh: the hull armour of the Warrior was not there in sets 0.2.198 to 0.2.201 (30 Dec 2026)
+        if o.type.name != 'MeshFilter': continue
+        t = o.read_typetree(); g = objs.get(t['m_GameObject']['m_PathID'])
+        if g is not None and not t['m_Mesh']['m_PathID'] and (n := g.read().m_Name).startswith(('FAM_', 'FAO_')): out.append(f'{n}: no mesh')
     for o in env.objects:
         if o.type.name != 'Mesh': continue
         m = o.read(); h = MeshHandler(m); h.process()

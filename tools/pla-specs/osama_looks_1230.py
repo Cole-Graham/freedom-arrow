@@ -8,6 +8,7 @@ It waits for its models, card by card: until the newest native set has all looks
 import json, sys
 from pathlib import Path
 CARDS = ['PLA ZTZ-99A', 'PLA ZTZ-96B', 'PLA ZTZ-100', 'PLA HQ-9', 'PLA ZSL-92 MG', 'PLA Lynx CS/VP16B', 'PLA Airborne Tracked Carrier']
+NAME = {'MainTurret ZSL-92 ZSL-92B': 'PLA ZSL-92B', 'MainTurret ZSL-92 ZSL-92B HJ-73D': 'PLA ZSL-92B HJ-73D', 'MainTurret Airborne Tracked Carrier HJ-8H': 'PLA Airborne Tracked Carrier HJ-8H'}   # a row is called as its option, these three better: the general reads this name
 LINKS = {'UnitArmorsJson': 'ArmorId', 'UnitPropulsionsJson': 'MobilityId', 'SensorUnitsJson': 'SensorId', 'UnitAbilitiesJson': 'AbilityId'}
 VALUES = {'ArmorId': 'UnitArmorsJson', 'MobilityId': 'UnitPropulsionsJson', 'MainSensorId': 'SensorUnitsJson'}
 
@@ -17,7 +18,8 @@ def rows(t, tab, **kw): return sorted([r for r in t[tab].values() if r and all(r
 
 def native():
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'native-models')); import native_hook
-    return set(json.loads((native_hook.newest_set() / 'native-map.json').read_text())['units'])
+    n = set(json.loads((native_hook.newest_set() / 'native-map.json').read_text())['units'])
+    return n | {k for k, v in native_hook.MODEL_OF.items() if v in n}
 
 
 def tree(t, top):
@@ -47,12 +49,12 @@ def apply(t, g, ok, rec, lists, go=None):
     for name in CARDS:
         (uid,) = [i for i, u in U.items() if u and u.get('Name') == name]; slots = rows(t, 'ModificationsJson', UnitId=uid); ok(len(slots) == 1, (name, 'one slot', [m['UIName'] for m in slots])); slot = slots[0]['Id']
         opts = sorted(rows(t, 'OptionsJson', ModificationId=slot), key=lambda o: (o['Order'], o['Id'])); ok(not any(o['ReplaceUnitId'] for o in opts), (name, 'no swap yet'))
-        base = next((o for o in opts if o['IsDefault']), opts[0]); new = {o['Id']: o['Name'] for o in opts if o is not base}
+        base = next((o for o in opts if o['IsDefault']), opts[0]); new = {o['Id']: NAME.get(o['Name'], o['Name']) for o in opts if o is not base}
         if not {name, *new.values()} <= have: out[name] = 'waits for ' + ', '.join(sorted({name, *new.values()} - have)); continue
         ok(not any(u and u.get('Name') in new.values() for u in U.values()), (name, 'row names free')); was = {o['Id']: loadout(t, uid, o) for o in opts}; card = dict(U[uid]); links = {tab: [dict(r) for r in rows(t, tab, UnitId=uid)] for tab in (*LINKS, 'TurretUnitsJson', 'WeaponAmmunitionsJson')}
         weapons = lambda ids: {w['WeaponId'] for i in ids for w in rows(t, 'TurretWeaponsJson', TurretId=i)}
         for o in opts:
-            w = was[o['Id']]; r = uid if o is base else g.add('Units', card, {'Name': o['Name'], 'HUDName': (o['ReplaceUnitName'] or card['HUDName'] + (o['ConcatenateWithUnitName'] or '')), 'Cost': card['Cost'] + o['Cost'], 'IsUnitModification': True,
+            w = was[o['Id']]; r = uid if o is base else g.add('Units', card, {'Name': new[o['Id']], 'HUDName': (o['ReplaceUnitName'] or card['HUDName'] + (o['ConcatenateWithUnitName'] or '')), 'Cost': card['Cost'] + o['Cost'], 'IsUnitModification': True,
                                                                                 'ThumbnailFileName': o['ThumbnailOverride'] or card['ThumbnailFileName'], 'PortraitFileName': o['PortraitOverride'] or card['PortraitFileName']})
             # one default row of each kind, as vanilla's swapped rows have it
             for tab, key in LINKS.items():

@@ -26,7 +26,10 @@ def measure(blob):
     env = UnityPy.load(blob); objs = {o.path_id: o for o in env.objects}
     lods = [o for o in objs.values() if o.type.name == 'LODGroup']
     if not lods: return None
-    lod = max(lods, key=lambda o: sum(len(x.renderers) for x in o.read().m_LODs))
+    name = lambda o: objs[o.read_typetree()['m_GameObject']['m_PathID']].read().m_Name; part = lambda o: name(o).startswith('FAO_')   # an armour part (BuildRocNative.AddParts)
+    ours = lambda o: any(name(q).startswith('FAM_') for x in o.read().m_LODs for q in [objs.get(e.renderer.m_PathID) for e in x.renderers] if q is not None)
+    body = [o for o in lods if ours(o)] if any(map(part, lods)) else []   # with parts: the body is the group with our FAM_ pieces, not the part with more pieces (M60A3 TTS)
+    lod = max(body or lods, key=lambda o: sum(len(x.renderers) for x in o.read().m_LODs))
     t = lod.read_typetree()
     per = [sum(1 for e in L['renderers'] if e['renderer']['m_PathID'] in objs) for L in t['m_LODs']]
     seats = 0; pivots = set()
@@ -41,7 +44,8 @@ def measure(blob):
             n = o.read().m_Name
             if n.startswith('FAM_FAA|'): pivots.add(SUFFIX.sub('', n[4:]))
     tris, tex = weight(objs, t)
-    return dict(levels=len(per), pieces=per, seats=seats, pivots=len(pivots), tris=tris, tex_mib=tex)
+    looks = [o for o in lods if o.path_id != lod.path_id and part(o)]
+    return dict(levels=len(per), pieces=per, seats=seats, pivots=len(pivots), tris=tris, tex_mib=tex, all_looks_mib=weight(objs, {'m_LODs': [x for o in [lod, *looks] for x in o.read_typetree()['m_LODs']]})[1] if looks else tex)
 
 def weight(objs, lod):
     """(triangles on detail level 0, MiB in memory of the textures the model's renderers draw on any level). The sheets of the hidden vanilla
@@ -133,10 +137,16 @@ def gate(files, release=False, units=None):
     inf = {n: b for n, b in files.items() if n.split('/')[3] == 'INF'}; problems, report = soldier_check(inf, budget) if inf else ([], {})
     for name, blob in sorted(files.items()):
         if name in inf: continue
-        if 'armory' in name.rsplit('/', 1)[-1]: continue   # Armory-only models are never in a battle
+        key = name.rsplit('/', 1)[-1]; own = budget['battle']['known_over'].get(key.replace('_armory.bundle', '.bundle'), {})
+        if 'armory' in key and 'armory_mib' not in own: continue   # Armory-only models are never in a battle; arsenal_budget.py limits them before they are built
         if callable(blob): blob = blob()
         m = measure(blob)
         if m is None: continue
+        # Exceptions with a ceiling of their own (Virgil V559, 30 Dec 2026): a model with armour parts holds the sheets of all its looks at once
+        if 'armory' in key:
+            if m['all_looks_mib'] > own['armory_mib'] + 0.05: problems.append(f"{key}: {m['all_looks_mib']} MiB of Armory textures (its own ceiling {own['armory_mib']})")
+            continue
+        if 'all_looks_mib' in own and m['all_looks_mib'] > own['all_looks_mib'] + 0.05: problems.append(f"{key}: {m['all_looks_mib']} MiB of battle textures in all its looks (its own ceiling {own['all_looks_mib']})")
         target = pins.get(name, [None, None])[1]
         packed_ok = target is not None and hashlib.sha256(blob).hexdigest() == target
         report[name] = m

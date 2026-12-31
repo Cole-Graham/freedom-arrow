@@ -95,7 +95,8 @@ def model_step(override, z, release=False):
         raise SystemExit(f'STOP: {len(new)} new unit(s) would load through FAModels, which is not allowed (Lateralus 19 Dec): {new}. '
                          'Build them into the native sets (tools/native-models/mkset.py + build-sets.sh) so this set lists them.')
     override[MODELS] = json.dumps(mj, ensure_ascii=False, separators=(',', ':')).encode()
-    return {'set': s.name, 'native': len(native), 'dev units with a paint button': paint_dev(override, z, m, release)}
+    looks = paint_looks(override, z, m)   # first: paint_dev reads and rewrites the first paints
+    return {'set': s.name, 'native': len(native), 'dev units with a paint button': paint_dev(override, z, m, release), 'loadout rows with paints': looks}
 
 
 PAINT = 'UserData/FAModels/paint'
@@ -125,6 +126,29 @@ def paint_dev(override, z, native, release=False):
     d = PAINT + '-defaults.json'; first = json.loads(_bytes(override, z, d)) if d in names else {}
     for n, s in PAINT_FIRST.items(): assert s in out[n], (n, s, 'paint of the model it shows'); first[n] = s
     override[d] = json.dumps(first, ensure_ascii=False, indent=1).encode()
+    return len(out)
+
+
+# Card -> its loadouts with a unit row of their own (tools/pla-specs/osama_looks_1230.py). Paint is chosen by unit name, so each row gets the card's paints, first paint and swatches, and a choice counts for all rows
+# of the card, as it did when they were one unit.
+LOOKS = {'PLA ZTZ-99A': ['PLA ZTZ-99A JD-3 jammer', 'PLA ZTZ-99A GL-6 APS (ZTZ-99B)', 'PLA ZTZ-99A LSDW', 'PLA ZTZ-99A LSDW + GL-6 APS (ZTZ-99B)', 'PLA ZTZ-99A Full Upgrade Package (ZTZ-99B2)'],
+         'PLA ZTZ-96B': ['PLA ZTZ-96B GL-6 APS (ZTZ-96B1)'], 'PLA ZTZ-100': ['PLA ZTZ-100 APS'], 'PLA Airborne Tracked Carrier': ['PLA Airborne Tracked Carrier HJ-8H']}
+
+
+def paint_looks(override, z, native):
+    """paint-schemes-looks.json, paint-groups-looks.json, first paints and swatches of LOOKS"""
+    names = set(z.namelist()) | set(override); read = lambda k: json.loads(_bytes(override, z, k)) if k in names else {}; have, first = read(PAINT + '-schemes.json'), read(PAINT + '-defaults.json'); file = lambda n: ''.join(c if c.isalnum() else '_' for c in n); out, group = {}, {}
+    for card, rows in LOOKS.items():
+        if card not in native: continue
+        assert have.get(card), (card, 'paints of the card'); all_ = [card, *rows]
+        for r in rows:
+            out[r] = have[card]
+            if card in first: first[r] = first[card]
+            for s in ('Default', *have[card]):
+                a, b = (f'{PAINT}/{file(x)}@{s}.png' for x in (card, r))
+                if a in names: override[b] = _bytes(override, z, a)
+        group.update({n: [x for x in all_ if x != n] for n in all_})
+    for k, d in (('-schemes-looks.json', out), ('-groups-looks.json', group), ('-defaults.json', first)): override[PAINT + k] = json.dumps(d, ensure_ascii=False, indent=1).encode()
     return len(out)
 
 
@@ -158,6 +182,9 @@ MODEL_OF = {'UK Typhoon FGR4': 'DE Eurofighter Typhoon', 'UK Wildcat HMA2': 'TES
             'TEST UK Boxer MIV': 'DE GTK Boxer', 'NL Boxer CRV': 'DE Boxer CRV',
             # Osama 28 Dec 2026 22:4x, decided by Virgil (tools/pla-specs/osama_decided_1228.py): the Dutch Cougar is our EC225, the Italian Pegaso the CAESAR
             'NL AS532U2 Cougar': 'ROC EC225', 'IT Pegaso': 'FR CAESAR v2',
+            # Loadouts that are unit rows since 30 Dec 2026 (tools/pla-specs/osama_looks_1230.py) and look like another row of the card
+            'PLA ZTZ-99A JD-3 jammer': 'PLA ZTZ-99A', 'PLA ZTZ-99A LSDW': 'PLA ZTZ-99A', 'PLA ZTZ-99A LSDW + GL-6 APS (ZTZ-99B)': 'PLA ZTZ-99A GL-6 APS (ZTZ-99B)',
+            'PLA ZSL-92B HJ-73D': 'PLA ZSL-92B', 'PLA Lynx CS/VP16B QLZ-87 35 mm AGL': 'PLA Lynx CS/VP16B QJZ-89 12.7 mm',
             'IT Grifo': 'TEST UK Sky Sabre'}   # Osama 28 Dec 2026 22:02: "Grifo just copy Sky Sabre"
 
 

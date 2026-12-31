@@ -97,7 +97,8 @@ for u in U:
         if pt['mounts']:c['mounts']=pt['mounts']
         if pt['parts']:c['parts']=pt['parts']
         if any(t['parts'] for t in pt['turrets']) or pt['parts']:c['keep']='FAO_'
-        c['turrets']=[dict(id=-(10*u['unit']+i),address='FA/'+SET+'/t_'+t['tag'],template=t['template'],parts=t['parts'],mounts=t['mounts']) for i,t in enumerate(pt['turrets'])]
+        c['turrets']=[dict(id=-(10*u['unit']+i),address='FA/'+SET+'/t_'+t['tag'],template=t['template'],parts=t['parts'],mounts=t['mounts'],**({'unrig':True} if pt.get('unrig') else {})) for i,t in enumerate(pt['turrets'])]
+        if pt.get('unrig') and '@' in pt['parts']:c['unrig']=True   # BuildRocNative.AddParts
     cfg.append(c)
     if arm:cfg.append({**{k:v for k,v in c.items() if k!='parts'},**({'parts':fine} if fine else {}),'turrets':[],'slug':c['slug']+'_armory','address':c['address']+'_armory','fams':[e['file']],'armoryOnly':True})
 json.dump(dict(units=cfg),open(H+'/'+low+'-config.json','w'),indent=1)

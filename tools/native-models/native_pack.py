@@ -70,6 +70,7 @@ def main_lod(objects, groups):
     def ours(o):
         r = [objects.get(e.renderer.m_PathID) for x in o.read().m_LODs for e in x.renderers]
         return any(q is not None and q.type.name == 'MeshRenderer' and objects[q.read_typetree()['m_GameObject']['m_PathID']].read().m_Name.startswith('FAM_') for q in r)
+    if any(objects[o.read_typetree()['m_GameObject']['m_PathID']].read().m_Name.startswith('FAO_') for o in groups): groups = [o for o in groups if ours(o)] or groups   # an armour part can have more pieces than the body it sits on (M60A3 TTS, 30 Dec 2026)
     n = [sum(len(x.renderers) for x in o.read().m_LODs) for o in groups]; top = [o for o, k in zip(groups, n) if k == max(n)]
     return next((o for o in top if ours(o)), top[0])
 
