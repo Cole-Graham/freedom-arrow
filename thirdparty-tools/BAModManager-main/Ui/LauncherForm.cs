@@ -32,6 +32,7 @@ internal sealed class LauncherForm : Form
     /// <summary>Public launcher: "install" or "update" when the game files must change before PLAY (Lateralus 11 Dec 2026), else null.</summary>
     private string? _gameUpdate;
     private readonly Button _vanilla;
+    private readonly Button _uninstall;
     private readonly Button _settings;
     private readonly Button _setUp;
     private readonly FlowLayoutPanel _channels;
@@ -179,6 +180,11 @@ internal sealed class LauncherForm : Form
         _vanilla.Dock = DockStyle.Top;
         _vanilla.Height = 40;
 
+        _uninstall = Theme.MakeButton(T("Uninstall mod"));
+        _uninstall.AutoSize = false;
+        _uninstall.Dock = DockStyle.Top;
+        _uninstall.Height = 40;
+
         // ── footer ──
         var footer = new Panel { Dock = DockStyle.Bottom, Height = 36, BackColor = Theme.Background };
         _settings = Theme.MakeButton("⚙   " + T("Settings"), ButtonKind.Ghost);
@@ -209,6 +215,8 @@ internal sealed class LauncherForm : Form
         }
 
         // Docked top controls are added bottom-up
+        body.Controls.Add(_uninstall);
+        body.Controls.Add(Spacer(10));
         body.Controls.Add(_vanilla);
         body.Controls.Add(Spacer(10));
         body.Controls.Add(_play);
@@ -245,6 +253,7 @@ internal sealed class LauncherForm : Form
 
         _play.Click += async (_, _) => { if (_gameUpdate != null) await InstallGameUpdate(); else await PlayModded(); };
         _vanilla.Click += (_, _) => PlayVanilla();
+        _uninstall.Click += (_, _) => UninstallMod();
         _settings.Click += (_, _) => OpenSettings();
         _setUp.Click += async (_, _) => await SetUpModpack();
 
@@ -1004,6 +1013,14 @@ internal sealed class LauncherForm : Form
         UpdateGameRunning();
     }
 
+    private void UninstallMod()
+    {
+        if (_busy) return;
+        LauncherSettingsForm.UninstallMod(this, _cfg, _gameDir, _log);
+        RefreshCard();
+        RefreshGameUpdate();
+    }
+
     /// <summary>The buttons can't be used while Broken Arrow is open.</summary>
     private void UpdateGameRunning()
     {
@@ -1084,7 +1101,7 @@ internal sealed class LauncherForm : Form
 
     private void ApplyEnabled()
     {
-        _play.Enabled = _vanilla.Enabled = !_busy && !_gameRunning;
+        _play.Enabled = _vanilla.Enabled = _uninstall.Enabled = !_busy && !_gameRunning;
         _settings.Enabled = _setUp.Enabled = !_busy;
         if (_lang != null) _lang.Enabled = !_busy;
         foreach (Control c in _channels.Controls) c.Enabled = !_busy && !_gameRunning;

@@ -88,7 +88,7 @@ internal sealed class LauncherSettingsForm : Form
         stack.Controls.Add(Line(PinnedFreedomArrow.HasInstallButton ? T("Removes the modpack, MelonLoader and all mods from the game. The launcher stays - INSTALL installs them again.") : T("Removes the modpack, MelonLoader and all mods from the game. The launcher stays - PLAY installs them again.")));
         var removeMod = Theme.MakeButton(T("Uninstall mod…"), ButtonKind.Danger);
         removeMod.Margin = new Padding(0, 0, 0, 6);
-        removeMod.Click += (_, _) => UninstallMod();
+        removeMod.Click += (_, _) => UninstallMod(this, _cfg, GameDir, _log);
         stack.Controls.Add(removeMod);
 
         // ── uninstall ──
@@ -165,44 +165,49 @@ internal sealed class LauncherSettingsForm : Form
 
     // ───────────────────────── uninstall the mod ─────────────────────────
 
-    private void UninstallMod()
+    /// <summary>Also the "Uninstall mod" button of the main window (Osama 31 Dec 2026: "we need an uninstall button on the launcher"). Works without
+    /// an install record too: Steam leaves version.dll, MelonLoader and the mods in the folder when it removes the game.</summary>
+    public static void UninstallMod(Form owner, ManagerConfig cfg, string? gameDir, List<string> log)
     {
-        if (GameDir == null || !GameLocator.IsGameFolder(GameDir))
+        var title = T("Uninstall mod");
+        if (gameDir == null || !GameLocator.IsGameFolder(gameDir))
         {
-            MessageBox.Show(this, "✖  " + T("Game folder not set"), Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            MessageBox.Show(owner, "✖  " + T("Game folder not set"), title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
-        var dir = GameDir;
+        var dir = gameDir;
         if (GameLocator.IsGameRunning(dir))
         {
-            MessageBox.Show(this, T("Close {0} first.", _cfg.GameName), Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            MessageBox.Show(owner, T("Close {0} first.", cfg.GameName), title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
-        if (MessageBox.Show(this,
-                PinnedFreedomArrow.HasInstallButton ? T("Remove the modpack, MelonLoader and all mods from {0}?\n\nThe game goes back to normal. The launcher stays - press INSTALL to install the mod again.", _cfg.GameName)
-                    : T("Remove the modpack, MelonLoader and all mods from {0}?\n\nThe game goes back to normal. The launcher stays - press PLAY to install the mod again.", _cfg.GameName),
+        if (MessageBox.Show(owner,
+                PinnedFreedomArrow.HasInstallButton ? T("Remove the modpack, MelonLoader and all mods from {0}?\n\nThe game goes back to normal. The launcher stays - press INSTALL to install the mod again.", cfg.GameName)
+                    : T("Remove the modpack, MelonLoader and all mods from {0}?\n\nThe game goes back to normal. The launcher stays - press PLAY to install the mod again.", cfg.GameName),
                 T("Uninstall mod"), MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
 
-        UseWaitCursor = true;
+        owner.UseWaitCursor = true;
         try
         {
             Manifest manifest;
             try { manifest = Manifest.Load(dir); }
             catch { manifest = new Manifest(); }
-            new MelonLoaderService(_cfg).Uninstall(dir, manifest, removeUserContent: true,
-                m => _log.Add($"[{DateTime.Now:HH:mm:ss}] {m}"));
+            new MelonLoaderService(cfg).Uninstall(dir, manifest, removeUserContent: true,
+                m => log.Add($"[{DateTime.Now:HH:mm:ss}] {m}"));
             // a version.dll parked by "Play vanilla" would bring MelonLoader back - it's gone with the rest
             try { if (File.Exists(LauncherService.ParkedProxy)) File.Delete(LauncherService.ParkedProxy); }
             catch { /* harmless */ }
-            UseWaitCursor = false;
-            MessageBox.Show(this, T("The mod has been removed. {0} is back to normal.", _cfg.GameName), Text,
+            owner.UseWaitCursor = false;
+            NetDiagnostics.Append("Uninstall mod: done in " + dir);
+            MessageBox.Show(owner, T("The mod has been removed. {0} is back to normal.", cfg.GameName), title,
                 MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
         catch (Exception ex)
         {
-            UseWaitCursor = false;
-            MessageBox.Show(this, T("Windows didn't allow changing a file:\n\n{0}\n\nMake sure the game is closed. If the game is in Program Files, run the mod manager as administrator.", ex.Message),
-                Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            owner.UseWaitCursor = false;
+            NetDiagnostics.Append("Uninstall mod: failed in " + dir + ": " + ex.Message);
+            MessageBox.Show(owner, T("Windows didn't allow changing a file:\n\n{0}\n\nMake sure the game is closed. If the game is in Program Files, run the mod manager as administrator.", ex.Message),
+                title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
     }
 
