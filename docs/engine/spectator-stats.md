@@ -27,3 +27,15 @@ A prefix on `SetStats` replaces, when a conquest / war-goals mode is known (take
 - explosion / skull: the server's values are kept. `FREEDOM_ARROW_SPECTATOR_STATS destruction server/client` compares each team's server sum with
   the client's `_destructionPoints` once a minute.
 - A second income column right of coins: plane-sale points per minute still being paid (`PlaneSale.PerMinute`), with the F-15C map icon in the header.
+
+## Spectators on the result screen of a replay (30 Dec 2026)
+
+- After a replay, and from Replays → OPEN FIGHT RESULT, the Scores tab makes its rows from the statistics in the replay file. The server writes an entry
+  for each spectator of the match too, with `TeamId` 0, so a spectator was listed under Friendly forces (Lateralus; log of fight 10359733: 4v4 with 9 entries).
+- `ReplayTeams.cs` gives an entry that is on no team list and has no activity at all the team id 100 (spectator). The game then makes no row for it. Nothing
+  is written to the file, so old replays are right too. A player who left the match has numbers and keeps the row.
+- Log: `FREEDOM_ARROW_REPLAY_TEAMS ... N spectator(s) without a row`. The end screen of a live match takes its rows from the room and never listed spectators.
+
+## Document change log
+
+- 2026-12-30 19:30:03 PST (America/Los_Angeles) — Added: spectators have no row on the result screen of a replay.
