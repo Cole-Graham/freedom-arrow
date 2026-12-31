@@ -90,12 +90,12 @@ suffix = r'''
   Console.WriteLine("PASS final phase: 10 s fade, each song once a match, then other songs with 10 s pauses, change of state, cancelled fade, end song wins, missing song falls back, GLA 09 only here");
  }
  static void Rule() {
-  string R(params (int own,int other,int left,int times)[] m){var r=new FreedomArrow.Conquest.FinalRule();var o=new List<string>();foreach(var x in m)for(int i=0;i<x.times;i++)o.Add(r.Next(x.own,x.other,300,x.left-i,false));return string.Join(",",o.Distinct());}
-  Check(R((239,100,1500,3))=="","Rule: 239 points is not final");Check(R((240,180,1500,1))=="Winning","Rule: 60 ahead");Check(R((240,181,1500,1))=="Close","Rule: 59 ahead");
-  Check(R((100,240,1500,1))=="Losing","Rule: behind");Check(R((40,30,301,1))==""&&R((40,30,300,1))=="Close","Rule: 5 minutes left");Check(R((90,30,300,1))=="Winning","Rule: time, ahead");
-  Check(R((240,181,1500,1),(242,181,1470,30),(242,184,1440,5))=="Close","Rule: short change ignored");Check(R((240,181,1500,1),(242,181,1470,61))=="Close,Winning","Rule: change after 60 s");
-  Check(new FreedomArrow.Conquest.FinalRule().Next(250,10,300,1500,true)=="Close","Rule: observer");Check(new FreedomArrow.Conquest.FinalRule().Next(250,10,0,1500,false)=="","Rule: no limit, time only");
-  Console.WriteLine("PASS final phase rule: 240 points or 5 minutes, 60 points lead, 60 s hold, observer");
+  string R(params (int own,int other,int left,int times)[] m){var r=new FreedomArrow.Conquest.FinalRule();var o=new List<string>();foreach(var x in m)for(int i=0;i<x.times;i++)o.Add(r.Next(x.own,x.other,300,x.left-i,30,false));return string.Join(",",o.Distinct());}
+  Check(R((239,100,1500,3))=="","Rule: 239 points is not final");Check(R((240,184,1500,1))=="Winning","Rule: 30.4 % ahead");Check(R((240,185,1500,1))=="Close","Rule: 29.7 % ahead");Check(R((260,200,1500,1))=="Close","Rule: 30 % sharp is close");
+  Check(R((100,240,1500,1))=="Losing","Rule: behind");Check(R((40,31,301,1))==""&&R((40,31,300,1))=="Close","Rule: 5 minutes left");Check(R((40,30,300,1))=="Winning"&&R((30,40,300,1))=="Losing","Rule: low scores count in percent");Check(R((0,0,300,1))=="Close","Rule: no points");
+  Check(R((240,190,1500,1),(250,190,1470,30),(250,200,1440,5))=="Close","Rule: short change ignored");Check(R((240,190,1500,1),(250,190,1470,61))=="Close,Winning","Rule: change after 60 s");
+  Check(new FreedomArrow.Conquest.FinalRule().Next(250,10,300,1500,30,true)=="Close","Rule: observer");Check(new FreedomArrow.Conquest.FinalRule().Next(250,10,0,1500,30,false)=="","Rule: no limit, time only");
+  Console.WriteLine("PASS final phase rule: 240 points or 5 minutes, more than 30 % lead, 60 s hold, observer");
  }
  public static void Main() {
   Rule();
