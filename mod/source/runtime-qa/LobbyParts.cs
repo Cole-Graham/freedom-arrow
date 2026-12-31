@@ -71,7 +71,7 @@ static class LobbyParts
     public static List<NetworkStatusTopPanel> TopPanels()=>Whole<NetworkStatusTopPanel>()?Scene<NetworkStatusTopPanel>():TopsKnown();
 
     // ---------- every half second in the menus ----------
-    static float nextWatch,shownSince=-1f,blindSince=-1f;static bool compared,failed;
+    static float nextWatch,shownSince=-1f,blindSince=-1f;static bool compared,failed,looked;
     public static void Tick()
     {
         float now=Time.unscaledTime;if(failed||now<nextWatch)return;nextWatch=now+0.5f;
@@ -81,10 +81,18 @@ static class LobbyParts
             launching=inLobby&&lobby.State?.Status==Il2CppNetworkCommon.Enums.LobbyStatus.Launching;
             if(!inLobby){shownSince=blindSince=-1f;return;}
             var s=Open;
-            if(screens.Count==0&&NetworkScreen.LobbyScreenActive)
+            // The lobby page is on the screen and none of the known screens shows: another one is up (Virgil V615). LobbyScreenActive alone does not say so: the game keeps it while the player is
+            // in the Armory (NetworkScreen.OnEnable reads it to open the same page again), so the page itself must show. No page known: as before, only while no screen is known.
+            var page=NetworkScreen.Instance;
+            if(s==null&&NetworkScreen.LobbyScreenActive&&(FaUi.Alive(page)?page.gameObject.activeInHierarchy:screens.Count==0))
             {
-                if(blindSince<0f)blindSince=now;
-                if(!allWhole&&now-blindSince>=10f){allWhole=true;MelonLogger.Warning($"FREEDOM_ARROW_LOBBY_PARTS lobby {lobby.LobbyId} shows for 10 s and no lobby screen is known: whole-scene searches for the rest of the session, as before 1.0.1");}
+                if(blindSince<0f){blindSince=now;looked=false;}
+                if(!looked&&now-blindSince>=2f)
+                {
+                    looked=true;int had=screens.Count;if(FaUi.Alive(page))Seen(page._lobby);foreach(var x in UnityEngine.Object.FindObjectsOfType<LobbyScreen>())Seen(x);
+                    MelonLogger.Msg($"FREEDOM_ARROW_LOBBY_PARTS lobby {lobby.LobbyId}: the lobby page shows but none of {had} known lobby screen(s); looked again, {screens.Count} known now, {(Open==null?"none":"one")} shows");
+                }
+                if(!allWhole&&now-blindSince>=10f){allWhole=true;MelonLogger.Warning($"FREEDOM_ARROW_LOBBY_PARTS lobby {lobby.LobbyId} shows for 10 s and none of {screens.Count} known lobby screen(s) does: whole-scene searches for the rest of the session, as before 1.0.1");}
             }
             else blindSince=-1f;
             if(s==null||launching){shownSince=-1f;return;}
