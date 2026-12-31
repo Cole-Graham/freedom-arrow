@@ -4,7 +4,9 @@
 
 **One difference is allowed: a separate, more detailed model for the Armory.** (Lateralus, 30 December 2026: "The only difference I'm ok with is the fact that we have different models for Armory and Battle, because it allows us to have nicer looking textures and overall better looking models in the armory.")
 
-This is the target for new vehicles. `adding-a-unit.md` describes the older `.fam` path, which does not meet it. No Freedom Arrow vehicle has been made this way yet, so the steps under "How to make one" are not yet proven in the game.
+**Every Freedom Arrow unit gets its own rig and its own Unity files, old units too.** (Lateralus, 30 December 2026: "everything else just causes technical debt and performance issues, I want Osama to start giving all our units their own rigging and proper unity files and stop "borrowing" from other units in the game.")
+
+This is the target for all units. `adding-a-unit.md` describes the older `.fam` path, which does not meet it. No Freedom Arrow vehicle has been made this way yet, so the steps under "How to make one" are not yet proven in the game.
 
 ---
 
@@ -44,17 +46,32 @@ Set 0.2.200 has 384 battle models of vehicles and aircraft. All 384 use the old 
 
 **Why nine turrets do not follow their gun:** Ajax v2, Ajax Recce, Ares, Ares Recce, Scimitar, Stormer v2, Boxer MIV, GTK Boxer v2 and Skyranger v2 have the turret mesh in the hull prefab. Example: the turret prefab of the Ares contains no mesh at all. From the files and the log, not seen in a match.
 
+## What each unit borrows today
+
+`borrow-list.csv` has one line per model of set 0.2.200 (384 lines): the base-game unit it is built on, the base-game wreck in its file, and the base-game turrets and weapons its data names. Units that ship come first, dev-only units after them. Write the date in `done` when a unit has its own package.
+
+- 384 models are built on 118 base-game units. The Bradley (`US_M2A3`) alone carries 16.
+- 183 of the 276 ground units name at least one base-game turret in their data. Eleven UK and Boxer units get stripped copies of those turrets in the native set.
+- 182 models carry the wreck of a base-game vehicle.
+- 269 of the 384 can ship in a release, 115 are dev-only.
+- Not in the list: infantry, and the 17 models that still load through FAModels (`tools/native-models/famodels-frozen.json`).
+
+## What "own" means
+
+- **Own:** skeleton, bone positions, skin weights, meshes, materials, detail levels, turret prefab, wreck, wheel, suspension and track links.
+- **Same as vanilla on purpose:** bone names, the order of parents, and the rest rotation of turret, gun and steering bones. The game's code expects these. They are the format, not a borrowed rig.
+
 ## How to make one
 
 Unity 6000.3.24f1, HDRP 17.3, Addressables 2.9.1: the project `~/ba-native/fa-native`. Keep a vanilla vehicle of the same kind open beside yours and compare the Inspector, component by component.
 
-1. **Blender.** Use the bone names, bone parents and bone rotations of the vanilla vehicle. Bone positions may change to fit your model: put `turret_0` in the centre of the turret ring and `weapon_0` on the gun's pivot. The game overwrites the rotation of turret and gun bones, so a changed rest rotation is lost.
+1. **Blender.** Make your own skeleton for this vehicle. Follow the vanilla bone names, parents and rest rotations, and place every bone where your model needs it: put `turret_0` in the centre of the turret ring and `weapon_0` on the gun's pivot. The game overwrites the rotation of turret and gun bones, so a changed rest rotation is lost.
 2. **Skin the hull** to the body, wheel and suspension bones. **Skin the turret** to `turret_0`, `weapon_0` and `recoil_0`. Make three detail levels, and one very simple mesh for the last hull level.
 3. **Export two FBX files:** hull and turret. No `.fam`.
 4. **Import into Unity.** Make HDRP/Lit materials with the colour, normal and mask textures.
 5. **Hull prefab.** Skinned meshes, LOD Group, and the components of the vanilla hull. Set every link by hand to your own bones: `UnitPrefabRoot` (root, body, renderers), `AnimationManager` (wheels, suspension, tracks), `AnimationHub`. `DefaultPosition` of each suspension bone must be the position of your bone, or the game pulls it back to the old place.
 6. **Turret prefab.** Skinned meshes, LOD Group, Box Collider, and `UnitPrefabTurretInfo` with the gun bone and shell point of each weapon.
-7. **Wreck.** The destroyed model is its own prefab, linked in `AnimationHub`.
+7. **Wreck.** Make a destroyed version of this vehicle as its own prefab and link it in `AnimationHub`. Not the wreck of another vehicle.
 8. **Armory model.** Make it the same way: its own hull prefab and its own turret prefab, with the same bone names and positions as the battle pair, better meshes and larger textures. One detail level is enough. The limit is the Arsenal texture limit in `performance-budget.md`.
 9. **Addresses.** Give every prefab an Addressables address; the Armory prefab has the battle address plus `_armory`. Put the hull address in the unit row and the turret address in the turret row.
 10. **Hand over a `.unitypackage`** with the FBX files, textures, materials and prefabs, so that someone else can open and change it.
@@ -63,6 +80,7 @@ Unity 6000.3.24f1, HDRP 17.3, Addressables 2.9.1: the project `~/ba-native/fa-na
 
 - The turret prefab, opened alone, shows the whole turret. The hull prefab, opened alone, shows no turret.
 - Turning `turret_0` by hand in the editor turns the turret and its guns, and nothing else.
+- Nothing in the package comes from another vehicle: no stand-in body, turret, track or wreck.
 - There is no object named `FAM_*`, `FAO_*` or `FA_LOD*`.
 - The armour options are child objects with the names the armour rows use.
 - All of this is true for the Armory pair as well.
@@ -80,3 +98,4 @@ A package does not remove these today:
 ## Document change log
 
 - 2026-12-30 18:15 PST (America/Los_Angeles) — New page: Lateralus's definition of native, the vanilla layout measured on DLC3, how ours differs, and the steps for a Unity package.
+- 2026-12-30 18:1x PST (America/Los_Angeles) — All units get their own rig and Unity files, old ones too (Lateralus); added `borrow-list.csv` and what "own" means.
