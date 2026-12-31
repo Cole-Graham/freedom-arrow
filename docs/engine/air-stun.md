@@ -97,6 +97,18 @@
 - **Orders:** the plane stays selectable. A prefix on `CommandsStateSystem.Update` (per unit, per frame; it starts the next order) skips stunned aircraft, so new orders wait and start when the stun ends.
 - **Label:** "STUNNED" shows above the unit's label title while it is stunned.
 
+## Bombs (Lateralus 30 Dec 2026)
+
+**Short answer.** Until 1.0.0c a stunned plane still dropped its bombs on a bombing run. Now the run waits: bombs that are overdue when the stun ends drop at once, long of the target.
+
+---
+
+- **Cause (read from code, build 27569374):** `ShootingSystem.WeaponForceFire` has three callers. `ShootingSystem.InternalUpdate` (guns, missiles, rockets, precision strikes) is what the stun blocks. `AircraftWeaponSystem.BombingRun` (0x444E30) drops the bombs of a bombing run itself: every bomb with `Seeker` 0, so guided ones too. `NetworkShootService.Remote` replays the shots of other PCs.
+- **Fix:** a prefix on `BombingRun` returns false while the plane is stunned. It runs on the PC that flies the plane, like the rest of the stun.
+- **After the stun:** a bomb drops when the plane is nearer to its drop point than the bomb flies, one per weapon and frame, and only inside the target zone. A plane that has left the zone keeps its bombs.
+- **Match:** fight 10371905 (Oil Rush). A J-11B was stunned on seven PCs in the same moment; eight 250 kg bombs dropped between 11 s before the stun and its death 4 s after it.
+- **Log:** `FREEDOM_ARROW_AIR_STUN bombs held`. Stun lines stop after 200 in a session, so a missing line proves nothing. Not tested in a game.
+
 ## Document change log
 
 - 2026-11-25 12:3x PST (America/Los_Angeles) — Created: air stun feasibility against the WARNO model (Lateralus).
@@ -108,3 +120,4 @@
 - 2026-11-30 21:3x PST (America/Los_Angeles) — dev.4 test fix: stun from the calculated hit as well as from the health drop (immortal test planes).
 - 2026-11-30 21:5x PST (America/Los_Angeles) — dev.5: tracker also scans missiles in flight (missed HQ-11 in the second dev.4 test).
 - 2026-11-30 22:5x PST (America/Los_Angeles) — dev.6: 3 s stun per qualifying hit, orders held not blocked, STUNNED label.
+- 2026-12-30 17:52 PST (America/Los_Angeles) — A stunned plane no longer drops bombs on a bombing run (Lateralus).

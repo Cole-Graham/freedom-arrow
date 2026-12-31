@@ -11,6 +11,7 @@ using Il2CppDefaultEcs;
 using MelonLoader;
 using Il2CppTMPro;
 using Il2CppBrokenArrow.Client.Ecs.Commands.Systems;
+using Il2CppBrokenArrow.Client.Ecs.Planes.Systems;
 using Il2CppBrokenArrow.Client.Ecs.UI.Labels.Components;
 using UnityEngine;
 namespace FreedomArrow;
@@ -37,6 +38,9 @@ namespace FreedomArrow;
 // - The plane stays selectable. CommandsStateSystem.Update (per unit, per frame; starts the next order) is skipped while it is stunned,
 //   so new orders wait and start when the stun ends; it keeps flying its current order.
 // - "STUNNED" shows above the unit's label (a copy of the label's title text) while it is stunned.
+// Lateralus 30 Dec 2026 (thread 1572962048705429598; a J-11BS in fight 10371905: "got stunned and it still dropped its bombs"): a bombing run does not use
+// ShootingSystem.InternalUpdate. AircraftWeaponSystem.BombingRun drops each bomb itself (WeaponForceFire), guided ones too. It is skipped while the plane is stunned.
+// After the stun the game goes on with the run: bombs whose place is behind the plane drop at once, long of the target, while it is still over the target area ("A").
 static class AirStun
 {
     const float PlaneMax=255f,HeliMax=100f,Line=0.7f,Drain=1f,MinStun=3f,Every=0.1f,Window=1.0f;
@@ -71,6 +75,12 @@ static class AirStun
             harmony.Patch(cmd,prefix:new HarmonyMethod(typeof(AirStun),nameof(CommandsBefore)));
         }
         catch(Exception x){MelonLogger.Warning("FREEDOM_ARROW_AIR_STUN order hold off (orders start at once): "+x.Message);}
+        try
+        {
+            harmony.Patch(AccessTools.Method(typeof(AircraftWeaponSystem),"BombingRun")??throw new MissingMethodException("AircraftWeaponSystem.BombingRun"),prefix:new HarmonyMethod(typeof(AirStun),nameof(BombsBefore)));
+            MelonLogger.Msg("FREEDOM_ARROW_AIR_STUN bombs installed: AircraftWeaponSystem.BombingRun (prefix), no bombs from a stunned plane");
+        }
+        catch(Exception x){MelonLogger.Warning("FREEDOM_ARROW_AIR_STUN bombs not held (stunned planes still bomb): "+x.Message);}
         MelonLogger.Msg($"FREEDOM_ARROW_AIR_STUN installed: plane bar {PlaneMax} line {PlaneMax*Line}, helicopter {HeliMax} line {HeliMax*Line}, drain {Drain}/s, min {MinStun} s");
     }
     // Native callback, per weapon per frame (InternalUpdate(in weapon, in shooter)): a stunned aircraft's weapons skip aiming and firing.
@@ -78,6 +88,19 @@ static class AirStun
     {
         var s=stunned;if(s.Count==0)return true;
         var e=__1;return !s.Contains(Key(e));
+    }
+    // Per plane per frame, only over the target area of its bombing run.
+    static readonly HashSet<ulong> held=new();static bool bombsOff;static int heldLogs;
+    public static bool BombsBefore(Entity __0)
+    {
+        var s=stunned;if(s.Count==0||bombsOff)return true;
+        try
+        {
+            ulong k=Key(__0);if(!s.Contains(k))return true;
+            if(heldLogs<20&&held.Add(k)){heldLogs++;MelonLogger.Msg($"FREEDOM_ARROW_AIR_STUN bombs held: {(bars.TryGetValue(k,out var b)?b.Name:"?")} is stunned over its target");}
+            return false;
+        }
+        catch(Exception x){bombsOff=true;MelonLogger.Error("FREEDOM_ARROW_AIR_STUN bombs: off for this session. "+x.Message);return true;}
     }
     // Called from the real-hit hook (CombatHooks.QueueCrit, maybe off the main thread): queue only.
     public static void RealHit(Entity target,int ammo,float baseDamage,long targetType,float damage)
@@ -148,7 +171,7 @@ static class AirStun
                 bool on=now<b.Until;
                 if(on!=b.Stunned)
                 {
-                    b.Stunned=on;
+                    b.Stunned=on;if(!on)held.Remove(key);
                     if(++logged<=MaxLog)MelonLogger.Msg($"FREEDOM_ARROW_AIR_STUN {(on?"stunned":"recovered")} {b.Name} bar {b.Value:0.#}/{b.Max:0}");
                 }
                 if(b.Stunned)snap.Add(key);
@@ -237,6 +260,6 @@ static class AirStun
         var s=stunned;if(s.Count==0)return true;
         var e=__1;return !s.Contains(Key(e));
     }
-    public static void SceneChanged(){tags.Clear();missiles.Clear();trackedMissiles.Clear();try{seekers?.Dispose();}catch{}seekers=null;seekersWorld=IntPtr.Zero;bars.Clear();directAt.Clear();while(direct.TryDequeue(out _)){}stunned=new HashSet<ulong>();last=-1;}
+    public static void SceneChanged(){held.Clear();tags.Clear();missiles.Clear();trackedMissiles.Clear();try{seekers?.Dispose();}catch{}seekers=null;seekersWorld=IntPtr.Zero;bars.Clear();directAt.Clear();while(direct.TryDequeue(out _)){}stunned=new HashSet<ulong>();last=-1;}
     static void Fail(Exception x){broken=true;stunned=new HashSet<ulong>();MelonLogger.Error("FREEDOM_ARROW_AIR_STUN_FAILED: off for this session. "+x.Message);}
 }
