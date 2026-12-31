@@ -223,7 +223,8 @@ def data_step(override, z, assets, release=False):
     guns = json.loads(_bytes(override, z, TURRETS)); own = 0
     for r in guns.values():
         n = (r.get('Name') or '') if isinstance(r, dict) else ''
-        if n.startswith('UKP ') and f'FA/USRU2/t_{n[4:].strip()}' in have: r['ModelFileName'] = f'FA/USRU2/t_{n[4:].strip()}'; own += 1
+        at = next((x for x in (f'FA/{s}/t_{n[4:].strip()}' for s in ('USRU2', 'USRU')) if x in have), None) if n.startswith('UKP ') else None
+        if at: r['ModelFileName'] = at; own += 1
     override[TURRETS] = json.dumps(guns, ensure_ascii=False, separators=(',', ':')).encode()
     override[UNITS] = json.dumps(units, ensure_ascii=False, separators=(',', ':')).encode()
     override[DONORS] = json.dumps(donors, ensure_ascii=False, separators=(',', ':')).encode()

@@ -64,7 +64,8 @@ slug=lambda n:re.sub(r'[^a-z0-9]+','',n.lower().replace('pla ','').replace('cata
 MOUNTS={'FR Tiger HAP v2':'turret_1=-1.415,1.72,0.13;turret_2=1.415,1.72,0.13;turret_3=-2.005,1.57,0.13;turret_4=2.005,1.57,0.13'}
 # Rotors (Osama 30 Dec 2026: "in live we have basic rigging like helo rotors and turrets", Virgil V568, V571): the .fam has the blades as parts named after the stand-in's rotor joints; the joints go to our hubs and the game's own
 # Torque component turns them, no script. The tail joint of the AH-6 is canted, ours stands straight: angles 0,0,0. Only in battle: the Armory needs no rigging.
-ROTORS={'TEST UK Lynx AH':'rot_blade_1=0,2.8,0.545;tail=-0.475,2.515,-6.76','TEST UK Scout AH.1':'rot_blade_1=0,2.48,1.15;tail1=-0.325,2.035,-4.735,0,0,0'}
+ROTORS={'TEST UK Lynx AH':'rot_blade_1=0,2.8,0.545;tail=-0.475,2.515,-6.76','TEST UK Scout AH.1':'rot_blade_1=0,2.48,1.15;tail1=-0.325,2.035,-4.735,0,0,0',
+ 'ROC EC225':'rot_blade_1=-0.062,3.745,2.14,2.42,0,0;tail=0.34,3.058,-6.9,0,0,0'}   # EC225 (Osama 30 Dec 2026 21:58, Virgil V590): its disc leans 2.4 degrees forward, the joint too, or it wobbles. The Dutch Cougar uses the same model
 # Euro units stand still in the Armory (Osama 30 Dec 2026 21:50 "turn off the animations for euro in the Armory", Virgil V589): an Armory model with a turret part of its own is built in one piece (flat). FAModels.AttachNative hangs a
 # part named after a joint on that joint when the Armory model is in place before the unit is finished (a card shown the second time), and there the game's idle list turns it. The 'still' units have an empty idle list.
 EURO=re.compile(r'(TEST )?(UK|DE|FR|IT|NL|NLDE) ')
@@ -107,7 +108,7 @@ for u in U:
         c['turrets']=[dict(id=-(10*u['unit']+i),address='FA/'+SET+'/t_'+t['tag'],template=t['template'],parts=t['parts'],mounts=t['mounts'],**({'still':True} if pt.get('still') else {})) for i,t in enumerate(pt['turrets'])]
         if pt.get('still'):c['still']=True   # BuildRocNative.Still
     cfg.append(c)
-    if arm:cfg.append({**{k:v for k,v in c.items() if k not in('parts','still') and not(k=='mounts' and u['name'] in ROTORS)},**({'parts':fine} if fine else {}),'turrets':[],'slug':c['slug']+'_armory','address':c['address']+'_armory','fams':[e['file']],'armoryOnly':True,**({'unrig':True} if c.get('still') and '@' in fine else {}),**({'flat':True} if EURO.match(u['name']) and not c.get('still') and turretpart(S+e['file']) else {})})
+    if arm:cfg.append({**{k:v for k,v in c.items() if k not in('parts','still') and not(k=='mounts' and u['name'] in ROTORS)},**({'parts':fine} if fine else {}),'turrets':[],'slug':c['slug']+'_armory','address':c['address']+'_armory','fams':[e['file']],'armoryOnly':True,**({'unrig':True} if c.get('still') and '@' in fine else {}),**({'whole':True} if pt and pt.get('whole') else {}),**({'flat':True} if EURO.match(u['name']) and not c.get('still') and turretpart(S+e['file']) else {})})
 json.dump(dict(units=cfg),open(H+'/'+low+'-config.json','w'),indent=1)
 open(H+'/'+low+'-templates.txt','w').write('\n'.join(sorted(set(c['body'][11:] for c in cfg))))
 print(sum(1 for c in cfg if not c.get('armoryOnly')),'units,',sum(1 for c in cfg if c.get('armoryOnly')),'with an Armory-only address; missing templates',miss);print(len(os.listdir(D)),'input files')

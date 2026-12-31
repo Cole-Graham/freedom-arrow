@@ -527,6 +527,27 @@ public class Mod : MelonMod
     }
     static int kitWarn;
 
+    // An Armory model that is the whole vehicle ("|whole", BuildRocNative) beside a turret file with parts of ours (CM-11, M60A3 TTS, CM-21; Osama 30 Dec 2026 21:58, Virgil V590, V596): the turret file's parts are
+    // not drawn, or two turrets would stand in each other. Menu only: the list is filled by the Armory swap above, which never runs in a match.
+    // As long as the model is on the stage: the game may add the turret after the swap, and a click on a loadout may bring another turret file. Every frame for 2 s, then every 0.25 s.
+    static readonly List<(GameObject root, string addr, float since)> whole = new(); static float wholeNext;
+    static void HideTurretParts()
+    {
+        float now = Time.realtimeSinceStartup; bool all = now >= wholeNext; if (all) wholeNext = now + .25f;
+        for (int i = whole.Count - 1; i >= 0; i--)
+        {
+            var (root, a, since) = whole[i]; if (root == null || !InMenu) { whole.RemoveAt(i); continue; }
+            if (!all && now - since > 2f) continue;
+            int n = 0;
+            foreach (var r in root.GetComponentsInChildren<Renderer>(true))
+            {
+                if (r.forceRenderingOff) continue; var kit = r.transform; while (kit.parent != null && kit.parent.name.StartsWith("FAO_")) kit = kit.parent;   // FAO_turret_0, FAO_ERA_turret_0
+                if (kit.name.StartsWith("FAO_") && kit.name.Contains("turret_")) { r.forceRenderingOff = true; n++; }
+            }
+            if (n > 0) log.Msg($"FANATIVE Armory whole: {a}: {n} part(s) of the turret file not drawn");
+        }
+    }
+
     static void SwapArmory()
     {
         for (int i = armoryPending.Count - 1; i >= 0; i--)
@@ -558,6 +579,7 @@ public class Mod : MelonMod
                 }
             }
             var lg = root.GetComponent<LODGroup>(); if (lg != null) lg.enabled = false;   // one level now: always drawn
+            if (newH.name.Contains("|whole")) whole.Add((root, a, Time.realtimeSinceStartup));
             var upr = root.GetComponent<Il2CppBrokenArrow.Client.Ecs.Spawn.UnitPrefabRoot>();
             if (upr != null && upr.Renderers != null) { upr.Renderers.Clear(); foreach (var r in rs) upr.Renderers.Add(r); }
             if (++armoryActs <= 5) log.Msg($"FANATIVE Armory swap: {root.name} -> {a}: {rs.Length} renderer(s), {mats} material(s) put on HDRP/Lit, {onBones} battle part(s) on bones removed, {kits.Count} fine armour kit renderer(s), game renderer list {(upr != null ? "updated" : "not found")}");
@@ -572,6 +594,7 @@ public class Mod : MelonMod
             if (step == Step.Done) Diag();
             if (step == Step.Effects || step == Step.Done) PollGlass();
             if (soldiers.Count > 0 && !soldiersReady) try { FinishSoldiers(); } catch (Exception ex) { soldiersReady = true; log.Error($"FANATIVE soldiers first error, turned off (their cloth keeps the build's shader): {ex}"); }
+            if (whole.Count > 0) try { HideTurretParts(); } catch (Exception ex) { whole.Clear(); log.Error($"FANATIVE Armory whole, first error: {ex.Message}"); }
             if (pendingGuns.Count > 0 && !attachOff) try { AttachPending(); } catch (Exception ex) { attachOff = true; pendingGuns.Clear(); log.Error($"FANATIVE gun attach first error, turned off (those turrets stay static): {ex}"); }
             if (watch.Count > 0) try { Probe(); } catch (Exception ex) { watch.Clear(); probe = false; log.Error($"FANATIVE probe first error, turned off: {ex}"); }
             if (armoryPending.Count > 0 && !armoryOff)
