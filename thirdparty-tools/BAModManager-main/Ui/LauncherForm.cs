@@ -802,6 +802,15 @@ internal sealed class LauncherForm : Form
         {
             var progress = new Progress<LaunchProgress>(ShowProgress);
             await _launcher.PrepareModsAsync(dir, progress, Log, CancellationToken.None);
+            if (PinnedFreedomArrow.Enabled && await Task.Run(() => GameVersion.TooOld(dir)))
+            {
+                RefreshCard();
+                _panel.Finish(false, T("Broken Arrow needs an update"));
+                SetStatus(T("Broken Arrow needs an update"));
+                using var notice = new OldGameNotice();
+                if (notice.ShowDialog(this) == DialogResult.OK) LauncherService.OpenSteamPage(dir);
+                return;
+            }
             if (PinnedFreedomArrow.Enabled && !LinuxSteam.IsWine) await Task.Run(GameConnection.CheckAsync);   // after the downloads, on a quiet line
             RefreshCard();
 
@@ -1167,6 +1176,7 @@ internal sealed class LauncherForm : Form
         _panel.Finish(true, T("Preview finished: nothing was installed or started."));
         SetBusy(false);
         using (var notice = new RestartNotice("1.1.25", 5)) notice.ShowDialog(this);   // preview only: no restart
+        using (var notice = new OldGameNotice()) notice.ShowDialog(this);   // preview only: opens nothing
     }
 
     /// <summary>One click between 中文 and English: saves the choice and restarts the launcher (as Settings > Language does).</summary>

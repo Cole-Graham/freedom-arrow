@@ -52,7 +52,13 @@ public static class GameLocator
     }
 
     /// <summary>Steam app id from steamapps\appmanifest_*.acf, so Play can launch through Steam.</summary>
-    public static string? FindSteamAppId(string gameDir)
+    public static string? FindSteamAppId(string gameDir) => SteamManifestNumber(gameDir, "appid");
+
+    /// <summary>The game build Steam has installed (a number that only goes up), from the same file.</summary>
+    public static long? FindSteamBuild(string gameDir) =>
+        long.TryParse(SteamManifestNumber(gameDir, "buildid"), out var build) ? build : null;
+
+    private static string? SteamManifestNumber(string gameDir, string key)
     {
         try
         {
@@ -67,8 +73,8 @@ public static class GameLocator
                 var text = File.ReadAllText(acf);
                 var install = Regex.Match(text, "\"installdir\"\\s+\"([^\"]+)\"");
                 if (!install.Success || !install.Groups[1].Value.Equals(dir.Name, StringComparison.OrdinalIgnoreCase)) continue;
-                var id = Regex.Match(text, "\"appid\"\\s+\"(\\d+)\"");
-                if (id.Success) return id.Groups[1].Value;
+                var number = Regex.Match(text, "\"" + key + "\"\\s+\"(\\d+)\"");
+                if (number.Success) return number.Groups[1].Value;
             }
         }
         catch

@@ -603,11 +603,21 @@ public sealed class LauncherService
     /// The dialog lets the player pick "Play Anti-Cheat Disabled" (mods) or "Play" (vanilla).
     /// winebrowser hands non-web links to xdg-open on the Linux side, where Steam handles steam://.
     /// </summary>
-    private static void StartThroughLinuxSteam(string gameDir)
+    private static void StartThroughLinuxSteam(string gameDir) =>
+        OpenSteam("steam://launch/" + (GameLocator.FindSteamAppId(gameDir) ?? ManagerConfig.SteamAppId) + "/Dialog");
+
+    /// <summary>The game's page in the Steam library, with the Update button.</summary>
+    public static void OpenSteamPage(string gameDir) =>
+        OpenSteam("steam://nav/games/details/" + (GameLocator.FindSteamAppId(gameDir) ?? ManagerConfig.SteamAppId));
+
+    private static void OpenSteam(string url)
     {
-        var url = "steam://launch/" + (GameLocator.FindSteamAppId(gameDir) ?? ManagerConfig.SteamAppId) + "/Dialog";
-        try { Process.Start(new ProcessStartInfo("winebrowser.exe", url) { UseShellExecute = false })?.Dispose(); }
-        catch { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true })?.Dispose(); }
+        if (LinuxSteam.IsWine)
+        {
+            try { Process.Start(new ProcessStartInfo("winebrowser.exe", url) { UseShellExecute = false })?.Dispose(); return; }
+            catch { /* below */ }
+        }
+        Process.Start(new ProcessStartInfo(url) { UseShellExecute = true })?.Dispose();
     }
 
     private static Process Start(string exe, string gameDir)
