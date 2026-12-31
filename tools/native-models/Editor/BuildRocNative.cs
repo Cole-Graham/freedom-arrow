@@ -312,6 +312,11 @@ public static class BuildRocNative {
     // level. Its objects are called FAO_*, not FAM_*: FANative's Armory swap removes loose FAM_* parts, and FAModels hides what is not FAM_* unless the holder's keep pattern names it (mkset.py: keep FAO_).
     static void AddParts(GameObject go, string parts, string address, float[] heights) {
         if (string.IsNullOrEmpty(parts)) return; var made = new HashSet<Transform>();
+        // 30 Dec 2026: a base body without the plain-armour node (US_M60) gets an empty one under Chassis, on, so that a look can stand beside it or be the plain one (CM-11 ERA, M60A3 / Yongwu). Bodies that have it: nothing changes.
+        if (!go.GetComponentsInChildren<Transform>(true).Any(t => t.name == "BaseArmor")) {
+            var chassis = go.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Chassis") ?? throw new Exception($"{address}: neither BaseArmor nor Chassis");
+            new GameObject("BaseArmor").transform.SetParent(chassis, false); Debug.Log($"FANATIVE {address}: BaseArmor node made");
+        }
         foreach (var x in parts.Split(';')) {
             var kv = x.Split('='); var at = kv[0].Split('@'); var name = at[0]; var all = go.GetComponentsInChildren<Transform>(true); Transform node;
             if (name[0] == '+') {

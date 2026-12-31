@@ -1894,6 +1894,11 @@ import native_models_list;print('EUROPE CARD PHOTOS: units checked',osama_cards_
 # ---------- The hidden units as a nation of their own with a white flag, dev builds only (Osama 30 Dec 2026 02:12). Last change of all: every section above finds these units under their old nation. See testing_nation_1230.py.
 import testing_nation_1230
 with g.scope('pacific'):print('TESTING NATION 1230',json.dumps(testing_nation_1230.apply(t,g,ok,rec,roc_hook.dev_version(V)),ensure_ascii=False))
+# Loadouts with a model of their own become unit rows, as the base game does it (Osama 30 Dec 2026 19:48, Virgil V553, V557): after every section that finds these cards by name or changes a value. Waits, card by card, for the native models. See osama_looks_1230.py.
+import osama_looks_1230
+_looks={**osama_looks_1230.read(SRC/'UserData/FreedomArrow'),'helicopter-range.json':_heli}
+with g.scope('looks'):print('LOOKS 1230',json.dumps(osama_looks_1230.apply(t,g,ok,rec,_looks),ensure_ascii=False));print('LOOKS 1230: parts',json.dumps(osama_looks_1230.parts(t,g,ok,rec),ensure_ascii=False))
+_heli['heliUnits']=sorted(set(_heli['heliUnits'])|set(_HR.contract(t)['heliUnits']));print('OLD DECK CARDS after the looks',old_deck_cards.check(t,a.vanilla,ok))
 import check_field_types;_ft=check_field_types.off(lambda tab:patches[tab],a.vanilla);ok(not _ft,('field types the game would refuse (package.py stops on it too, ten minutes later)',len(_ft),_ft[:8]));print('FIELD TYPES: as the live tables')
 if a.check:print('checks',checks,'(check only, nothing written)');sys.exit(0)
 rec.update(version=V,base=PREV,base_sha256=BASE,checks=checks,verified='data checks only')
@@ -1901,6 +1906,7 @@ def save(n,d):f=SRC/n;f.parent.mkdir(parents=True,exist_ok=True);f.write_bytes((
 for tab,fn in FIELD_TO_FILE.items():save('UserData/FreedomArrow/constants/'+fn,patches[tab])
 # squad-reload.json (SquadReload.cs disposable rate per squad): rebuilt from this build's data by unit_standards (Lateralus 26 Nov 2026); before,
 # it came unchanged from the 0.9.3 base. package.py takes it from mod/source when it differs from the base.
+osama_looks_1230.write(SRC/'UserData/FreedomArrow',_looks)
 (SRC/'UserData/FreedomArrow/crit-heat.json').write_text(json.dumps(crit_heat,indent=0)+'\n')
 (SRC/'UserData/FreedomArrow/infantry-damage.json').write_text(json.dumps(infantry_damage,indent=1)+'\n')   # InfantryDamage.cs (Lateralus 26 Dec)
 (SRC/'UserData/FreedomArrow/sniper-rof.json').write_text(sniper_rof)   # SniperRof.cs (Lateralus 7 Dec)
