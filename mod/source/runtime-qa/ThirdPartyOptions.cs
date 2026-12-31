@@ -66,11 +66,15 @@ static class ThirdPartyOptions
     static Dictionary<string,object> waiting;static System.Reflection.FieldInfo ourTab,gameWaits;static System.Reflection.MethodInfo apply,button;static bool saveBroken,saveSaid;
     static void SaveAtOnce(HarmonyLib.Harmony h)
     {
-        var page=AccessTools.TypeByName("TeamVoice.SettingsPage");
-        waiting=page==null?null:AccessTools.Field(page,"_pending")?.GetValue(null) as Dictionary<string,object>;ourTab=page==null?null:AccessTools.Field(page,"_inSpeer");apply=page==null?null:AccessTools.Method(page,"ApplyPending");
-        gameWaits=page==null?null:AccessTools.Field(page,"_gameChanges");button=page==null?null:AccessTools.Method(page,"SetApplyButton");
-        if(waiting==null||ourTab==null||apply==null||gameWaits==null||button==null){MelonLogger.Warning("FREEDOM_ARROW_THIRD_PARTY_OPTIONS TeamVoice.SettingsPage._pending/_inSpeer/ApplyPending/_gameChanges/SetApplyButton not found: changed rows on our tab still wait for Apply");return;}
-        Patch(h,"TeamVoice.SettingsPage","Pump",nameof(SaveChanged),"a changed row on our tab is saved at once");
+        try   // reading _pending starts TeamVoice.SettingsPage earlier than before: a failure there costs only this part
+        {
+            var page=AccessTools.TypeByName("TeamVoice.SettingsPage");
+            waiting=page==null?null:AccessTools.Field(page,"_pending")?.GetValue(null) as Dictionary<string,object>;ourTab=page==null?null:AccessTools.Field(page,"_inSpeer");apply=page==null?null:AccessTools.Method(page,"ApplyPending");
+            gameWaits=page==null?null:AccessTools.Field(page,"_gameChanges");button=page==null?null:AccessTools.Method(page,"SetApplyButton");
+            if(waiting==null||ourTab==null||apply==null||gameWaits==null||button==null){MelonLogger.Warning("FREEDOM_ARROW_THIRD_PARTY_OPTIONS TeamVoice.SettingsPage._pending/_inSpeer/ApplyPending/_gameChanges/SetApplyButton not found: changed rows on our tab still wait for Apply");return;}
+            Patch(h,"TeamVoice.SettingsPage","Pump",nameof(SaveChanged),"a changed row on our tab is saved at once");
+        }
+        catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_THIRD_PARTY_OPTIONS save at once not installed, changed rows on our tab still wait for Apply: "+(e.InnerException??e).Message);}
     }
     static void SaveChanged()
     {
