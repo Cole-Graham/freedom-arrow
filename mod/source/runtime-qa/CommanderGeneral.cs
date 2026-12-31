@@ -38,12 +38,12 @@ internal static partial class Commander
     // points of a bot are never sent (10347271: 0 on the host, 6,640 for each bot on the guests), so the PCs do not have to agree
     static IntPtr gptSession; internal static float GptIncome(IntPtr session) => llm != null && gptSession != IntPtr.Zero && gptSession == session ? Tune.IncomeFactor.Value : VsAiLobby.GptIncome;
     static List<EnemyUnit> samsKnown = new();   // the long-range SAMs the general's side knows of, with their last place (CommanderPlanes.SamHolds)
-    static AiGeneral llm; static string llmSide = "", llmMatch = ""; static float llmAt; static int llmErrors; static HttpClient llmHttp;
+    static AiGeneral llm; static string llmSide = "", llmMatch = ""; static float llmAt; static int llmErrors; static bool llmScored, llmOver; static HttpClient llmHttp;
     internal static string AiRoot => (RankedMenu.TestHub ? RankedMenu.TestHubRoot : "https://freedomarrow.app/hubs") + "/ai";   // Osama 23 Dec 2026: any host; the key stays on the server
     // flag: the offline test's flag file; gptSide: the side ChatGPT plays on a "vs AI ChatGPT" map, "" on every other map
     static void GeneralReset(string flag, string gptSide, IntPtr session)
     {
-        llm = null; gptSession = gptSide != "" ? session : IntPtr.Zero; askAi = null; Tune.Reset(); samsKnown = new(); samHeld.Clear(); DirectReset(); askDirect = null; SpotsReset(); newPicture = !(offlineTest && (flag ?? "").Contains(", old picture")); OfficersReset(flag); readyDone = false; autoReady = (flag ?? "").Contains("ready"); llmErrors = 0; llmAt = 0f; if (Runtime.BuildCommit != "") MelonLoader.MelonLogger.Msg($"FA_BUILD {Runtime.BuildCommit}"); var m = System.Text.RegularExpressions.Regex.Match(flag ?? "", @"llm=(\w+)"); llmSide = gptSide != "" ? gptSide : offlineTest && m.Success ? m.Groups[1].Value : "";
+        llm = null; gptSession = gptSide != "" ? session : IntPtr.Zero; askAi = null; Tune.Reset(); samsKnown = new(); samHeld.Clear(); DirectReset(); askDirect = null; SpotsReset(); newPicture = !(offlineTest && (flag ?? "").Contains(", old picture")); OfficersReset(flag); readyDone = false; autoReady = (flag ?? "").Contains("ready"); llmErrors = 0; llmScored = llmOver = false; llmAt = 0f; if (Runtime.BuildCommit != "") MelonLoader.MelonLogger.Msg($"FA_BUILD {Runtime.BuildCommit}"); var m = System.Text.RegularExpressions.Regex.Match(flag ?? "", @"llm=(\w+)"); llmSide = gptSide != "" ? gptSide : offlineTest && m.Success ? m.Groups[1].Value : "";
         enemyIncome = 1f; enemyIncomeSide = ""; var income = System.Text.RegularExpressions.Regex.Match(flag ?? "", @"enemy_income=(\d+(?:\.\d+)?)");
         if (offlineTest && llmSide != "" && income.Success && float.TryParse(income.Groups[1].Value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float times) && times is >= 0.5f and <= 5f)
         {
@@ -89,6 +89,10 @@ internal static partial class Commander
     static void General(EcsEventBus bus, float now, float age)
     {
         if (llm == null || llmErrors > 5 || now - llmAt < 1f || zones == null || zones.Length == 0) return; llmAt = now;
+        // The match is decided: he is not asked any more. A host stayed in a won match and the server answered 219 questions there in 43 minutes (Virgil V623, 31 Dec 2026). Only after the score of THIS match was seen
+        // running: his first question comes in the deployment, before the match has a score of its own, and a finished one of the match before could still be there (Virgil V625)
+        if (!llmScored) llmScored = Conquest.Prototype.ScoreNow() != null;
+        else if (Conquest.Prototype.ScoringOver) { if (!llmOver) { llmOver = true; MelonLoader.MelonLogger.Msg($"FA_GENERAL {llmSide}: the match is over, no more questions ({llm.Calls} asked)"); } return; }
         try
         {
             var team = bots.Where(b => b.Side == llmSide).ToList(); if (team.Count == 0) return; var a = team[0]; var groups = Groups(a); var oz = OpsZones(a, zones, zones.Where(z => RearZone(a, z, groups)).ToList());

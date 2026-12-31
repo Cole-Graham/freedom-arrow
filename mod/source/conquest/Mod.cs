@@ -315,6 +315,7 @@ public sealed partial class Prototype
         catch(Exception e){fightId=0;MelonLogger.Warning("FREEDOM_ARROW_REJOIN: score not saved, saving off for this match: "+e.Message);}
     }
     // The shown score lacks points: joined mid-match with nothing to resume, or resumed with ticks missed while away.
+    internal static bool ScoringOver=>ledger!=null&&ledger.Finished;   // won by points or time is up
     // for the general of the AI team (CommanderTruth.cs, score_told); null while no scoring match runs
     internal static (int alpha,int bravo,int limit,int round,int next,int every,int left,bool lead)? ScoreNow()
     {
