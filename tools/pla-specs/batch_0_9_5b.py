@@ -1751,6 +1751,9 @@ import osama_roc_cards_1228;print('ROC CARDS 1228',json.dumps(osama_roc_cards_12
 # The ROCLT gets a card of its own, 65 / 35 km/h (Osama 30 Dec 2026 03:4x). See osama_roclt_1230.py.
 import osama_roclt_1230
 with g.scope('roc'):print('ROCLT 1230',json.dumps(osama_roclt_1230.apply(t,g,ok,rec,roc_hook.dev_version(V))))
+# The old Sky Bow III model back as a second unit variant of its card; waits for its native model (Osama 30 Dec 2026 18:0x). See osama_skybow_1230.py.
+import osama_skybow_1230
+with g.scope('roc'):print('SKY BOW 1230',json.dumps(osama_skybow_1230.apply(t,g,ok,rec,roc_hook.dev_version(V))))
 # T91 CQC: 0.75 damage a second, own round (Osama 30 Dec 2026 03:33). See osama_t91cqc_1230.py.
 import osama_t91cqc_1230
 with g.scope('roc'):print('T91 CQC 1230',json.dumps(osama_t91cqc_1230.apply(t,g,ok,rec,roc_hook.dev_version(V)),ensure_ascii=False))

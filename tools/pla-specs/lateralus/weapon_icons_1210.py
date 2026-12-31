@@ -34,6 +34,8 @@ LOADOUT_RIGHT = {'FA_PLA_LOADOUT_HJ73': ('5e124b1c6c1e0d54', '991f2e8d8f6e4bcf')
                  'FA_PLA_LOADOUT_BRIMSTONE': ('ef223ccbd32f04f1', 'ba13de801143a30e'),
                  'FA_PLA_LOADOUT_PL17': ('cf8ec3e568f5f47b', '56611d84af20c0b3'), 'FA_PLA_LOADOUT_AIM424': ('9d63dccb11fe7990', '86da0350af3bafd2'),
                  'FA_PLA_LOADOUT_HJ16': ('a29d3d575e50f076', 'e2868ac32e8771e7'), 'FA_PLA_LOADOUT_HJ10': ('cacc901918d05b9a', '0b63a9d016e16045'),
+                 'FA_PLA_LOADOUT_TK3V2': ('94309ec34671f97f', '6e82c0d614b2761d'),   # unit variant buttons of the Tien Kung III card (Osama 30 Dec 2026; tools/icons-src/make_skybow_variants.py)
+                 'FA_PLA_LOADOUT_TK3': ('bf2f0f4c99160a05', '1cf367b5811e6ace'),   # unit variant buttons of the Tien Kung III card (Osama 30 Dec 2026; tools/icons-src/make_skybow_variants.py)
                  'FA_PLA_LOADOUT_ABRAMSX': ('a98ebc55b92e21ae', '329f3971637ae7ef'),   # unit variant buttons of the Abrams X card (Osama 28 Dec 2026; tools/icons-src/make_abrams_variants.py)
                  'FA_PLA_LOADOUT_M1E3': ('aeba21e394338cfb', 'd8a1a8f31ebf126d'),   # unit variant buttons of the Abrams X card (Osama 28 Dec 2026; tools/icons-src/make_abrams_variants.py)
                  'FA_PLA_LOADOUT_HJ8H': ('6e0e04a401b47013', 'ecc17e157aa6a16e'),
