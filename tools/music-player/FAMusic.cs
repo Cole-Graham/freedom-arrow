@@ -5,13 +5,14 @@ using MelonLoader.Utils;
 using Il2CppBrokenArrow.AudioSystem;
 using FaAudio;
 
-[assembly: MelonInfo(typeof(FAMusic.Player), "FA Music", "1.5.12", "Freedom Arrow development")]
+[assembly: MelonInfo(typeof(FAMusic.Player), "FA Music", "1.6.0", "Freedom Arrow development")]
 [assembly: MelonGame(null, null)]
 [assembly: HarmonyDontPatchAll]
 namespace FAMusic;
 
 // Plays audio files from UserData/FAMusic/Packs/<pack> instead of the game's music.
 // A button on the main menu picks the pack, or "Game music" for the original soundtrack.
+// 1.6.0 (Lateralus 31 Dec 2026, thread Lateralus4): the final phase of a match has its own song (FinalSongs.cs). The runtime says when, through SetFinal.
 // 1.5.11 (Lateralus 20 Dec 2026, "Is there a better approach", "go"): inside the game's bus our sound plays at one fixed level
 // (GameAudio.BusGain, measured); the bus applies the sliders. The level measured while playing (1.5.10) and the slider follow are gone.
 // 1.5.10 (Osama 20 Dec 2026, "push the music fix"): GameAudio.Param reads the game's sliders as decibels (Master at 100% = 0 dB was read
@@ -46,7 +47,19 @@ public sealed class Player : MelonMod
     static void TrackBattle(int type)
     {
         if (type == 50 && lastType != 50) battleStart = UnityEngine.Time.time;
-        else if (type != 50 && type != 100) battleStart = -1f;
+        else if (type != 50 && type != 100) { battleStart = -1f; SetFinal(""); }
+    }
+    // Final phase of a match: "", "Winning", "Losing" or "Close", set by the runtime (mod/source/conquest/FinalPhase.cs). The song that plays
+    // fades out, then finalFile plays without pauses until the state changes or the match ends.
+    static string final = "", finalFile, playingFile;
+    const float FinalFade = 3f;
+    static float fadeEnd;
+    public static void SetFinal(string state)
+    {
+        if (state == final) return;
+        final = state;
+        finalFile = FinalSongs.For(pack, folder, final);
+        Melon<Player>.Logger.Msg($"FA_MUSIC final phase '{final}' -> {(finalFile == null ? "no song of its own" : Path.GetFileName(finalFile))}");
     }
     static readonly string[] Extensions = { ".mp3", ".ogg", ".wav", ".flac" };
     static readonly Random Rng = new();
@@ -288,6 +301,7 @@ public sealed class Player : MelonMod
             try { service?.CurrentInstance?.SetVolume(1f); } catch { }
         }
         folder = next;
+        finalFile = FinalSongs.For(pack, folder, final);
         menuSequence.Reset();
         resumeAt = 0f;
         playedOnce = false;
@@ -371,6 +385,7 @@ public sealed class Player : MelonMod
                 playedOnce = true;
                 Melon<Player>.Logger.Msg($"FA_MUSIC {end} music finished: silence until the menu");
             }
+            if (FinalFrame(playing != 0)) return;
             if (playing == 0 && !playedOnce)
             {
                 if (channel != IntPtr.Zero && (Path.GetFileName(folder) == "Battle" || (Path.GetFileName(folder) == "Menu" && pack == "Black Hawk Down" && MenuSequence.CompilationFiles(pack, folder).Count == 0)))
@@ -383,6 +398,25 @@ public sealed class Player : MelonMod
                 if (UnityEngine.Time.unscaledTime >= resumeAt) PlayNext();
             }
         }
+    }
+
+    // True while the final phase decides what plays.
+    static bool FinalFrame(bool playing)
+    {
+        if (finalFile == null || (playing && playingFile == finalFile))
+        {
+            if (fadeEnd > 0f) { fadeEnd = 0f; GameAudio.SetLevel(channel, GameAudio.MusicBus, volume); }
+            return finalFile != null;
+        }
+        float now = UnityEngine.Time.unscaledTime;
+        if (playing)
+        {
+            if (fadeEnd == 0f) fadeEnd = now + FinalFade;
+            if (now < fadeEnd) { GameAudio.SetLevel(channel, GameAudio.MusicBus, volume * (fadeEnd - now) / FinalFade); return true; }
+        }
+        StopTrack();
+        if (!Start(finalFile, folder, "final phase, " + final)) finalFile = null;
+        return true;
     }
 
     static void MuteGameMusic()
@@ -437,6 +471,11 @@ public sealed class Player : MelonMod
             queue.RemoveAt(0);
         }
         var remaining = intro.Count > 0 ? menuSequence.Remaining : queue.Count;
+        Start(file, dir, $"{remaining} left before a repeat");
+    }
+
+    static bool Start(string file, string dir, string note)
+    {
         // FMOD_CREATESTREAM | FMOD_2D | FMOD_LOOP_OFF
         channel = GameAudio.Play(file, GameAudio.MusicBus, volume, out sound);
         if (channel == IntPtr.Zero)
@@ -444,16 +483,20 @@ public sealed class Player : MelonMod
             Melon<Player>.Logger.Warning("FA_MUSIC cannot play " + file);
             StopTrack();
             channel = IntPtr.Zero;
-            return;
+            return false;
         }
         playingDir = dir;
+        playingFile = file;
         Melon<Player>.Logger.Msg($"FA_MUSIC playing {Path.GetFileName(file)} from {Path.GetFileName(dir)}" + (battleStart >= 0 ? $" at battle {UnityEngine.Time.time - battleStart:0} s" : ""));
-        try { File.AppendAllText(Path.Combine(Root, "music-history.txt"), $"{DateTime.Now:yyyy-MM-dd HH:mm:ss}  {pack}/{Path.GetRelativePath(Path.Combine(PacksDir, pack), dir)}  {Path.GetFileName(file)}  ({remaining} left before a repeat)\n"); } catch { }
+        try { File.AppendAllText(Path.Combine(Root, "music-history.txt"), $"{DateTime.Now:yyyy-MM-dd HH:mm:ss}  {pack}/{Path.GetRelativePath(Path.Combine(PacksDir, pack), dir)}  {Path.GetFileName(file)}  ({note})\n"); } catch { }
+        return true;
     }
 
     static void StopTrack()
     {
         GameAudio.Stop(ref channel, ref sound);
+        playingFile = null;
+        fadeEnd = 0f;
     }
 
 }

@@ -98,6 +98,12 @@ internal static class GameAudio
         FMOD_Channel_SetVolume(channel, level * Level(bus, IntPtr.Zero));
     }
 
+    // A new base level for a playing channel (FA Music fades a song out with it).
+    public static void SetLevel(IntPtr channel, string bus, float level)
+    {
+        if (channel != IntPtr.Zero) FMOD_Channel_SetVolume(channel, level * Level(bus, groups.TryGetValue(bus, out var g) ? g : IntPtr.Zero));
+    }
+
     public static void Stop(ref IntPtr channel, ref IntPtr sound)
     {
         if (channel != IntPtr.Zero) FMOD_Channel_Stop(channel);   // a finished channel's handle is stale: FMOD returns an error, no harm

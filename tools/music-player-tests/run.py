@@ -17,7 +17,7 @@ def method(signature):
         end += 1
     return text[start:end]
 
-methods = '\n'.join(method(s) for s in ['public override void OnUpdate()', 'static void PlayNext()', 'static void StopTrack()', 'static void Switch(', 'static string FolderFor('])
+methods = '\n'.join(method(s) for s in ['public override void OnUpdate()', 'static void PlayNext()', 'static void StopTrack()', 'static void Switch(', 'static string FolderFor(', 'static bool FinalFrame(', 'static bool Start(', 'public static void SetFinal('])
 prefix = r'''
 using System.Text;
 namespace FAMusic;
@@ -26,15 +26,13 @@ class Base { public virtual void OnUpdate() {} }
 class Logger { public readonly List<string> Lines = new(); public void Msg(string s)=>Lines.Add(s); public void Warning(string s)=>Lines.Add(s); }
 class Melon<T> { public static Logger Logger = new(); }
 static class UnityEngine { public static class Time { public static float time, unscaledTime; } }
-static class Fmod {
- public static bool Playing; public static List<string> Started = new();
- public static int FMOD_Channel_IsPlaying(IntPtr c,out int p) { p=Playing?1:0; return 0; }
- public static int FMOD_Channel_Stop(IntPtr c) { Playing=false;return 0; }
- public static int FMOD_Sound_Release(IntPtr c)=>0;
- public static int FMOD_System_Update(IntPtr c)=>0;
- public static int FMOD_Channel_SetVolume(IntPtr c,float v)=>0;
- public static int FMOD_System_CreateSound(IntPtr s,byte[] file,int mode,IntPtr extra,out IntPtr result) { Started.Add(Encoding.UTF8.GetString(file).TrimEnd('\0'));result=(IntPtr)2;return 0; }
- public static int FMOD_System_PlaySound(IntPtr s,IntPtr sound,IntPtr group,int paused,out IntPtr c) { Playing=true;c=(IntPtr)3;return 0; }
+static class Fmod { public static bool Playing; public static float Volume; public static List<string> Started = new(); }
+static class GameAudio {   // the interface of mod/source/runtime-qa/GameAudio.cs
+ public const string MusicBus="music";
+ public static IntPtr Play(string file,string bus,float level,out IntPtr sound) { Fmod.Started.Add(file);Fmod.Playing=true;Fmod.Volume=level;sound=(IntPtr)2;return (IntPtr)3; }
+ public static void Stop(ref IntPtr channel,ref IntPtr sound) { Fmod.Playing=false;channel=sound=IntPtr.Zero; }
+ public static bool IsPlaying(IntPtr c)=>c!=IntPtr.Zero&&Fmod.Playing;
+ public static void SetLevel(IntPtr c,string bus,float level)=>Fmod.Volume=level;
 }
 static class MusicMenu { public static void Update(){} }
 class Service { public Instance CurrentInstance = new(); }
@@ -46,6 +44,9 @@ partial class Player : Base {
  static float resumeAt,battleStart=-1,volume=.086f,slider=1;
  const float BattleGap=120,CalmGap=10;
  static bool playedOnce;
+ static string final="",finalFile,playingFile;
+ const float FinalFade=3;
+ static float fadeEnd;
  static IntPtr system=(IntPtr)1,sound,channel;
  static Service service=new();
  static Random Rng=new(42);
@@ -66,7 +67,33 @@ suffix = r'''
   UnityEngine.Time.unscaledTime=t+gap-.01f;p.OnUpdate();Check(Fmod.Started.Count==count,"Track started early");
   UnityEngine.Time.unscaledTime=t+gap;p.OnUpdate();Check(Fmod.Started.Count==count+1,"Track did not start at gap boundary");
  }
+ static void Frame(Player p,float t) { UnityEngine.Time.unscaledTime=t;p.OnUpdate(); }
+ static void FinalMusic(Player p) {
+  foreach(var f in new[]{"Main Menu Vanilla","USA - Fight For Peace","USA - Comanche Down"})FileAt($"USA/Battle/{f}.mp3");
+  FileAt("Black Hawk Down/Battle/Final/GLA theme 09.mp3");
+  pack="USA";queues.Clear();Switch(null);Switch(FolderFor(50));queues[folder]=new(){Path.Combine(folder,"Combat.mp3")};Frame(p,20000);Check(Last=="Combat.mp3","Final: battle song first");
+  SetFinal("Close");Frame(p,20001);Check(Last=="Combat.mp3","Final: no hard cut");Frame(p,20002.5f);Check(Math.Abs(Fmod.Volume-volume/2)<.001,"Final: fade");
+  Frame(p,20004);Check(Last=="USA - Comanche Down.mp3"&&Fmod.Volume==volume,"Final: close song at full level");
+  int n=Fmod.Started.Count;End(p,20200);Check(Fmod.Started.Count==n+1&&Last=="USA - Comanche Down.mp3","Final: again without a pause");
+  SetFinal("Winning");Frame(p,20201);Frame(p,20204);Check(Last=="Main Menu Vanilla.mp3","Final: winning song");
+  SetFinal("Losing");Frame(p,20205);SetFinal("Winning");Frame(p,20206);n=Fmod.Started.Count;Frame(p,20210);Check(Fmod.Started.Count==n&&Fmod.Volume==volume,"Final: cancelled fade");
+  SetFinal("Losing");Frame(p,20211);Frame(p,20214);Check(Last=="USA - Fight For Peace.mp3","Final: losing song");
+  Switch(FolderFor(61)??FolderFor(62));Frame(p,20215);Check(Last=="Win.mp3","Final: end song wins");End(p,20300);Check(playedOnce,"Final: end song once");
+  pack="Black Hawk Down";SetFinal("");Switch(FolderFor(50));SetFinal("Close");End(p,20301);Check(Last=="GLA theme 09.mp3","Final: GLA 09");
+  SetFinal("Winning");Check(finalFile==null,"Final: missing song falls back");n=Fmod.Started.Count;End(p,20302);Frame(p,20421);Check(Fmod.Started.Count==n,"Final: normal pause");Frame(p,20423);Check(Fmod.Started.Count==n+1,"Final: normal song");
+  SetFinal("");Check(!Files(folder).Any(f=>f.Contains("09.mp3")&&f.Contains("theme")),"GLA 09 in the shuffle");
+  Console.WriteLine("PASS final phase: 3 s fade, no pauses, change of state, cancelled fade, end song wins, missing song falls back, GLA 09 only here");
+ }
+ static void Rule() {
+  string R(params (int own,int other,int left,int times)[] m){var r=new FreedomArrow.Conquest.FinalRule();var o=new List<string>();foreach(var x in m)for(int i=0;i<x.times;i++)o.Add(r.Next(x.own,x.other,300,x.left-i,false));return string.Join(",",o.Distinct());}
+  Check(R((239,100,1500,3))=="","Rule: 239 points is not final");Check(R((240,180,1500,1))=="Winning","Rule: 60 ahead");Check(R((240,181,1500,1))=="Close","Rule: 59 ahead");
+  Check(R((100,240,1500,1))=="Losing","Rule: behind");Check(R((40,30,301,1))==""&&R((40,30,300,1))=="Close","Rule: 5 minutes left");Check(R((90,30,300,1))=="Winning","Rule: time, ahead");
+  Check(R((240,181,1500,1),(242,181,1470,30),(242,184,1440,5))=="Close","Rule: short change ignored");Check(R((240,181,1500,1),(242,181,1470,61))=="Close,Winning","Rule: change after 60 s");
+  Check(new FreedomArrow.Conquest.FinalRule().Next(250,10,300,1500,true)=="Close","Rule: observer");Check(new FreedomArrow.Conquest.FinalRule().Next(250,10,0,1500,false)=="","Rule: no limit, time only");
+  Console.WriteLine("PASS final phase rule: 240 points or 5 minutes, 60 points lead, 60 s hold, observer");
+ }
  public static void Main() {
+  Rule();
   try {
    FileAt("Black Hawk Down/Menu/GLA11.mp3");
    foreach(var i in Enumerable.Range(1,10))FileAt($"Black Hawk Down/Battle/GLA{i:00}.mp3");
@@ -87,6 +114,7 @@ suffix = r'''
    Switch(FolderFor(50));p.OnUpdate();Check(Last=="Calm.mp3","Calm selection wrong");Gap(p,9500,10);
    battleStart=0;UnityEngine.Time.time=400;Switch(null);Switch(FolderFor(50));p.OnUpdate();Check(Last=="Combat.mp3","Combat selection wrong");Gap(p,10000,120);
    Switch(FolderFor(62));p.OnUpdate();n=Fmod.Started.Count;End(p,11000);Check(Fmod.Started.Count==n&&playedOnce,"Victory replayed");
+   FinalMusic(p);
    foreach(var which in new[]{"China","Black Hawk Down"}) {
     FileAt($"{which}/Menu/Menu - {which} Compilation 1.mp3");
     FileAt($"{which}/Menu/Menu - {which} Compilation 2.mp3");
@@ -106,6 +134,9 @@ suffix = r'''
  }
 }
 '''
+rule = (here.parents[1] / 'mod/source/conquest/FinalPhase.cs').read_text()
+rule = 'namespace FreedomArrow.Conquest { ' + rule[rule.index('sealed class FinalRule'):rule.index('public sealed partial class Prototype')] + '}'
+(here/'Rule.cs').write_text(rule)
 (here/'Generated.cs').write_text(prefix+methods+suffix)
-(here/'Test.csproj').write_text('<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings></PropertyGroup><ItemGroup><Compile Include="'+os.path.relpath(source.resolve().with_name('MenuSequence.cs'),here)+'" Link="MenuSequence.cs" /></ItemGroup></Project>')
+(here/'Test.csproj').write_text('<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings></PropertyGroup><ItemGroup><Compile Include="'+os.path.relpath(source.resolve().with_name('MenuSequence.cs'),here)+'" Link="MenuSequence.cs" /><Compile Include="'+os.path.relpath(source.resolve().with_name('FinalSongs.cs'),here)+'" Link="FinalSongs.cs" /></ItemGroup></Project>')
 subprocess.run([sys.argv[2] if len(sys.argv)>2 else 'dotnet','run','--project',str(here/'Test.csproj'),'-c','Release'],check=True)
