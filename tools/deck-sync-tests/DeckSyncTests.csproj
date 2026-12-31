@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The same decks for all Steam accounts on a PC (Lateralus 31 Dec 2026). dotnet run; plays Steam Cloud with two or three accounts in a temporary folder. -->
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><NoWarn>CA1416</NoWarn><Core>../../thirdparty-tools/BAModManager-main/Core</Core></PropertyGroup>
+  <ItemGroup><Compile Include="$(Core)/DeckSync.cs;$(Core)/DeckGuard.cs" Link="upstream/%(Filename)%(Extension)" /></ItemGroup>
+</Project>

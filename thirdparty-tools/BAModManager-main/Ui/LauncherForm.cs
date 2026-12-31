@@ -523,7 +523,7 @@ internal sealed class LauncherForm : Form
         RefreshCard();
         SetStatus(_gameDir == null ? T("Broken Arrow wasn't found. Choose its folder in Settings.") : "");
         RefreshGameUpdate();
-        if (_gameDir != null && !GameLocator.IsGameRunning(_gameDir)) DeckNote(DeckGuard.AfterModdedSession(Log));
+        if (_gameDir != null && !GameLocator.IsGameRunning(_gameDir)) CheckDecks(watched: false);
 
         // Double-clicked .bamod files (if the player turned that on in Settings)
         SingleInstance.StartServer(OnFilesFromExplorer);
@@ -795,7 +795,7 @@ internal sealed class LauncherForm : Form
 
         if (LinuxSteam.IsWine && !LinuxLaunchOptionSet(dir)) return;
         if (LinuxSteam.IsWine && !LinuxGcFixReady(dir)) return;
-        DeckNote(DeckGuard.BeforeLaunch(true, Log));
+        DeckNote(DeckGuard.BeforeLaunch(true, AskDecks, Log));
         SetBusy(true);
         _panel.Begin(LaunchStage.Mod, T("Getting ready…"));
         try
@@ -879,7 +879,7 @@ internal sealed class LauncherForm : Form
     {
         if (_busy || !CheckGame()) return;
         var dir = _gameDir!;
-        DeckNote(DeckGuard.BeforeLaunch(false, Log));
+        DeckNote(DeckGuard.BeforeLaunch(false, AskDecks, Log));
         try
         {
             _launcher.TurnOffMods(dir, Log);
@@ -1041,11 +1041,11 @@ internal sealed class LauncherForm : Form
         bool running = _gameDir != null && GameLocator.IsGameRunning(_gameDir);
         if (running == _gameRunning) return;
         _gameRunning = running;
-        if (!running) DeckNote(DeckGuard.AfterModdedSession(Log));
         SetPlayText();
         if (running) SetStatus(T("{0} is running. Close the game to use these buttons again.", _cfg.GameName));
         else if (!_busy) SetStatus("");
         ApplyEnabled();
+        if (!running) CheckDecks(watched: true);
     }
 
     private void SetPlayText() => _play.Text = _gameRunning ? T("GAME IS RUNNING")
@@ -1092,6 +1092,16 @@ internal sealed class LauncherForm : Form
         }
         finally { SetBusy(false); RefreshGameUpdate(); }
     }
+
+    /// <summary>With the game closed: vanilla decks the mod changed, then the decks of the Steam accounts on this PC.</summary>
+    private void CheckDecks(bool watched)
+    {
+        DeckNote(DeckGuard.AfterModdedSession(Log));
+        if (DeckSync.Run(watched, AskDecks, Log) is string line) SetStatus(line);
+    }
+
+    private bool AskDecks(string question) =>
+        MessageBox.Show(this, question, T("Decks"), MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes;
 
     private void DeckNote(string? message)
     {

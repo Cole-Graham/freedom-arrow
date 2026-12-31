@@ -38,9 +38,9 @@ public static class DeckGuard
     public static string BackupDir => Path.Combine(AppSettings.FolderPath, "deck-backups");
     private static string PendingFile => Path.Combine(BackupDir, "modded-session.json");
 
-    private static string? Folder(string side) => DecksDir is string d ? side == Mod ? Path.Combine(d, ModSub) : d : null;
+    internal static string? Folder(string side) => DecksDir is string d ? side == Mod ? Path.Combine(d, ModSub) : d : null;
 
-    private static Dictionary<string, string> Hashes(string? dir)
+    internal static Dictionary<string, string> Hashes(string? dir)
     {
         var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         if (dir == null || !Directory.Exists(dir)) return map;
@@ -71,19 +71,20 @@ public static class DeckGuard
         return zip;
     }
 
-    private sealed record Session(string? Zip, Dictionary<string, string> Vanilla);
+    private sealed record Session(string? Zip, Dictionary<string, string> Vanilla, string? Account = null);
 
     /// <summary>Before PLAY or Play vanilla: finish any open check, back up both folders, and for PLAY remember the vanilla decks.</summary>
-    public static string? BeforeLaunch(bool modded, Action<string> log)
+    public static string? BeforeLaunch(bool modded, Func<string, bool> ask, Action<string> log)
     {
         string? message = null;
         try
         {
             message = AfterModdedSession(log);
+            DeckSync.Run(false, ask, log);
             var zip = Backup(Vanilla, log);
             Backup(Mod, log);
             if (modded && DecksDir != null)
-                File.WriteAllText(PendingFile, JsonSerializer.Serialize(new Session(zip, Hashes(Folder(Vanilla)))));
+                File.WriteAllText(PendingFile, JsonSerializer.Serialize(new Session(zip, Hashes(Folder(Vanilla)), DeckSync.Account())));
         }
         catch (Exception ex) { log(T("Deck backup failed: ") + ex.Message); }
         return message;
@@ -101,6 +102,8 @@ public static class DeckGuard
             var s = JsonSerializer.Deserialize<Session>(File.ReadAllText(PendingFile));
             var dir = Folder(Vanilla);
             if (s == null || dir == null) return null;
+            // Steam put another account's decks in the folder since PLAY: these are not changes by the mod (DeckSync looks after them).
+            if (s.Account != null && DeckSync.Account() is string account && account != s.Account) return null;
             // Builds before Freedom Arrow 0.9.0-dev.3 keep mod decks in the top Decks folder, so a changed "vanilla" deck
             // there is the player's own mod edit. Only check once the mod has its own folder (its import marker).
             if (!File.Exists(Path.Combine(Folder(Mod)!, ModMarker)))

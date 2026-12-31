@@ -83,6 +83,15 @@ internal sealed class LauncherSettingsForm : Form
         browse.Click += (_, _) => BrowseGame();
         detect.Click += (_, _) => DetectGame();
 
+        // ── decks ──
+        if (DeckSync.MoreAccounts)
+        {
+            stack.Controls.Add(Heading(T("DECKS")));
+            var decks = new CheckBox { Text = T("Same decks for all Steam accounts on this PC"), Checked = DeckSync.On, AutoSize = true, ForeColor = Theme.Text, Margin = new Padding(0, 0, 0, 6) };
+            decks.CheckedChanged += (_, _) => DeckSync.On = decks.Checked;
+            stack.Controls.Add(decks);
+        }
+
         // ── the mod ──
         stack.Controls.Add(Heading(T("MOD")));
         stack.Controls.Add(Line(PinnedFreedomArrow.HasInstallButton ? T("Removes the modpack, MelonLoader and all mods from the game. The launcher stays - INSTALL installs them again.") : T("Removes the modpack, MelonLoader and all mods from the game. The launcher stays - PLAY installs them again.")));
