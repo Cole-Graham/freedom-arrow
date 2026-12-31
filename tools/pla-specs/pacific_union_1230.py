@@ -70,6 +70,7 @@ def moves(t, g, ok, rec, dev):
 H1, H2 = 'Custom_Option_14xHydra', 'Custom_Option_38xHydra'
 F35 = ('1x AIM-120 AMRAAM', '2x AIM-120 AMRAAM')
 KEEP = {   # unit: {slot: options}; a slot that is not named keeps all of its options
+    # Osama 30 Dec 2026 20:21 "Bmp3 should go to Korean marines right?" (Virgil V562): the BMP-3 is the marines' vehicle here
     'KR BMP-3': {'Custom_Slot_Weapon_package': ('Custom_Option_Default',), 'Custom_Slot_Armor': ('Custom_Option_Default',)},
     'KR KAAV7A1': {'Custom_Slot_Armor': ('Custom_Option_Default', 'Custom_Option_Addon_armor')}, 'JP AAV7A1': {'Custom_Slot_Armor': ('Custom_Option_Default', 'Custom_Option_Addon_armor')},
     'KR AH-1S': {'Custom_Slot_Inner_pylons': (H1, H2), 'Custom_Slot_Outer_pylons': (H1, H2, 'Custom_Option_4xTOW2', 'Custom_Option_8xTOW2')},
@@ -85,7 +86,7 @@ VEHICLES = {   # internal name: (card name, the unit it copies, spec, cards)
     'KR KAAV7A1': ('KAAV7A1', 'AAVP-7A1', MARINES, 6), 'KR K55A1 Marines': ('K55A1 (ROKMC)', 'M109A6 Paladin', MARINES, 2), 'KR UH-60P': ('UH-60P Black Hawk', 'UH-60M Blackhawk', MARINES, 6),
     'KR CH-47D': ('CH-47D Chinook (ROK)', 'CH-47 Chinook', MARINES, 2), 'KR AH-1S': ('AH-1S Cobra (ROK)', 'AH-1W Supercobra', MARINES, 4), 'KR F-15K': ('F-15K Slam Eagle', 'F-15E Strike Eagle', MARINES, 2),
     'KR KF-16': ('KF-16', 'F-16C Fighting Falcon', MARINES, 2), 'KR F-35A': ('F-35A (ROKAF)', 'F-35A', MARINES, 2), 'KR C-130J': ('C-130J-30 (ROKAF)', 'C-130J-30 Hercules', MARINES, 2),
-    'KR BMP-3': ('BMP-3 (ROK)', 'BMP-3', ARMORED, 4), 'KR K55A1': ('K55A1', 'M109A6 Paladin', ARMORED, 3), 'KR M270': ('M270A1 MLRS (ROK)', 'M270 MLRS', ARMORED, 2),
+    'KR BMP-3': ('BMP-3 (ROK)', 'BMP-3', MARINES, 4), 'KR K55A1': ('K55A1', 'M109A6 Paladin', ARMORED, 3), 'KR M270': ('M270A1 MLRS (ROK)', 'M270 MLRS', ARMORED, 2),
     'KR Patriot PAC-3': ('Patriot PAC-3 (ROKAF)', 'Patriot PAC-3', ARMORED, 2), 'KR AH-64E': ('AH-64E Apache (ROK)', 'NL AH-64E Apache', ARMORED, 2),
     'JP HMV': ('HMV', 'Humvee', MECH, 6), 'JP M270': ('M270 MLRS (JGSDF)', 'M270A2 GMLRS', MECH, 2), 'JP Patriot PAC-3 MSE': ('Patriot PAC-3 MSE (JASDF)', 'Patriot PAC-3 MSE', MECH, 2),
     'JP UH-60JA': ('UH-60JA', 'UH-60M Blackhawk', MECH, 6), 'JP AH-1S': ('AH-1S Cobra (JGSDF)', 'AH-1W Supercobra', MECH, 4),
