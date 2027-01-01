@@ -119,6 +119,11 @@ internal static class PlaneRules
     }
     // the afterburner: the rest of the tank must cover the way home without it. fires: from "climbs to fire" until its last shot it stays on as long as that is so, else it goes off under a quarter of the tank
     internal static bool Burns(float fuel, float home, bool fires) => fires ? fuel > home : fuel > Math.Max(0.25f, home + 0.08f);
+    // fighter_cruise (Virgil, V838, 31 Dec 2026): a fighter flies to its post and waits there without the burner. Of 75 opening fighters with the small tank (270 s, 60 s with it on) 57 were on their way home for fuel before t=90, 35 of them without a
+    // fight; of 81 with a bigger tank none. The burner empties the tank 4.5 times as fast, and the game's red line rises with it: way / speed now x use now, and 20 s (FuelSystem.InternalUpdate, AircraftHelper.TryGetCostToSpawn). Home: the same line for a
+    // flight without the burner, at the speed of the slowest fighters. tank: seconds of fuel without it
+    internal const float CruiseSpeed = 225f, FuelSpare = 20f; internal static float Home(float way, float tank) => (way / CruiseSpeed + FuelSpare) / Math.Max(1f, tank);
+    internal static bool Cruise(float fuel, float home, bool engaged) => engaged && fuel > home;
     // how an anti-radar missile ended (SeadLog). type: what the game says it hit (1 ground, 2 water, 3 unit, 4 building, 5 near its target, 6 infantry, 100 another missile), 0 ran out, below 0 no word (offline); own: that was its target
     internal static string MissileEnd(bool down, int type, bool own, bool dead, bool radar) => down || type == 100 ? "shot down" : own ? "hit" : type is 3 or 5 or 6 ? "hit another unit" : dead ? "target gone" : !radar ? "radar off" : type is 1 or 2 or 4 ? "hit the ground" : "ran out";
     // an AA squad on the hunt goes back when no helicopter was seen for quiet seconds (0 = off); Fresh: a helicopter seen this long ago still counts for a hunt (12 s, or less when quiet is less: else it would go back and start again)

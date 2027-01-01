@@ -565,7 +565,7 @@ internal static partial class Commander
         }
         return unitInfo[k] = i;
     }
-    static readonly Dictionary<int, float> fuelRatio = new(), fuelRed = new(); static bool fuelBroken; static int fuelLogs;
+    static readonly Dictionary<int, float> fuelRatio = new(), fuelRed = new(), tankOf = new(); static readonly HashSet<int> cruisers = new(); static bool fuelBroken; static int fuelLogs;
     static readonly Dictionary<int, float> cargoKg = new();
     static readonly Dictionary<int, int> seatsOf = new(), unitIdOf = new();   // bot units: infantry seats (UnitData.InfantrySlots), unit id   // cargo truck UID -> supply aboard (SupplyCargoComponent.CurrentWeight)
     static Il2CppDefaultEcs.EntitySet cargoSet; static bool cargoBroken;
@@ -600,7 +600,7 @@ internal static partial class Commander
     static void ReadState(bool force = false)
     {
         float now = Time.unscaledTime; if (stateBroken || (!force && now - stateAt < 1f)) return; stateAt = now;
-        aboard.Clear(); entByUid.Clear(); radars.Clear(); cargoKg.Clear(); aimedAt.Clear(); aimFrom.Clear(); dangers.Clear(); fuelRatio.Clear(); fuelRed.Clear(); seatsOf.Clear(); unitIdOf.Clear();
+        aboard.Clear(); entByUid.Clear(); radars.Clear(); cargoKg.Clear(); aimedAt.Clear(); aimFrom.Clear(); dangers.Clear(); fuelRatio.Clear(); fuelRed.Clear(); tankOf.Clear(); cruisers.Clear(); seatsOf.Clear(); unitIdOf.Clear();
         try
         {
             var world = Il2CppBrokenArrow.Client.Ecs.BattleSystem.Systems.ShootingSystem._gameContext; if (world == null || world._isDisposed) return;
@@ -647,7 +647,7 @@ internal static partial class Commander
                     {
                         var fc = NativeEcs.Read<Il2CppBrokenArrow.Shared.Ecs.Components.FuelComponent>(e);
                         float max = fc.MaxFuel, cur = fc.CurrentFuel; bool inf = fc.InfiniteFuel.Value;
-                        if (!inf && max > 0f) { fuelRatio[uid] = Mathf.Clamp01(cur / max); fuelRed[uid] = fc.RatioRed; lastFuel[uid] = fuelRatio[uid]; }
+                        if (!inf && max > 0f) { fuelRatio[uid] = Mathf.Clamp01(cur / max); fuelRed[uid] = fc.RatioRed; tankOf[uid] = max; lastFuel[uid] = fuelRatio[uid]; }
                         if (fuelLogs++ < 6) Log($"fuel reader: plane {uid} {cur:0.##} of {max:0.##} (ratio field {fc.RatioCurrent:0.##}){(inf ? ", infinite" : "")}");
                     }
                     catch (Exception fe) { fuelBroken = true; Log("fuel reader off (planes return on ammo only): " + (fe.InnerException ?? fe).Message); }
@@ -2286,7 +2286,7 @@ internal static partial class Commander
     static int fuelRuleLogs;
     // the share of the tank a plane needs for this way without afterburner: 180 a second, half of what it burns with it (measured in tracked match 4: 0.37-0.84 % a second against 1.6-1.8). fuelTime: seconds with it on, from its card
     static readonly Dictionary<int, float> fuelTime = new(), airReach = new();   // airReach: how far the longest air-to-air missile of a fighter goes (open_fighter)
-    static float FuelHome(int u, float way) => way / 180f * 0.5f / fuelTime.GetValueOrDefault(u, 60f);
+    static float FuelHome(int u, float way) => cruisers.Contains(u) && tankOf.TryGetValue(u, out float tank) ? PlaneRules.Home(way, tank) : way / 180f * 0.5f / fuelTime.GetValueOrDefault(u, 60f);   // cruisers: fighter_cruise
     static bool PlaneFuel(EcsEventBus bus, Bot b, TaskForce tf, float now, out float fuel, out string why)
     {
         fuel = -1f; why = "";
@@ -2304,7 +2304,7 @@ internal static partial class Commander
         if (AiRules.PlaneRuns.On(b.Group.Plus))
         {   // the LLM's team: home when the tank is in the red (the game's own limit, FuelComponent.RatioRed), or when what is left just covers the way home without afterburner. Osama 24 Dec 2026: "the AI is evaccing ASF's even though
             // they're not red on fuel yet": it kept 1.07 % of the tank for every 180 of way whatever the tank held, so all three of an opening went home at 34 to 45 %, 34 to 76 s after the start, the ones with drop tanks too
-            float way = p == Vector3.zero || b.PlaneSpawns.Count == 0 ? 0f : b.PlaneSpawns.Min(s => Flat(s.pos, p)), red = tf.Units.Max(u => fuelRed.GetValueOrDefault(u)), least = tf.Units.Max(u => FuelHome(u, way)) + 0.05f; bool run = tf.Units.All(u => sorties.TryGetValue(u, out var s) && s.Strike && s.Go && s.FiredAt < 0f); if (fuel > (run ? least - 0.05f : Math.Max(red + 0.01f, least))) return false;   // run: a bomber on its way in drops first, as long as the rest covers the way home
+            float way = p == Vector3.zero || b.PlaneSpawns.Count == 0 ? 0f : b.PlaneSpawns.Min(s => Flat(s.pos, p)), red = tf.Units.Max(u => cruisers.Contains(u) ? 0f : fuelRed.GetValueOrDefault(u)), least = tf.Units.Max(u => FuelHome(u, way)) + 0.05f; bool run = tf.Units.All(u => sorties.TryGetValue(u, out var s) && s.Strike && s.Go && s.FiredAt < 0f); if (fuel > (run ? least - 0.05f : Math.Max(red + 0.01f, least))) return false;   // run: a bomber on its way in drops first, as long as the rest covers the way home
             why = $"fuel {fuel:P0}, red at {red:P0}, {least:P0} needed for the {way:0} to its plane spawn"; return true;
         }
         if (fuel <= 0.6f && !tf.AbOff) { tf.AbOff = true; Afterburner(bus, tf, false); if (Few(fuelRuleLogs++, 12)) Log($"bot {b.Uid}: plane(s) [{string.Join(",", tf.Units)}] fuel {fuel:P0}: afterburner off"); }

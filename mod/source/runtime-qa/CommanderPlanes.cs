@@ -188,7 +188,7 @@ internal static partial class Commander
         DuringRide = DuringRideEnum.StayLoaded, ErrorRadius = 25f, LimitSpeed = false, UnitList = Ints(new List<int> { u }), AggressiveRadius = new AggressiveRadiusData(ground, helis, air), NodeID = -9105 }); tf.OrderedAt = Time.unscaledTime; }
 
     // "planes should have afterburners on unless they are running low on fuel, there's never a reason for them not to have it on" (Osama 23 Dec 2026): out and home, off under 25 %. Asked again every 10 s, an order may
-    // have switched it off
+    // have switched it off. fighter_cruise, 0 until he says so: fighters only for a fight and home
     static readonly Dictionary<int, (float at, bool on)> burnAt = new(); static bool burnerUnread;
     // is it on: the game switches AfterburnerComponent on and off (AfterburnerAbilitySystem.TurnAfterburner, called by the player's button, the ability order and a bombing order, by nothing else). 1 on, 0 off, -1 none: the X-47B, F-117, XQ-58A and
     // Su-25 have no afterburner at all; -1 too when it cannot be read
@@ -202,13 +202,16 @@ internal static partial class Commander
     {
         foreach (var (u, r) in b.Units)
         {
-            if (r != Role.Air || Locked(u) || !fuelRatio.TryGetValue(u, out float fuel)) continue; var at = PosOf(u); float way = at == Vector3.zero || b.PlaneSpawns.Count == 0 ? 0f : b.PlaneSpawns.Min(s => Flat(s.pos, at)); bool fires = climb.Contains(u), on = PlaneRules.Burns(fuel, FuelHome(u, way), fires);   // the rest is for the way home
-            int state = BurnerState(u); string leg = b.Forces.Any(f => f.Kind == Role.Air && f.Home && f.Units.Contains(u)) ? "home" : sorties.TryGetValue(u, out var so) && (so.AtPost || so.Strike && !so.Go || !so.Strike && !b.SeadPlanes.Contains(u)) ? "post" : "in"; S(b, state < 0 ? "plane_burner_none_seconds" : (state > 0 ? "plane_burner_on_seconds_" : "plane_burner_off_seconds_") + leg);
+            if (r != Role.Air || Locked(u) || !fuelRatio.TryGetValue(u, out float fuel)) continue; var at = PosOf(u); float way = at == Vector3.zero || b.PlaneSpawns.Count == 0 ? 0f : b.PlaneSpawns.Min(s => Flat(s.pos, at)); bool fires = climb.Contains(u); int state = BurnerState(u); string leg = b.Forces.Any(f => f.Kind == Role.Air && f.Home && f.Units.Contains(u)) ? "home" : sorties.TryGetValue(u, out var so) && (so.AtPost || so.Strike && !so.Go || !so.Strike && !b.SeadPlanes.Contains(u)) ? "post" : "in"; S(b, state < 0 ? "plane_burner_none_seconds" : (state > 0 ? "plane_burner_on_seconds_" : "plane_burner_off_seconds_") + leg);
+            // fighter_cruise: without the burner out and at its post; on when it is within 2,000 of its reach to an enemy plane (climb), when somebody aims at it, and home as far as the tank goes
+            bool cruise = AiRules.FighterCruise.On(b.Group.Plus) && Tune.FighterCruise.For(b.Uid) >= 0.5f && b.CoverPlanes.Contains(u) && !b.StrikePlanes.Contains(u) && !b.SeadPlanes.Contains(u); if (cruise) cruisers.Add(u); else cruisers.Remove(u);
+            if (cruise && (planeAimed.TryGetValue(u, out var aim) && now - aim.at < 3f || shotBy.TryGetValue(u, out var by) && now - by.T < 3f || duels.TryGetValue(u, out var duel) && now - duel.FoeAt < 3f)) fires = true;
+            float need = FuelHome(u, way); bool on = cruise && leg != "home" ? PlaneRules.Cruise(fuel, need, fires) : PlaneRules.Burns(fuel, need, fires); if (cruise && !on && leg != "home") S(b, "fighter_cruise_seconds");   // the rest is for the way home
             // while it fires and on its way home it is looked at every second and ordered again when it is off; else every 10 s as before
             bool looks = fires || leg == "home";
             if (burnAt.TryGetValue(u, out var l) && l.on == on && (looks && on && !burnerUnread ? state != 0 : now - l.at < 10f)) continue; if (looks && on && state == 0 && l.on) S(b, leg == "home" ? "plane_burner_lost_home" : "plane_burner_lost_in_run"); burnAt[u] = (now, on);
             try { CmdAbility(bus, Ints(new List<int> { u }), NodeAbilityEnum.Afterburner, on, true); } catch (Exception e) { Err("afterburner", e); }
-            if (!on) S(b, "afterburner_off_low_fuel");
+            if (!on) S(b, cruise && fuel > need + 0.08f ? "afterburner_off_cruise" : "afterburner_off_low_fuel");
         }
     }
     // "planes should be coming in at low altitude and only high whenever they're dropping bombs or firing munitions", "when the planes are leaving and they have missiles behind them, they should be dropping to low altitude and

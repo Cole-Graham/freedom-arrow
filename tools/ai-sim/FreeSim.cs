@@ -139,6 +139,22 @@ internal static class FreeSim
         N("today's numbers: the bombing order at once, high from 3,000 on", !PlaneRules.Approach(8000f, 0f, false, false) && !PlaneRules.BombHigh(3100f, 3000f, 0f, true) && PlaneRules.BombHigh(2900f, 3000f, 0f, false));
         N("order at 2,500: low before it, with a climb at 3,000 too", PlaneRules.Approach(2600f, 2500f, false, false) && !PlaneRules.BombHigh(2600f, 3000f, 2500f, false) && !PlaneRules.Approach(2400f, 2500f, false, false) && PlaneRules.BombHigh(2400f, 3000f, 2500f, false)); N("once it is ordered it stays high, and no second approach", PlaneRules.BombHigh(2700f, 3000f, 2500f, true) && !PlaneRules.Approach(2700f, 2500f, true, false) && !PlaneRules.Approach(2700f, 2500f, false, true));
         N("a SEAD plane at its post: high today, also without a SAM", PlaneRules.SeadHigh(true, false, -1f, 4400f, 800f)); N("low with sead_post_low while no SAM is in reach", !PlaneRules.SeadHigh(true, true, -1f, 4400f, 800f) && !PlaneRules.SeadHigh(true, true, 5300f, 4400f, 800f) && PlaneRules.SeadHigh(true, true, 5100f, 4400f, 800f)); N("the margin can be below 0", !PlaneRules.SeadHigh(false, false, 4000f, 4400f, -500f) && PlaneRules.SeadHigh(false, false, 3800f, 4400f, -500f));
+        // fighter_cruise (Virgil, V838): the F-35 of Osama's match, 6,262 (12.5 km) from its plane spawn. Seconds in the air until it is sent home, as today and with it, and the burner it has for a fight that begins at the 50th
+        {
+            const float tank = 270f, burn = 60f, way = 6262f; (int home, int burner) Fly(bool cruise, int fight)
+            {
+                float fuel = tank, at = 0f; int burner = 0;
+                for (int t = 1; t < 400; t++)
+                {
+                    float ratio = fuel / tank, need = cruise ? PlaneRules.Home(at, tank) : at / 180f * 0.5f / burn; bool fights = t >= fight, on = cruise ? PlaneRules.Cruise(ratio, need, fights) : PlaneRules.Burns(ratio, need, fights); float use = on ? tank / burn : 1f, speed = on ? 315f : 225f;
+                    float red = cruise ? 0f : (at / speed * use + PlaneRules.FuelSpare) / tank; if (ratio <= Math.Max(red + 0.01f, need + 0.05f)) return (t, burner); if (on && fights) burner++; fuel -= use; at = Math.Min(way, at + speed);
+                }
+                return (400, burner);
+            }
+            var was = Fly(false, 999); var now = Fly(true, 999); var duel = Fly(true, 50); Console.WriteLine($"     F-35, 12.5 km out: in the air {was.home} s as today, {now.home} s with fighter_cruise; a fight from the 50th second has {duel.burner} s of afterburner (F-22 and F-35: today none left)");
+            N("fighter_cruise: today's rule sends the F-35 home as in the match (36 to 42 s)", was.home is >= 32 and <= 44); N("fighter_cruise: it stays five times as long", now.home >= 5 * was.home); N("fighter_cruise: burner for two fights of 16 s", duel.burner >= 32);
+            N("fighter_cruise: no burner without a fight, none when the tank is for the way home", !PlaneRules.Cruise(0.9f, 0.2f, false) && PlaneRules.Cruise(0.9f, 0.2f, true) && !PlaneRules.Cruise(0.19f, 0.2f, true)); N("fighter_cruise 0 is the default", Tune.FighterCruise.For(8) == 0f);
+        }
         N("afterburner: off under a quarter of the tank on the way", PlaneRules.Burns(0.26f, 0.1f, false) && !PlaneRules.Burns(0.24f, 0.1f, false) && !PlaneRules.Burns(0.37f, 0.3f, false)); N("on while it fires, as long as the rest covers the way home", PlaneRules.Burns(0.2f, 0.15f, true) && !PlaneRules.Burns(0.14f, 0.15f, true));
     }
     // the drive of a long-range SAM, and how near planes go to one (PlaneRules; Virgil, NOTE157 and NOTE162). Our spawn at 0,0, the enemy to the right
