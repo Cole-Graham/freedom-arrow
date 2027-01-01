@@ -22,7 +22,8 @@
    - A terrain we do not use yet needs its lighting versions in `scenarios/daytimes.json` (the time of day setting, `daytime.py`; the build adds it to every map and starts at the time saved in the map).
 7. Add the module to `make_scenario.py` and the map to `maps.json` (size, base name, ranked).
 8. Build with `make_scenario.py`, read the built online and Skirmish files back, and report what was changed, what was kept, and anything odd (for example uneven spawn counts or a DLC requirement).
-9. For a new version of an existing map: bump the version in the name, move its `MapZoneWeights` to the new names, and retire the old names by GUID in `mod/source/runtime-qa/Runtime.cs` (`RetiredScenarios`). The PvE copies in `pve.py` take their base map's zone values.
+9. A change too small for a new version (Lateralus 1 Jan 2027, plane spawns): keep the name and the version, and raise the map's internal `rev` letter in `maps.json` (b, c, ...). Players never see it; the game log lists it.
+   For a new version of an existing map (remove its `rev`): bump the version in the name, move its `MapZoneWeights` to the new names, and retire the old names by GUID in `mod/source/runtime-qa/Runtime.cs` (`RetiredScenarios`). The PvE copies in `pve.py` take their base map's zone values.
 10. Add the change to the patch-notes draft with exact old → new values.
 
 **Bots on every map (Lateralus 22 Dec 2026: "make sure all the mod's maps have versions for our custom AI and the vanilla AI")**
@@ -43,7 +44,7 @@
 - Each team's spawns are on its own side of the map; ground spawns are inside the play area.
 - Spawns face within 45° of the centre of the zones.
   - A map whose zones lie on a long line is listed in `common.py` `SPAWN_FACING_BY_ZONE` (Kronstadt). Its spawns must each face within 45° of at least one zone.
-- Plane spawns follow the matched lanes in `plane_spawns.py` (Lateralus 16 Dec 2026). A map he asks to leave alone is listed in `plane_spawns.AS_AUTHORED` (Kronstadt) and keeps its authored plane spawns.
+- Every plane spawn is 5,500 map units (11 km on the cards) from the middle of its map, whatever the map's length (`plane_spawns.py`, Lateralus 1 Jan 2027). The middle is the centre of the play area; on the two Mountain maps it is the centre of the zones. On maps whose teams start in the corners a plane may start inside the red line, but at least 1,000 units behind its team's ground spawns. A new map needs its entry there. A map he asks to leave alone is listed in `plane_spawns.AS_AUTHORED` (Kronstadt) and keeps its authored plane spawns.
 - 5 open slots per team, the score limit of 300 in the description, native victory goals out of reach.
 - The map is in `maps.json`, its [NvN] tag matches its size, and every size has a ranked map.
 - Online maps that share a set of zone IDs have the same values (a joining client identifies its map by the zone IDs).
@@ -91,3 +92,5 @@ Maps that shipped before these checks and break one are listed by name in `commo
 - 2026-12-20 14:4x PST (America/Los_Angeles) — [4v4] Kronstadt 0.1 added (Lateralus: A B C 3, D E F 2, G H I J 4; "Don't touch the air spawns for this one"). DLC 4 terrain. No spawn moved or turned: plane spawns as authored (`plane_spawns.AS_AUTHORED`), and the spawn facings are checked against the zones themselves (`SPAWN_FACING_BY_ZONE`), because the zones lie on an 8 km line. One start camera per team over its ground spawn. Not ranked. Not checked in game.
 - 2026-12-22 13:4x PST (America/Los_Angeles) — All 22 Skirmish maps have the vanilla Skirmish AI (`vanilla_ai.py`, `vanilla_ai_points.py`; Lateralus). Before, their bots had no script and did nothing. Played offline on Vengeance: Daugavpils and Dead Center 2v2; the other maps only passed the build checks when this was written.
 - 2026-12-28 17:25 PST (America/Los_Angeles) — [1v1] Kadaga Military Base 0.2 is back in the ranked pool (Lateralus, thread Lateralus4). The map itself is unchanged.
+- 2027-01-01 00:37 PST (America/Los_Angeles) — Plane spawns on 21 maps: 11 km from the middle instead of 2,000 units outside the play area (11 to 17 km) (Lateralus, thread 1568104480459722894: "B"). Mountain and Below the Mountain measured from the centre of the zones, both teams equal and turned to it. Kronstadt unchanged. The PvE maps follow their base map. Checked by the map build, not seen in a match.
+- 2027-01-01 00:41 PST (America/Los_Angeles) — Internal map revisions (`rev` in `maps.json`), b for the 21 maps with the new plane spawns; names and versions unchanged (Lateralus).

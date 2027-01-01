@@ -463,8 +463,8 @@ with (pkgview.Union([base,PREV_ASSETS]) if MODEL_BUILD else zipfile.ZipFile(base
             print('Native models (data):',json.dumps(native_hook.data_step(override,z,_na,_rel),ensure_ascii=False),flush=True)
             # Osama 31 Dec 2026, 19:38: a scenario to look at the aircraft models in flight, dev builds only (maps/scenarios/test_aircraft.py); made from the tables of this build. It runs after the native step, which writes the model names the map looks for (1 Jan 2027: before it, a build that did not start from a native table found 7 of 59).
             if roc_hook.dev_version(V):
-                sys.path.append(str(ROOT/'maps/scenarios'));import test_aircraft,test_turrets,test_smoke,unit_labels
-                _tab=unit_labels.tables(lambda n:override[n] if n in override else z.read(n) if n in z.namelist() else None,VANILLA_DIR);_air={**test_aircraft.files(_tab,V),**test_turrets.files(_tab,V),**test_smoke.files(_tab,V)}   # test_turrets.py: Osama 31 Dec 2026, 20:33
+                sys.path.append(str(ROOT/'maps/scenarios'));import test_aircraft,test_turrets,test_smoke,test_squads,unit_labels
+                _tab=unit_labels.tables(lambda n:override[n] if n in override else z.read(n) if n in z.namelist() else None,VANILLA_DIR);_air={**test_aircraft.files(_tab,V),**test_turrets.files(_tab,V),**test_smoke.files(_tab,V),**test_squads.files(_tab,V)}   # test_turrets.py: Osama 31 Dec 2026, 20:33
                 for k,b in _air.items():
                     if k not in z.namelist() or z.read(k)!=b:override[k]=b
             if TRANSPORT_BATCH:
