@@ -89,15 +89,17 @@ internal static class BotDecks
         foreach(var (d,code,why) in mine)
         {
             if(nations.Count>0&&!nations.Contains(d.CountryID))continue;int n=b.Rows.Count;string name=(d.Name??"").Trim();var x=UiDropDownItem.GetDeckDropdownItem(n,d.Cast<IDeckDataModel>(),info._dataBaseService,info._uiConfig);
-            x.Value=n;x.Label=why==null?name:$"{name} ({why})";x.Disabled=why!=null;b.Rows.Add((why==null?code:null,name));list.Add(x);
+            x.Value=n;x.Label=why==null?name:$"{name} ({why})";x.Disabled=why!=null;if(why!=null){var flags=x.InitializationCallback;x.InitializationCallback=DelegateSupport.ConvertDelegate<Il2CppSystem.Action<GameObject>>(new Action<GameObject>(go=>{flags?.Invoke(go);Dim(go,0.4f);}));}   // the game keeps its text white
+            b.Rows.Add((why==null?code:null,name));list.Add(x);
         }
         b.Box.InitDropdown(list.Cast<Il2CppSystem.Collections.Generic.IEnumerable<DropDownItemContext>>(),false,true);b.Box.SetInteractable(true,true);
         // his choice: still there, or the deck was changed (the same name), or it is gone or its nation is not allowed any more: automatic
         int on=0;if(picks.TryGetValue(Key(b.Side,b.Idx),out var p)){on=b.Rows.FindIndex(r=>r.code==p.code);if(on<0)on=b.Rows.FindIndex(r=>r.code!=null&&r.name==p.name);if(on<0){on=0;Choose(b,0,"the chosen deck can not be used here any more");}else if(b.Rows[on].code!=p.code)Choose(b,on,"the deck was changed");}
         b.Box.SetValue(on,true);
     }
-    // the first entry has no nation: the flag with the two specialization icons goes
-    static readonly Il2CppSystem.Action<GameObject> noFlag=DelegateSupport.ConvertDelegate<Il2CppSystem.Action<GameObject>>(new Action<GameObject>(go=>{var f=go.transform.Find("Country");if(f!=null)f.gameObject.SetActive(false);}));
+    static void Dim(GameObject go,float a)=>(go.GetComponent<CanvasGroup>()??go.AddComponent<CanvasGroup>()).alpha=a;
+    // the first entry has no nation: its flag with the two specialization icons is not seen, but keeps its room, so that the name stands under the others (look of 1 Jan 2027)
+    static readonly Il2CppSystem.Action<GameObject> noFlag=DelegateSupport.ConvertDelegate<Il2CppSystem.Action<GameObject>>(new Action<GameObject>(go=>{var f=go.transform.Find("Country");if(f!=null)Dim(f.gameObject,0f);}));
     static void Picked(Drop b,int n){try{if(VsAiLobby.Current)Choose(b,n,"");}catch(Exception e){Say("choice not taken: "+e.Message);}}
     static void Choose(Drop b,int n,string why)
     {
