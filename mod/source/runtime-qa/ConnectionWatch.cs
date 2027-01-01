@@ -31,16 +31,18 @@ static class ConnectionWatch
             var st=room?.State;
             if(st==null||room.IsReplay)return;
             if(!started){started=true;MelonLogger.Msg($"FREEDOM_ARROW_CONNECTION watching fight {st.FightId}: player online/deserter flags, the game's connection-health input block and time freeze, battle clock stalls over {StallSeconds:0} s");}
-            Players(st);
+            if(Players(st))Conquest.Prototype.PlayerAbandoned(room);   // extra cards for his team (DesertionCards.cs)
             Health(now);
             Clock(now,st.Status.ToString());
         }
         catch(Exception x){broken=true;MelonLogger.Error("FREEDOM_ARROW_CONNECTION off after its first error: "+x.Message);}
     }
 
-    static void Players(Il2CppNetworkCommon.Messages.Game.RoomState st)
+    // true: a player has been marked as abandoned since the last look
+    static bool Players(Il2CppNetworkCommon.Messages.Game.RoomState st)
     {
-        var all=st._allClientsWithBots??st._allClients;if(all==null)return;
+        bool gone=false;
+        var all=st._allClientsWithBots??st._allClients;if(all==null)return false;
         foreach(var kv in all)
         {
             var c=kv.Value;if(c==null||c.IsBot)continue;
@@ -48,11 +50,13 @@ static class ConnectionWatch
             if(seen.TryGetValue(c.Id,out var was))
             {
                 if(was.online!=now.Online)MelonLogger.Warning($"FREEDOM_ARROW_CONNECTION player {now.Item3} (client {c.Id}, {c.TeamSide}) {(now.Online?"came back online":"went offline")}");
+                if(!was.deserter&&now.Deserter)gone=true;
                 if(was.deserter!=now.Deserter)MelonLogger.Warning($"FREEDOM_ARROW_CONNECTION player {now.Item3} (client {c.Id}, {c.TeamSide}) deserter {was.deserter} -> {now.Deserter}");
             }
             else if(!now.Online||now.Deserter)MelonLogger.Msg($"FREEDOM_ARROW_CONNECTION player {now.Item3} (client {c.Id}, {c.TeamSide}) first seen offline {!now.Online} deserter {now.Deserter}");
             seen[c.Id]=now;
         }
+        return gone;
     }
 
     static void Health(float now)

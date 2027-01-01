@@ -18,6 +18,14 @@ Replaces the income, roster and starting point rules of 10 and 11 December below
 - **Hooks:** no new one. `OnServerEndGameMessage` (hooked since 0.6) now also notes the fight that has ended.
 - **Logs:** `FREEDOM_ARROW_TEAM_SIZE`, `FREEDOM_ARROW_REJOIN`, `FREEDOM_ARROW_HOST_LEFT`.
 
+## Checked in real matches, 29 to 31 December 2026 (Lateralus, thread Lateralus4)
+**1,694 uploaded logs, 595 matches with known team sizes, 55 of them uneven (1.0.0 to 1.0.0d).**
+- **Works, measured:** sizes (170 matches seen from two or more PCs, no difference), starting points, income (2 against 3: 300 a minute; 4 against 5 with one away: 333) and the extra cards at the start (deck 8, raised to 13, 13 on the field at once).
+- **Did not work: extra cards after an abandon.** The server marks the player about 5 minutes after the disconnect, but the hook on `OnClientDeserted` never ran: this game version has that method inside its only caller `InMessage` (0x6EDF60). Now `ConnectionWatch.cs` sees the flag and calls `PlayerAbandoned`. The same holds for `OnClientGetMoney`: `ServerMoney.cs` has never logged anything, so "the server does not overwrite the points" is not proven by it.
+- **K/D income** now gets the same factors as the flat income: +30 x larger side / own side x joined / still here (2 against 3: up to +45). `KdIncome.KdScale`.
+- **Slow PCs earn less (base game):** the income timer counts the PC's own game time. Where a PC falls far behind, the income does too: 3 of 24 logs with a minute under 90 %, the worst 59 %. The host's PC pays the bots, so they lose with a slow host. Not changed.
+- The K/D scale and the cards after an abandon are not built and not seen in a match.
+
 ## Income
 - `NetworkUserRoomStateHandler.SetIncomeMultiplayer(ClientInfo)` (RVA 0x6CEA80): when the client is on the local player's team, `IncomeMultiplayer` = (team clients) ÷ (team clients with `Online` or `IsBot`; lambda 0x6D8A60). It runs from `NetworkRoomService.OnIncomingClient` (0x6C80AA) and `OnOutgoingClient` (0x6C8EEA), so a disconnect raises it and a reconnect lowers it again.
 - `PlayerEconomyService.Update` (0x77CD90) multiplies each player's `PlayerIncome` by that value (0x77D0A0).
@@ -52,3 +60,4 @@ Replaces the income, roster and starting point rules of 10 and 11 December below
 - 2026-12-10 16:xx PST (America/Los_Angeles) — Uneven teams and vs-AI: income and cards scale to the larger side (Lateralus, thread Lateralus4).
 - 2026-12-11 12:1x PST (America/Los_Angeles) — Uneven teams: starting points scale too (Lateralus, thread Lateralus UI).
 - 2026-12-28 21:15 PST (America/Los_Angeles) — One rule for team size, leavers, rejoin and a host who leaves (Lateralus).
+- 2026-12-31 22:2x PST (America/Los_Angeles) — Check in real matches; K/D income scales; extra cards after an abandon repaired (Lateralus).

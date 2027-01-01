@@ -8,7 +8,8 @@ using Il2CppBrokenArrow.Client.Ecs.Controllers;
 namespace FreedomArrow.Conquest;
 // More cards when a teammate abandons (Lateralus 10 Dec 2026, thread Lateralus2: "the card count should be based on the % increase in income a
 // player receives ... For units with very low card counts (e.g. 1-2), its ok to just round down to +0 cards"; "abandon for the cards").
-// - Abandon = the server's desertion message: NetworkUserRoomStateHandler.OnClientDeserted (0x6CE720) sets ClientInfo.Deserter. A disconnect
+// - Abandon = the server's desertion message sets ClientInfo.Deserter, about 5 minutes after the disconnect. ConnectionWatch.cs reads that flag once a second and calls PlayerAbandoned (Lateralus 31 Dec 2026 22:09). Until then a
+//   postfix on NetworkUserRoomStateHandler.OnClientDeserted: this game version has that method inside its only caller (InMessage), so it never ran: 5 matches of 30 and 31 Dec with an abandon, no extra cards. A disconnect
 //   alone (Online false) only triggers the vanilla income split (FlatEconomy.cs), not cards.
 // - On each abandon on the local player's team: factor = team players / (team players - abandoned). Each slot of the local player's own deck
 //   gets Count = floor(original x factor) and TransportCount the same; counts only go up. 4v4 with one gone: x4/3, 3 cards -> 4, 2 -> 2.
@@ -16,7 +17,7 @@ namespace FreedomArrow.Conquest;
 // - Each PC changes only its own player's deck; nothing is sent. Whether the game server checks purchases against the deck it received is
 //   unknown (docs/engine/desertion.md); the log shows each change for an online test.
 // - The original counts are put back when the battle's shop is disposed (ShopService.Dispose), so a saved deck never keeps the extra cards.
-// Hooks (not per unit, not per frame): NetworkUserRoomStateHandler.OnClientDeserted postfix, ShopService.ApplyNewDeck postfix (remembers the
+// Hooks (not per unit, not per frame): ShopService.ApplyNewDeck postfix (remembers the
 // shop), ShopService.Dispose prefix. Logs: install, every abandon with the factor and each changed slot, the first error (then off).
 public sealed partial class Prototype
 {
@@ -27,10 +28,9 @@ public sealed partial class Prototype
     {
         try
         {
-            Patch(typeof(NetworkUserRoomStateHandler), "OnClientDeserted", null, nameof(DesertedAfter));
             Patch(typeof(ShopService), "ApplyNewDeck", null, nameof(DesertionShopAfter));
             Patch(typeof(ShopService), "Dispose", nameof(DesertionShopDispose), null);
-            MelonLogger.Msg("FREEDOM_ARROW_DESERTION_CARDS installed: NetworkUserRoomStateHandler.OnClientDeserted (postfix), ShopService.ApplyNewDeck (postfix), ShopService.Dispose (prefix): cards x larger side/(own side - abandoned) at battle start (uneven teams) and on abandon");
+            MelonLogger.Msg("FREEDOM_ARROW_DESERTION_CARDS installed: ShopService.ApplyNewDeck (postfix), ShopService.Dispose (prefix): cards x larger side/(own side - abandoned) at battle start (uneven teams) and on abandon");
         }
         catch (Exception e) { desertionFailed = true; MelonLogger.Error("FREEDOM_ARROW_DESERTION_CARDS_FAILED install: no extra cards. " + e.Message); }
     }
@@ -66,10 +66,10 @@ public sealed partial class Prototype
         return gm?._networkRoomService;
     }
     static bool desertionRaising;
-    public static void DesertedAfter(NetworkUserRoomStateHandler __instance)
+    // ConnectionWatch.cs: the server has marked a player as gone for good
+    internal static void PlayerAbandoned(NetworkRoomService room)
     {
-        if (desertionFailed) return;
-        RaiseCards(__instance._netRoomService, "abandon");
+        if (!desertionFailed) RaiseCards(room, "abandon");
     }
     // Battle shop got its deck: an uneven start already raises the cards (no abandon needed). ReloadCurrentDeck calls ApplyNewDeck again; the
     // second pass finds nothing to raise.

@@ -178,7 +178,7 @@ public sealed partial class Prototype
             // Native online income is PlayerIncome x IncomeMultiplayer (PlayerEconomyService.Update 0x77CD90, mulss at 0x77D0A0). The game works that multiplier out from the local player's team and
             // applies it to every player of this PC, the host's enemy bots too: with a teammate gone the humans had 300 a minute and DeepSeek's bots 450 instead of 300 (fight 10337735, 28 Dec 2026).
             // So on Freedom Arrow maps the whole rate is divided by it, and our own numbers count (TeamSize.cs; Lateralus 28 Dec 2026): x larger side / own side, x who joined / who is here for the side
-            // that lost somebody. Every other map keeps the game's own split. The K/D bonus stays unscaled (KdIncome.KdBonusMax). See docs/engine/desertion.md.
+            // that lost somebody. Every other map keeps the game's own split. The K/D bonus gets the same two factors (KdScale). See docs/engine/desertion.md.
             float divide = __instance._netRoomService != null ? __instance._netRoomService.NetUserRoomStateHandler.IncomeMultiplayer : 1f;
             var kdBonus = KdBonuses(__instance);   // KdIncome.cs (Lateralus 10 Dec): team K/D below 1.0 adds up to +30/min
             var netRoom = __instance._netRoomService; bool ours = netRoom != null && BonusMap(netRoom);
@@ -203,9 +203,9 @@ public sealed partial class Prototype
                 // an offline test match of the LLM general against a richer enemy (CommanderGeneral.cs TestIncome); never online
                 float test = __instance._netRoomService == null ? FreedomArrow.Commander.TestIncome(entry.player.TeamSide, entry.player.IsBot) : 1f; side *= test;
                 if (test != 1f && __instance._session.Pointer != testSaid) { testSaid = __instance._session.Pointer; Log("economy_test_income", new { side = entry.player.TeamSide.ToString(), factor = test, flatPerMinute = config.FixedIncomePerMinute * test }); }
-                float r = TeamSizeRule.Rate(rate * side, f.bonus, f.leavers, ours ? divide : 1f); if (kdBonus.TryGetValue(entry.player.TeamSide, out var bonus)) r += Math.Max(0f, bonus) / 60f / divide;
+                float r = TeamSizeRule.Rate(rate * side, f.bonus, f.leavers, ours ? divide : 1f); if (kdBonus.TryGetValue(entry.player.TeamSide, out var bonus)) r += Math.Max(0f, bonus) * KdScale(entry.player.TeamSide) / 60f / divide;
                 if (entry.player.PlayerIncome.Value != r) entry.player.PlayerIncome = r;
-                float kdPart = kdBonus.TryGetValue(entry.player.TeamSide, out var kb) ? Math.Max(0f, kb) / 60f / divide : 0f;
+                float kdPart = kdBonus.TryGetValue(entry.player.TeamSide, out var kb) ? Math.Max(0f, kb) * KdScale(entry.player.TeamSide) / 60f / divide : 0f;
                 auditTick.Add((entry.player, entry.player.Points.Value, r > 0f ? kdPart / r : 0f));
             }
             int bucket = (int)UnityEngine.Time.unscaledTime / 10;

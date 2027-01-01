@@ -12,7 +12,7 @@ namespace FreedomArrow.Conquest;
 // income bonus"). Added to FlatEconomy's per-player rate. Ceiling raised from +20 to +30 (Lateralus 11 Dec 2026 19:4x PST, thread Lateralus:
 // "increase the k/d comeback income ceiling from +20 to +30").
 // - K/D = team points destroyed / team points lost, the scoreboard's K/D (value, not unit count). No losses yet = no bonus.
-// - bonus/min = 30 x clamp((1 - kd) / 0.4, 0, 1): 0 at 1.0, +15 at 0.8, +30 at 0.6 and below. Every player of the team, bots included.
+// - bonus/min = 30 x clamp((1 - kd) / 0.4, 0, 1): 0 at 1.0, +15 at 0.8, +30 at 0.6 and below. Every player of the team, bots included. Uneven teams and leavers: x KdScale.
 // - Online: the server's per-player DestructionScore / LossesScore (NetworkRoomService.ShortStatistic, the Tab list's numbers), summed per team.
 //   This client only sees its own shots' deaths (ShellHitSystem calls StatisticService.OnUnitDeath only for _isMyOrOfflineShot), so it can't count.
 // - Online with empty server statistics (vs AI matches): FaTally.cs's per-PC loss tally.
@@ -25,6 +25,8 @@ public sealed partial class Prototype
     static readonly Dictionary<TeamSide, float> offlineLosses = new();
     // Last team K/D and bonus per team, for the HUD (KdIncomeHud.cs): written each economy update, read on the same Unity thread.
     public static readonly Dictionary<TeamSide, (float kd, float bonus)> KdState = new();
+    // the K/D bonus grows like the flat income: x larger side / own side, x the share of those who left (Lateralus 31 Dec 2026 22:09: "can we scale the K/D comeback income as well"; 2 against 3: up to +45). KdState keeps the bonus without it
+    public static float KdScale(TeamSide side) => sideIncome.TryGetValue(side, out var f) ? f.bonus * f.leavers : 1f;
     static bool kdFailed; static int kdLogs; static int kdMinute = -1; static IntPtr kdSession;
     static void InitializeKdIncome()
     {

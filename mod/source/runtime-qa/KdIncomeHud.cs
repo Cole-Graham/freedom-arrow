@@ -39,7 +39,7 @@ static class KdIncomeHud
         try
         {
             var inc = __instance._incomeText; if (inc == null) return;
-            float bonus = KdState.KdState.TryGetValue(__0.TeamSide, out var st) ? st.bonus : 0f;
+            float scale = KdState.KdScale(__0.TeamSide), bonus = KdState.KdState.TryGetValue(__0.TeamSide, out var st) ? st.bonus * scale : 0f;
             int n = Mathf.RoundToInt(bonus);
             if (tag == null || tagOwner == null || tagOwner.Pointer != __instance.Pointer)
             {
@@ -52,7 +52,7 @@ static class KdIncomeHud
             if (tag.gameObject.activeSelf != show) tag.gameObject.SetActive(show);
             if (!show) return;
             string text = "+" + n;
-            string key = text + "|" + st.kd.ToString("0.00") + "|" + Zh();
+            string key = text + "|" + st.kd.ToString("0.00") + "|" + scale + "|" + Zh();
             if (key == lastTag) return;
             lastTag = key; tag.text = text;
             inc.ForceMeshUpdate(); tag.ForceMeshUpdate();
@@ -62,7 +62,7 @@ static class KdIncomeHud
             {
                 var d = tip.Data;
                 d.TitleLocKey = Zh() ? $"劣势补贴 +{n}/分钟" : $"Comeback income +{n}/min";
-                d.TextLocKey = Zh() ? $"团队K/D {st.kd:0.00} · {KdState.KdFull:0.00}时满额+{KdState.KdBonusMax:0} · {KdState.KdNone:0.00}时为0" : $"Team K/D {st.kd:0.00} · full +{KdState.KdBonusMax:0} at {KdState.KdFull:0.00} · none at {KdState.KdNone:0.00}";
+                d.TextLocKey = Zh() ? $"团队K/D {st.kd:0.00} · {KdState.KdFull:0.00}时满额+{KdState.KdBonusMax * scale:0} · {KdState.KdNone:0.00}时为0" : $"Team K/D {st.kd:0.00} · full +{KdState.KdBonusMax * scale:0} at {KdState.KdFull:0.00} · none at {KdState.KdNone:0.00}";
                 TipText.Put(tip,d);
             }
             if (!saidTag) { saidTag = true; DiagnosticLog.Write("kd_hud_tag", new { text, kd = st.kd, team = __0.TeamSide.ToString(), tooltip = tip != null }); }
@@ -114,7 +114,7 @@ static class KdIncomeHud
             tag = go.GetComponent<TextMeshProUGUI>(); tag.richText = false; tag.enableWordWrapping = false; tag.overflowMode = TextOverflowModes.Overflow;
             tag.raycastTarget = false; titleTags[t.Pointer] = tag;
         }
-        int n = Mathf.RoundToInt(st.bonus);
+        int n = Mathf.RoundToInt(st.bonus * KdState.KdScale(side));
         string text = n >= 1 ? $"K/D {st.kd:0.00}   +{n}{(Zh() ? "/分钟" : "/min")}" : $"K/D {st.kd:0.00}";
         tag.color = n >= 1 ? Amber : Grey;
         if (!tag.gameObject.activeSelf) tag.gameObject.SetActive(true);
