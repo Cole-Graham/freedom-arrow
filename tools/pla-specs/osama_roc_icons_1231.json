@@ -1,0 +1,132 @@
+{
+"cards": [
+[
+"ROC AH-64E",
+"AH-64E Apache Guardian",
+"KEEP",
+"FA_PLA_VEH_ROC_AH64E",
+"US_AH64_LONGBOW-Label"
+],
+[
+"ROC F-CK-1",
+"F-CK-1 C",
+"MAKE",
+"FA_PLA_VEH_ROC_FCK1",
+"FA_PLA_VEH_ROC_FCK1_FLIGHT"
+],
+[
+"ROC CM-22",
+"CM-22 Mortar Carrier",
+"MAKE",
+"US_M106A3-Label",
+"FA_PLA_VEH_ROC_CM22"
+],
+[
+"ROC F-16V",
+"F-16V Viper",
+"KEEP",
+"FA_PLA_VEH_ROC_F16V",
+"US_F16_BLOCK70-Label"
+],
+[
+"ROC F-16A",
+"F-16A Fighting Falcon",
+"KEEP",
+"FA_PLA_VEH_ROC_F16A",
+"US_F16_BLOCK52-Label"
+],
+[
+"ROC Kung Feng VI",
+"Kung Feng VI",
+"MAKE",
+"FA_PLA_VEH_ROC_KF6",
+"FA_PLA_VEH_ROC_KF6V2"
+],
+[
+"ROC Land Sword II",
+"Land Sword II",
+"MAKE",
+"FA_PLA_VEH_ROC_LSW2",
+"FA_PLA_VEH_ROC_LSW2V2"
+],
+[
+"ROC Mirage 2000-5",
+"Mirage 2000-5",
+"MAKE",
+"FA_PLA_VEH_ROC_MIRAGE",
+"FA_PLA_VEH_ROC_MIRAGE"
+],
+[
+"ROC UH-60M",
+"UH-60M Black Hawk",
+"KEEP",
+"FA_PLA_VEH_ROC_UH60M",
+"US_UH60M-Label"
+],
+[
+"ROC Hsiung Feng IIE",
+"Hsiung Feng IIE",
+"MAKE",
+"FA_PLA_VEH_ROC_HF2E",
+"FA_PLA_VEH_ROC_HF2EV2"
+],
+[
+"ROC EC225",
+"EC225 Super Puma",
+"MAKE",
+"FA_PLA_VEH_ROC_EC225",
+"FA_PLA_VEH_ROC_EC225_ROC"
+],
+[
+"ROC AH-1W",
+"AH-1W Supercobra",
+"KEEP",
+"FA_PLA_VEH_ROC_AH1W",
+"US_AH_1W-Label"
+],
+[
+"ROC F-CK-1 A MLU",
+"F-CK-1 A MLU",
+"MAKE",
+"FA_PLA_VEH_ROC_FCK1",
+"FA_PLA_VEH_ROC_FCK1_FLIGHT"
+],
+[
+"ROC Cheetah 105",
+"Cheetah 105",
+"MAKE",
+"FA_PLA_VEH_ROC_CHEETAH105",
+"FA_PLA_VEH_ROC_CHEETAH105"
+],
+[
+"ROC ROCLT",
+"ROCLT",
+"MAKE",
+"FA_PLA_VEH_ROC_M41D",
+"FA_PLA_VEH_ROC_ROCLT"
+]
+],
+"options": [
+[
+"ROC CM-11",
+"Custom_Slot_Unit_variant",
+"ERA",
+null,
+"FA_PLA_VEH_ROC_CM11_ERA"
+],
+[
+"ROC M60A3 TTS",
+"Custom_Slot_Unit_variant",
+"Yongwu",
+null,
+"FA_PLA_VEH_ROC_M60A3_YONGWU"
+],
+[
+"ROC M60A3 TTS",
+"Custom_Slot_Unit_variant",
+"M60A3 MLU",
+null,
+"FA_PLA_VEH_ROC_M60A3_MLU"
+]
+]
+}

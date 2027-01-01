@@ -1882,6 +1882,8 @@ import osama_kq200_seats_1231;print('KQ-200 SEATS 1231',json.dumps(osama_kq200_s
 import osama_roc_reserve_mg_1231;print('ROC RESERVE MG 1231',json.dumps(osama_roc_reserve_mg_1231.apply(t,g,ok,rec)))
 # Icons of the European vehicles and aircraft: our own, or the base game's for what the base game has (Osama 31 Dec 2026 15:58, 16:50; TARS #887). The check stays. See osama_euro_icons_1231.py.
 import osama_euro_icons_1231;print('EURO ICONS 1231',json.dumps(osama_euro_icons_1231.apply(t,g,ok,rec,roc_hook.dev_version(V))),'| cards checked',osama_euro_icons_1231.check(t,ok,a.vanilla))
+# The same for Taiwan (TARS #891). See osama_roc_icons_1231.py.
+import osama_roc_icons_1231;print('ROC ICONS 1231',json.dumps(osama_roc_icons_1231.apply(t,g,ok,rec,a.vanilla)))
 # ---------- Weapon icon rules (Lateralus 10 Dec 16:0x): FA_PLA_ files, solid white fill, fill/outline face opposite ways, 2.6:1. See lateralus/weapon_icons_1210.py.
 import weapon_icons_1210;print('WEAPON ICONS',len(weapon_icons_1210.check(t,ok,a.vanilla)))
 # Aircraft loadout names "Role (main weapon)", no quantities (Osama 24 Dec 21:02 'Clean up all the loadout names'): last, on the final tables.
