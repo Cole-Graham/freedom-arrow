@@ -109,14 +109,14 @@ static class PlaneSale
     // what sold planes will still pay this player (the general's state, AiGeneral)
     internal static float Coming(int uid){float c=0f;foreach(var q in payouts)if(q.Player!=null&&q.Player.UID==uid)c+=Math.Max(0f,q.Amount-q.Paid);return c;}
     // Main thread. What game time has made due is paid with the income tick, once a second, so that the points move in one step with the flat and the K/D income (Lateralus 31 Dec 2026 21:20, thread Lateralus4: "make all of
-    // them tick together at the normal income tick rate"; until then every frame). IncomeTick comes from FlatEconomy.EconomyAfter. Where no income tick comes (a spectator's PC, flat income off), LateUpdate pays after TickWait.
-    const float TickWait=1.5f;static float paidAt=-99f;static bool tickSaid,waitSaid;
-    internal static void IncomeTick(){if(on&&!broken&&payouts.Count>0)Pay(true);}
+    // them tick together at the normal income tick rate"; until then every frame). IncomeTimer comes from FlatEconomy.EconomyAfter. Where no income tick comes (a spectator's PC, flat income off), LateUpdate pays after RefundClock.Wait.
+    static readonly RefundClock clock=new();static bool tickSaid,waitSaid;
+    internal static void IncomeTimer(float timer){if(clock.Ticked(timer)&&on&&!broken&&payouts.Count>0)Pay(true);}
     public static void LateUpdate()
     {
         if(!on||broken||payouts.Count==0)return;
         float now=Time.time,first=float.MaxValue;foreach(var q in payouts)first=Math.Min(first,q.Start);
-        if(now-Math.Max(paidAt,first)>=TickWait||now<paidAt)Pay(false);
+        if(clock.Overdue(now,first))Pay(false);
     }
     static void Pay(bool tick)
     {
@@ -126,13 +126,13 @@ static class PlaneSale
             // started at zero and cleared every payout on the first frame after a sale, so the points were taken back and never paid.
             // Each payout now remembers its own session and is only dropped when that session has really ended.
             var cur=CurrentSession();
-            float now=Time.time;paidAt=now;
-            if(tick?!tickSaid:!waitSaid){if(tick)tickSaid=true;else waitSaid=true;MelonLogger.Msg(tick?"FREEDOM_ARROW_PLANE_SALE refunds are paid with the income tick":$"FREEDOM_ARROW_PLANE_SALE no income tick for {TickWait} s: refunds are paid without it until one comes");}
+            float now=Time.time;clock.Paid(now);
+            if(tick?!tickSaid:!waitSaid){if(tick)tickSaid=true;else waitSaid=true;MelonLogger.Msg(tick?"FREEDOM_ARROW_PLANE_SALE refunds are paid with the income tick":$"FREEDOM_ARROW_PLANE_SALE no income tick for {RefundClock.Wait} s: refunds are paid without it until one comes");}
             for(int i=payouts.Count-1;i>=0;i--)
             {
                 var q=payouts[i];
                 if(q.Session!=cur){payouts.RemoveAt(i);if(logged<MaxLog){logged++;DiagnosticLog.Write("plane_sale_dropped",new{t=now,unit=q.Unit,q.Amount,q.Paid,reason="match ended"});}continue;}
-                float due=Math.Min(q.Amount,q.Amount*(now-q.Start)/q.Seconds),d=due-q.Paid;
+                float due=RefundClock.Due(q.Amount,q.Start,q.Seconds,now),d=due-q.Paid;
                 if(d>0){q.Player.Points=q.Player.Points.Value+d;q.Paid=due;int pu=q.Player.UID;PaidTo[pu]=PaidTo.GetValueOrDefault(pu)+d;EconomyAudit.PlanePayout(q.Player,d);}
                 if(now>=q.NextLog&&logged<MaxLog){logged++;q.NextLog=now+60;DiagnosticLog.Write("plane_sale_progress",new{t=now,unit=q.Unit,q.Amount,q.Paid,points=q.Player.Points.Value});}
                 if(q.Paid>=q.Amount-1e-4f){payouts.RemoveAt(i);if(logged<MaxLog){logged++;DiagnosticLog.Write("plane_sale_paid",new{t=now,unit=q.Unit,q.Amount,seconds=now-q.Start});}}

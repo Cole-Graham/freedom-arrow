@@ -20,3 +20,15 @@ sealed class PlaneRefundRule
         return (int)MathF.Round(Math.Clamp(Math.Min(time,limit)+1e-4f,Min,Max),MidpointRounding.AwayFromZero);   // 1e-4: 2:30 rounds up also after float errors
     }
 }
+// When sold planes pay (PlaneSale.cs, FlatEconomy.cs): in the game's income tick, else on their own after Wait seconds without one
+sealed class RefundClock
+{
+    public const float Wait=1.5f;
+    float timer,paidAt=-99f;
+    // the game's income timer counts up to one second, then goes down by one: that is the tick
+    public bool Ticked(float now){float was=timer;timer=now;return now<was;}
+    public bool Overdue(float time,float oldestSale)=>time-Math.Max(paidAt,oldestSale)>=Wait||time<paidAt;
+    public void Paid(float time)=>paidAt=time;
+    // what a refund has paid in all at this time
+    public static float Due(float amount,float start,float seconds,float time)=>Math.Min(amount,amount*(time-start)/seconds);
+}

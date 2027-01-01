@@ -226,12 +226,12 @@ public sealed partial class Prototype
             return !economyWindow.Active && economyRates.Count == 0;
         }
     }
-    // The game credits income when its one-second timer fires (_updateTimer): then the time it holds goes down. Sold planes pay in the same moment (PlaneSale.IncomeTick)
-    static float incomeTimer; static bool incomeTimerFailed;
+    // The game credits income when its one-second timer fires (_updateTimer): then the time it holds goes down. Sold planes pay in the same moment (PlaneSale.IncomeTimer)
+    static bool incomeTimerFailed;
     static void IncomeTicked(PlayerEconomyService service)
     {
         if (incomeTimerFailed || Environment.CurrentManagedThreadId != economyThread) return;
-        try { float was = incomeTimer; incomeTimer = service._updateTimer.CurrentTick; if (incomeTimer < was) FreedomArrow.PlaneSale.IncomeTick(); }
+        try { FreedomArrow.PlaneSale.IncomeTimer(service._updateTimer.CurrentTick); }
         catch (Exception e) { incomeTimerFailed = true; MelonLoader.MelonLogger.Warning("FREEDOM_ARROW_ECONOMY income timer not readable, sold planes pay on their own: " + e.Message); }
     }
     public static void EconomyAfter(PlayerEconomyService __instance, bool __state)

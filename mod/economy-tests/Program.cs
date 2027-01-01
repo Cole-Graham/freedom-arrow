@@ -234,4 +234,23 @@ Check(TeamIncomeRule.Pick(rep,960,30,out pk)&&pk.income==1.65f&&!TeamIncomeRule.
 Check(TeamIncomeRule.BotFactor(100)==1f&&TeamIncomeRule.BotFactor(175)==1.75f&&TeamIncomeRule.BotFactor(600)==2f&&TeamIncomeRule.BotFactor(0)==1f,"100 to 200 %, nothing else");
 // one of the bot's two human teammates left: x1.5 for the side; a bot at 200 % gets its 400 and the same 100 as the others
 Check(Math.Abs(200*1.5f*TeamIncomeRule.WithLeavers(2f,1.5f)-500)<0.01&&TeamIncomeRule.WithLeavers(1f,1.5f)==1f&&TeamIncomeRule.WithLeavers(2f,1f)==2f,"a bot's extra part does not grow with a leaver's share");
+// Sold planes pay in the income tick (RefundClock, Lateralus 31 Dec 2026): a match of 400 s with five sales, the game's one-second timer, every frame as PlaneSale and FlatEconomy call it
+foreach(var (name,fps,ticks) in new[]{("240 fps",240f,true),("60 fps",60f,true),("23 fps",23f,true),("5 fps",5f,true),("2 fps",2f,true),("60 fps with hitches",-60f,true),("no income tick",60f,false)})
+{
+    var clock=new FreedomArrow.RefundClock();var sales=new List<(float amount,float start,float seconds)>{(150,10.3f,60),(333,10.3f,240),(95,77.77f,120),(1,80,300),(410,99.5f,180)};var got=new float[5];var end=new float[5];var rnd=new Random(7);
+    float time=0,timer=0;int off=0,income=0,pays=0,twice=0;float worst=0,lastPay=-9,early=0;
+    while(time<400)
+    {
+        float step=fps>0?1/fps:rnd.Next(40)==0?0.333f:1/60f;time+=step;bool tick=false,paid=false;
+        void Pay(){clock.Paid(time);if(paid)twice++;paid=true;pays++;if(lastPay>0&&sales.Exists(s=>s.start<lastPay&&s.start+s.seconds>time))worst=Math.Max(worst,time-lastPay);lastPay=time;
+            for(int i=0;i<5;i++)if(sales[i].start<=time&&got[i]<sales[i].amount){float due=FreedomArrow.RefundClock.Due(sales[i].amount,sales[i].start,sales[i].seconds,time);if(due<got[i])early++;got[i]+=due-got[i];if(got[i]>=sales[i].amount-1e-4f)end[i]=time;}if(!tick)off++;}
+        var open=sales.Where((s,i)=>s.start<=time&&end[i]==0).ToList();
+        if(ticks){timer+=step;if(timer>=1){timer-=1;tick=true;income++;}if(clock.Ticked(timer)&&open.Count>0)Pay();}
+        open=sales.Where((s,i)=>s.start<=time&&end[i]==0).ToList();if(open.Count>0&&clock.Overdue(time,open.Min(s=>s.start)))Pay();
+    }
+    float last=Enumerable.Range(0,5).Max(i=>end[i]-sales[i].start-sales[i].seconds);
+    Check(Enumerable.Range(0,5).All(i=>Math.Abs(got[i]-sales[i].amount)<0.01f),$"refunds at {name}: every sale pays its full amount, not more");
+    Check(end.All(t=>t>0)&&last>=-0.01f&&last<=(ticks?1.35f:2.1f)&&early==0&&twice==0,$"refunds at {name}: done {last:0.00} s after the time at the latest, never back, never twice in a frame");
+    Check(ticks?off==0:off==pays&&pays>0,$"refunds at {name}: {pays} payments, {off} outside the income tick");Check(worst<=(ticks?1.35f:2.1f),$"refunds at {name}: longest wait {worst:0.00} s");
+}
 Console.WriteLine($"PASS: {checks} host policy/configuration checks. No native hook, HUD, credit or upkeep measurement.");
