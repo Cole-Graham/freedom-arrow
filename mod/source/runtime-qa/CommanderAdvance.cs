@@ -48,7 +48,7 @@ internal static partial class Commander
                     var tube = GunFor(bus, a, foe.At, now, true); bool clear = !team.Any(o => o.Units.Keys.Any(u => !Aboard(u) && o.Units[u] is not (Role.Air or Role.Heli) && PosOf(u) is var p && p != Vector3.zero && Flat(p, foe.At) < sight));
                     var s = AiAdvance.Smoke(new AiAdvance.Look { Eta = eta, Ready = tube.ready, Land = tube.land, Falls = float.NaN, Held = x.Held, Most = look.Most, Out = gone, NoWait = noWait }, x.Shells < 0f ? gun.ready < 0f : now >= x.Down, clear);
                     bool may = !SmokeMany(a, now) && SmokeRounds(bus, tube.gun) > Tune.SmokeKeep.For((tube.bot ?? a).Uid);
-                    if (s.order && may && !UnderCloud(a.Side, foe.At, now) && SmokeShells(bus, tube.bot, tube.gun, foe.At, now)) { x.Smoke = now; x.Stands = now + tube.land; clouds.Add((foe.At, x.Stands, a.Side, a.Uid, now)); } hold |= s.hold && may && (x.Shells >= 0f || gun.ready < 0f);
+                    if (s.order && may && !UnderCloud(a.Side, foe.At, now) && SmokeShells(bus, tube.bot, tube.gun, foe.At, now)) { x.Smoke = now; x.Stands = now + tube.land; clouds.Add((foe.At, x.Stands, a.Side, a.Uid)); smokeTimes.Add((now, a.Uid, "wave")); } hold |= s.hold && may && (x.Shells >= 0f || gun.ready < 0f);
                 }
                 else if (x.Smoke >= 0f && !gone && !noWait && x.Held < look.Most && x.Stands - now > eta) hold = true;
                 if (hold && g.Ready > 0f) { if (x.Held == 0f) S(a, "advance_waited"); x.Held += 3f; S(a, "advance_wait_s", 3); } if (hold) g.WaitFire = true;
