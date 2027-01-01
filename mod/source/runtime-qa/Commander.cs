@@ -147,6 +147,7 @@ internal static partial class Commander
             listening = false;   // pings do not count after the deployment
             foreach (var bb in bots) if (bb.BattleAt < 0f) { bb.BattleAt = now; bb.Group.ZoneSince = now; }   // first unpaused tick = end of deployment
             // dev.9 test: this was a scene-wide FindObjectsOfType every frame (125-256k objects); the zones are fixed for the match
+            Inbounds(now);
             if (!bots.Any(b => now >= b.NextBuy || now >= b.NextOrder || now >= b.NextReport || now >= b.NextUnloadCheck)) return;
             if (zones == null || zones.Length == 0 || zones.Any(z => z == null)) zones = UnityEngine.Object.FindObjectsOfType<ObjectiveZoneScript>();
             Houses(now); Track(now); LookAround(zones, now); General(bus, now, now - bots[0].BattleAt); Direct(bus, now, now - bots[0].BattleAt); if (llm != null) Tows(bus, bots.Where(b => b.Side == llmSide).ToList(), now); OrderPings(session, now, now - bots[0].BattleAt); Fires(bus, now, now - bots[0].BattleAt);

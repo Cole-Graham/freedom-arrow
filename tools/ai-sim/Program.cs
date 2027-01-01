@@ -54,6 +54,7 @@ namespace FreedomArrow
             if (a.Length > 0 && a[0] == "regular") return RegularCheck.Run();
             if (a.Length > 0 && a[0] == "advance") return AdvanceCheck.Run();
             if (a.Length > 0 && a[0] == "look") return LookCheck.Run();
+            if (a.Length > 0 && a[0] == "hit-smoke") return HitSmokeCheck.Run();
             if (a.Length > 0 && a[0] == "squad") return SquadSim.Run(a.Contains("-v"));
             if (a.Length > 0 && a[0] == "ground") return GroundSim.Run(a.Length > 1 && int.TryParse(a[1], out var gm) ? gm : 40, a.Contains("-v"));
             bool opener = a.Contains("opener");

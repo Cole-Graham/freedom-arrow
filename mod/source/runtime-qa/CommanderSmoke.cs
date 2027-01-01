@@ -6,7 +6,7 @@
 //  - little smoke (Osama 21:21: "He doesn't need much smoke, just a little. Because he needs mind his ammo count"; Virgil V790): one cloud for one cause, never a second one for the same way back or the same team, none where one stands, smoke_most clouds a
 //    minute for a bot, both jobs together; the smoke before a wave has its own limit, one for a push (V799). The dearest of the vehicles that go back at the same time comes first; those under smoke_back_worth points get none. One job is one short salvo of the game (21:24: "the smallest salvo is usually enough"), 3 shells, 4 from the CS-SM8; every shell makes a whole cloud,
 //    radius 50 units = 100 m, so 200 m wide, for 60 s. smoke_rounds cuts it after so many shells (V792: 3). The last smoke_keep shells of a mortar are for vehicles that go back
-//  - the mortar's jobs in this order: a vehicle going back, an anti-tank team, smoke before an attack (CommanderAdvance.cs), explosive shells on infantry (MortarInfantry). Out of smoke shells: it goes for ammunition at once, whatever else it has left
+//  - the mortar's jobs in this order: a vehicle that an anti-tank missile has just hit (smoke_hit, CommanderHitSmoke.cs), a vehicle going back, an anti-tank team, smoke before an attack (CommanderAdvance.cs), explosive shells on infantry (MortarInfantry). Out of smoke shells: it goes for ammunition at once, whatever else it has left
 //  - both numbers 0 (today): nothing is ordered, it is only counted what would have been done and what stood in the way
 // His own word beats it: he sets the rule "mortar_smoke" aside (AiWord.cs). None of our rules orders a vehicle to fire at a place under smoke, only his own "attack" does; what the game's fire control does by itself is not ours.
 // Log: FA_COMMANDER "... smoke on ...". Counters: back_smoke, back_smoke_enemy / _self, back_smoke_lives, back_smoke_lost, back_smoke_no_<why>; atgm_smoke, atgm_smoke_no_<why>, _most_back (the minute went to a vehicle going back); smoke_behind_fire; smoke_rearm; smoke_shells (shells that left a tube), smoke_not_fired. No hook. One fault turns it off for the match
@@ -32,7 +32,7 @@ internal static partial class Commander
         {
             clouds.RemoveAll(c => now > c.stands + AiAdvance.SmokeStands); smokeTimes.RemoveAll(c => now - c.at >= 60f); foreach (var k in backWatch.Where(k => k.Value.bot == b.Uid && now - k.Value.at >= 60f).Select(k => k.Key).ToList()) { backWatch.Remove(k); S(b, b.Units.ContainsKey(k) ? "back_smoke_lives" : "back_smoke_lost"); }
             SmokeShots(bus, b, now); SmokeMinutes(bus, b, now);
-            if ((Tune.RetreatMortarSmoke.For(b.Uid) >= 0.5f || Tune.AtgmSmoke.For(b.Uid) >= 0.5f) && AsideBot("mortar_smoke", b, "laid smoke with a mortar")) return; BackSmoke(bus, b, now); AtgmSmoke(bus, b, now); SmokeSupply(bus, b, now);
+            if ((Tune.RetreatMortarSmoke.For(b.Uid) >= 0.5f || Tune.AtgmSmoke.For(b.Uid) >= 0.5f || Tune.SmokeHit.For(b.Uid) >= 0.5f) && AsideBot("mortar_smoke", b, "laid smoke with a mortar")) return; HitSmoke(bus, b, now); BackSmoke(bus, b, now); AtgmSmoke(bus, b, now); SmokeSupply(bus, b, now);
         }
         catch (Exception e) { smokeOff = true; Log("mortars lay no smoke in this match: " + (e.InnerException ?? e).Message); }
     }
@@ -84,12 +84,12 @@ internal static partial class Commander
             if (now - s.at < 45f) continue; smokeShots.Remove(u); if (out_ <= 0) S(b, "smoke_not_fired"); else S(b, "smoke_shells", out_); if (Few(smokeLogs++, 120)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: mortar {u} fired {out_} smoke shells for one job, {left} left{(out_ <= 0 ? ", it is carrying out " + OrderOf(u) : "")}");
         }
     }
-    static void Cloud(EcsEventBus bus, Bot b, (float ready, float land, string why, Bot bot, int gun) tube, Vector3 at, float now, string job, float cost, string what)
+    static bool Cloud(EcsEventBus bus, Bot b, (float ready, float land, string why, Bot bot, int gun) tube, Vector3 at, float now, string job, float cost, string what)
     {
-        if (!SmokeShells(bus, tube.bot, tube.gun, at, now)) return; clouds.Add((at, now + tube.land, b.Side, b.Uid)); smokeTimes.Add((now, b.Uid, job, cost));
+        if (!SmokeShells(bus, tube.bot, tube.gun, at, now)) return false; clouds.Add((at, now + tube.land, b.Side, b.Uid)); smokeTimes.Add((now, b.Uid, job, cost));
         // the price: vehicles of ours that see a target there right now lose it
         if (b.Units.Any(k => k.Value is Role.Armor or Role.Ifv && PosOf(k.Key) is var p && p != Vector3.zero && !b.Retreating.ContainsKey(k.Key) && Flat(p, at) < AiFacts.GroundRange(unitIdOf.GetValueOrDefault(k.Key)))) S(b, "smoke_behind_fire");
-        if (Few(smokeLogs++, 120)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: {what}; mortar {tube.gun} of bot {tube.bot.Uid}, {Flat(PosOf(tube.gun), at):0} away, {SmokeRounds(bus, tube.gun)} smoke shells left, {SmokeRounds(bus, tube.gun) / Math.Max(1, (int)Tune.SmokeRoundsEach.For(b.Uid))} more jobs");
+        if (Few(smokeLogs++, 120)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: {what}; mortar {tube.gun} of bot {tube.bot.Uid}, {Flat(PosOf(tube.gun), at):0} away, {SmokeRounds(bus, tube.gun)} smoke shells left, {SmokeRounds(bus, tube.gun) / Math.Max(1, (int)Tune.SmokeRoundsEach.For(b.Uid))} more jobs"); return true;
     }
     // the last smoke shell is gone: for ammunition at once. Only mortars that had some; looked at every 10 s
     static readonly HashSet<int> hadSmoke = new();

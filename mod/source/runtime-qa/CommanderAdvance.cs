@@ -84,14 +84,14 @@ internal static partial class Commander
     // the gun of the team that can fire at this place first: seconds until it is loaded, and until its first shells are down. ready below 0: none, and why. smoke: mortars that have smoke shells only
     static (float ready, float land, string why, Bot bot, int gun) GunFor(EcsEventBus bus, Bot a, Vector3 at, float now, bool smoke)
     {
-        (float ready, float land, string why, Bot bot, int gun) best = (-1f, 0f, gunsBroken ? "fire missions do not work" : "no gun", null, 0); if (gunsBroken) return best; float gap = 99999f;
+        (float ready, float land, string why, Bot bot, int gun) best = (-1f, 0f, gunsBroken ? "fire missions do not work" : "no gun", null, 0); if (gunsBroken) return best; float gap = 99999f; bool empty = false;
         foreach (var o in bots.Where(o => o.TeamUid == a.TeamUid && AiRules.Artillery.On(o.Group.Plus))) foreach (var u in o.Units.Where(k => k.Value == Role.Arty).Select(k => k.Key))
         {
             bool mortar = o.Mortars.Contains(u); if (o.Retreating.ContainsKey(u) || Locked(u) || smoke && !mortar) continue; var (min, max) = smoke ? SmokeReach(o, u) : GunRange(o, u); var p = PosOf(u); if (max < 500f || p == Vector3.zero) continue; float d = Flat(p, at); if (d < min) continue; if (d > 0.97f * max) { gap = Math.Min(gap, d - 0.97f * max); continue; }
-            if (smoke ? SmokeRounds(bus, u) <= 0 : GunAmmo(bus, u) is >= 0f and < 1f) continue;
+            if (smoke ? SmokeRounds(bus, u) <= 0 : GunAmmo(bus, u) is >= 0f and < 1f) { empty = true; continue; }
             float ready = Math.Max(0f, (smoke ? 12f : Tune.GunEvery.For(o.Uid)) - (now - gunFired.GetValueOrDefault(u, -999f))), land = AiAdvance.Land(smoke ? AiFacts.SmokeAim(unitIdOf.GetValueOrDefault(u)) : AiFacts.GunAim(unitIdOf.GetValueOrDefault(u))); if (best.ready < 0f || ready + land < best.ready + best.land) best = (ready, land, "", o, u);
         }
-        if (best.ready < 0f && gap < 99999f) best.why = FormattableString.Invariant($"out of range by {2f * gap:0} m"); return best;
+        if (best.ready < 0f && gap < 99999f) best.why = FormattableString.Invariant($"out of range by {2f * gap:0} m"); if (best.ready < 0f && smoke && empty) best.why += ", one in reach has no smoke shells"; return best;
     }
     static int SmokeRounds(EcsEventBus bus, int u) { try { var q = bus.Gameplay.GetUnitsAmmo.Invoke(Ints(new List<int> { u }), new AmmoFilterData { Type = NodeAmmoType.Smoke, SpecificAmmoNameFilter = "" }); return q.AmmoCount; } catch { return 0; } }
     // one salvo of smoke, the game's shortest mission (Osama 31 Dec 21:24: "the smallest salvo is usually enough"). end: the same shells at even steps from the one place to the other

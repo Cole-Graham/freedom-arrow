@@ -81,6 +81,7 @@ internal static partial class Commander
     static int lossLines; static bool lossBroken;
     internal static void LossLine(Il2CppDefaultEcs.Entity e, string name, float cost, string by, Il2CppDefaultEcs.Entity? killer, string whose, bool noFuel)
     {
+        try { LostTo(uidByEnt.GetValueOrDefault(System.Runtime.CompilerServices.Unsafe.As<Il2CppDefaultEcs.Entity, long>(ref e)), by?.Trim() ?? "nothing named"); } catch { }
         if (lossBroken || lossLines++ > 3000) return;
         try
         {
