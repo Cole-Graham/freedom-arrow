@@ -64,11 +64,10 @@ S = {
     'JP ARDB Type 91': ('Amphibious Type 91 Team', SOG, 69, 50, 4, SHOCK, 2, AIRDEF, SWIM, ARMY, [(2, 'T20', None), (2, 'T20', 'T91')], {}),
 }
 # Added after dev builds had the squads above (as pacific_union_1230.LATER): a call of its own at the end, so that no other unit gets another number. The 707th Special Mission Group, a placeholder: "a placeholder sf unit in the korean
-# marines thats the 707th Group that uses all SCARS" (Osama 31 Dec 2026 22:09). The base game has the SCAR-H, its Mk13 launcher and the Mk.20; its SCAR-L is the SCAR-H (look, sound, icon) with the 5.56 round of our elite HK 416A5.
-LATE_WEAPONS = {'SCARL': (71, 'SCAR-H', 'SCAR-L', {}, [(469, None)], 240)}
+# marines thats the 707th Group that uses all SCARS" (Osama 31 Dec 2026 22:09), "they all have SCAR-H not L" (22:25): the base game's SCAR-H, its Mk13 launcher and its marksman version Mk.20, no new weapon.
 LATE_REUSE = {'SCARH': (71, 376, 160), 'MK13': (116, 529, 48), 'MK20': (532, 391, 100), 'FLASH': REUSE['FLASH']}
 LATE = {
-    'KR 707th SMG': ('707th Special Mission Group', MARINES, 150, 80, 2, ELITE, 2, SMOKE4, DROP, DELTA, [(3, 'SCARL', None), (1, 'SCARL', 'FLASH'), (2, 'SCARH', 'MK13'), (2, 'MK20', None)], {}),
+    'KR 707th SMG': ('707th Special Mission Group', MARINES, 150, 80, 2, ELITE, 2, SMOKE4, DROP, DELTA, [(3, 'SCARH', None), (1, 'SCARH', 'FLASH'), (2, 'SCARH', 'MK13'), (2, 'MK20', None)], {}),
 }
 CARD = {MARINES: 'MARINES', ARMORED: 'ARMORED', MECH: 'MECH', SOG: 'SOG'}   # placeholder picture: the prefix FA_EU_INF_ is the one CardIcons.cs loads by itself
 KEY = {'PZF3': 1, 'CG3': 1, 'CG4': 1, 'RAYBOLT': 1, 'LMAT': 1, 'METISM': 1, 'SHINGUNG': 1, 'T91': 1, 'LAW': 2, 'K15': 2, 'K3': 2, 'MK3': 2, 'MINIMI': 2, 'PARA': 2, 'K6': 1, 'K4': 1, 'M2': 1, 'K14': 1, 'M24': 1, 'MK20': 2}   # who falls late, as in eurocorp_infantry_1224.KEY
