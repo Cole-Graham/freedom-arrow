@@ -80,7 +80,7 @@ LATER = {
     'KR Special Warfare': ('ROK Special Warfare Team', MARINES, 150, 65, 2, ELITE, 2, SMOKE4, DROP, DELTA, [(3, 'K13', None), (2, 'K7', None), (1, 'K16', None)], {}),
 }
 CARD = {MARINES: 'MARINES', ARMORED: 'ARMORED', MECH: 'MECH', SOG: 'SOG'}   # placeholder picture: the prefix FA_EU_INF_ is the one CardIcons.cs loads by itself
-KEY = {'PZF3': 1, 'CG3': 1, 'CG4': 1, 'RAYBOLT': 1, 'LMAT': 1, 'METISM': 1, 'SHINGUNG': 1, 'T91': 1, 'LAW': 2, 'K15': 2, 'K3': 2, 'MK3': 2, 'MINIMI': 2, 'PARA': 2, 'K6': 1, 'K4': 1, 'M2': 1, 'K14': 1, 'M24': 1, 'MK20': 2, 'K16': 2, 'CHUMAT': 1, 'PM9': 3, 'K11': 2, 'T96': 1, 'G28E2': 2, 'T06': 3}   # who falls late, as in eurocorp_infantry_1224.KEY
+KEY = {'SPIKELR': 1, 'IGLA': 1, 'STK40': 1, 'CIS50': 1, 'M107': 1, 'SPIKESR': 2, 'MATADOR': 3, 'ULTIMAX': 2, 'IAR6940': 3, 'FNMAG': 2, 'M110': 2, 'PZF3': 1, 'CG3': 1, 'CG4': 1, 'RAYBOLT': 1, 'LMAT': 1, 'METISM': 1, 'SHINGUNG': 1, 'T91': 1, 'LAW': 2, 'K15': 2, 'K3': 2, 'MK3': 2, 'MINIMI': 2, 'PARA': 2, 'K6': 1, 'K4': 1, 'M2': 1, 'K14': 1, 'M24': 1, 'MK20': 2, 'K16': 2, 'CHUMAT': 1, 'PM9': 3, 'K11': 2, 'T96': 1, 'G28E2': 2, 'T06': 3}   # who falls late, as in eurocorp_infantry_1224.KEY
 OPTICS = {AIRDEF: 41, SCOUT: 3}
 RIDES = {MARINES: ('KR KAAV7A1', 'KR UH-60P', 'KR CH-47D', 'TEST KR AS21 Redback'), ARMORED: ('K200 KIFV', 'K21 KNIFV', 'KR BMP-3'), MECH: ('Type 89 FV', 'JP HMV', 'JP UH-60JA'), SOG: ('JP AAV7A1', 'JP V-22B', 'JP UH-60J', 'JP CH-47JA')}
 
@@ -88,13 +88,13 @@ RIDES = {MARINES: ('KR KAAV7A1', 'KR UH-60P', 'KR CH-47D', 'TEST KR AS21 Redback
 MADE = {}   # the weapons of the first call
 
 
-def squads(t, g, ok, rec, dev, which=None):
+def squads(t, g, ok, rec, dev, which=None, WEAPONS=WEAPONS, REUSE=REUSE):
     from unit_status import DEV_ONLY
     if not (dev or PUBLIC): return 'not in this build'
     U, W, A, AR = (t[k] for k in ('Units', 'WeaponsJson', 'AmmunitionsJson', 'ArmorsJson')); rows = lambda tab, **kw: sorted([r for r in t[tab].values() if r and all(r.get(k) == v for k, v in kw.items())], key=lambda r: r['Id'])
     names, huds = {u.get('Name') for u in U.values() if u}, {(u.get('HUDName') or '').strip() for u in U.values() if u}; guns = {(w.get('HUDName') or '').strip() for w in W.values() if w}
     carried_by = {r[k] for r in t['SquadMembersJson'].values() if r for k in ('PrimaryWeaponId', 'SpecialWeaponId') if r.get(k) and U.get(r['UnitId'], {}).get('CountryId') in (1, 2, 5)}
-    wid, rnd, qty, own = MADE.get('rows') or ({}, {}, {}, 0); which = which or S; parent = {}
+    key_ = tuple(WEAPONS); wid, rnd, qty, own = MADE.get(key_) or ({}, {}, {}, 0); which = which or S; parent = {}
     def ours(name, tab, col):      # a row of ours, by the name on the card, as a European squad carries it
         have = {r[k] for r in t['SquadMembersJson'].values() if r for k in ('PrimaryWeaponId', 'SpecialWeaponId') if r.get(k)} if tab is W else {r['AmmunitionId'] for r in t['WeaponAmmunitionsJson'].values() if r}
         ids = [i for i, x in tab.items() if x and (x.get(col) or '').strip() == name and i in have]; ok(len(ids) == 1, (name, 'one row of ours', ids)); return ids[0]
@@ -104,11 +104,11 @@ def squads(t, g, ok, rec, dev, which=None):
         ok(W[p]['HUDName'].strip() == was and hud not in guns, (key, hud, 'parent, new name')); have = [(ICONS / f'{pic}{x}.png').is_file() for x in ('', '_OUTLINE', '_SMALL', '_OUTLINE_SMALL')]; ok(all(have) or not any(have), (key, 'all four files of the weapon picture', pic)); own += all(have)
         wid[key] = g.add('WeaponsJson', W[p], {'Name': f'PU {hud}', 'HUDName': hud, 'HUDIcon': pic if all(have) else W[p]['HUDIcon'], **fields}); qty[key] = q
         rnd[key] = [a if n is None else g.add('AmmunitionsJson', A[a], {'Name': f'PU {n}', 'HUDName': n}) for a, n in ammo]
-    for key, v in REUSE.items() if 'rows' not in MADE else ():
+    for key, v in REUSE.items() if key_ not in MADE else ():
         if isinstance(v[0], int): wid[key], rnd[key], qty[key] = v[0], [v[1]], v[2]; continue
         ids = sorted(i for i, w in W.items() if w and (w.get('HUDName') or '').strip() == v[0] and i in carried_by); ok(ids, (key, v[0], 'carried by a squad')); wid[key] = ids[0]; qty[key] = v[1]
         a = collections.Counter(r['AmmunitionId'] for r in rows('WeaponAmmunitionsJson', WeaponId=ids[0])); rnd[key] = [a.most_common(1)[0][0]]
-    MADE['rows'] = wid, rnd, qty, own; ok(set(which) <= DEV_ONLY, ('on dev-only-units.json', sorted(set(which) - DEV_ONLY)))
+    MADE[key_] = wid, rnd, qty, own; ok(set(which) <= DEV_ONLY, ('on dev-only-units.json', sorted(set(which) - DEV_ONLY)))
     member, sw, wa, card0 = (rows(tab, UnitId=57)[0] for tab in ('SquadMembersJson', 'SquadWeaponsJson', 'WeaponAmmunitionsJson', 'SpecializationAvailabilitiesJson')); out = {}
     for name, (hud, spec, like, cost, cards, armour, stealth, ability, move, body, men, other) in which.items():
         ok(name not in names and hud not in huds and U[like]['Type'] == 2, (name, hud, 'new names')); huds.add(hud); n = sum(x[0] for x in men); st = {2: .5, 2.5: .4, 3: .333}[stealth]
@@ -122,7 +122,7 @@ def squads(t, g, ok, rec, dev, which=None):
             for _ in range(k):
                 for w in (main, second):
                     if w: carry[w] += 1
-                g.add('SquadMembersJson', member, {'UnitId': u, 'ModelFileName': CREW if main in ('K4', 'K6', 'M2', 'T96') else WEAPONTEAM if second in ('RAYBOLT', 'LMAT', 'METISM', 'CHUMAT') else body, 'PrimaryWeaponId': wid[main], 'SpecialWeaponId': wid[second] if second else 0, 'DeathPriority': min(KEY.get(main, 4), KEY.get(second, 4))})
+                g.add('SquadMembersJson', member, {'UnitId': u, 'ModelFileName': CREW if main in ('K4', 'K6', 'M2', 'T96', 'STK40', 'CIS50') else WEAPONTEAM if second in ('RAYBOLT', 'LMAT', 'METISM', 'CHUMAT', 'SPIKELR') else body, 'PrimaryWeaponId': wid[main], 'SpecialWeaponId': wid[second] if second else 0, 'DeathPriority': min(KEY.get(main, 4), KEY.get(second, 4))})
         for i, w in enumerate(carry):
             g.add('SquadWeaponsJson', sw, {'UnitId': u, 'WeaponId': wid[w], 'Order': i})
             for j, x in enumerate(rnd[w]): g.add('WeaponAmmunitionsJson', wa, {'UnitId': u, 'WeaponId': wid[w], 'AmmunitionId': x, 'Order': j, 'Quantity': other.get(w, qty[w])})

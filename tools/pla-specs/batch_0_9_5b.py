@@ -1859,8 +1859,12 @@ with g.scope('pacific'):
     print('PACIFIC UNION 1230: later squads',json.dumps(pacific_infantry_1230.squads(t,g,ok,rec,roc_hook.dev_version(V),pacific_infantry_1230.LATER),ensure_ascii=False),'| rides',pacific_infantry_1230.rides(t,g,ok,roc_hook.dev_version(V)))   # Osama 30 Dec 2026 20:53 (Virgil V565)
     import pacific_toys_1231;print('PACIFIC TOYS 1231',json.dumps(pacific_toys_1231.apply(t,g,ok,rec,roc_hook.dev_version(V),_heli),ensure_ascii=False))   # last in the block, as the lists above
     import pacific_loads_1231;print('PACIFIC LOADS 1231',json.dumps(pacific_loads_1231.apply(t,g,ok,rec,roc_hook.dev_version(V)),ensure_ascii=False))
-    _old=squad_reload['squads'];squad_reload=unit_standards.check(t,ok,rec);_pu={str(v['unit']) for v in (rec.get('pacific_infantry_1230') or {}).values()}
-    ok(all(squad_reload['squads'].get(k)==v for k,v in _old.items()) and all(k.split(':')[-1] in _pu or k.split(':')[0] in _pu for k in set(squad_reload['squads'])-set(_old)),('only the new squads get a reload row',sorted(set(squad_reload['squads'])-set(_old))))
+# Singapore: 3rd Singapore Division, a spec of the Pacific Union, dev builds only (Osama 31 Dec 2026 22:45, Virgil V821). See singapore_1231.py.
+import singapore_1231
+with g.scope('pacific'):print('SINGAPORE 1231: spec',singapore_1231.spec(t,g,ok,rec,roc_hook.dev_version(V)))
+with g.scope('singapore'):print('SINGAPORE 1231',json.dumps(singapore_1231.units(t,g,ok,rec,roc_hook.dev_version(V),_heli),ensure_ascii=False))
+_old=squad_reload['squads'];squad_reload=unit_standards.check(t,ok,rec);_pu={str(v['unit']) for v in (rec.get('pacific_infantry_1230') or {}).values()}
+ok(all(squad_reload['squads'].get(k)==v for k,v in _old.items()) and all(k.split(':')[-1] in _pu or k.split(':')[0] in _pu for k in set(squad_reload['squads'])-set(_old)),('only the new squads get a reload row',sorted(set(squad_reload['squads'])-set(_old))))
 print('PF-98 LABELS 1229: at the end',json.dumps(osama_pf98_labels_1229.verify(t,ok,rec),ensure_ascii=False))
 import own_names_1231;print('OWN NAMES 1231',json.dumps(own_names_1231.apply(t,g,ok),ensure_ascii=False))   # no Bradley or Linebacker name on our vehicles (31 Dec 2026)
 print('UK PACKS 1229: at the end',json.dumps(uk_packs_1229.verify(t,ok,rec),ensure_ascii=False))

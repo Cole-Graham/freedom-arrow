@@ -4,6 +4,7 @@
 - FA_JP_SOG: sword, wings and cherry blossom, the signs on the badge of the Special Operations Group.
 - FA_KR_MARINES: star on a leaning anchor, from the emblem of the Republic of Korea Marine Corps (eagle, star, anchor). Not the dragon of the old spec (Osama 30 Dec 2026 02:04:
   "we're not using the blue dragons anymore right? so you gotta change the spec icon").
+- FA_SG_DIV: crescent and five stars of Singapore's flag, a placeholder (Osama 31 Dec 2026 22:45, Virgil V821).
 Usage: make_pacific_spec_icons.py OUTDIR"""
 from math import cos, pi, sin
 import sys
@@ -92,3 +93,9 @@ poly(d, [(59, 40), (69, 40), (69, 107), (64, 123), (59, 107)], 255); poly(d, [(6
 poly(d, [(44, 34), (84, 34), (86, 40.5), (42, 40.5)], 255)
 disc(d, 64, 18, 19, 0); poly(d, [(60, 22), (68, 22), (68, 36), (60, 36)], 255); blossom(d, 64, 18, 17, 1.6)
 save(im, 'FA_JP_SOG')
+# Singapore
+im, d = new()
+disc(d, 50, 64, 46, 255); disc(d, 70, 64, 44, 0)
+for i in range(5):
+    t = -pi / 2 + i * 2 * pi / 5; x, y = 82 + 21 * cos(t), 64 + 21 * sin(t); poly(d, [(x + (10 if k % 2 == 0 else 4.2) * sin(k * pi / 5), y - (10 if k % 2 == 0 else 4.2) * cos(k * pi / 5)) for k in range(10)], 255)
+save(im, 'FA_SG_DIV')

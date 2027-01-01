@@ -132,7 +132,8 @@ def vehicles(t, g, ok, rec, dev, heli, VEHICLES=VEHICLES):
         on = {x['WeaponId'] for r in rows('TurretUnitsJson', UnitId=u) for x in rows('TurretWeaponsJson', TurretId=r['TurretId'])}
         for r in rows('WeaponAmmunitionsJson', UnitId=p):
             if r['WeaponId'] in on: g.add('WeaponAmmunitionsJson', r, {'UnitId': u})
-        ok(on == {r['WeaponId'] for r in rows('WeaponAmmunitionsJson', UnitId=u)}, (name, 'every weapon has its rounds'))
+        bare = lambda v: {x['WeaponId'] for r in rows('TurretUnitsJson', UnitId=v) for x in rows('TurretWeaponsJson', TurretId=r['TurretId'])} - {r['WeaponId'] for r in rows('WeaponAmmunitionsJson', UnitId=v)}
+        ok(bare(u) <= bare(p), (name, 'every weapon has its rounds', bare(u), 'without rounds in the source too', bare(p)))   # the M1064A3 has three mounts no loadout uses
         if not gone: ok(all(len(rows(tab, UnitId=u)) == len(rows(tab, UnitId=p)) for tab in LINKS), (name, 'every row of', source))
         g.add('SpecializationAvailabilitiesJson', card0, {'UnitId': u, 'SpecializationId': spec, 'MaxAvailabilityXp0': cards})
         if p in heli['heliUnits']: heli['heliUnits'] = sorted({*heli['heliUnits'], u})

@@ -5,7 +5,7 @@ Every card is a copy of one finished row (pacific_union_1230.vehicles, so after 
 - KF-21 Block 2: the Marines' "Block 1" card, renamed only; it has the F-16V's ground loads. KF-21 Boramae in the armored spec stays.
 - KF-21EJ: the EA-18G's rows on the KF-21. Hornet and F-16 number their weapon points differently, so its wing tip Sidewinders go to points 7 and 8 and the fuselage missiles to 5 and 6 (outer pylons). The jammer pods are the tank-shaped
   pylon item the EA-18G shows.
-- KF-21EX: the F-35A's rows with its two bays. It waits until a native set has a model of this name: the same body with points 1 to 4 inside the belly (MOUNTS in tools/native-models/mkset.py); on the plain KF-21 the bombs would hang under the wings. Keep WAITS the last units made in the 'pacific' block: a card that comes later must not move the numbers of the others.
+- KF-21EX: the F-35A's rows with its two bays. It waits until a native set has a model of this name: the same body with points 1 to 4 inside the belly, 0.28 m left and right of the middle, 2.0 m up, 0.7 m behind the origin (MOUNTS in tools/native-models/mkset.py); on the plain KF-21 the bombs would hang under the wings. Keep WAITS the last units made in the 'pacific' block: a card that comes later must not move the numbers of the others.
 - Chu-MPM (HMV): the Baltic Humvee with Spike LR under the Japanese name. F-35B (JASDF): its card comes back from the hidden units.
 - F-15J: one more choice, two JASSM on the inner wing points in place of the tanks (the F-15EX's option: 130 points, its mobility is that of "internal fuel only").
 Icons: each has a file of its own (V814, 3), so that a new picture for one card never changes another; the picture in it is still the base game's stand-in."""

@@ -78,7 +78,7 @@ internal static class AiDeck
     internal static int Men(AiCard c) => Math.Max(1, AiFacts.SquadSize(c.UnitId));   // a unit swap can change the squad's size (Ognemetchiki RPO-A)
 
     // Specs still in development never go into a bot deck (Lateralus 17 Dec).
-    static readonly HashSet<int> DevSpecs = new() { 22, 23, 24, 25, 26, 27, 28, 60, 80, 110, 111, 112, 113 };
+    static readonly HashSet<int> DevSpecs = new() { 22, 23, 24, 25, 26, 27, 28, 60, 80, 110, 111, 112, 113, 114 };
     internal static bool InDevelopment(int id, string name) => DevSpecs.Contains(id) || name.Contains("ROC") || name.Contains("Test") || name.Contains("Preview");
     // FA China bot profiles: pairs of live PLA specs (17 Air Force, 18 Heavy CAB, 19 Rocket/Reservist, 20 PLAN Naval/Special Forces, 21 Medium CAB, 70 Light CAB)
     internal static readonly List<(string name, int a, int b)> ChinaProfiles = new()

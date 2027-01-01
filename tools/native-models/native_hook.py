@@ -182,6 +182,7 @@ MODEL_OF = {'UK Typhoon FGR4': 'DE Eurofighter Typhoon', 'UK Wildcat HMA2': 'TES
             'TEST FR EBRC Jaguar': 'FR EBRC Jaguar v2', 'TEST FR Crotale NG': 'FR Crotale NG v2', 'TEST FR CAESAR': 'FR CAESAR v2', 'TEST FR Tiger HAP': 'FR Tiger HAP v2', 'TEST FR Tiger HAD': 'FR Tiger HAP v2', 'TEST FR VBCI': 'FR VBCI 2',
             'TEST UK Boxer MIV': 'DE GTK Boxer', 'NL Boxer CRV': 'DE Boxer CRV',
             # Osama 28 Dec 2026 22:4x, decided by Virgil (tools/pla-specs/osama_decided_1228.py): the Dutch Cougar is our EC225, the Italian Pegaso the CAESAR
+            'SG H225M': 'ROC EC225',   # Osama 31 Dec 2026 22:45 (tools/pla-specs/singapore_1231.py): Singapore's H225M is the EC225
             'NL AS532U2 Cougar': 'ROC EC225', 'IT Pegaso': 'FR CAESAR v2',
             # Loadouts that are unit rows since 30 Dec 2026 (tools/pla-specs/osama_looks_1230.py) and look like another row of the card
             'PLA ZTZ-99A JD-3 jammer': 'PLA ZTZ-99A', 'PLA ZTZ-99A LSDW': 'PLA ZTZ-99A', 'PLA ZTZ-99A LSDW + GL-6 APS (ZTZ-99B)': 'PLA ZTZ-99A GL-6 APS (ZTZ-99B)',
