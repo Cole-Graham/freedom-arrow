@@ -39,7 +39,9 @@ base=Path(a.base);out=Path(a.outdir);out.mkdir(parents=True,exist_ok=True);V=a.v
 # out/0.8 plus the receipts left in out/local-* (which let eleven different models files be called Assets 0.2.52). Every build reads and
 # writes its receipt only there.
 RCPT=REL/'out/receipts'
-prev=json.loads((RCPT/f'FreedomArrow-{a.prev}.json').read_text());_bd=digest(base)
+# A second packing of a version that is on no list (1.0.1-dev.10: 628, then 629; Virgil V848 A) stands on the first one: BA_FIRST_PACKING=<its receipt, put away>, --prev the same version.
+_first=os.environ.get('BA_FIRST_PACKING');assert bool(_first)==(a.prev==a.version) and not (_first and (RCPT/f'FreedomArrow-{a.version}.json').exists()),'a version is built on itself only with BA_FIRST_PACKING, and its receipt must be put away'
+prev=json.loads((Path(_first) if _first else RCPT/f'FreedomArrow-{a.prev}.json').read_text());_bd=digest(base)
 MODEL_BUILD=bool(a.famodels or a.asset or a.drop_assets)
 # Lateralus 3 Dec 2026 ("are complete mod packages even necessary anymore?", "Just tell me if its necessary", "go"): no complete package,
 # not for gameplay builds (24 Nov) and not for model builds. A model build writes the gameplay package and, when model or music files
@@ -461,6 +463,9 @@ with (pkgview.Union([base,PREV_ASSETS]) if MODEL_BUILD else zipfile.ZipFile(base
             if _ns:drops=sorted(set(drops)|set(_ns));print('Native files of the base not in this set, dropped:',len(_ns),_ns[:6],flush=True)
         with (contextlib.nullcontext(z) if MODEL_BUILD else zipfile.ZipFile(PREV_ASSETS)) as _na:
             print('Native models (data):',json.dumps(native_hook.data_step(override,z,_na,_rel),ensure_ascii=False),flush=True)
+            # a gameplay build writes no model file: what the native step writes anew is left out when the paired Models & music has the very same (measure.txt of a dev build)
+            if GAMEPLAY_ONLY:
+                for _k in [k for k in override if k.startswith(NATIVE) and k in _na.namelist() and _na.read(k)==override[k]]:del override[_k]
             # Osama 31 Dec 2026, 19:38: a scenario to look at the aircraft models in flight, dev builds only (maps/scenarios/test_aircraft.py); made from the tables of this build. It runs after the native step, which writes the model names the map looks for (1 Jan 2027: before it, a build that did not start from a native table found 7 of 59).
             if roc_hook.dev_version(V):
                 sys.path.append(str(ROOT/'maps/scenarios'));import test_aircraft,test_turrets,test_smoke,unit_labels
@@ -546,7 +551,7 @@ with (pkgview.Union([base,PREV_ASSETS]) if MODEL_BUILD else zipfile.ZipFile(base
         subprocess.run([a.zip,'-q','-nw',str(gameplay.resolve()),*sorted(data_over)],cwd=stage,check=True)
 override_assets={n for n in override if n.startswith(ASSET)}
 asset_gone=sorted({n for n in [*retired_scenarios,*drops] if n.startswith(ASSET)})
-if GAMEPLAY_ONLY:assert not override_assets and not asset_gone,'a gameplay build changes no model or music file'
+if GAMEPLAY_ONLY:assert not override_assets and not asset_gone,('a gameplay build changes no model or music file',sorted(override_assets)[:9],asset_gone[:9])
 if TRANSPORT_BATCH and not MODEL_BUILD:
     assert override_assets == set(_transport) and not asset_gone, 'unexpected asset change in transport batch'
 # Lateralus 13 Nov 2026: dev.18-20 changed FAModels.dll and ZSL-92 textures in the complete package only, but the receipt
