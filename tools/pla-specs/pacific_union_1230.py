@@ -112,6 +112,8 @@ MORE = {   # from 1 Jan 2027 on, in a number block of its own (pacific2): the 'p
     'JP F-15JSI': ('F-15JSI', 'F-15EX Eagle II', SOG, 2), 'KR M110A2': ('M110A2 (ROK)', 'ROC M110A2', ARMORED, 2),   # Virgil V868, V869, V897: Japan's rebuilt F-15J is close to the EX; Korea has used the M110A2, and ours has a model of its own
     # one unit stands in one spec only (docs/development/UNIT-STANDARDS.md), so what both of Japan's specs have is a copy (V897 4)
     'JP F-2A 2D': ('F-2A (JASDF)', 'F-2A', MECH, 2), 'JP F-15J 2D': ('F-15J Eagle (JASDF)', 'JP F-15J', MECH, 2), 'JP Kin-SAM SOG': ('Type 93 Kin-SAM (SOG)', 'Type 93 Kin-SAM', SOG, 2),
+    # US kit for the Special Operations Group: Osama 1 Jan 2027 03:3x, "Yes for Japan SOG" (Virgil V898 2). The base game's units, no loadout left out; the ISV carries its squads as there
+    'JP Flyer GMV': ('Flyer GMV (JGSDF)', 'Flyer GMV', SOG, 2), 'JP M1301 ISV': ('M1301 ISV (JGSDF)', 'M1301 ISV', SOG, 2), 'JP M142 HIMARS': ('M142 HIMARS (JGSDF)', 'M142 HIMARS', SOG, 2),
 }
 MAIN = VEHICLES
 LINKS = ('UnitArmorsJson', 'UnitPropulsionsJson', 'UnitAbilitiesJson', 'SensorUnitsJson', 'TurretUnitsJson', 'WeaponAmmunitionsJson')

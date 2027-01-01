@@ -99,7 +99,7 @@ CARD = {MARINES: 'MARINES', ARMORED: 'ARMORED', MECH: 'MECH', SOG: 'SOG'}   # pl
 KEY = {'M40A1': 1, 'M2A17': 2, 'AW50': 1, 'TOW2A': 1, 'BIGUNG': 1, 'PIKE': 1, 'M202': 1, 'K4AB': 1, 'STK40B': 1, 'SLAP': 1, 'GM94': 2, 'DP64': 2, 'MGL': 2, 'ABMS': 2, 'BUNKER': 2, 'SNT68': 3, 'K16S': 2, 'STSR23': 2, 'A516L': 3, 'A520SS': 2, 'SHARP': 2, 'HECATE': 1, 'HK417': 2, 'MATADORAS': 3, 'SPIKELR': 1, 'IGLA': 1, 'STK40': 1, 'CIS50': 1, 'M107': 1, 'SPIKESR': 2, 'MATADOR': 3, 'ULTIMAX': 2, 'IAR6940': 3, 'FNMAG': 2, 'M110': 2, 'PZF3': 1, 'CG3': 1, 'CG4': 1, 'RAYBOLT': 1, 'LMAT': 1, 'METISM': 1, 'SHINGUNG': 1, 'T91': 1, 'LAW': 2, 'K15': 2, 'K3': 2, 'MK3': 2, 'MINIMI': 2, 'PARA': 2, 'K6': 1, 'K4': 1, 'M2': 1, 'K14': 1, 'M24': 1, 'MK20': 2, 'K16': 2, 'CHUMAT': 1, 'PM9': 3, 'K11': 2, 'K11GL': 1, 'T96': 1, 'G28E2': 2, 'T06': 3}   # who falls late, as in eurocorp_infantry_1224.KEY
 CREWED = ('K4', 'K6', 'M2', 'T96', 'STK40', 'CIS50', 'K4AB', 'STK40B', 'SLAP'); CREWS = {'BIGUNG': 'US_Delta_Heavy', 'TOW2A': 'US_Army_TOW', 'M40A1': 'US_Army_TOW'}; CARRIER = ('RAYBOLT', 'LMAT', 'METISM', 'CHUMAT', 'SPIKELR', 'M202', 'M2A17')   # bodies
 OPTICS = {AIRDEF: 41, SCOUT: 3}
-RIDES = {MARINES: ('KR KAAV7A1', 'KR UH-60P', 'KR CH-47D', 'TEST KR AS21 Redback'), ARMORED: ('K200 KIFV', 'K21 KNIFV', 'KR BMP-3'), MECH: ('Type 89 FV', 'JP HMV', 'JP Type 73'), SOG: ('JP AAV7A1', 'JP V-22B', 'JP UH-60J', 'JP CH-47JA', 'JP UH-2')}
+RIDES = {MARINES: ('KR KAAV7A1', 'KR UH-60P', 'KR CH-47D', 'TEST KR AS21 Redback'), ARMORED: ('K200 KIFV', 'K21 KNIFV', 'KR BMP-3'), MECH: ('Type 89 FV', 'JP HMV', 'JP Type 73'), SOG: ('JP AAV7A1', 'JP V-22B', 'JP UH-60J', 'JP CH-47JA', 'JP UH-2', 'JP M1301 ISV')}
 
 
 RIDES_OF = {}   # a squad with rides of its own
