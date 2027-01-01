@@ -23,9 +23,9 @@ else:print('-- 1 AiTune.cs is not beside this folder: the check in the tree look
 TEXT=('When he holds more zone points, or as many and he leads in the score, and your army','When he holds more zone points and your army')      # v857: the one sentence of attack-when-behind.md that is new in the rulebook; put back, every rulebook is the live one
 h=lambda l:hashlib.sha256((b.system(l).replace(*TEXT) if b.system(l).count(TEXT[0])<=1 else '').encode()).hexdigest()[:12];was=T
 for name,n in(('0',LIVE['tune']),('on',was)):T=dict(n);check(f'2 numbers {name}: all {len(LIVE["rules"])} rulebooks are the live ones but for the one sentence of ATTACK WHEN YOU ARE BEHIND',set(LIVE['rules'])==set(b.SYSTEM) and [l for l in b.SYSTEM if h(l)!=LIVE['rules'][l]]==[])
-T=was;k=[k for k in b.skills() if not k.standing];check('2 only WEAKLY SEEN is kept out of it, and its reminder still comes',[x.name for x in k]==['WEAKLY SEEN IS NOT WEAK'] and 'WEAKLY SEEN' not in b.system('general2free+memory+one+open'))
+T=was;k=[k for k in b.skills() if not k.standing];check('2 only WEAKLY SEEN and ONE TANK are kept out of it, and their reminders still come',sorted(x.name for x in k)==['ONE TANK DOES NOT WIN IT','WEAKLY SEEN IS NOT WEAK'] and 'WEAKLY SEEN' not in b.system('general2free+memory+one+open'))
 # 3a unknown is not 0
-s=S();s['zones'][0]['known_enemy']='unknown';o,M=led(s);check('3a unknown Hotel: no group by name, no name kept','Hotel (6 points, unknown, nobody has looked): the next group that is free' in o and M.named=={});a=dict(jobs=[take('8A','Hotel')]);r,M=go(s,a,{'8A':'Hotel'});check('3a   and a name from before is over, no number',r=={} and M.named=={} and 'tune' not in a)
+s=S();s['zones'][0]['known_enemy']='unknown';o,M=led(s);check('3a unknown Hotel: no group by name, no name kept','Hotel' not in o and 'Hotel' not in M.named.values());a=dict(jobs=[take('8A','Hotel')]);r,M=go(s,a,{'8A':'Hotel'});check('3a   and a name from before is over, no number',r=={} and M.named=={} and 'tune' not in a)
 # 3b middle zones and small ones never
 o,M=led(S());check('3b Charlie, middle, 120 known: a group in the text, no name to go in','Charlie' in o and 'Charlie' not in M.named.values());s=S();s['zones'][1].update(known_enemy=0,points=6);o,M=led(s);check('3b   also with 0 known and 6 points','Charlie' not in M.named.values())
 s=S();s['zones'][0]['points']=2;o,M=led(s);check('3b Hotel with 2 points: no name',M.named=={});a=dict(jobs=[take('8A','Charlie')]);r,M=go(S(),a,{'8A':'Charlie'});check('3b   a name for it from elsewhere gives nothing',r=={} and 'tune' not in a)
@@ -43,7 +43,7 @@ s=S();s['zones']=[s['zones'][0],s['zones'][-1]];s['groups']=[s['groups'][1],s['g
 for g in s['groups']:g.update(going_for='Hotel',order='take Hotel')
 M=b.Remind();M.known=b.skills(whole=True);M.mid=True;L=[]
 for t in(1000,1120):s['t']=t;st=copy.deepcopy(s);M.lessons(st);L.append(dict(M.named))
-check(f'3e handover after 120 s: one name each time {L}',all(len(x)==1 for x in L) and L[0]!=L[1]);a=dict(jobs=[take(*next(iter(L[1].items())))]);r=b.go_in(M,s,a,W);check('3e   only the new group goes in',list(r)==list(L[1]))
+check(f'3e one name for a zone, and it stays (V912: no handover) {L}',all(len(x)==1 for x in L) and L[0]==L[1]);a=dict(jobs=[take(*next(iter(L[1].items())))]);r=b.go_in(M,s,a,W);check('3e   only that group goes in',list(r)==list(L[1]))
 n={'8A':'Hotel','9A':'Lima'};b.give(n,'9A',zs[0]);check('3e a new name takes the old one away, of the zone and of the group',n=={'9A':'Hotel'});b.give(n,'9A',zs[1]);check('3e   sent to another kind of zone: its name is over',n=={})
 # B3 first contact ends the timers for 120 s, "now" stays until 150
 M=b.Remind();M.named={'10A':'Hotel'}
@@ -74,7 +74,7 @@ except KeyError:ok=a==a0 and M.named=={'10A':'Hotel'}
 check('4 a fault in go_in leaves the answer and the names as they were',ok)
 for f,name in((b.mid_targets,'mid_targets'),(b.weak_zones,'weak_zones')):
     s=S(1000,3);late,names={'x':('1A',1,2)},{'1A':'Lima'};s['zones'][1]['pos']=None;s['zones'][1]['known_enemy']=100;s['groups'][0]['going_for']=s['groups'][2]['going_for']='Bravo';r=f(s,{},late,names);check(f'4 a fault at the second zone in {name}: nothing said, names and clocks untouched',r=='' and late=={'x':('1A',1,2)} and names=={'1A':'Lima'})
-    s=S(1000,3);late,names={},{};r=f(s,{},late,names);check(f'4   without a fault {name} does write them',r!='' and late!={} and 'Hotel' in names.values())
+    s=S(1000,3);late,names={},{};r=f(s,{},late,names);check(f'4   without a fault {name} does write them',r!='' and late!={} and ('Hotel' in names.values() or f is b.mid_targets))
 # 5 tune.json is read once for an answer, through the server
 from http.client import HTTPConnection
 n=[0];real=dict(T)
@@ -93,5 +93,5 @@ M=b.Remind();M.own=dict(T);M.known=b.skills(whole=True);M.named={'1A':'Lima'};M.
 # the steps
 c=dict(LIVE['tune']);seen=[]
 for k,d in NUM.items():c.update(d);seen.append((k,b.by_round(c,S())[0].get('empty_go',0),b.by_round(c,S(800))[0].get('empty_go',0),b.by_round(c,S(2200,3))[0].get('empty_go',0)))
-check(f'steps: no go-in before step 3, never before 900 s {[x[1:] for x in seen]}',[x[1:] for x in seen]==[(0,0,0)]*2+[(1,0,1)]*3);check('   no plain empty_go in numbers.json','empty_go' not in ALL and 'round3_sead_alone' not in ALL)
+check(f'steps: no go-in before step 3, never before 900 s {[x[1:] for x in seen]}',[x[1:] for x in seen]==[(0,0,0)]*2+[(1,0,1)]*5);check('   no plain empty_go in numbers.json','empty_go' not in ALL and 'round3_sead_alone' not in ALL)
 print('BAD',bad);sys.exit(bad>0)

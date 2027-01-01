@@ -10,5 +10,13 @@
  "SEAD for each player, public 626 only, on its own word": {
   "sead_per_bot": 1,
   "sead_wait": 120
+ },
+ "artillery of v731c, on its own word": {
+  "arty_floors": 1,
+  "mortar_always": 1,
+  "round3_arty_make_up": 0,
+  "round3_arty_wait": 0,
+  "gun_every": 30,
+  "mid_arty_wait": 0
  }
 }

@@ -1,0 +1,582 @@
+{
+ "2S1 Gvozdika": {
+  "kind": "howitzer",
+  "reach": 1750,
+  "smoke": true,
+  "through_cover": false,
+  "weight": [
+   122,
+   9.0
+  ],
+  "aim": 6.0
+ },
+ "2S19M1 Msta-S": {
+  "kind": "howitzer",
+  "reach": 2025,
+  "smoke": true,
+  "through_cover": false,
+  "weight": [
+   152,
+   12.0
+  ],
+  "aim": 20.0
+ },
+ "2S23 Nona-SVK": {
+  "kind": "mortar",
+  "reach": 1600,
+  "smoke": true,
+  "through_cover": false,
+  "aim": 6.0
+ },
+ "2S31 Vena": {
+  "kind": "mortar",
+  "reach": 1600,
+  "smoke": true,
+  "through_cover": false,
+  "aim": 6.0
+ },
+ "2S35 Koalitsiya-SV": {
+  "kind": "howitzer",
+  "reach": 2375,
+  "smoke": false,
+  "through_cover": false,
+  "weight": [
+   152,
+   12.0
+  ],
+  "aim": 20.0
+ },
+ "2S39 Magnolia": {
+  "kind": "mortar",
+  "reach": 1600,
+  "smoke": false,
+  "through_cover": false,
+  "aim": 6.0
+ },
+ "2S3M1 Akatsia": {
+  "kind": "howitzer",
+  "reach": 1900,
+  "smoke": true,
+  "through_cover": false,
+  "weight": [
+   152,
+   12.0
+  ],
+  "aim": 20.0
+ },
+ "2S4 Tulpan": {
+  "kind": "mortar",
+  "reach": 1425,
+  "smoke": false,
+  "through_cover": false,
+  "aim": 10.0
+ },
+ "2S41 Drok": {
+  "kind": "mortar",
+  "reach": 1100,
+  "smoke": true,
+  "through_cover": false,
+  "aim": 6.0
+ },
+ "2S7M Malka": {
+  "kind": "howitzer",
+  "reach": 2375,
+  "smoke": false,
+  "through_cover": false,
+  "weight": [
+   203,
+   22.0
+  ],
+  "aim": 20.0
+ },
+ "2S9 Nona-S": {
+  "kind": "mortar",
+  "reach": 1600,
+  "smoke": true,
+  "through_cover": false,
+  "aim": 6.0
+ },
+ "9K51 Grad": {
+  "kind": "MLRS",
+  "reach": 1275,
+  "smoke": true,
+  "through_cover": true,
+  "weight": [
+   122,
+   480
+  ],
+  "aim": 24.0
+ },
+ "9K58 Smerch": {
+  "kind": "MLRS",
+  "reach": 2900,
+  "smoke": false,
+  "through_cover": false,
+  "weight": [
+   300,
+   396
+  ],
+  "aim": 24.0
+ },
+ "A222 Bereg": {
+  "kind": "howitzer",
+  "reach": 2025,
+  "smoke": false,
+  "through_cover": false,
+  "weight": [
+   130,
+   10.0
+  ],
+  "aim": 15.0
+ },
+ "Brutus": {
+  "kind": "howitzer",
+  "reach": 2275,
+  "smoke": false,
+  "through_cover": false,
+  "weight": [
+   155,
+   12.0
+  ],
+  "aim": 20.0
+ },
+ "DE PzH 2000": {
+  "kind": "howitzer",
+  "reach": 2375,
+  "smoke": true,
+  "through_cover": false,
+  "weight": [
+   155,
+   12.0
+  ],
+  "aim": 20.0
+ },
+ "DLC2 K9EST": {
+  "kind": "howitzer",
+  "reach": 2375,
+  "smoke": true,
+  "through_cover": false,
+  "weight": [
+   155,
+   12.0
+  ],
+  "aim": 20.0
+ },
+ "DLC2 M109A5O": {
+  "kind": "howitzer",
+  "reach": 2025,
+  "smoke": true,
+  "through_cover": false,
+  "weight": [
+   155,
+   12.0
+  ],
+  "aim": 20.0
+ },
+ "DLC2 M113 Panzermorser": {
+  "kind": "mortar",
+  "reach": 1275,
+  "smoke": true,
+  "through_cover": false,
+  "aim": 6.0
+ },
+ "DLC2 PzH-2000": {
+  "kind": "howitzer",
+  "reach": 2450,
+  "smoke": false,
+  "through_cover": false,
+  "weight": [
+   155,
+   12.0
+  ],
+  "aim": 20.0
+ },
+ "DLC3 2S40 Floks": {
+  "kind": "mortar",
+  "reach": 1600,
+  "smoke": true,
+  "through_cover": false,
+  "aim": 6.0
+ },
+ "DLC3 2S43 Malva": {
+  "kind": "howitzer",
+  "reach": 2125,
+  "smoke": true,
+  "through_cover": false,
+  "weight": [
+   152,
+   12.0
+  ],
+  "aim": 20.0
+ },
+ "DLC3 9K512 Uragan-1M": {
+  "kind": "MLRS",
+  "reach": 2600,
+  "smoke": false,
+  "through_cover": false,
+  "weight": [
+   220,
+   735
+  ],
+  "aim": 24.0
+ },
+ "DLC3 9K58 Kama": {
+  "kind": "MLRS",
+  "reach": 2900,
+  "smoke": false,
+  "through_cover": false,
+  "weight": [
+   300,
+   198
+  ],
+  "aim": 24.0
+ },
+ "DLC3 TOS-2 Tosochka": {
+  "kind": "MLRS",
+  "reach": 1550,
+  "smoke": false,
+  "through_cover": true,
+  "weight": [
+   220,
+   198
+  ],
+  "aim": 24.0
+ },
+ "FA M1299 Iron Thunder": {
+  "kind": "howitzer",
+  "reach": 2600,
+  "smoke": false,
+  "through_cover": false,
+  "weight": [
+   155,
+   12.0
+  ],
+  "aim": 20.0
+ },
+ "Hawkeye MWS": {
+  "kind": "howitzer",
+  "reach": 1900,
+  "smoke": true,
+  "through_cover": false,
+  "weight": [
+   105,
+   8.0
+  ],
+  "aim": 15.0
+ },
+ "LAV-M": {
+  "kind": "mortar",
+  "reach": 1650,
+  "smoke": true,
+  "through_cover": false,
+  "aim": 6.0
+ },
+ "M1064A3": {
+  "kind": "mortar",
+  "reach": 1275,
+  "smoke": true,
+  "through_cover": false,
+  "aim": 6.0
+ },
+ "M109A6 Paladin": {
+  "kind": "howitzer",
+  "reach": 2025,
+  "smoke": true,
+  "through_cover": false,
+  "weight": [
+   155,
+   12.0
+  ],
+  "aim": 20.0
+ },
+ "M109A7 Paladin": {
+  "kind": "howitzer",
+  "reach": 2600,
+  "smoke": true,
+  "through_cover": false,
+  "weight": [
+   155,
+   12.0
+  ],
+  "aim": 20.0
+ },
+ "M1287 MCV": {
+  "kind": "mortar",
+  "reach": 1275,
+  "smoke": true,
+  "through_cover": false,
+  "aim": 6.0
+ },
+ "M142 HIMARS": {
+  "kind": "MLRS",
+  "reach": 5000,
+  "smoke": false,
+  "through_cover": true,
+  "weight": [
+   227,
+   144
+  ],
+  "aim": 24.0
+ },
+ "M270 MLRS": {
+  "kind": "MLRS",
+  "reach": 4500,
+  "smoke": false,
+  "through_cover": true,
+  "weight": [
+   227,
+   288
+  ],
+  "aim": 24.0
+ },
+ "M270A2 GMLRS": {
+  "kind": "MLRS",
+  "reach": 5000,
+  "smoke": false,
+  "through_cover": true,
+  "weight": [
+   227,
+   288
+  ],
+  "aim": 24.0
+ },
+ "MT-LB Mortar": {
+  "kind": "mortar",
+  "reach": 1275,
+  "smoke": true,
+  "through_cover": false,
+  "aim": 6.0
+ },
+ "PLA Catalogue PCL-09": {
+  "kind": "howitzer",
+  "reach": 1750,
+  "smoke": false,
+  "through_cover": false,
+  "weight": [
+   122,
+   9.0
+  ],
+  "aim": 15.0
+ },
+ "PLA Catalogue PCL-181 / SH-15": {
+  "kind": "howitzer",
+  "reach": 2375,
+  "smoke": false,
+  "through_cover": false,
+  "weight": [
+   155,
+   12.0
+  ],
+  "aim": 20.0
+ },
+ "PLA Catalogue PHL-16": {
+  "kind": "MLRS",
+  "reach": 2900,
+  "smoke": false,
+  "through_cover": false,
+  "weight": [
+   300,
+   396
+  ],
+  "aim": 24.0
+ },
+ "PLA Catalogue PHL-191 / AR3": {
+  "kind": "missile",
+  "reach": 5000,
+  "smoke": false,
+  "through_cover": true,
+  "weight": [
+   369,
+   100
+  ],
+  "aim": 99
+ },
+ "PLA Catalogue PLL-09": {
+  "kind": "mortar",
+  "reach": 1750,
+  "smoke": true,
+  "through_cover": false,
+  "aim": 15.0
+ },
+ "PLA Catalogue PLZ-45A4": {
+  "kind": "howitzer",
+  "reach": 2025,
+  "smoke": false,
+  "through_cover": false,
+  "weight": [
+   155,
+   12.0
+  ],
+  "aim": 20.0
+ },
+ "PLA Catalogue PLZ-83": {
+  "kind": "howitzer",
+  "reach": 1900,
+  "smoke": false,
+  "through_cover": false,
+  "weight": [
+   152,
+   12.0
+  ],
+  "aim": 20.0
+ },
+ "PLA Catalogue PLZ-85": {
+  "kind": "howitzer",
+  "reach": 1750,
+  "smoke": false,
+  "through_cover": false,
+  "weight": [
+   122,
+   9.0
+  ],
+  "aim": 15.0
+ },
+ "PLA Catalogue PLZ-89": {
+  "kind": "howitzer",
+  "reach": 2025,
+  "smoke": false,
+  "through_cover": false,
+  "weight": [
+   122,
+   9.0
+  ],
+  "aim": 15.0
+ },
+ "PLA Lynx 66 107 mm MRL": {
+  "kind": "MLRS",
+  "reach": 1275,
+  "smoke": true,
+  "through_cover": false,
+  "weight": [
+   107,
+   108
+  ],
+  "aim": 24.0
+ },
+ "PLA Lynx 66 120 mm Mortar-Howitzer": {
+  "kind": "mortar",
+  "reach": 1425,
+  "smoke": true,
+  "through_cover": false,
+  "aim": 6.0
+ },
+ "PLA Lynx CS-SM8 81 mm Mortar": {
+  "kind": "mortar",
+  "reach": 1100,
+  "smoke": true,
+  "through_cover": false,
+  "aim": 6.0
+ },
+ "PLA Lynx CS/VP17 120 mm Mortar": {
+  "kind": "mortar",
+  "reach": 1275,
+  "smoke": true,
+  "through_cover": false,
+  "aim": 6.0
+ },
+ "PLA PHL-03": {
+  "kind": "MLRS",
+  "reach": 2900,
+  "smoke": false,
+  "through_cover": false,
+  "weight": [
+   300,
+   396
+  ],
+  "aim": 24.0
+ },
+ "PLA PHZ-11": {
+  "kind": "MLRS",
+  "reach": 1275,
+  "smoke": true,
+  "through_cover": true,
+  "weight": [
+   122,
+   480
+  ],
+  "aim": 24.0
+ },
+ "PLA PLL-05": {
+  "kind": "mortar",
+  "reach": 1600,
+  "smoke": true,
+  "through_cover": false,
+  "aim": 6.0
+ },
+ "PLA PLZ-05": {
+  "kind": "howitzer",
+  "reach": 2375,
+  "smoke": false,
+  "through_cover": false,
+  "weight": [
+   155,
+   12.0
+  ],
+  "aim": 20.0
+ },
+ "PLA PLZ-07B": {
+  "kind": "howitzer",
+  "reach": 1750,
+  "smoke": true,
+  "through_cover": false,
+  "weight": [
+   122,
+   9.0
+  ],
+  "aim": 15.0
+ },
+ "PLA PLZ-10": {
+  "kind": "mortar",
+  "reach": 1425,
+  "smoke": true,
+  "through_cover": false,
+  "aim": 6.0
+ },
+ "PLA PLZ-25": {
+  "kind": "mortar",
+  "reach": 1425,
+  "smoke": true,
+  "through_cover": false,
+  "aim": 6.0
+ },
+ "PLA SR-5": {
+  "kind": "MLRS",
+  "reach": 4500,
+  "smoke": false,
+  "through_cover": true,
+  "weight": [
+   220,
+   144
+  ],
+  "aim": 24.0
+ },
+ "Stryker MC": {
+  "kind": "mortar",
+  "reach": 1275,
+  "smoke": true,
+  "through_cover": false,
+  "aim": 6.0
+ },
+ "Stryker SPH": {
+  "kind": "howitzer",
+  "reach": 2125,
+  "smoke": false,
+  "through_cover": false,
+  "weight": [
+   105,
+   8.0
+  ],
+  "aim": 15.0
+ },
+ "TOS-1": {
+  "kind": "MLRS",
+  "reach": 1200,
+  "smoke": false,
+  "through_cover": true,
+  "weight": [
+   220,
+   264
+  ],
+  "aim": 24.0
+ }
+}

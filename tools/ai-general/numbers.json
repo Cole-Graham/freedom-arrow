@@ -3,13 +3,7 @@
   "round3_by_time": 1,
   "mid_allout_from": 900,
   "mid_go_now": 1,
-  "mid_his_word_rules": 1,
-  "mid_wave_push": 0.2,
-  "mid_wave_power": 0.4,
-  "mid_wave_join": 0.2,
-  "mid_wave_late": 0.2,
-  "mid_all_in": 2500,
-  "mid_by_time": 1
+  "mid_his_word_rules": 1
  },
  "step 2": {
   "empty_behind": 1,
@@ -24,5 +18,11 @@
  },
  "step 5, public 626 only": {
   "round3_strike_behind": 120
+ },
+ "round 3 first (V912, V913)": {
+  "round3_keep_attacks": 1
+ },
+ "lessons (V914)": {
+  "lessons_keep": 1
  }
 }

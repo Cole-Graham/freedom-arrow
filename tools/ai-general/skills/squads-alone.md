@@ -1,7 +1,7 @@
 ---
 each: group
 rank: 2
-when: t >= 240 and z.owner != 'ours' and not gathers and (g.seconds_on_zone or 0) >= 150 and not g.units.get('Armor') and g.units.get('Inf', 0) + g.units.get('AT', 0) >= 4 and (z.known_enemy >= 150 or z.enemy_inside or beaten)
+when: t >= 240 and z.owner != 'ours' and not gathers and (g.seconds_on_zone or 0) >= 150 and not g.units.get('Armor') and g.units.get('Inf', 0) + g.units.get('AT', 0) >= 4 and (z.known_enemy >= 150 or z.enemy_inside or beaten) and not no_win
 say: {g.group} has been at {z.zone} for {g.seconds_on_zone} s with squads and no tank. More squads do not take it. In this answer: "fires" {z.zone}, and {g.group} stays on "take", behind the shells or from another side ("side"). Its bot gets ONE line in "buy": a tank it can pay (190 to 330 points) for {g.group}, no second line for that bot, the same line in every answer until it is bought. Nobody waits for it
 ---
 SQUADS ALONE DO NOT TAKE IT. A group of squads without a tank that stands before a zone keeps attacking it, but not in the same way once more. It gets shells on the zone in the same answer and goes in behind them or from another side, or it takes the weaker zone beside it. What it does not
