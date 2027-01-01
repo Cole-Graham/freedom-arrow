@@ -207,6 +207,33 @@ if end > 420:
     say('bombers and attack planes bought', sum(k in ('BOMBER', 'SEAD+BOMBS') for *_, k in buys), lambda v: v >= 1, '1 or more')
     say('mortar fire on infantry', stats['mortar_on_infantry'], lambda v: v >= 5, '5 or more')
     say('fire missions', stats['fire_mission'], lambda v: v >= 3, '3 or more')
+# where the launchers and howitzers stand (AiGuns.cs, Virgil V956, V966): only in a match whose server sent gun_apart above 0. 1 = 2 m
+if any(float(x) > 0 for x in re.findall(r'gun_apart=([\d.]+)', log)):
+    big = lambda x: x[3] == 'Arty' and units.get(x[2], {}).get('Role') in (130, 132, 133) and not str(units[x[2]].get('HUDName')).startswith('TOS'); way = collections.defaultdict(list); looks = close = 0
+    for k, l in sorted((k, [r for r in rows if r['side'] == side and r['t'] // 6 == k]) for k in {r['t'] // 6 for r in rows}):
+        g = {x[0]: x for r in l for x in r['units'] if big(x) and (x[4] or x[5])}
+        for u, x in g.items():
+            was = way[u][-1] if way[u] else None; way[u].append((6 * k, x[4], x[5], x[6], x[2]))
+            if x[6] == 'repair' or was is None or math.dist(was[1:3], x[4:6]) > 12: continue      # on a trip, on the road
+            looks += 1; close += any(v != u and y[6] != 'repair' and math.dist(y[4:6], x[4:6]) < 200 for v, y in g.items())
+    say('guns in their place with another one within 400 m', 100 * close / looks if looks else None, lambda v: v < 5, f'under 5 % of {looks} looks', ' %')
+    clock = lambda x: int(x[0]) * 3600 + int(x[1]) * 60 + float(x[2]); st = re.search(r'\[(\d+):(\d+):([\d.]+)\][^\r\n]*FA_COMMANDER[^\r\n]* t=(\d+)', log); zero = clock(st.groups()[:3]) - int(st[4]) if st else None
+    dry = {}
+    for h, m_, s_, u, pct in re.findall(r'\[(\d+):(\d+):([\d.]+)\][^\r\n]*: gun (\d+) fired: \d+ -> (\d+) % ammo', log):
+        t = (clock((h, m_, s_)) - zero) % 86400 if zero is not None else 0; l = [w for w in way.get(int(u), ()) if t <= w[0] <= t + 45]
+        if int(pct) <= 15 and l and l[-1][0] >= t + 36: dry[u, int(t)] = not any(w[3] == 'repair' for w in l)
+    say('guns that stood with 15 % ammunition or less', sum(dry.values()) if way else None, lambda v: v == 0, f'0 of {len(dry)}; waited for a free dump {stats["gun_waits_for_dump"]} looks')
+    shown = re.search(r'GUNS %s t=(\d+): the enemy has shown artillery: ([^\r\n]*)' % side, log); print('the enemy has shown artillery: ' + (f'{shown[1]} s, {shown[2]}' if shown else 'never, so no gun had to leave after firing'))
+    if shown and float((re.findall(r'gun_salvos=([\d.]+)', log) or [0])[-1]) == 1:
+        stay = []
+        for t, u in re.findall(r' t=(\d+): gun (\d+) \([^)]*\) fires at', log):
+            t, l = int(t), way.get(int(u), [])
+            if t < int(shown[1]) or not l or units.get(l[0][4], {}).get('Role') not in (130, 132): continue
+            a = min(l, key=lambda w: abs(w[0] - t)); z = [w for w in l if t < w[0] <= t + 90]
+            if z and z[-1][0] >= t + 78: stay.append(not any(w[3] == 'repair' or math.dist(w[1:3], a[1:3]) > 100 for w in z))
+        say('launchers that fired and stayed', sum(stay) if stay else None, lambda v: v == 0, f'0 of {len(stay)} missions, 90 s after each')
+    print('guns: moved because ' + (', '.join(f"{k[11:].replace('_', ' ')} {v}" for k, v in sorted(stats.items()) if k.startswith('guns_moved_')) or 'never by the new rule') + ' | seconds ' + (', '.join(f'{k[6:].replace("_", " ")} {v}' for k, v in sorted(stats.items()) if k.startswith('gun_s_')) or 'none') + ' | lost ' + (', '.join(f"{k[10:].replace('_', ' ') or 'all'} {v}" for k, v in sorted(stats.items()) if k.startswith('guns_lost')) or 'none'))
+    for l in re.findall(r'GUN LOST [^\r\n]*', log)[:12]: print('  ' + l)
 air = stats['plane_low_seconds'] + stats['plane_high_seconds']
 say('planes flying low', 100 * stats['plane_low_seconds'] / air if air > 60 else None, lambda v: v >= 50, '50 % of the time or more', ' %')
 flown = stats['fighter_seconds'] + stats['sead_seconds']
