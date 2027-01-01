@@ -64,8 +64,8 @@ static class DeepSeek
     static void Drop(string steamId) { Moves.Remove(steamId); foreach (var l in Lobbies.Values) l.Coming.Remove(steamId); }
     static bool Fits(DsLobby l, Player p, DateTime now) => l.Build == p.Build && l.Invite != null && l.Plays && l.StartAt == null && l.Open > 0 && (now - l.Seen).TotalSeconds < 5
         && l.Host != p.SteamId && !l.Players.Contains(p.SteamId) && !Moves.Any(m => m.Value.from == l.Id) && !Store.Lobbies.Values.Any(s => s.HostId == l.Host && s.Banned.Contains(p.SteamId));
-    // the lobbies with "Show in lobby list" on and a slot free; the fullest first, then the oldest
-    static List<DsLobby> Public(Player p, DateTime now) => Lobbies.Values.Where(l => l.Listed && Fits(l, p, now)).OrderByDescending(l => l.Count).ThenBy(l => l.Since).ToList();
+    // the lobbies with "Show in lobby list" on and a slot free, of any team size (Lateralus 31 Dec 2026: "yeah fullest lobby of any size is good"): the fewest free slots first, then the most players, then the oldest
+    static List<DsLobby> Public(Player p, DateTime now) => Lobbies.Values.Where(l => l.Listed && Fits(l, p, now)).OrderBy(l => l.Open).ThenByDescending(l => l.Count).ThenBy(l => l.Since).ToList();
     public static object Open(Player p, DateTime now) { Purge(now); var ls = Public(p, now); return new { lobbies = ls.Count, slots = ls.Sum(l => l.Open) }; }
     // at = the lobby he is in now; list = a row of the lobby list; with = who invited him; neither: the best public one
     public static object Join(Player p, JsonElement r, DateTime now)
