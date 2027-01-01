@@ -56,7 +56,7 @@ S = {
     'JP Rapid Deployment': ('Rapid Deployment Infantry', MECH, 64, 65, 6, SHOCK, 2, GRENADE, WALK, ARMY, [(2, 'T20', 'GLX'), (1, 'T20', 'PZF3'), (2, 'T20', None), (2, 'MK3', None)], {}),
     'JP Recon': ('Recon Patrol (JGSDF)', MECH, 726, 35, 8, LINE, 2.5, GRENADE, WALK, ARMY, [(1, 'T89', 'PZF3'), (1, 'T89', None), (1, 'MINIMI', None)], {'PZF3': 3}),
     'JP Carl Gustaf M3': ('84 mm Carl Gustaf Team', MECH, 707, 45, 4, LINE, 2, GRENADE, WALK, ARMY, [(2, 'T89', None), (2, 'T89', 'CG3')], {}),
-    'JP Type 01': ('Type 01 LMAT Team', MECH, 66, 90, 4, LINE, 2, HEAVY, WALK, ARMY, [(3, 'T89', None), (1, 'T89', 'LMAT')], {}),
+    'JP Type 01': ('Type 87 Chu-MAT Team', MECH, 66, 45, 4, LINE, 2, HEAVY, WALK, ARMY, [(3, 'T89', None), (1, 'T89', 'CHUMAT')], {}),   # Osama 31 Dec 2026 22:38: "chumat replaces Lmat on Japan 2nd division" (Virgil V817): same unit number; 45 as the base game's four-man Milan team
     'JP Type 91': ('Type 91 Team', MECH, 371, 50, 6, LINE, 2, AIRDEF, WALK, ARMY, [(2, 'T89', None), (2, 'T89', 'T91')], {}),
     'JP M2': ('M2 HMG Team (JGSDF)', MECH, 148, 35, 4, LINE, 2, HEAVY, WALK, ARMY, [(2, 'T89', None), (2, 'M2', None)], {}),
     'JP SOG Assault': ('SOG Assault', SOG, 150, 90, 2, ELITE, 2, SMOKE4, DROP, DELTA, [(1, 'HK', 'CG4'), (4, 'HK', None), (1, 'HK', 'FLASH'), (2, 'PARA', None)], {}),
@@ -74,7 +74,6 @@ LATER = {
     # The 707th Special Mission Group, a placeholder: "a placeholder sf unit in the korean marines thats the 707th Group that uses all SCARS" (Osama 31 Dec 2026 22:09), "they all have SCAR-H not L" (22:25): the base game's SCAR-H, its Mk13 launcher and its marksman version Mk.20, no new weapon.
     'KR 707th SMG': ('707th Special Mission Group', MARINES, 150, 80, 2, ELITE, 2, SMOKE4, DROP, DELTA, [(3, 'SCARH', None), (1, 'SCARH', 'FLASH'), (2, 'SCARH', 'MK13'), (2, 'MK20', None)], {}),
     'JP Type 96': ('Amphibious Type 96 Team', SOG, 149, 40, 4, SHOCK, 2, HEAVY, SWIM, ARMY, [(2, 'T20', None), (2, 'T96', None)], {}),   # special forces spec, not Mechanized (Osama 31 Dec 2026 22:27: "marines and Japan SF they need all the hypotheical shit and cool toys"; Virgil V813)
-    'JP Chu-MAT': ('Amphibious Chu-MAT Team', SOG, 408, 45, 3, SHOCK, 2, HEAVY, SWIM, ARMY, [(3, 'T20', None), (1, 'T20', 'CHUMAT')], {}),   # Virgil V814; a four-man Milan team of the base game is 45 too
     # Cards of their own for the Korean weapons (Osama 31 Dec 2026 22:17: "I told you to build them into units, do it"; Virgil V810). Names and sizes are Virgil's; prices 75, 60 and 65: V814.
     'KR Marine K11': ('ROKMC K11 Grenadiers', MARINES, 63, 75, 4, SHOCK, 2, SMOKE4, SWIM, ARMY, [(4, 'K2C1', 'K11'), (2, 'K2C1', None)], {}),
     'KR Marine Breachers': ('ROKMC Breachers', MARINES, 63, 60, 4, SHOCK, 2, SMOKE4, SWIM, ARMY, [(4, 'USAS', 'LAW'), (1, 'K2C1', 'K201'), (1, 'K15', None)], {}),
