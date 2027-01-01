@@ -7,7 +7,6 @@ namespace FreedomArrow;
 // dev/test build (version with a suffix) shows nothing.
 public static class UpdateNotice
 {
-    static readonly string Manifest=FaSite.Root+"/manifest/live.json";
     public static string Text { get; private set; }
     static bool gameUpdated;
     // Lateralus 17 Dec 2026 (Steam build 27471703 turned the mod off with only a log line): when the game binary no longer matches the
@@ -48,8 +47,10 @@ public static class UpdateNotice
         {
             try
             {
-                using var http=new HttpClient{Timeout=TimeSpan.FromSeconds(15)};
-                var current=JsonNode.Parse(await http.GetStringAsync(Manifest))?["current"]?.GetValue<string>();
+                using var http=FaSite.Http(TimeSpan.FromSeconds(15));string json=null;
+                // asked at the start, before the lobby connection has found its address: so each is tried here
+                foreach(var root in FaSite.Roots)try{json=await http.GetStringAsync(root+"/manifest/live.json");break;}catch when(root!=FaSite.Roots[^1]){}
+                var current=JsonNode.Parse(json)?["current"]?.GetValue<string>();
                 var live=Parse(current);
                 if(gameUpdated)MelonLogger.Msg($"FREEDOM_ARROW_UPDATE_NOTICE installed {installed}, live {current}: game-updated notice shown instead");
                 else if(live!=null&&Newer(live,have))

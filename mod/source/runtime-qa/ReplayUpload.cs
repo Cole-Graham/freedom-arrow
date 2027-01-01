@@ -12,12 +12,12 @@ namespace FreedomArrow;
 // and starts again from the beginning at the next return to the menus. A file is tried 3 times, then left alone. The game never waits for it.
 static class ReplayUpload
 {
-    static readonly string Url=FaSite.Root+"/replays/upload";const string Key="ISX9XIxTlI3LO85gxWK0ePRar6eeQ8eI";   // the same not-secret key as LogUpload
+    const string Key="ISX9XIxTlI3LO85gxWK0ePRar6eeQ8eI";   // the same not-secret key as LogUpload
     const int BytesPerSecond=128*1024,MaxBytes=32*1024*1024,Tries=3;
     sealed class Item{public long fight;public bool ranked;public int tries;public DateTime since;}
 #nullable disable
     static readonly List<Item> pending=new();
-    static readonly HttpClient http=new(){Timeout=Timeout.InfiniteTimeSpan};
+    static readonly HttpClient http=FaSite.Http(Timeout.InfiniteTimeSpan);
     static string replayDir="";static bool ranked;static int busy;static CancellationTokenSource battle=new();
     // LogUpload.SceneLoaded: a battle starts (inBattle) or the menus are back after one (fight = that battle's FightId).
     public static void BattleStarted()
@@ -63,7 +63,7 @@ static class ReplayUpload
         if(file.Length>MaxBytes){item.tries=Tries;MelonLogger.Msg($"FREEDOM_ARROW_REPLAY_UPLOAD fight {item.fight}: {file.Length/1048576} MB, over the 32 MB limit, skipped");return false;}
         var bytes=await (File.ReadAllBytesAsync(file.FullName,stop)).ConfigureAwait(false);
         var started=DateTime.UtcNow;
-        var req=new HttpRequestMessage(HttpMethod.Post,Url){Content=new Slow(bytes)};
+        var req=new HttpRequestMessage(HttpMethod.Post,FaSite.Root+"/replays/upload"){Content=new Slow(bytes)};
         req.Content.Headers.ContentLength=bytes.Length;
         void H(string n,string v)=>req.Headers.TryAddWithoutValidation("X-FA-"+n,Uri.EscapeDataString(v??""));
         req.Headers.TryAddWithoutValidation("X-FA-Key",Key);

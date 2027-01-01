@@ -40,11 +40,12 @@ static class ThirdPartyGuard
     // deck's Tailscale address (*.ts.net); SteelPlate's CN sessions timed out every 60 s, his Hong Kong (VPN) session connected. The hub now goes
     // through freedomarrow.app (Cloudflare Worker fa-site, /hubs/* passed through to the same hub, WebSocket included).
     // Ranked test build (Lateralus 22 Nov 2026): RankedMenu.TestHub points ArrowQueue at the ranked test hub (/hubs/test) instead.
-    static readonly string Hub=RankedMenu.TestHub?RankedMenu.TestHubRoot+"/game":FaSite.Root+"/hubs/game";
-    static readonly string Stats=RankedMenu.TestHub?RankedMenu.TestHubRoot+"/stats":FaSite.Root+"/hubs/stats";
-    // A hub address of ours, now or from an older version: one of FaSite's, or the address on Tailscale of the versions before 0.9.0-dev.44 (by its ending; the
-    // full name does not belong in a file for players, V960).
-    static bool OurHub(string v)=>Uri.TryCreate(v,UriKind.Absolute,out var u)&&u.AbsolutePath.StartsWith("/hubs/")&&(u.Host.EndsWith(".ts.net")||FaSite.Roots.Any(r=>new Uri(r).Host==u.Host));
+    static string Hub=>RankedMenu.TestHub?RankedMenu.TestHubRoot+"/game":FaSite.Root+"/hubs/game";
+    static string Stats=>RankedMenu.TestHub?RankedMenu.TestHubRoot+"/stats":FaSite.Root+"/hubs/stats";
+    // A value a crash of ours left behind: exactly one of our own addresses, nothing that only looks like one (TARS #916). The address of the versions before
+    // 0.9.0-dev.44 isn't among them any more: its name does not belong in a file for players (V960).
+    static readonly string[] OurHubs=FaSite.Roots.SelectMany(r=>new[]{"/hubs/game","/hubs/stats","/hubs/test/game","/hubs/test/stats","/hubs/test/hubs/game","/hubs/test/hubs/stats"},(r,p)=>r+p).ToArray();
+    static bool OurHub(string v)=>Array.IndexOf(OurHubs,(v??"").Trim().TrimEnd('/'))>=0;
     // ArrowQueue's own ban guard blocks the game's Skirmish button, which is how Freedom Arrow opens its offline Local AI
     // Skirmish. BALocalSkirmish already refuses every non-scenario online lobby (create, list, invite, quick search),
     // so ArrowQueue's guard is off while Freedom Arrow runs.
@@ -64,8 +65,18 @@ static class ThirdPartyGuard
             changed.Add((e,OurHub(e.Value)?"":e.Value));
             e.Value=url;
         }
-        FaSite.Log();
+        FaSite.Log();FaSite.Changed+=Repoint;
         MelonLogger.Msg($"FREEDOM_ARROW_MATCHMAKING: ArrowQueue uses {Hub}; its ban guard is off (Freedom Arrow's lobby rules apply)");
+    }
+    // FaSite found another address: ArrowQueue's settings follow, so its statistics, its player list and its log lines use it too. Over IPv4 its own web
+    // request for the player list would still wait on the dead IPv6 line, so the list comes through the open connection (ArrowQueue's own second way).
+    static void Repoint()
+    {
+        lock(changed)   // on ArrowQueue's connect thread; RestoreArrowQueue empties the list when the game closes
+        {
+            foreach(var (e,_) in changed)e.Value=e.Identifier=="Server"?Hub:Stats;
+            if(FaSite.IPv4First)AccessTools.Field(AccessTools.TypeByName("ArrowQueue.Signal"),"_http")?.SetValue(null,(bool?)false);
+        }
     }
     // 0.6 dev.11 (Osama, 7 November 2026): ArrowQueue names itself and ActualArrow in the menu ("Mod server · ArrowQueue",
     // "MODS ARE ON · ARROWQUEUE", "no ActualArrow" under each online player). Its Game.Product, ProductVersion and
@@ -225,11 +236,15 @@ static class ThirdPartyGuard
 
     public static void RestoreArrowQueue()
     {
-        // ArrowQueue's settings live in FA's own copy (ThirdPartyCfg): nothing of ActualArrow's to put back.
-        if(ThirdPartyCfg.Moved("ArrowQueue")){changed.Clear();guard=null;return;}
-        foreach(var (e,old) in changed)e.Value=old;
-        if(guard is {} g){g.e.Value=g.old;guard=null;}
-        if(changed.Count>0)MelonLogger.Msg("FREEDOM_ARROW_MATCHMAKING: ArrowQueue settings restored for ActualArrow");
-        changed.Clear();
+        FaSite.Changed-=Repoint;
+        lock(changed)
+        {
+            // ArrowQueue's settings live in FA's own copy (ThirdPartyCfg): nothing of ActualArrow's to put back.
+            if(ThirdPartyCfg.Moved("ArrowQueue")){changed.Clear();guard=null;return;}
+            foreach(var (e,old) in changed)e.Value=old;
+            if(guard is {} g){g.e.Value=g.old;guard=null;}
+            if(changed.Count>0)MelonLogger.Msg("FREEDOM_ARROW_MATCHMAKING: ArrowQueue settings restored for ActualArrow");
+            changed.Clear();
+        }
     }
 }

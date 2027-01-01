@@ -19,11 +19,10 @@ namespace FreedomArrow;
 // playing they agree"). Also the SHA-256 of GameAssembly.dll and global-metadata.dat, so a patched game binary shows up next to the mod DLL list.
 static class LogUpload
 {
-    static readonly string Url=FaSite.Root+"/logs/upload";
     // Not a secret: it ships in this DLL. It only keeps random web traffic off the upload address (Worker secret LOGKEY).
     const string Key="ISX9XIxTlI3LO85gxWK0ePRar6eeQ8eI";
     static readonly string[] MenuScenes={"Hangar_Scene","Void","EntryPoint"};
-    static readonly HttpClient http=new(){Timeout=TimeSpan.FromSeconds(60)};
+    static readonly HttpClient http=FaSite.Http(TimeSpan.FromSeconds(60));
     static string session="",day="",version="",started="",player="",steamId="",lastMap="",scene="";
     static bool identityTried;static long lastLength=-1;static int busy;static DateTime nextPeriodic=DateTime.MaxValue;
     static string[] mods=Array.Empty<string>();
@@ -148,7 +147,7 @@ static class LogUpload
 
     static void Post(byte[] body,string sid,string ses,string d,string pl,string ver,string kind,string st,string map,long match,int timeout)
     {
-        var req=new HttpRequestMessage(HttpMethod.Post,Url){Content=new ByteArrayContent(body)};
+        var req=new HttpRequestMessage(HttpMethod.Post,FaSite.Root+"/logs/upload"){Content=new ByteArrayContent(body)};
         void H(string n,string v)=>req.Headers.TryAddWithoutValidation("X-FA-"+n,Uri.EscapeDataString(v??""));
         req.Headers.TryAddWithoutValidation("X-FA-Key",Key);
         H("SteamId",sid);H("Session",ses);H("Day",d);H("Player",pl);H("Version",ver);H("Kind",kind);H("Started",st);H("Map",map);

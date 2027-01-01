@@ -51,19 +51,19 @@ internal static partial class Commander
             enemyIncome = times; enemyIncomeSide = llmSide == "Alpha" ? "Bravo" : "Alpha";
             MelonLoader.MelonLogger.Msg(FormattableString.Invariant($"FA_TEST_INCOME offline test: every bot of {enemyIncomeSide} gets {enemyIncome} x the flat income, {llmSide} (the general) 1 x; starting points and K/D income as always"));
         }
-        if (llmSide == "") return; llmMatch = "game-" + (offlineTest ? DateTime.Now.ToString("yyyyMMdd-HHmmss") : Guid.NewGuid().ToString()); llmHttp ??= new HttpClient { Timeout = TimeSpan.FromSeconds(130) };
+        if (llmSide == "") return; llmMatch = "game-" + (offlineTest ? DateTime.Now.ToString("yyyyMMdd-HHmmss") : Guid.NewGuid().ToString()); llmHttp ??= FaSite.Http(TimeSpan.FromSeconds(130));
         var http = llmHttp; string match = llmMatch;
-        string root = offlineTest ? "http://127.0.0.1:8977" : AiRoot;
+        Func<string> root = () => offlineTest ? "http://127.0.0.1:8977" : AiRoot;   // asked each time: the address can change in a match (FaSite)
         if (gptSide != "") Tune.Begin(Tune.IncomeFactor, StartNumbers.Income);
         askAi = async (level, state) =>
         {
-            var a = await http.PostAsync($"{root}/{level}/{match}", new StringContent(state)).ConfigureAwait(false); string t = await a.Content.ReadAsStringAsync().ConfigureAwait(false);
+            var a = await http.PostAsync($"{root()}/{level}/{match}", new StringContent(state)).ConfigureAwait(false); string t = await a.Content.ReadAsStringAsync().ConfigureAwait(false);
             return a.IsSuccessStatusCode ? t : throw new Exception(t);
         };
         // the short question of the direct orders: 2 s, then it is dropped and never asked again
         askDirect = async body =>
         {
-            using var stop = new System.Threading.CancellationTokenSource(2000); var a = await http.PostAsync($"{root}/direct/{match}", new StringContent(body), stop.Token).ConfigureAwait(false); string t = await a.Content.ReadAsStringAsync(stop.Token).ConfigureAwait(false); return a.IsSuccessStatusCode ? t : throw new Exception(t);
+            using var stop = new System.Threading.CancellationTokenSource(2000); var a = await http.PostAsync($"{root()}/direct/{match}", new StringContent(body), stop.Token).ConfigureAwait(false); string t = await a.Content.ReadAsStringAsync(stop.Token).ConfigureAwait(false); return a.IsSuccessStatusCode ? t : throw new Exception(t);
         };
         if (AiGeneral.Build == 0) try { using var file = System.Text.Json.JsonDocument.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(MelonLoader.Utils.MelonEnvironment.GameRootDirectory, "UserData", "FreedomArrow", "pla-build.json"))); AiGeneral.Build = file.RootElement.GetProperty("build").GetInt32(); } catch (Exception x) { Log("build number not readable, the server is not told: " + x.Message); }
         llm = new AiGeneral(askAi, s => MelonLoader.MelonLogger.Msg("FA_GENERAL " + s)) { Income = gptSide != "" ? Tune.IncomeFactor.Value * FreedomArrow.Conquest.Prototype.TeamBonus(gptSide) : 1f, IncomeNow = gptSide != "" ? () => GptIncome(session) * FreedomArrow.Conquest.Prototype.TeamBonus(gptSide) : null, Start = gptSide != "" ? FreedomArrow.Conquest.Prototype.GptStartPaid * FreedomArrow.Conquest.Prototype.TeamBonus(gptSide) : 1f, Unlooked = offlineTest && (flag ?? "").Contains(", unknown zones"), OwnZones = offlineTest && (flag ?? "").Contains(", own zones"), EnemyIncome = enemyIncome, Split = !offlineTest || (flag ?? "").Contains(", split rule"), Free = !(offlineTest && (flag ?? "").Contains(", locks")) };   // the general decides, in every match; the locks only when an offline test asks for them (Osama's dev build of 24 Dec 2026; played in 25 test matches since g78, the locks once)

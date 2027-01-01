@@ -454,6 +454,8 @@ public class Runtime : MelonMod
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_THIRD_PARTY_FAILED: "+e.Message); }
         try { ThirdPartyGuard.PointArrowQueue(); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_MATCHMAKING_FAILED: "+e.Message); }
+        try { FaRoute.Install(HarmonyInstance); }   // Osama 1 Jan 2027: the game finds another address of our server when a provider blocks the first
+        catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_SITE_FAILED: only the first address is used. "+e.Message); }
         try { ThirdPartyGuard.NameArrowQueue(HarmonyInstance,PackageVersion); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_MATCHMAKING_FAILED: names "+e.Message); }
         FaTally.Install(HarmonyInstance);

@@ -75,7 +75,7 @@ static partial class ModServerCard
     {
         float now=UnityEngine.Time.unscaledTime;if(firstAt<0f)firstAt=now;var error=fError.GetValue(null) as string;
         if((error??"").Contains("bound to another"))return(Red,FaUi.T("This Steam account is in use on another PC.\nYou will be let in within 20 minutes","此 Steam 账号正在另一台电脑上使用。\n20 分钟内会自动放行"),"account bound to another PC");
-        if(error!=null)return(Red,FaUi.T("Can't reach the Freedom Arrow server.\nTrying again automatically","无法连接 Freedom Arrow 服务器。\n正在自动重试"),"server not reached");
+        if(error!=null)return(Red,FaUi.T("Can't reach the Freedom Arrow server, trying again.\nYour provider may block it: the free WARP app helps","无法连接 Freedom Arrow 服务器。\n正在自动重试"),"server not reached");
         bool profile;try{profile=pMe.Invoke(null,null)!=null;}catch{profile=false;}
         // the profile comes late for many: up to 88 s after the card in the logs of 28 Dec
         if(!profile&&now-firstAt<120f)return(Grey,FaUi.T("Waiting for Broken Arrow to sign you in…","正在等待 Broken Arrow 登录…"),"waiting for the Broken Arrow profile");

@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# The game's way to our lobby server against faked filters (Osama 1 Jan 2027, order V958): the shipped FAArrowQueue.dll with its own connect loop, our FaSite.cs and
+# FaRoute.cs, on .NET 6, in a network of its own (unshare; nothing leaves the PC). Every address is a local server with a certificate of a test authority.
+# Needs: PY (python with cryptography), SDK (dotnet 8 sdk), RT (the dotnet of a .NET 6 runtime), SSL (folder with libssl.so.3), ML (MelonLoader/net6 of a game copy), DLL (FAArrowQueue.dll of a package); RUNTIME (our built FreedomArrow.Runtime.dll, for T7).
+# Takes about 4 minutes. Read: CONNECTED and its time, "20 of 20", and no "CRASH" or "WRONG" line.
+set -eu; export PY RT SSL ML RUNTIME="${RUNTIME:-}"; here=$(cd "$(dirname "$0")" && pwd); w=$(mktemp -d); trap 'rm -rf "$w"' EXIT
+cp "$here"/{certs.py,server.py,inside.sh,lab.csproj,Program.cs} "$w"; cp "$DLL" "$w/FAArrowQueue.dll"; cd "$w"; "$PY" certs.py
+"$SDK" build lab.csproj -c Release -o out -p:Src="$here/../../mod/source/runtime-qa" -p:ML="$ML" --nologo -v q | grep -E "error|Warn" || true
+c(){ unshare -rnm bash inside.sh "$@" 2>&1 || true; }
+echo "######## WITHOUT FaRoute (one address)"
+c "main blocked, before" block ok ok before 12 0
+c "IPv6 swallows packets, before" ok ok ok before 14 0 v6
+echo "######## WITH FaRoute, the third place empty, as players get it"
+c "1 main fine" ok ok - ai 15 0
+c "2 main blocked" block ok - ai 15 0
+c "3 both blocked for good: card text, retries go on" block block - ai 20 0
+c "4 both blocked, free again after 12 s, no restart" block:12 block:12 - ai 40 0
+c "5 IPv6 swallows packets" ok ok - ai 15 0 v6
+c "6 IPv6 swallows packets and main blocked" block ok - ai 20 0 v6
+c "7 filter answers with a false certificate" wrong ok - ai 15 0
+c "8 main takes the call and never answers" silent ok - ai 20 0
+c "9 socket opens, server line never comes" nohello ok - ai 30 0
+c "10 main gives 502" 502 ok - ai 15 0
+c "11 main blocked, ArrowQueue renews its connection every 6 KB" block fat - ai 15 12
+c "12 false certificate on both: never accepted" wrong wrong - ai 9 0
+c "13 both silent" silent silent - ai 24 0
+echo "######## WITH FaRoute, the faults TARS found (#916)"
+c "T1 a slow IPv6 line that works, IPv4 broken, second blocked" refuse block - ai 12 0 healthy6
+V6=ok STICKY=1 c "T2 IPv4 had won before, now it is broken and IPv6 is fast" refuse block - ai 12 0 healthy6
+V6=ok c "T3 a fast IPv6 line that works, IPv4 broken" refuse block - ai 12 0 healthy6
+c "T4 main breaks at the player's hello" losthello ok - ai 12 0
+c "T5 both break at the player's hello" losthello losthello - ai 14 0
+c "T6 the server itself says no to the hello: no change of address" bound ok - ai 9 0
+if [ -n "${RUNTIME:-}" ]; then echo "== T7 settings of ArrowQueue: what is ours"; "$RT" out/lab.dll settings; fi
+echo "######## WITH FaRoute, the third place filled with a bare IP number"
+c "14 main fine" ok ok ok ai 15 0 - third
+c "15 main and second blocked" block block ok ai 15 0 - third
+c "16 main and second blocked, false certificate for the number" block block wrong ai 9 0 - third
+c "17 all silent" silent silent silent ai 34 0 - third
+echo DONE

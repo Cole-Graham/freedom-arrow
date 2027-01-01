@@ -29,7 +29,7 @@ static partial class RankedMenu
     // else runs. Before: one switch for all builds (false since 22 Nov 19:4x).
     public static readonly bool TestHub=(System.Reflection.CustomAttributeExtensions.GetCustomAttribute<MelonInfoAttribute>(typeof(Runtime).Assembly)?.Version??"").Contains('-');
     // ArrowQueue only uses its SignalR hub when the address ends in /hubs/game (Signal.On); otherwise it falls back to its old REST API.
-    public static readonly string TestHubRoot=FaSite.Root+"/hubs/test/hubs";
+    public static string TestHubRoot=>FaSite.Root+"/hubs/test/hubs";
 
     static readonly int[] BandStart={0,1001,1028,1059,1093,1132,1175,1223,1277,1337,1405,1481,1566,1661,1767,1887,2020,2170};
     static readonly string[] UsNames={"Private","Private first class","Sergeant","Staff sergeant","Sergeant first class","Master sergeant","First sergeant","Sergeant major",
