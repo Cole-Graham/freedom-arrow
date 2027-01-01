@@ -21,12 +21,12 @@ using UnityEngine;
 using UnityEngine.AddressableAssets;
 using UnityEngine.ResourceManagement.AsyncOperations;
 
-[assembly: MelonInfo(typeof(FANative.Mod), "FANative", "0.4.2", "Freedom Arrow")]
+[assembly: MelonInfo(typeof(FANative.Mod), "FANative", "0.4.3", "Freedom Arrow")]
 [assembly: MelonGame(null, "BrokenArrow")]
 
 namespace FANative;
 
-public class Mod : MelonMod
+public partial class Mod : MelonMod
 {
     // <game>/UserData/FreedomArrow/Native/<set>/catalog_fa_<set>.bin; each set is one Addressables build.
     static string NativeDir => Path.Combine(MelonLoader.Utils.MelonEnvironment.UserDataDirectory, "FreedomArrow", "Native");
@@ -83,7 +83,7 @@ public class Mod : MelonMod
                     "BrokenArrow.Client.Ecs.Spawn.UnitModelBuilder.InjectWeaponSettings(GameObject, SettingsService) (runs for every new unit model; acts only on FA native models)");
         }
         catch (Exception ex) { log.Error($"FANATIVE hook FAILED on UnitModelBuilder.InjectWeaponSettings: {ex.Message}"); }
-        log.Msg("FANATIVE Armory swap: in Hangar_Scene only, from the InjectWeaponSettings postfix; units with an _armory address get their Armory model (battle: never)");
+        log.Msg("FANATIVE Armory swap: in Hangar_Scene only, from the InjectWeaponSettings postfix; units with an _armory address get their Armory model (battle: never); a vehicle with a rig of its own gets the mesh and sheets of it, part by part (OwnRig.cs, no hook)");
         // 0.3.4 (Lateralus 13 Dec 2026, rc.3 test: ZTQ-15 / ZTZ-85-II turrets static; rc.3 log: a prefix on InitAnimations never ran for our units,
         // and FAModels' own attach at the end of InitView found the turret only sometimes): the game loads a separate turret model asynchronously.
         // The gun parts now leave FAM_holder at once (into FAN_pending, so FAModels does not take them) and are attached every frame as their
@@ -138,7 +138,7 @@ public class Mod : MelonMod
         // Leaving the menu: free the Armory models (their copies went with the menu scene), so none stays in memory in battle.
         if (!sceneName.Contains("Hangar") && armoryLoads.Count > 0)
         {
-            int n = armoryLoads.Count; armoryPending.Clear();
+            int n = armoryLoads.Count; armoryPending.Clear(); ClearRigs();
             foreach (var h in armoryLoads.Values) if (h.IsValid()) Addressables.Release(h);
             armoryLoads.Clear(); armoryUsed.Clear(); armoryShown.Clear(); armoryMats.Clear(); painted.Clear(); log.Msg($"FANATIVE Armory swap: scene {sceneName}: {n} Armory model(s) released");
         }
@@ -470,7 +470,9 @@ public class Mod : MelonMod
     static bool InMenu => UnityEngine.SceneManagement.SceneManager.GetActiveScene().name.Contains("Hangar");
     static void QueueArmory(GameObject root, string name)
     {
-        if (armoryOff || !armory.TryGetValue(name, out var a) || !InMenu) return;
+        if (armoryOff || !InMenu) return;
+        if (Holder(root.transform) == null) { if (!rigOff) rigs.Add(root); return; }   // a rig of its own: OwnRig.cs
+        if (!armory.TryGetValue(name, out var a)) return;
         if (!trimLooked) try { LookTrim(); } catch (Exception ex) { trimOff = true; log.Error($"FANATIVE Armory memory turned off: {ex.Message}"); }
         if (!armoryLoads.ContainsKey(a)) armoryLoads[a] = Addressables.LoadAssetAsync<GameObject>(a);
         armoryUsed.Remove(a); armoryUsed.Add(a); trimAt = Time.realtimeSinceStartup + 1f;
@@ -649,6 +651,8 @@ public class Mod : MelonMod
             if (watch.Count > 0) try { Probe(); } catch (Exception ex) { watch.Clear(); probe = false; log.Error($"FANATIVE probe first error, turned off: {ex}"); }
             if (armoryPending.Count > 0 && !armoryOff)
                 try { SwapArmory(); } catch (Exception ex) { armoryOff = true; armoryPending.Clear(); log.Error($"FANATIVE Armory swap first error, turned off (the Armory shows the battle models): {ex}"); }
+            if (rigs.Count > 0 && !rigOff)
+                try { SwapRigs(); } catch (Exception ex) { rigOff = true; rigs.Clear(); log.Error($"FANATIVE Armory own rig first error, turned off (those vehicles show their battle model): {ex}"); }
             if (trimAt > 0 && Time.realtimeSinceStartup >= trimAt && InMenu) try { TrimArmory(); } catch (Exception ex) { trimOff = true; log.Error($"FANATIVE Armory memory first error, turned off (every Armory model stays loaded): {ex}"); }
             switch (step)
             {

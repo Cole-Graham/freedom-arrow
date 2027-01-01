@@ -141,7 +141,7 @@ A package does not remove these today:
 - **Effects.** The exported project has only placeholders for the game's effects, so FANative fills in muzzle, smoke and death effects by name. All our models together use 26 different ones; they could be made as our own VFX Graph effects later.
 - **Shaders.** The game ships several copies of HDRP/Lit; FANative gives our materials the copy that has the right programs. Ends with our own shader (above).
 
-- **Picking the Armory model.** The game knows one model per unit, so some code has to choose the Armory one. With complete prefabs it only has to choose, at the moment the game loads the model, so the game then animates the Armory prefab itself; it must not move or attach parts. Not written yet: today's swap works on the `FAM_holder` layout only, and it does not cover turret prefabs.
+- **Picking the Armory model (written 1 January 2027, not seen in the game yet).** `mod/native-loader/OwnRig.cs`: in the menu each part of the battle model takes the mesh, the sheets and the joint order of the part with the same name in `<address>_armory`. Nothing is made, moved or taken away, no game method is hooked, and the game animates the model as before. So both prefabs need the same part names and the same joints; the main part of a turret file is named like the file (`BuildVehicle.cs` does that). When a part has no partner or a joint is missing, the battle model stays and the log says why ("FANATIVE Armory own rig"). Models of the old layout go the old way.
 
 ## Document change log
 
@@ -151,3 +151,4 @@ A package does not remove these today:
 - 2026-12-30 18:12 PST (America/Los_Angeles) — Shared weapon models allowed for the same real weapon; our own shader is part of the Ares test (Lateralus).
 - 2026-12-30 18:4x PST (America/Los_Angeles) — First worked example, UK Ares: skeleton, skinning, track belts, wreck and door animation in Blender; scripts in `tools/native-models/vehicle-rig`.
 - 2026-12-31 08:1x PST (America/Los_Angeles) — Second worked example, Ajax v2: turret files, Unity build script, what Unity needed; not seen in the game yet.
+- 2027-01-01 02:0x PST (America/Los_Angeles) — The Armory model of a vehicle with its own rig: how FANative picks it (Virgil V856); not seen in the game yet.
