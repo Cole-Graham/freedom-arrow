@@ -322,7 +322,7 @@ def tune(path=None):
 def tuned(t):
     ok = lambda k, v: isinstance(k, str) and re.fullmatch(r'[a-z0-9_]{1,40}(@\d{1,9})?', k) and isinstance(v, (int, float)) and not isinstance(v, bool) and abs(v) < 1e6   # NaN is not below it
     return dict([(k, v) for k, v in t.items() if ok(k, v)][:200]) if isinstance(t, dict) else {}
-SERVER = ('income_dynamic', 'score_first', 'income_max', 'income_min', 'worth_sign', 'worth_share', 'worth_money', 'worth_low', 'worth_high', 'income_from', 'income_per_minute', 'tick_even')   # numbers for income.py: the game does not know them and would write a line about them with every answer
+SERVER = ('income_up', 'income_rise', 'income_top', 'income_dynamic', 'score_first', 'income_max', 'income_min', 'worth_sign', 'worth_share', 'worth_money', 'worth_low', 'worth_high', 'income_from', 'income_per_minute', 'tick_even')   # numbers for income.py: the game does not know them and would write a line about them with every answer
 RECON_NOTE = 'When your "lean" names no Recon, the staff sets Recon %g. Name Recon in "lean" yourself to set another factor.'   # tune.json "recon_factor", 0 = off (Osama 30 Dec 2026, 02:22: "a bit more recon infantry in the frontline"; Virgil V458, V501)
 def staff_recon(ans, k):
     """Recon = k in the general's "lean" when he sent one without Recon: True. His own Recon stands. No "lean" in the answer: nothing, the game keeps the factors of the answer before, the staff's Recon with them (each of 11,213 logged answers had one,
@@ -331,6 +331,43 @@ def staff_recon(ans, k):
     ans['lean']['Recon'] = min(3.0, max(.25, k)); return True
 SEAD_OWN = ('sead_two_at', 'sead_three_at', 'strike_gap_max')   # numbers for sead.py; the game reads the first two itself from build 616 on, but for the public hotfixes in sead.BUILDS
 BEFORE = ('start_factor', 'income_factor')   # what the host's lobby asks for before the map loads (GET /numbers; StartNumbers.cs in the mod, Lateralus 28 Dec 2026): starting points and income of the general's side
+# The last round, 2,100 to 2,700 s (Osama 31 Dec 2026, 17:44: "in round 3 deepseek needs to go all out aggression", "for round 3 he always goes full aggression and dynamic difficulty is dialed up one level from whatever it's supposed to be"). "round3" 1 in
+# tune.json: he gets ROUND3 as an order from above with every question, and every number there that begins with round3_ takes the place of the one without it (round3_wave_push = wave_push), from the first answer of round 3 on. 0 or no score in the state: nothing
+def last_round(st):
+    r = st['score'].get('round') if isinstance(st, dict) and st.get('v') == 2 and isinstance(st.get('score'), dict) else None; return type(r) is int and r >= 3
+def by_round(own, st):
+    """(the numbers for this state, is it an all-out round); no name with round3 leaves this function"""
+    on = own.get('round3', 0) > 0 and last_round(st); now = {k: v for k, v in own.items() if not k.startswith('round3')}
+    if on: now.update({k[7:]: v for k, v in own.items() if k.startswith('round3_')})
+    return now, on
+ROUND3 = """ROUND 3, THE LAST TEN MINUTES: ALL OUT ATTACK until the match ends, ahead or behind.
+1. In this round a job counts for EVERY group, whether it stands in "decide" or not. Look at every group in every answer: one that holds, gathers or falls back gets a "take" job in this answer, all of them, not one. No group waits for a partner, for shells ("wait": false) or for more strength.
+2. Zone points decide. BEST TARGETS below is worked out from zone points and what is known there, the open and weak zones first, the enemy's side of the map too: give these jobs, each group named there to its zone. Only then the strong zones: all other groups two together on the same zone.
+3. A group that has taken its zone gets the next one that is not ours in the same answer and leaves one squad behind, nothing more. A zone that has BEATEN us is not attacked again bare: first rockets, howitzers ("fires") or a strike on it, and the group takes another zone in the meantime.
+4. All ground money goes out in every answer: tanks with APS, IFVs with squads, assault infantry, each to a group that attacks. Every rocket launcher and howitzer fires at the zones that are attacked ("fires"). A bot without one buys one when a strong zone has beaten us; no more than that. No long-range SAM, one supply truck for a bot at most. Short-range AA only for a group with tanks that has none.
+5. Planes keep their own money: SEAD first when a long-range SAM is known, then strikes on the zone that is attacked.
+6. Losses do not matter now, zone points do. "hold" only on a zone of ours that the enemy is taking right now and where nobody else of ours is."""
+BEATEN_FOR = 300      # so long a zone counts as one that has beaten us
+def weak_zones(s, beaten=None):
+    """the places for it, worked out: what we need to be ahead, the zones that are not ours with the most points and the least known, and the group for each. In Rara's match (cbaa5e89, 31 Dec) the order came at 2,272 s and every group went on into Charlie and Bravo, 2 points
+    each with 1,000 to 2,600 known, while India (8 points, about 100 known) and Golf (4, nothing known) stood open: 98:96 became 98:174. In this round it says what TAKE WHAT IS OPEN says in the others, so that one is silent (ROUND3_LESSONS): one list, one group for a zone.
+    Weak: somebody has looked and under 300 are known. A zone nobody has looked at comes after the weak ones, as "unknown", and gets no group by name (TARS #895). Who goes: the group that is on its way there; else the nearest one that can move 1.2 times what is known (300 at least), does not stand alone on a zone of ours with 150 enemies at it, and has no weak zone of its own. beaten: {zone: when}"""
+    try:
+        z = s['zones']; num = lambda v: v if type(v) in (int, float) else 0; us, he = (sum(q['points'] for q in z if q['owner'] == o) for o in ('ours', 'enemy')); Z = {q['zone']: q for q in z}; known = lambda q: num(q['known_enemy']); dark = lambda q: type(q['known_enemy']) not in (int, float); hit = [n for n, t in (beaten or {}).items() if 0 <= s['t'] - t <= BEATEN_FOR and Z.get(n, {}).get('owner') not in (None, 'ours')]
+        l = sorted((q for q in z if q['owner'] != 'ours'), key=lambda q: (2 if q['zone'] in hit or known(q) >= 300 else dark(q), -q['points'] if known(q) < 300 else known(q) / max(1, q['points'])))[:4]; G = s.get('groups') or []
+        if not l or not G: return ''
+        open_ = [q for q in l if known(q) < 300 and q['zone'] not in hit]; weak = [q for q in open_ if not dark(q)]; goes = {}; far = lambda g, q: ((g['pos'][0] - q['pos'][0]) ** 2 + (g['pos'][1] - q['pos'][1]) ** 2) ** .5
+        for q in open_:
+            if g := next((g for g in G if g.get('going_for') == q['zone'] and str(g.get('order') or '').startswith('take') and g['group'] not in goes), None): goes[g['group']] = q['zone']
+        guard = lambda g: (h := Z.get(g.get('going_for')) or {}).get('owner') == 'ours' and known(h) >= 150 and sum(o.get('going_for') == g.get('going_for') for o in G) == 1
+        for q in weak:
+            if q['zone'] not in goes.values() and (c := [g for g in G if g['group'] not in goes and num(g.get('can_move')) >= max(300, 1.2 * known(q)) and not guard(g)]): goes[min(c, key=lambda g: far(g, q))['group']] = q['zone']
+        who = {n: g for g, n in goes.items()}; old = lambda q: f", nobody has looked for {int(num(q.get('looked_seconds_ago')) / 60)} min" if num(q.get('looked_seconds_ago')) >= 120 else ''
+        say = lambda q: f"{q['zone']} ({q['points']} points, {'unknown' if dark(q) else f'{known(q)} known'}{old(q)})" + (f": {who[q['zone']]} takes it" if q['zone'] in who else ': beaten there, shells or a strike first' if q['zone'] in hit else ': two groups together' if known(q) >= 300 else ': the next group that is free')
+        more = [n for n in hit if n not in [q['zone'] for q in l]]
+        return f"ZONE POINTS NOW: we {us}, he {he}. {'We are ahead: what we take keeps him down.' if us > he else 'Only the side with more scores.'} BEST TARGETS in this order: " + '; '.join(map(say, l)) + '.' + (f" Beaten a short time ago: {', '.join(more)}: shells or a strike first." if more else '')
+    except Exception as e: print(f'WEAK ZONES NOT WORKED OUT: {e!r}', flush=True); return ''
+ROUND3_LESSONS = ('TANKS NEED AA', 'ROCKETS AGAINST', 'BIG GUNS')   # the others speak of holding, lanes and waiting, or name a zone and a group themselves (TAKE WHAT IS OPEN, ATTACK WHEN YOU ARE BEHIND, PROBE THE GAPS): here only weak_zones does that
 class Unknown(int):
     """known_enemy of a zone nobody has looked at: 0 for the triggers, as before, but a reminder says "unknown" and not 0"""
     def __format__(self, f): return 'unknown'
@@ -466,7 +503,7 @@ class Remind:
     def lessons(self, st):
         """puts the reminders into the state: two at most, each one once a minute: what is there every time is not read"""
         self.deck_texts = {**(self.deck_texts or {}), **(self.decks or {}), **{b['bot']: b['deck'] for b in st.get('bots') or [] if isinstance(b, dict) and isinstance(b.get('deck'), str)}} if st.get('v') == 2 else {}   # the decks come only in the first questions of a match
-        lanes(st); self.known = skills(whole=whole(st)) if self.known is None else self.known; st.pop('build', None); st.pop('words', None); st.pop('free', None); st.pop('unknown', None); st.pop('own_zones', None); st.pop('memory', None); st.pop('one_group', None); st.pop('open_group', None); st.pop('even_share', None); st.update({'events': [e for e in st['events'] if not str(e).startswith('uneven:')]} if isinstance(st.get('events'), list) else {}); self.told = self.told or {}; self.aa_asked = self.aa_asked or {}; due = [x for x in reminders(st, self.known, self.deck_texts, self.aa_asked) if st['t'] - self.told.get(x.split(':')[0], -999) >= 60] if self.remind and st.get('v') == 2 else []; self.now = due[:2] + [x for x in [x for x in due if not x.startswith(BEHIND)][:2] if x.startswith(KEPT) and x not in due[:2]]
+        lanes(st); self.known = skills(whole=whole(st)) if self.known is None else self.known; st.pop('build', None); st.pop('words', None); st.pop('free', None); st.pop('unknown', None); st.pop('own_zones', None); st.pop('memory', None); st.pop('one_group', None); st.pop('open_group', None); st.pop('even_share', None); st.update({'events': [e for e in st['events'] if not str(e).startswith('uneven:')]} if isinstance(st.get('events'), list) else {}); self.told = self.told or {}; self.aa_asked = self.aa_asked or {}; self.beaten = {**(self.beaten or {}), **{z: st['t'] for e in st.get('events') or [] for z in re.findall(r'beaten at (\w+)', str(e))}}; due = [x for x in reminders(st, self.known, self.deck_texts, self.aa_asked) if (not self.round3 or x.startswith(ROUND3_LESSONS)) and st['t'] - self.told.get(x.split(':')[0], -999) >= 60] if self.remind and st.get('v') == 2 else []; self.now = due[:2] + [x for x in [x for x in due if not x.startswith(BEHIND)][:2] if x.startswith(KEPT) and x not in due[:2]]
         for x in self.now: self.told[x.split(':')[0]] = st['t']
         bot, now = self.aa_asked.pop(None, (None, {}))
         if bot in now and any(x.startswith(KEPT[1]) for x in self.now): self.aa_asked[bot] = (st['t'], now[bot])
@@ -475,12 +512,13 @@ class Remind:
     # An order from above (Osama 27 Dec 2026, in his own match: "I also want you to be able to hook in and give defining commands over the generals", "if you can control the AI and get him to push
     # aggressively, he can steamroll us but he's being indecisive"). A text file command/<match id>.txt beside this file is read at every question of that match and goes into the state as its last
     # entry; no file, nothing changes. Written and taken away by hand (Virgil, on Osama's word); no restart, the next question has it. The record of each answer carries it as "command"
-    match = ''; order = ''
+    match = ''; order = ''; round3 = False; beaten = None
     def command(self, st):
         self.order = ''
-        if st.get('v') != 2 or not re.fullmatch(r'[\w.-]{1,80}', self.match or ''): return
-        try: self.order = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'command', self.match + '.txt')).read().strip()[:3000]
-        except OSError: return
+        if st.get('v') != 2: return
+        try: self.order = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'command', self.match + '.txt')).read().strip()[:3000] if re.fullmatch(r'[\w.-]{1,80}', self.match or '') else ''
+        except OSError: pass
+        if self.round3 and not self.order: st['order_from_high_command'] = 'BINDING, above the rulebook, the skills and lessons_that_apply_now. ' + ROUND3 + '\n' + weak_zones(st, self.beaten)      # a written order of this match goes before it
         if self.order: st['order_from_high_command'] = 'BINDING, above the rulebook, the skills and lessons_that_apply_now, until it is no longer here. ' + self.order
 
 class Claude(Remind):
@@ -801,7 +839,7 @@ def main():
                     if isinstance(st, dict) and 'worth_ratio' in st: ratio = rec['worth_ratio'] = st.pop('worth_ratio'); text = json.dumps(st, ensure_ascii=False, separators=(',', ':'))      # what both sides really have (build 611 on, CommanderWorth.cs): for the income only, he must never see it (Osama 28 Dec 2026: "No don't let Deepseek see the whole army")
                     level = ('general2free' if st.get('free') else 'general2') + ('+memory' if st.get('memory') else '' if st.get('one_group') and st.get('free') else '+dev8' if gate else '') + ('+one' if st.get('one_group') and st.get('free') else '') + ('+open' if st.get('one_group') and st.get('free') and opening(match, st) else '') + ('+unknown' if st.get('unknown') and st.get('free') else '') + ('+own' if st.get('own_zones') and st.get('free') else '') + ('+air' if st.get('free') and any(0 < (b.get('air_share') or 0) <= 1 for b in st['bots']) else '') if path == 'general' and st.get('v') == 2 else path
                     if path == 'general' and st.get('v') == 2 and any(b.get('unit_limits') for b in st['bots']): text = json.dumps({**st, 'unit_limits_rule': LIMITS}, ensure_ascii=False)
-                    own = tune(); numbers = dict(own); air = flights_of(match) if sead and path == 'general' and numbers.get('sead_two_at', 0) > 0 and st.get('build') in sead.BUILDS else None; air = air if air and air.ready(st, numbers) else None      # one check for the text and for the groups
+                    own, last = by_round(tune(), st if path == 'general' else {}); numbers = dict(own); air = flights_of(match) if sead and path == 'general' and numbers.get('sead_two_at', 0) > 0 and st.get('build') in sead.BUILDS else None; air = air if air and air.ready(st, numbers) else None      # one check for the text and for the groups
                     lim = book(match) if own.pop('unit_limits_server', 0) > 0 and limits and path == 'general' and st.get('v') == 2 else None      # the public 1.0.0 does not count itself (limits.py; its own switch, never sent to the game)
                     if income and own.get('income_dynamic', 0) > 0 and path == 'general' and st.get('v') == 2: own['income_factor'], rec['income'] = purse_of(match).step(st, own, ratio)      # income.py: one number for each match
                     own = {k: v for k, v in own.items() if k.split('@')[0] not in (*SERVER, 'recon_factor', 'worth_ratio', *(SEAD_OWN if (st.get('build') or 0) < 616 or sead and st.get('build') in sead.BUILDS else SEAD_OWN[2:]))}
@@ -810,15 +848,19 @@ def main():
                     recon = numbers.get('recon_factor', 0) if path == 'general' and st.get('v') == 2 else 0
                     if recon > 0: text = json.dumps({**json.loads(text), 'staff_note': RECON_NOTE % min(3.0, max(.25, recon))}, ensure_ascii=False)
                     if lim and not lim.off: lim.lines_most = max(1, int(own.get('buys_per_answer', 3))); own['buys_per_answer'] = lim.lines_most + 1      # one more, for the stamp
-                    raw, use = model(match, level, st.get('group', '') if level == 'officer2' else '').ask(text); m = re.search(r'\{.*\}', raw, re.S); ans = json.loads(m.group(0)); ans.pop('tune', None); ans.update({'tune': own} if own else {}); said = {(q.get('bot'), sead.plain(q.get('unit', ''))) for q in ans.get('buy') or [] if isinstance(q, dict) and q.get('alone') is True} if air and isinstance(ans.get('buy') or [], list) else ()
+                    M = model(match, level, st.get('group', '') if level == 'officer2' else ''); M.round3 = last; raw, use = M.ask(text); m = re.search(r'\{.*\}', raw, re.S); ans = json.loads(m.group(0)); ans.pop('tune', None); ans.update({'tune': own} if own else {}); said = {(q.get('bot'), sead.plain(q.get('unit', ''))) for q in ans.get('buy') or [] if isinstance(q, dict) and q.get('alone') is True} if air and isinstance(ans.get('buy') or [], list) else ()
                     ans = Gate.clean(gs, ans) if gate else ans
+                    if last and own.get('go_now', 0) > 0:      # round 3: nothing is waited for (go_now and his_word_rules of the game, build 626 has both)
+                        shot = {f.get('zone') for f in st['fires'] if isinstance(f, dict) and str(f.get('state')).startswith('firing now')} if isinstance(st.get('fires'), list) else set(); bad = {z for z, at in (getattr(M, 'beaten', None) or {}).items() if 0 <= st['t'] - at <= BEATEN_FOR} - shot
+                        for j in [*(ans.get('jobs') or []), ans.get('override')]:
+                            if isinstance(j, dict) and j.get('task') == 'take' and j.get('zone') not in bad: j['go'] = 'now'      # not at a zone that has just beaten us, before shells really fall there: asked for, out of range or reloading is not enough (TARS #895). A "go" he writes himself stays
                     if staff_recon(ans, recon): rec['staff_recon'] = ans['lean']['Recon']
                     if air and (r := air.step(st, ans, numbers, said)): rec['sead'] = r
                     if lim and rec.get('sead', {}).get('start'): lim.lines_most += 2
                     over = lim.cut(st, ans) if lim else []; rec.update(({'limits': lim.record()} if lim else {}) | ({'over_limit': over} if over else {})); out = json.dumps(ans)
                     if gate:
                         with lock: gate.paid(use.get('usd', 0))
-                    rec.update(rulebook=level, rules=rules_id(level, os.path.dirname(os.path.abspath(a.log))) if level in SYSTEM else None, state=st, answer=json.loads(out), reminders=list(getattr(model(match, level), 'now', ())) if st.get('v') == 2 else [], **({'command': c} if (c := getattr(model(match, level), 'order', '')) else {}), **use)
+                    rec.update(rulebook=level, rules=rules_id(level, os.path.dirname(os.path.abspath(a.log))) if level in SYSTEM else None, state=st, answer=json.loads(out), reminders=list(getattr(model(match, level), 'now', ())) if st.get('v') == 2 else [], **({'round3': True} if last else {}), **({'command': c} if (c := getattr(model(match, level), 'order', '')) else {}), **use)
             except PermissionError as e: code, out = 403, json.dumps({'error': str(e)}); rec['refused'] = str(e); rec['size'] = len(text)
             except Exception as e: code, out = 502, json.dumps({'error': str(e)[:300]}); rec['error'] = str(e)[:300]
             if air: air.hold('start' in rec.get('sead', {}))

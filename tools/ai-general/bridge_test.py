@@ -156,6 +156,28 @@ check('worth_ratio: only a sensible number', gate(state(0, False) | dict(worth_r
 b.tune = lambda path=None: _dyn | {'score_first': 1}; _a = _id(); _ask(_held(400, 24, 8), _a); _time.sleep(3.2); _s = _held(460, 24, 8); _s['score'] |= dict(ours=40, theirs=41); _r = _ask(_s, _a); _rec = json.loads(open(_log).readlines()[-1])
 check(f'behind in the score: 1.6 although he ticks, and score_first does not go to the game {_r} {_rec.get("income")}', _r[1]['tune'] == {'income_factor': 1.6, 'known_factor': 2} and _rec['income']['sign'] == 'score' and _rec['income']['score'] == [40, 41])
 b.tune = lambda path=None: _dyn | {'income_dynamic': 0}; _r = _ask(_held(400, 24, 8), _id()); check('income: off, the plain number', _r[1]['tune'] == {'income_factor': 1.3, 'known_factor': 2} and 'income' not in json.loads(open(_log).readlines()[-1]))
+# round 3 (Osama 31 Dec 2026, 17:44 and 17:46): all out, income one step up, by the numbers that begin with round3_; through the server, with a game of build 626
+class _Takes(_Fake):
+    got = []
+    def ask(self, text): _Takes.got.append(json.loads(text)); return json.dumps({'plan': 'x', 'jobs': [{'group': g['group'], 'zone': _takes_st['zones'][0]['zone'], 'task': t} for g, t in zip(_takes_st['groups'], ('take', 'hold'))], 'override': None, 'buy': [], 'lean': {}, 'fires': []}), {'usd': 0}
+_was3 = b.make; b.make = lambda spec, level, a: _Takes(); _r3 = _dyn | {'income_max': 2.0, 'round3': 1, 'round3_go_now': 1, 'round3_his_word_rules': 1, 'round3_income_up': 1, 'round3_income_rise': 600, 'round3_fallback_at': 0.3, 'fallback_at': 0.8, 'known_factor': 2}
+def _r3ask(rnd, num=_r3, t=2200, fires=()):
+    global _takes_st
+    b.tune = lambda path=None: dict(num); m = _id(); _takes_st = _held(t - 30, 24, 8) | dict(build=626); _takes_st['score'] |= dict(round=rnd); _ask(_takes_st, m); _time.sleep(3.2); _takes_st = _held(t, 24, 8) | dict(build=626, **({'fires': list(fires)} if fires else {})); _takes_st['score'] |= dict(round=rnd); return _ask(_takes_st, m), json.loads(open(_log).readlines()[-1])
+_r, _rec = _r3ask(3); _tk = [j for j in _r[1].get('jobs', []) if j['task'] == 'take']; check(f'round 3: his numbers, no round3 name goes out {_r[1].get("tune")}', _r[0] == 200 and _r[1]['tune'] == {'income_factor': 1.3, 'known_factor': 2, 'fallback_at': 0.3, 'go_now': 1, 'his_word_rules': 1} and _rec.get('round3') is True and _rec['income']['sign'].endswith('one step up'))
+check(f'round 3: a take goes now, a hold does not {_r[1].get("jobs")}', _tk and all(j.get('go') == 'now' for j in _tk) and not any('go' in j for j in _r[1]['jobs'] if j['task'] != 'take'))
+_Takes.beaten = {_takes_st['zones'][0]['zone']: 2150}; _r, _rec = _r3ask(3); check('round 3: a zone that has just beaten us, nothing fires at it: not "now"', not any('go' in j for j in _r[1]['jobs']))
+_ask0 = _Takes.ask; _z0 = _takes_st['zones'][0]['zone']; _Takes.ask = lambda self, text: (json.dumps(json.loads(_ask0(self, text)[0]) | dict(fires=[dict(zone=_z0)])), {'usd': 0}); _r, _rec = _r3ask(3); check('round 3: shells only asked for, the beaten zone is not "now"', not any('go' in j for j in _r[1]['jobs']))
+for _w, _go in (('firing now', ['now']), ('ordered', [None]), ('out of range by 1.6 km, the gun is moving up', [None]), ('reloading, ready in 9 s', [None]), ('no guns', [None])): _r, _rec = _r3ask(3, fires=[dict(zone=_z0, state=_w)]); check(f'round 3: the beaten zone with guns that are "{_w}": {_go}', [j.get('go') for j in _r[1]['jobs'] if j['task'] == 'take'] == _go)
+_Takes.ask = _ask0; _Takes.beaten = None
+_n = [0]; _old = b.make; b.make = lambda spec, level, a: _Hear(); _Hear = type('_Hear', (b.Decks,), dict(system='x', ask=lambda self, text: (_heard.append(self.messages(text)[0]), (json.dumps({'plan': 'x', 'jobs': [{'group': _takes_st['groups'][0]['group'], 'zone': _z0, 'task': 'take'}], 'override': None, 'buy': [], 'lean': {}, 'fires': []}), {'usd': 0}))[1], close=lambda self: None))
+for _first in (1, 0):
+    _r3ask(3, _r3 | {'round3': _first}); _keep = b.tune; _was_by = b.by_round; _m = _id(); _ask(_takes_st | dict(t=2300), _m); _time.sleep(3.2); _flip = iter([1])
+    b.by_round = lambda own, st: (_was_by(own, st), setattr(b, 'tune', lambda path=None: dict(_r3 | {'round3': 1 - _first})))[0]; _r = _ask(_takes_st | dict(t=2330), _m); b.by_round = _was_by; b.tune = _keep
+    check(f'round 3: tune.json changed in the middle of an answer ({_first} to {1 - _first}): order and "now" agree', ('order_from_high_command' in _heard[-1]) == any('go' in j for j in _r[1]['jobs']) == bool(_first))
+b.make = _old
+_r, _rec = _r3ask(2, t=1500); check(f'round 2: as today {_r[1].get("tune")}', _r[1]['tune'] == {'income_factor': 1.1, 'known_factor': 2, 'fallback_at': 0.8} and 'round3' not in _rec and not any('go' in j for j in _r[1].get('jobs', [])))
+_r, _rec = _r3ask(3, _r3 | {'round3': 0}); check('round 3, switch off: as today', _r[1]['tune'] == {'income_factor': 1.1, 'known_factor': 2, 'fallback_at': 0.8} and 'round3' not in _rec); b.make = _was3
 _was, b.income = b.income, None; b.tune = lambda path=None: dict(_dyn); _r = _ask(_held(400, 24, 8), _id()); check('income: without income.py the plain number', _r[1]['tune'] == {'income_factor': 1.3, 'known_factor': 2}); b.income = _was; b.tune = _own
 # "score" and "taker" (score_told and cap_home, Virgil's NOTE196 of 28 Dec 2026). The real enemy army is never sent: Osama 28 Dec 2026, "No don't let Deepseek see the whole army"
 def told(**k):

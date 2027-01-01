@@ -8,12 +8,14 @@ Where WORTH comes from. Builds from 611 on count both sides in the game and send
    (middle 0.65, eight of ten between 0.5 and 0.77). With 0.65 this says the same as the true numbers in 86 of 100 answers, also in matches the share was not taken from; it wrongly says 1.6 in 1 and wrongly 1.1 in 10. Taking only the planes and supplies he has SEEN out of the
    estimate says 1.6 in 28 where the truth says it in 10: most of what is too much there is money, which nobody sees.
  - it is silent while the money of his bots is more than worth_money of his units' worth (V407: the opening money is not spent yet), and when the estimate means more than HEADS players: builds before 1.0.0 took everybody in the lobby in some matches (13 heads, V405).
+Since 31 Dec 2026, 17:55, neutral is 1.5 and not 1.3 (Osama; Virgil V733): tune.json income_factor 1.5, income_max 2.0.
 TICK_EVEN (Osama 31 Dec 2026, 17:13: "if the AI is ticking +2, that should be considered even, +2 is too easy for the AI to achieve and it makes him too easy"; V720): a lead of his of so many zone points or less says nothing. A lead of the players always counts.
 SCORE goes before both (Osama 30 Dec 2026, 01:33: "if the AI is losing he gets the income it overrides all other conditions (losing as in score), this doesn't count as an extra condition in the +/- points income"; V419): behind in the score he is to get income_max, whatever the two
 signs say. Level or ahead: the two signs. score_first 0 switches it off.
 The first three minutes: income_factor; then at most income_per_minute, in steps of 0.05, so that the game does not write a log line for every answer.
+income_up 1 (round 3, Osama 31 Dec 2026, 17:46: "dynamic difficulty is dialed up one level from whatever it's supposed to be"): what the rules above say, one step higher: income_min -> income_factor -> income_max -> income_top (0: income_max is the top and nothing goes over it). With the numbers of 31 Dec: 1.1 -> 1.5, 1.5 -> 2.0, 2.0 stays. income_rise: how fast it climbs a minute then (the round has ten minutes); it falls as in the other rounds, so that the step never gives less than today.
 All numbers are in tune.json and none of these names goes to the game (NAMES). What is missing or broken in a state: income_factor for that answer, never an error."""
-NAMES = {'income_dynamic': 0, 'score_first': 1, 'income_max': 1.6, 'income_min': 1.1, 'worth_sign': 1, 'worth_share': 0.65, 'worth_money': 0.33, 'worth_low': 0.8, 'worth_high': 1.4, 'income_from': 180, 'income_per_minute': 0.1, 'tick_even': 0}; HEADS = 6.5; PLANE = 240; PLAIN = 1.5      # PLAIN: the game's own income_factor, when tune.json has none
+NAMES = {'income_up': 0, 'income_rise': 0, 'income_top': 0, 'income_dynamic': 0, 'score_first': 1, 'income_max': 1.6, 'income_min': 1.1, 'worth_sign': 1, 'worth_share': 0.65, 'worth_money': 0.33, 'worth_low': 0.8, 'worth_high': 1.4, 'income_from': 180, 'income_per_minute': 0.1, 'tick_even': 0}; HEADS = 6.5; PLANE = 240; PLAIN = 1.5      # PLAIN: the game's own income_factor, when tune.json has none
 class Income:
     """one match"""
     def __init__(self): self.now, self.at, self.last = None, None, None
@@ -61,8 +63,9 @@ class Income:
             want = plain if up == down else n['income_max'] if up else n['income_min']; sign = 'cancel' if up and down else 'none' if not up and not down else 'both' if tick and by else 'tick' if tick else 'worth'
             lost = self.behind(st) if n['score_first'] > 0 else None
             if lost: want, sign = n['income_max'], 'score'
+            if n['income_up'] > 0: want, sign = plain if want == n['income_min'] else n['income_max'] if want == plain else max(n['income_top'], n['income_max']), sign + ', one step up'      # round 3
             if t < n['income_from'] or self.now is None: self.now = plain
-            else: most = max(0.0, n['income_per_minute']) * dt / 60; self.now += max(-most, min(most, want - self.now))
+            else: most = max(0.0, n['income_rise'] if n['income_rise'] > 0 and want > self.now else n['income_per_minute']) * dt / 60; self.now += max(-most, min(most, want - self.now))
             f = plain if t < n['income_from'] else want if abs(want - self.now) < 1e-9 else round(round(self.now * 20) / 20, 2)
             self.at, self.last = t, f
             return f, {'factor': f, 'sign': sign, 'goes_to': want, 'tick': tick} | ({'score': lost} if lost else {}) | ({} if w is None else {'worth': round(w, 2), 'by': 'game' if ratio is not None else 'estimate'})
