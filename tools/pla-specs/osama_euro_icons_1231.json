@@ -2,6 +2,20 @@
 "_about": "icon per European card and per option: osama_euro_icons_1231.py. cards: unit name, card name, decision, icon before, icon now. options: unit name, slot, option, override before, override now. Drawn by TARS (#887), list read by Virgil (V722)",
 "cards": [
 [
+"IT SAMP/T",
+"SAMP/T",
+"HOLD",
+"US_PATRIOT_PAC3-Label",
+"US_PATRIOT_PAC3-Label"
+],
+[
+"FR SAMP/T Mamba",
+"SAMP/T Mamba",
+"HOLD",
+"US_PATRIOT_PAC3-Label",
+"US_PATRIOT_PAC3-Label"
+],
+[
 "DE Leopard 2A6",
 "Leopard 2A6",
 "MAKE",

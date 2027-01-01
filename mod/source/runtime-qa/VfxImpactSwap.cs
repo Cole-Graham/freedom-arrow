@@ -55,7 +55,7 @@ static class VfxImpactSwap
         var rows = DataBaseService._instance?.RawAccess?.Ammunitions?._rows;
         return rows != null && rows.TryGetValue(Ammo, out var a) ? a : null;
     }
-    static AmmunitionVFXPreset Preset(Il2CppSystem.Collections.Generic.Dictionary<string, IMemoryElement> assets, string key) =>
+    internal static AmmunitionVFXPreset Preset(Il2CppSystem.Collections.Generic.Dictionary<string, IMemoryElement> assets, string key) =>
         assets.TryGetValue(key, out var e) ? e?.Asset?.TryCast<AmmunitionVFXPreset>() : null;
     static bool Build(MemoryContext ctx, Il2CppSystem.Collections.Generic.Dictionary<string, IMemoryElement> assets)
     {
@@ -69,21 +69,24 @@ static class VfxImpactSwap
         var col = UnityEngine.Object.Instantiate(grad.AmmunitionCollection); col.name = NewKey + "_COLLECTION"; col.hideFlags = HideFlags.DontUnloadUnusedAsset;
         col.VehicleImpact = Copy(s.VehicleImpact); col.InfantryImpact = Copy(s.InfantryImpact); col.GroundImpact = Copy(s.GroundImpact);
         col.BuildingImpact = Copy(s.BuildingImpact); col.WaterImpact = Copy(s.WaterImpact);
-        var p = UnityEngine.Object.Instantiate(grad); p.name = NewKey; p.hideFlags = HideFlags.DontUnloadUnusedAsset; p.AmmunitionCollection = col;
-        var label = assets.TryGetValue(GradKey, out var ge) ? ge?.TryCast<MemoryLabelElement>()?._memoryLabel : null;
-        var entry = new MemoryLabelElement(label, p);
-        assets[NewKey] = new IMemoryElement(entry.Pointer);
-        copy = p;
-        DiagnosticLog.Write("vfx_swap_built", new { key = NewKey, gradEntry = ge?.TryCast<MemoryLabelElement>() != null ? "MemoryLabelElement" : ge?.TryCast<MemoryElement>() != null ? "MemoryElement" : "other", label = label != null,
+        copy = Register(assets, GradKey, NewKey, grad, col);
+        DiagnosticLog.Write("vfx_swap_built", new { key = NewKey,
             ground = Names(col.GroundImpact), vehicle = Names(col.VehicleImpact), building = Names(col.BuildingImpact), shot = col.Shot?.name });
         return true;
     }
-    static Il2CppReferenceArray<GameObject> Copy(Il2CppReferenceArray<GameObject> a)
+    // A copy of a preset with the collection col, in the game's table under key; the entry is of the kind of the original's (CanisterLook.cs uses it too)
+    internal static AmmunitionVFXPreset Register(Il2CppSystem.Collections.Generic.Dictionary<string, IMemoryElement> assets, string from, string key, AmmunitionVFXPreset preset, AmmunitionVFXCollection col)
+    {
+        var p = UnityEngine.Object.Instantiate(preset); p.name = key; p.hideFlags = HideFlags.DontUnloadUnusedAsset; p.AmmunitionCollection = col;
+        var label = assets.TryGetValue(from, out var e) ? e?.TryCast<MemoryLabelElement>()?._memoryLabel : null;
+        assets[key] = new IMemoryElement(new MemoryLabelElement(label, p).Pointer); return p;
+    }
+    internal static Il2CppReferenceArray<GameObject> Copy(Il2CppReferenceArray<GameObject> a)
     {
         if (a == null) return null;
         var r = new Il2CppReferenceArray<GameObject>(a.Length); for (int i = 0; i < a.Length; i++) r[i] = a[i]; return r;
     }
-    static string Names(Il2CppReferenceArray<GameObject> a) { var l = new List<string>(); if (a != null) foreach (var g in a) l.Add(g?.name); return string.Join(",", l); }
+    internal static string Names(Il2CppReferenceArray<GameObject> a) { var l = new List<string>(); if (a != null) foreach (var g in a) l.Add(g?.name); return string.Join(",", l); }
     static void Fail(Exception e)
     {
         if (broken) return;

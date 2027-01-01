@@ -13,6 +13,18 @@ CARDS = {
 STEP = 10
 
 
+def radar(t, g, ok):
+    """The Iron Division's Tracked Rapier is the radar one (Osama 03:3x: "Iron division rapier is radar. SAS is optical"; Virgil V898, V903 3). The pattern of the Osa-AKM: the ability "Radar SHORAD Static" on the weapon choice and the missile guided from the vehicle
+    (seeker 100, the Osa's distance, takes the target again). With the radar on it sees aircraft at 4,800 m low and 4,000 m high and reaches 3,000 m against low ones; SEAD can lock it. Damage, missiles, price, cards and firing on the move stay. After the TOTE, which
+    keeps the heat seeker."""
+    rows = lambda tab, **kw: [r for r in t[tab].values() if r and all(r.get(k) == v for k, v in kw.items())]; U, A, B = t['Units'], t['AmmunitionsJson'], t['AbilitiesJson']; u, osa = (next(i for i, x in U.items() if x and x['Name'] == n) for n in ('TEST UK Tracked Rapier', 'Osa-AKM'))
+    ab, = [i for i, x in B.items() if x and x['Name'] == 'Radar SHORAD Static']; ok(rows('UnitAbilitiesJson', UnitId=osa, AbilityId=ab) and not any('Radar' in B[r['AbilityId']]['Name'] for r in rows('UnitAbilitiesJson', UnitId=u)), 'the Osa has the ability, the Rapier has none')
+    wa, = [r for r in rows('WeaponAmmunitionsJson', UnitId=u) if A[r['AmmunitionId']]['HUDName'] == 'Rapier Mk2']; like = next(A[r['AmmunitionId']] for r in rows('WeaponAmmunitionsJson', UnitId=osa)); ok(like['Seeker'] == 100 and A[wa['AmmunitionId']]['Seeker'] == 10, 'heat seeker to command guidance')
+    n = g.add('AmmunitionsJson', A[wa['AmmunitionId']], {'Name': 'EUV Rapier Mk2 radar', **{k: like[k] for k in ('Seeker', 'MaxSeekerDistance', 'CanReaquire')}}); g.put('WeaponAmmunitionsJson', wa['Id'], {'AmmunitionId': n}); g.add('UnitAbilitiesJson', rows('UnitAbilitiesJson', UnitId=u)[0], {'AbilityId': ab})
+    o, = [o for m in rows('ModificationsJson', UnitId=u, UIName='Custom_Slot_Weapon_package') for o in rows('OptionsJson', ModificationId=m['Id'])]; ok(not o['Ability2Id'], 'the armour choice uses the first ability of an option, this one the second'); g.put('OptionsJson', o['Id'], {'Ability2Id': ab})
+    return {'unit': u, 'round': n, 'ability': B[ab]['Name']}
+
+
 def apply(t, g, ok, rec, dev):
     if not dev: return 'dev builds only'
     U, S = t['Units'], t['SensorsJson']; rows = lambda tab, u: [r for r in t[tab].values() if r and r['UnitId'] == u]; out = {}
@@ -21,4 +33,4 @@ def apply(t, g, ok, rec, dev):
         ok(not any(o.get('MainSensorId') for m in rows('ModificationsJson', u) for o in t['OptionsJson'].values() if o and o['ModificationId'] == m['Id']), (name, 'no choice brings other optics'))
         pic = next(i for i, x in U.items() if x and x['Name'] == src); g.put('Units', u, {'Cost': cost, 'ThumbnailFileName': icon, 'CountryId': U[pic]['CountryId'], 'PortraitFileName': 'FA_ROC_VEH_CHEETAH105-Portrait' if src == 'ROC Cheetah 105' else f'FA_FOC_{pic}-Portrait', **({} if tab is None else {'CategoryType': tab})})   # icon and picture of the first card, which gets them later in the batch
         g.put('SensorUnitsJson', sen['Id'], {'SensorId': eye}); g.put('SpecializationAvailabilitiesJson', card['Id'], {'MaxAvailabilityXp0': n}); out[name] = {'unit': u, 'cost': cost, 'cards': n, 'optics': [old, optics]}
-    rec['osama_sensor_cards_0101'] = out; return out
+    out['radar'] = radar(t, g, ok); rec['osama_sensor_cards_0101'] = out; return out

@@ -104,6 +104,7 @@ public class Runtime : MelonMod
         ("SupplyStealth.LateUpdate",SupplyStealth.LateUpdate),
         ("QuietSpotted.LateUpdate",QuietSpotted.LateUpdate),
         ("VfxImpactSwap.LateUpdate",VfxImpactSwap.LateUpdate),
+        ("CanisterLook.LateUpdate",CanisterLook.LateUpdate),
         ("PlayableBorders.Update",PlayableBorders.Update),
         ("MinimapContrast.LateUpdate",MinimapContrast.LateUpdate),
         ("MinimapSize.LateUpdate",MinimapSize.LateUpdate),
@@ -396,6 +397,7 @@ public class Runtime : MelonMod
         SightWatch.Install();
         StaleTables.Install();
         SightProbe.Install(HarmonyInstance);
+        try { CanisterLook.Install(); } catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_CANISTER_LOOK_FAILED install: " + e.Message); }
         try { VfxImpactSwap.Install(); } catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_VFX_SWAP_FAILED install: " + e.Message); }
         try { CardIcons.Install(HarmonyInstance); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_CARD_ICONS_FAILED: not installed; vanilla card icons. "+e.Message); }
