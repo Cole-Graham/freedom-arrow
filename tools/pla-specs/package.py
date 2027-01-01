@@ -487,6 +487,15 @@ with (pkgview.Union([base,PREV_ASSETS]) if MODEL_BUILD else zipfile.ZipFile(base
                     for _p in _problems: print('  PERF GATE', _p, flush=True)
                     raise SystemExit('Model performance gate failed: fix the models above or add an exemption approved by Osama or Lateralus '
                                      'to tools/native-models/perf_budget.json (see docs/models/performance-budget.md)')
+                # 31 Dec 2026 (Osama: "this is a standing rule that all battle models have their gears and bays up"): every plane and drone in this build.
+                import gear_gate, unit_labels
+                _gn = set(z.namelist()) | set(override)
+                _gt = unit_labels.tables(lambda n: native_hook._bytes(override, z, n) if n in _gn else None, VANILLA_DIR)
+                _problems, _count = gear_gate.gate(_nf, _rel, _gt['Units'], gear_gate.carded(_gt, unit_status))
+                print('Gear and bays gate:', _count, 'aircraft battle models checked,', len(_problems), 'problem(s)', flush=True)
+                if _problems:
+                    for _p in _problems: print('  GEAR GATE', _p, flush=True)
+                    raise SystemExit('An aircraft above flies with wheels, a leg or an open bay, or was never looked at from below: close it (docs/models/gear-and-bays.md) and enter its file in tools/native-models/gear-clean.json')
     assert all(n.startswith(('UserData/FAModels/','UserData/FAMusic/Voice/',NATIVE,*((anim_hook.DLL,anim_hook.FIX_DLL) if MODEL_BUILD else ()))) and n in z.namelist() and n not in override for n in drops),'--drop-assets: FAModels or FAMusic voice files of the base package only'
     if a.famodels or a.asset or drops:
         fa=json.loads(z.read('UserData/FAAssets/manifest.json'))
