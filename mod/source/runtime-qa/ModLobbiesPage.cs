@@ -144,9 +144,11 @@ static class ModLobbiesPage
         // Play tab's DeepSeek card does (a 3v3 lobby on a random map, no picker); not while the player is in a lobby: that card cannot be reached then either.
         bool inLobby=LobbyId()!=0;
         FaUi.Txt(0,80,LeftW,24,T("CREATE A LOBBY","创建大厅"),15,FaUi.Dim,true);
-        CreateButton(108,Pvp,()=>Create(false),true);
-        CreateButton(164,Llm,()=>{MenuNav.State("Multiplayer page: CREATE LLM AI LOBBY");DeepSeekLobby.Create();},!inLobby);
-        CreateButton(220,FaAi,()=>Create(true),true);
+        // PUBLIC and PRIVATE (Lateralus 31 Dec 2026: "instead of just a + button for each of these, make it seperate public and private + buttons... and the private button should just create the lobby with "show in lobby list"
+        // turned off by default")
+        CreateRow(108,Pvp,hide=>Create(false,hide),true);
+        CreateRow(164,Llm,hide=>{MenuNav.State("Multiplayer page: CREATE LLM AI LOBBY, "+(hide?"private":"public"));DeepSeekLobby.Create(hide);},!inLobby);
+        CreateRow(220,FaAi,hide=>Create(true,hide),true);
         var ol=Online();
         FaUi.Txt(0,294,LeftW,26,T("ONLINE WITH THE MOD","在线模组玩家"),18,FaUi.Main,true);
         FaUi.Txt(0,312,140,80,ol==null?"—":I(ol,"total").ToString(),50,FaUi.Green,true);   // 80 high: in a box of 60 the 50-point number was cut away whole (1.0.0d, screenshot of Lateralus 31 Dec)
@@ -215,12 +217,12 @@ static class ModLobbiesPage
         return "";
     }
 
-    static void CreateButton(float y,int kind,Action create,bool on)
+    static void CreateRow(float y,int kind,Action<bool> create,bool on)
     {
-        const float h=48;
-        var plus=FaUi.Img(0,y,56,h,new Color(0,0,0,0.6f),on);FaUi.Frm(0,y,56,h,FaUi.Border);FaUi.Txt(0,y,56,h,"+",28,on?FaUi.Main:new Color(1,1,1,0.25f),true,TextAlignmentOptions.Center);
-        var bar=FaUi.Img(56,y,LeftW-56,h,new Color(1,1,1,0.1f),on);FaUi.Tag(76,y+h/2,kind,24);
-        if(on){FaUi.Click(0,y,56,h,create,plus,"create "+keys[kind]);FaUi.Click(56,y,LeftW-56,h,create,bar,"create "+keys[kind]);}
+        const float h=48,bw=102,gap=4;
+        FaUi.Img(0,y,LeftW-2*(bw+gap),h,new Color(1,1,1,0.1f));FaUi.Tag(10,y+h/2,kind,23);
+        FaUi.TextButton(LeftW-2*bw-gap,y,bw,h,FaUi.T("+ PUBLIC","+ 公开"),14,FaUi.Main,on,()=>create(false),"create public "+keys[kind]);
+        FaUi.TextButton(LeftW-bw,y,bw,h,FaUi.T("+ PRIVATE","+ 私人"),14,FaUi.Main,on,()=>create(true),"create private "+keys[kind]);
     }
     // Both buttons list the regular maps (Lateralus 17 Dec: "players should just be able to choose from the regular 1v1/2v2/3v3/4v4 map tabs").
     // The Player vs. AI button marks the lobby that is about to be made (VsAiLobby.BeginCreate). While CreateClicked runs (synchronous up to the
@@ -228,7 +230,7 @@ static class ModLobbiesPage
     static int createKind=-1;
     static void Create(bool pve,bool unlisted=false)
     {
-        MenuNav.State("Mod Lobbies: CREATE "+(pve?"PLAYER vs. AI":"PvP")+" LOBBY"+(unlisted?" (from the Play tab card: starts out of the list)":""));
+        MenuNav.State("Mod Lobbies: CREATE "+(pve?"PLAYER vs. AI":"PvP")+" LOBBY"+(unlisted?" (private: starts out of the list)":""));
         createKind=pve?FaAi:Pvp;VsAiLobby.BeginCreate(pve);ModLobbyNoGroup.NextLobbyUnlisted(unlisted);
         try{mCreate.Invoke(null,null);}catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_MOD_LOBBIES create: "+(e.InnerException??e).Message);}
         finally{createKind=-1;}

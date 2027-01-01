@@ -75,7 +75,7 @@ static class LobbyOptionsBox
         if(strange!=null){if(was||said==0)Say($"{map} has a setting this box does not know ({strange}): the game's button stays");Back(ls,was);return;}
         hide=true;
         if(RankedMenu.InRankedLobby||DeepSeekLobby.Here||income==null&&rows.Count==0){Drop();return;}
-        bool host=l.IsHost;float top=(ModLobbyNoGroup.ShownBox!=null?666f:602f)+UnderReady;
+        bool host=l.IsHost;float top=ModLobbyNoGroup.ColumnTop+UnderReady;
         string key=$"{l.LobbyId}|{map}|{host}|{top}|{FaUi.Chinese()}|{income?.Option.Uid}|{string.Join(",",rows.Select(r=>r.Option.Uid+"="+Value(r)))}";
         if(key==built&&FaUi.Alive(root))return;
         Build(top,host);built=key;

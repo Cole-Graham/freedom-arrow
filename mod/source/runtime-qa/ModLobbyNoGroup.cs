@@ -79,7 +79,10 @@ static class ModLobbyNoGroup
     // IMGUI box drawn on top, so it moves, fades and hides with the lobby screen by itself (Lateralus 29 Nov: "it should just disappear" off
     // the lobby screen). Same look: dark strip, white-framed box, green checkmark when on; the whole strip toggles it.
     internal static RectTransform ShownBox=>FaUi.Alive(boxRt)&&boxRt.gameObject.activeInHierarchy?boxRt:null;   // LobbyFrame puts the flag rows under it
-    static RectTransform boxRt;static UnityEngine.UI.Image tick;static Il2CppTMPro.TextMeshProUGUI boxLabel;static string boxLang;
+    // where the flag rows' and the ready panel's column goes on under the boxes (canvas units from the top): DeepSeekLobby and LobbyOptionsBox stand there
+    internal static float ColumnTop=>ShownBox!=null?602f+24f+BoxesH:602f;
+    const float BoxH=34,BoxGap=4,BoxesH=2*BoxH+BoxGap,BoxW=320;   // as wide as the map card
+    static RectTransform boxRt;static UnityEngine.UI.Image tick,friendTick,friendFrame;static Il2CppTMPro.TextMeshProUGUI boxLabel,friendLabel;static string boxLang;
     public static void Draw()
     {
         try
@@ -89,7 +92,10 @@ static class ModLobbyNoGroup
             if(!FaUi.Alive(boxRt)||boxRt.parent!=privateButton.parent)Make();
             if(!boxRt.gameObject.activeSelf)boxRt.gameObject.SetActive(true);
             if(tick.enabled==hidden)tick.enabled=!hidden;
-            string lang=Zh()?"zh":"en";if(lang!=boxLang){boxLang=lang;boxLabel.text=Zh()?"在大厅列表中显示":"Show in lobby list";Size();}
+            // grey and ticked while the lobby is in the list: then everybody can come in
+            bool friends=!hidden||!friendsOff;if(friendTick.enabled!=friends)friendTick.enabled=friends;
+            var fc=hidden?Color.white:new Color(1,1,1,0.35f);if(friendLabel.color!=fc){friendLabel.color=friendFrame.color=fc;friendTick.color=hidden?TickGreen:new Color(0.6f,0.65f,0.62f,0.6f);}
+            string lang=Zh()?"zh":"en";if(lang!=boxLang){boxLang=lang;boxLabel.text=Zh()?"在大厅列表中显示":"Show in lobby list";friendLabel.text=Zh()?"允许好友通过 Steam 加入":"Allow friends to join off Steam";}
         }
         catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_MOD_LOBBY_LIST box: "+e.Message);}
     }
@@ -97,22 +103,66 @@ static class ModLobbyNoGroup
     {
         if(FaUi.Alive(boxRt))UnityEngine.Object.Destroy(boxRt.gameObject);
         var go=new GameObject("FA_ShowInModLobbies");boxRt=go.AddComponent<RectTransform>();boxRt.SetParent(privateButton.parent,false);
-        boxRt.anchorMin=privateButton.anchorMin;boxRt.anchorMax=privateButton.anchorMax;boxRt.pivot=new Vector2(0,privateButton.pivot.y);
-        var pr=privateButton.rect;boxRt.anchoredPosition=privateButton.anchoredPosition+new Vector2(-privateButton.pivot.x*pr.width,0);
-        boxRt.sizeDelta=new Vector2(pr.width,Mathf.Max(pr.height,32));
+        boxRt.anchorMin=privateButton.anchorMin;boxRt.anchorMax=privateButton.anchorMax;boxRt.pivot=new Vector2(0,1);
+        var pr=privateButton.rect;boxRt.anchoredPosition=privateButton.anchoredPosition+new Vector2(-privateButton.pivot.x*pr.width,(1-privateButton.pivot.y)*pr.height);
+        boxRt.sizeDelta=new Vector2(BoxW,BoxesH);
         // Lateralus 2 Dec 18:1x ("doesn't respond to mouse clicks at all"): ArrowQueue puts the country picker (Lobby Forces) in this same
         // panel after the Private button, so a later sibling covered the box. It is now the last sibling (drawn and hit-tested on top) and
         // ignored by the panel's layout.
         boxRt.SetAsLastSibling();go.AddComponent<UnityEngine.UI.LayoutElement>().ignoreLayout=true;
-        FaUi.Cur=boxRt;float h=boxRt.sizeDelta.y,bs=Mathf.Round(h*0.62f);
-        var bg=FaUi.Img(0,0,10,h,new Color(0,0,0,0.6f),true);bg.rectTransform.anchorMax=new Vector2(1,1);bg.rectTransform.sizeDelta=new Vector2(0,h);
-        var frame=FaUi.Img(8,(h-bs)/2,bs,bs,Color.white);frame.sprite=FaUi.Tick(false);
-        tick=FaUi.Img(8,(h-bs)/2,bs,bs,new Color(0.27f,0.9f,0.35f));tick.sprite=FaUi.Tick(true);
-        boxLabel=FaUi.Txt(8+bs+8,0,400,h,"",Mathf.Round(h*0.5f),Color.white);boxLang=null;
-        FaUi.Click(0,0,10,h,()=>{hidden=!hidden;nextAuto=0;tick.enabled=!hidden;MelonLogger.Msg("FREEDOM_ARROW_MOD_LOBBY_LIST: Show in Mod Lobbies "+(hidden?"off":"on"));},bg,"mod lobbies box");
+        FaUi.Cur=boxRt;
+        (UnityEngine.UI.Image frame,UnityEngine.UI.Image tick,Il2CppTMPro.TextMeshProUGUI label) Row(float y,Action click,string log)
+        {
+            const float bs=22;var bg=FaUi.Img(0,y,BoxW,BoxH,new Color(0,0,0,0.6f),true);
+            var f=FaUi.Img(8,y+(BoxH-bs)/2,bs,bs,Color.white);f.sprite=FaUi.Tick(false);var t=FaUi.Img(8,y+(BoxH-bs)/2,bs,bs,TickGreen);t.sprite=FaUi.Tick(true);
+            var l=FaUi.Txt(38,y,BoxW-44,BoxH,"",17,Color.white);l.fontSizeMax=17;l.fontSizeMin=10;l.enableAutoSizing=true;
+            FaUi.Click(0,y,BoxW,BoxH,click,bg,log);return (f,t,l);
+        }
+        (_,tick,boxLabel)=Row(0,()=>{hidden=!hidden;nextAuto=0;tick.enabled=!hidden;nextSteam=0;MelonLogger.Msg("FREEDOM_ARROW_MOD_LOBBY_LIST: Show in lobby list "+(hidden?"off":"on"));},"lobby list box");
+        (friendFrame,friendTick,friendLabel)=Row(BoxH+BoxGap,()=>{if(!hidden)return;friendsOff=!friendsOff;nextSteam=0;MelonLogger.Msg("FREEDOM_ARROW_MOD_LOBBY_LIST: Allow friends to join off Steam "+(friendsOff?"off":"on"));},"steam friends box");
+        boxLang=null;
         MelonLogger.Msg($"FREEDOM_ARROW_MOD_LOBBY_LIST box made beside '{privateButton.name}' ({pr.width:0}x{pr.height:0})");
     }
-    static void Size(){boxLabel.ForceMeshUpdate();float w=8+boxRt.sizeDelta.y*0.62f+8+boxLabel.preferredWidth+10;boxLabel.rectTransform.sizeDelta=new Vector2(boxLabel.preferredWidth+4,boxRt.sizeDelta.y);boxRt.sizeDelta=new Vector2(w,boxRt.sizeDelta.y);}
+    static readonly Color TickGreen=new(0.27f,0.9f,0.35f);
+
+    // "Allow friends to join off Steam" (Lateralus 31 Dec 2026, thread Lateralus2: "greyed out unless the "show in lobby list" is turned OFF. It should be turned on by default as well, even in private lobbies").
+    // The game offers "Join Game" in Steam to the friends of everybody in the lobby (GameMarketService.AllowConnectToLobby when a player enters: Steam rich presence "connect"). When the host turns it off, the host's game and,
+    // through the hub (PrivateLobby), the guests' games take it away; on again, they put it back with the game's own call. Steam invites, INVITE TO LOBBY and the link are not touched: those are sent on purpose.
+    // The guests also keep what both boxes are: when the host leaves, the next host's lobby stays private (before, his box started ticked and put it in the list).
+    // No hook. The first error turns it off for the session: Steam's Join Game then stays as the game sets it.
+    static bool friendsOff,steamOff,steamClosed,told,guestHidden,guestOff;static long steamLobby;static float nextLook,nextSteam,nextClear;static volatile string steamAnswer;static int steamSaid;static MethodInfo mPresence;
+    internal static void SteamTick(float now)
+    {
+        if(steamOff||now<nextLook)return;nextLook=now+0.2f;
+        try
+        {
+            GameServices.TryGetService<Il2CppBrokenArrow.Client.Ecs.GNetwork.Services.Lobby.NetworkLobbyService>(out var l,false);long id=l?.LobbyId??0;
+            if(id!=steamLobby){steamLobby=id;steamClosed=told=guestHidden=guestOff=false;steamAnswer=null;nextSteam=now+1f;}
+            if(id==0||RankedMenu.InRankedLobby)return;   // a ranked lobby has its own door (RankedDoor.cs)
+            bool want=steamClosed;
+            if(l.IsHost)
+            {
+                if(guestHidden){guestHidden=false;boxLobby=id;hidden=true;friendsOff=guestOff;nextSteam=now;MelonLogger.Msg("FREEDOM_ARROW_MOD_LOBBY_LIST: you are the host now, the lobby stays private");}
+                bool mine=id==boxLobby&&hidden;want=mine&&friendsOff;steamAnswer=null;
+                if(now>=nextSteam&&(mine||told)){nextSteam=now+10f;told=mine;RankedMenu.HubCall("PrivateLobby",_=>{},new Dictionary<string,object>{["lobby"]=id.ToString(),["hidden"]=mine,["closed"]=want});}
+            }
+            else
+            {
+                if(steamAnswer is string a){steamAnswer=null;using var d=System.Text.Json.JsonDocument.Parse(a);guestHidden=d.RootElement.GetProperty("hidden").GetBoolean();guestOff=want=d.RootElement.GetProperty("closed").GetBoolean();}
+                if(now>=nextSteam){nextSteam=now+5f;RankedMenu.HubCall("PrivateLobby",j=>steamAnswer=j,new Dictionary<string,object>{["lobby"]=id.ToString()});}
+            }
+            if(want!=steamClosed)
+            {
+                steamClosed=want;nextClear=0;
+                if(steamSaid++<20)MelonLogger.Msg($"FREEDOM_ARROW_MOD_LOBBY_STEAM: Steam's Join Game {(want?"off":"on again")} ({(l.IsHost?"host":"guest")}, lobby {id})");
+                if(!want&&GameServices.TryGetService<Il2CppBrokenArrow.Client.Ecs.GNetwork.Authorization.GameMarketService>(out var market,false)&&market!=null&&market.IsActive)market.AllowConnectToLobby(l.GetInviteMessage());
+            }
+            if(!steamClosed||now<nextClear)return;nextClear=now+5f;
+            mPresence??=AccessTools.Method(AccessTools.TypeByName("ArrowQueue.Steam"),"SetPresence")??throw new InvalidOperationException("ArrowQueue Steam.SetPresence not found");
+            mPresence.Invoke(null,new object[]{"connect",""});
+        }
+        catch(Exception e){steamOff=true;MelonLogger.Error("FREEDOM_ARROW_MOD_LOBBY_STEAM_FAILED: off for this session; Steam's Join Game stays as the game sets it. "+(e.InnerException??e));}
+    }
     static bool Zh()
     {
         try{GameServices.TryGetService<Il2CppBrokenArrow.Shared.Ecs.Localization.LocalizationService>(out var loc,false);
@@ -134,8 +184,8 @@ static class ModLobbyNoGroup
             long id=LobbyId();
             if(id!=boxLobby&&id!=0)
             {
-                boxLobby=id;privateButton=null;hidden=Time.unscaledTime-unlistedAt<600f;unlistedAt=-1000f;
-                if(hidden)MelonLogger.Msg("FREEDOM_ARROW_MOD_LOBBY_LIST: lobby from the Play tab's Player vs. AI card: Show in Mod Lobbies starts unticked");
+                boxLobby=id;privateButton=null;hidden=Time.unscaledTime-unlistedAt<600f;unlistedAt=-1000f;friendsOff=false;
+                if(hidden)MelonLogger.Msg("FREEDOM_ARROW_MOD_LOBBY_LIST: a private lobby (PRIVATE button, or the Play tab's PvE card): Show in lobby list starts unticked");
             }
             var probe=new object[]{null};
             // Lateralus 29 Nov 2026: "make sure this tick box doesn't appear in ranked lobbies": a ranked lobby (RankedLobby.cs follows the hub's

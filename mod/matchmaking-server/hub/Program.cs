@@ -393,6 +393,8 @@ sealed class GameHub : Hub
         await Flush(); return new { sent = why == "", why };
     }
 
+    public object PrivateLobby(JsonElement report) { lock (Store.Lock) return PrivateLobbies.Sync(Me(), report, DateTime.UtcNow); }
+
     public object DeepSeekOpen() { lock (Store.Lock) return DeepSeek.Open(Me(), DateTime.UtcNow); }
     public object DeepSeekJoin(JsonElement what) { lock (Store.Lock) { DeepSeek.Log ??= _log; return DeepSeek.Join(Me(), what, DateTime.UtcNow); } }
 

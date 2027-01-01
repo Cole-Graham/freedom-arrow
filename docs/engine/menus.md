@@ -43,7 +43,7 @@ Lateralus, 31 Dec 2026: "I want to get rid of the seperate PvP Lobbies and PvE L
 
 - **The three kinds:** PvP (red), LLM AI (blue), FREEDOM ARROW AI (orange). Names and colours have one place, `FaUi.Kinds`; `FaUi.Tag` draws the rectangle. The Multiplayer card, the filters, the lobby rows, the create buttons and the lobby invite use it. The DeepSeek and PvE cards have theirs painted in the picture (`menu/deepseek.png`, `menu/playervsai.png`).
 - **Left column:**
-  - CREATE A LOBBY with one button per kind. PvP and FREEDOM ARROW AI open the map picker. LLM AI does what the DeepSeek card does, and is off while you are in a lobby.
+  - CREATE A LOBBY with + PUBLIC and + PRIVATE per kind. PRIVATE makes the same lobby with "Show in lobby list" off. PvP and FREEDOM ARROW AI open the map picker. LLM AI does what the DeepSeek card does, and is off while you are in a lobby.
   - ONLINE WITH THE MOD, with the count of players on your build
   - BACK TO YOUR LOBBY, shown only while you are in a lobby
   - BACK, which returns to Play
@@ -66,6 +66,16 @@ Lateralus: "add "invite to lobby" button to WHO IS ONLINE page, for the multipla
 - **Receiver:** a card at the top centre for 60 s with JOIN and DECLINE, in every menu, not in a battle or a ranked lobby. The sound is ArrowQueue's for a group invite, with its option. JOIN ends a search, leaves the lobby you are in and joins as a Steam invite does; it gives up after 45 s.
 - **Needs:** a hub with `InviteToLobby`. With an older hub the sender sees "The invite was not sent".
 - Log: `FREEDOM_ARROW_LOBBY_INVITE`. No Harmony hook: our handler goes into ArrowQueue's connection (`HubLink._on`). Not seen in the game yet. Open: whether the game gives its invite to a player who is not the host.
+
+## Private lobbies and Steam's Join Game (31 Dec 2026)
+
+Lateralus: "I want to add another checkbox in lobbies for "allow friends to join off steam", which should be greyed out unless the "show in lobby list" is turned OFF. It should be turned on by default as well, even in private lobbies."
+
+- **The two boxes** stand under the map card on the host's screen (`ModLobbyNoGroup.Make`). `ModLobbyNoGroup.ColumnTop` says where the column goes on below them; the DeepSeek panel and the lobby options use it.
+- **What the second box does:** the game offers "Join Game" in Steam to the friends of every player in a lobby (`GameMarketService.AllowConnectToLobby` in `OnEnterLobby`, Steam rich presence `connect`; read from the 1.5.0.2 code). With the box off, `SteamTick` empties that presence every 5 s on the host's PC and, through the hub call `PrivateLobby`, on the guests' PCs (within about 6 s). With the box on again it makes the game's own call.
+- **Not touched:** Steam invites, INVITE TO LOBBY and the share link. Somebody sends those on purpose.
+- **Host leaves:** the next host's lobby keeps both choices. Before, his first box started ticked, and a private lobby went into the list.
+- Hub: `PrivateLobbies` in `hub/LobbyInvites.cs`. Test: `ranked-test/pl1.py`, 8 checks. Not seen in the game yet.
 
 ## DeepSeek card: create or join (31 Dec 2026)
 
@@ -171,3 +181,4 @@ Lateralus: "Yes if its an easy fix".
 - 2026-12-31 16:52 PST (America/Los_Angeles) — Notice while somebody searches ranked (Lateralus).
 - 2027-01-01 01:25 PST (America/Los_Angeles) — Mod Lobbies is the Multiplayer page: one list with filters, coloured kinds; invite to lobby (Lateralus).
 - 2027-01-01 01:34 PST (America/Los_Angeles) — DeepSeek card opens a pop-up to create or join a lobby; the box is called "Show in lobby list" (Lateralus).
+- 2027-01-01 01:47 PST (America/Los_Angeles) — PUBLIC and PRIVATE create buttons; box "Allow friends to join off Steam" (Lateralus).

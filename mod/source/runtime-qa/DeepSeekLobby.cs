@@ -56,7 +56,7 @@ static partial class DeepSeekLobby
     }
 
     // a new lobby: CREATE NEW LOBBY of the pop-up behind the Play tab's DeepSeek card (DeepSeekJoin.cs), and the Multiplayer page's LLM AI create button
-    public static void Create()
+    public static void Create(bool hidden=false)
     {
         float now=Time.unscaledTime;if(moving||createAt>0f&&now-createAt<15f)return;
         if(!Ready()){MelonLogger.Error("FREEDOM_ARROW_DEEPSEEK: ArrowQueue Flow.CreateOwn / Game.SupportedScenarios / Game.Join not found; no lobby made");return;}
@@ -64,7 +64,7 @@ static partial class DeepSeekLobby
         if(maps.Count==0){MelonLogger.Error("FREEDOM_ARROW_DEEPSEEK: no map with an LLM general is installed; no lobby made");return;}
         var pick=maps.Count>1?maps.Where(s=>s.Name!=lastMap).ToList():maps;var map=pick[new System.Random().Next(pick.Count)];lastMap=map.Name;
         mStop.Invoke(null,new object[]{true,false});   // a ranked search of this player ends
-        VsAiLobby.BeginCreate(true);ModLobbyNoGroup.NextLobbyUnlisted(false);createAt=now;
+        VsAiLobby.BeginCreate(true);ModLobbyNoGroup.NextLobbyUnlisted(hidden);createAt=now;
         Say($"create: a lobby on '{map.Name}' (one of {maps.Count} maps)");
         mCreateOwn.Invoke(null,new object[]{map,false,now});
     }
@@ -301,7 +301,7 @@ static partial class DeepSeekLobby
             // Only a match that is about to start still shows, in the middle of the top edge
             if(shownHere!=Shown){shownHere=!shownHere;nextPass=0f;}   // the pass of this frame hides or shows the game's bar with it
             if(here!=0&&!moving&&!shownHere&&state!="start"&&state!="launch"){Off();return;}
-            float top=ModLobbyNoGroup.ShownBox!=null?666f:602f;   // the box pushes the flag rows, and the game's ready panel, 64 down (LobbyFrame)
+            float top=ModLobbyNoGroup.ColumnTop;   // the two boxes push the flag rows, and the game's ready panel, down (LobbyFrame)
             if(top!=panelTop){panelTop=top;built="-";}
             string key=$"{shownHere}{RankedMenu.LobbyReady}|{state}|{host}|{players}|{free}|{hub.Matched}|{hub.Others}|{Connected}|{(l==null?"":HostName(l))}|{moveHost}|{FaUi.Chinese()}|{(now<noteUntil?note:"")}|{rd}|{MapBox(l,free)}";
             if(key!=built||!FaUi.Alive(layer)&&!(FaUi.Alive(canvas)&&canvas.gameObject.activeSelf)){Build(state,host,players,free,l);built=key;}

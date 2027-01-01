@@ -25,3 +25,23 @@ static class LobbyInvites
         return ("", new { from = from.SteamId, name = from.Name, kind, scenario, invite = inv });
     }
 }
+
+// A private lobby ("Show in lobby list" off) and "Allow friends to join off Steam" (Lateralus 31 Dec 2026, thread Lateralus2). The game offers "Join Game" to the Steam friends of everybody in a lobby, so the guests' games
+// must know what the host chose; and when the host leaves, the next one keeps the lobby as it was. The host reports every 10 s, the guests ask every 5 s. Only private lobbies are kept.
+static class PrivateLobbies
+{
+    public const double GoneSec = 30, NewHostSec = 12;
+    static readonly Dictionary<string, (string host, bool closed, DateTime seen)> Known = new();
+    // under Store.Lock. Host: {lobby, hidden, closed}; guest: {lobby}
+    public static object Sync(Player p, JsonElement r, DateTime now)
+    {
+        foreach (var k in Known.Where(c => (now - c.Value.seen).TotalSeconds > GoneSec).Select(c => c.Key).ToList()) Known.Remove(k);
+        string id = r.ValueKind == JsonValueKind.Object && r.TryGetProperty("lobby", out var l) && l.ValueKind == JsonValueKind.String ? l.GetString()! : "";
+        bool B(string k) => r.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.True;
+        if (id.Length is > 0 and <= 40 && r.TryGetProperty("hidden", out _) && (!Known.TryGetValue(id, out var was) || was.host == p.SteamId || (now - was.seen).TotalSeconds > NewHostSec))
+        {
+            if (B("hidden")) Known[id] = (p.SteamId, B("closed"), now); else Known.Remove(id);
+        }
+        return Known.TryGetValue(id, out var has) ? new { hidden = true, has.closed } : new { hidden = false, closed = false };
+    }
+}
