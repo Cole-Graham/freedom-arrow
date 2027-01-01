@@ -65,7 +65,8 @@ def apply(t, g, ok, rec, lists, go=None):
             skip = ('Id', 'Name', 'IsDefault'); empty = A[EMPTY[1]]; says = lambda v: {k: x for k, x in A[v].items() if k not in skip and x not in (None, 0, False, '') and x != empty.get(k)}; new = {}
             for v in vs:
                 for k, x in says(v).items(): ok(new.get(k, x) == x, ('two abilities of one unit disagree', vs, k, new.get(k), x)); new[k] = x
-            joined[vs] = g.add('AbilitiesJson', A[vs[0]], {**new, 'Name': ' + '.join(A[v]['Name'] for v in vs), 'IsDefault': True})
+            want = {**A[vs[0]], **new, 'IsDefault': True}; same = [i for i, r in A.items() if r and all(r.get(k) == x for k, x in want.items() if k not in ('Id', 'Name'))]      # a row with these values is used again (queued_checks.py)
+            joined[vs] = min(same) if same else g.add('AbilitiesJson', A[vs[0]], {**new, 'Name': ' + '.join(A[v]['Name'] for v in vs), 'IsDefault': True})
         return joined[vs]
     for name in CARDS:
         (uid,) = [i for i, u in U.items() if u and u.get('Name') == name]; slots = rows(t, 'ModificationsJson', UnitId=uid); ok(len(slots) == 1, (name, 'one slot', [m['UIName'] for m in slots])); slot = slots[0]['Id']
