@@ -19,6 +19,9 @@ FOOT = {'LowAltRange': 1000.0, 'HighAltRange': 500.0}
 # anti-tank rounds = 60), 650 stored = 1,300 m on the card, a kinetic hit of 150 at any range (a missile does not slow down as a shell does). Everything else stays the RBS 70's.
 # The team's price in rounds(): 65 -> 50 on 28 Dec, 70 since this order.
 GROUND = {'TargetType': 60, 'GroundRange': 650.0, 'ArmorTargeted': 1, 'PenetrationAtMinRange': 150.0, 'PenetrationAtGroundRange': 150.0}
+# Osama 1 Jan 2027 02:40 "Brimstone 3 should also be able to engage helos", 02:5x "apaches can engage helos with brimstone at 1800 range" (Virgil V879, V883): the Apache's round takes helicopters into its mask (36 -> 44, as the base game's Hellfire of the M-SHORAD, round
+# 166), 900 stored = 1,800 m. That one has a proximity fuse (20) and a blast (25) as well, as every guided round of the game that hits helicopters; this one has to hit: to be seen in a test
+HELO = {'TargetType': 44, 'LowAltRange': 900.0}
 SDB, WARHEAD = 297, ('Damage', 'StressDamage', 'PenetrationAtMinRange', 'PenetrationAtGroundRange', 'HealthAOERadius', 'StressAOERadius', 'OverpressureRadius', 'IgnoreCover', 'SupplyCost', 'ResupplyTime')
 # our round: (row to copy, fields that differ or stay)
 ROUNDS = {'UK ASRAAM (Missile A2A AIM9 Plane)': 59, 'EU MICA IR (UK ASRAAM (Missile A2A AIM9 Plane))': 59, 'EU Starstreak HVM': 573, 'EU Starstreak HVM (on foot)': 599, 'EU Mistral 3': 601,
@@ -38,7 +41,7 @@ def _tools(t, ok):
 def rounds(t, g, ok, rec):
     A, U = t['AmmunitionsJson'], t['Units']; rows, one = _tools(t, ok); out = {}
     for name, src in ROUNDS.items():
-        p = src; keep = KEEP; own = FOOT if 'on foot' in name else {k: A[SDB][k] for k in WARHEAD} if 'SPEAR' in name else {}
+        p = src; keep = KEEP; own = FOOT if 'on foot' in name else {k: A[SDB][k] for k in WARHEAD} if 'SPEAR' in name else HELO if name.endswith('helicopter') else {}
         if 'Starstreak' in name: ok(A[p]['TargetType'] == 24 and A[p]['ArmorTargeted'] == 2 and not A[p]['GroundRange'], (name, 'the donor: against aircraft only')); own = {**own, **GROUND}
         ids = [i for i, a in A.items() if a and (a['Name'] or '').strip() == name]; ok(len(ids) in ((1, 2) if 'Brimstone' in name else (1,)), (name, ids))
         for i in ids:

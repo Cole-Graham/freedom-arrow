@@ -9,7 +9,7 @@ COUNTRY, FLAG = 7, 'FA_TEST_FLAG'
 SPECS = {26: (4, 'China'), 27: (2, 'USA'), 28: (1, 'Russia')}   # spec: (nation its units come from, its name)
 
 
-PARKED = {'EU UK Javelin': (80, 27)}   # unit: (spec it leaves, hidden-unit spec). Osama 1 Jan 2027 02:39: "remove javelin detachment from iron division" (V875); Europe has no list of its own here
+PARKED = {'EU UK Javelin': (80, 27), 'EU DE MELLS-Trupp': (25, 27)}   # unit: (spec it leaves, hidden-unit spec). Osama 1 Jan 2027 02:39: "remove javelin detachment from iron division" (V875); Europe has no list of its own here. 02:52: "Germany panzerbrigade remove spike" (V884): the team; the launchers on the Puma and the Boxer CRV stay
 
 
 def apply(t, g, ok, rec, dev):
