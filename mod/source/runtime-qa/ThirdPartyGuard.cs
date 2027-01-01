@@ -42,8 +42,9 @@ static class ThirdPartyGuard
     // Ranked test build (Lateralus 22 Nov 2026): RankedMenu.TestHub points ArrowQueue at the ranked test hub (/hubs/test) instead.
     static readonly string Hub=RankedMenu.TestHub?RankedMenu.TestHubRoot+"/game":FaSite.Root+"/hubs/game";
     static readonly string Stats=RankedMenu.TestHub?RankedMenu.TestHubRoot+"/stats":FaSite.Root+"/hubs/stats";
-    static readonly string[] OldHubs=FaSite.Roots.Append("https://cyberdeck.tailf7ad82.ts.net")
-        .SelectMany(r=>new[]{"/hubs/game","/hubs/stats","/hubs/test/game","/hubs/test/stats","/hubs/test/hubs/game","/hubs/test/hubs/stats"},(r,p)=>r+p).ToArray();
+    // A hub address of ours, now or from an older version: one of FaSite's, or the address on Tailscale of the versions before 0.9.0-dev.44 (by its ending; the
+    // full name does not belong in a file for players, V960).
+    static bool OurHub(string v)=>Uri.TryCreate(v,UriKind.Absolute,out var u)&&u.AbsolutePath.StartsWith("/hubs/")&&(u.Host.EndsWith(".ts.net")||FaSite.Roots.Any(r=>new Uri(r).Host==u.Host));
     // ArrowQueue's own ban guard blocks the game's Skirmish button, which is how Freedom Arrow opens its offline Local AI
     // Skirmish. BALocalSkirmish already refuses every non-scenario online lobby (create, list, invite, quick search),
     // so ArrowQueue's guard is off while Freedom Arrow runs.
@@ -60,7 +61,7 @@ static class ThirdPartyGuard
             var e=MelonPreferences.GetEntry<string>("ArrowQueue",id);
             if(e==null){MelonLogger.Error($"FREEDOM_ARROW_MATCHMAKING: ArrowQueue setting {id} not found");continue;}
             // A value that is already ours (left by a crash) goes back to ArrowQueue's own default ("").
-            changed.Add((e,e.Value==url||Array.IndexOf(OldHubs,e.Value)>=0?"":e.Value));
+            changed.Add((e,OurHub(e.Value)?"":e.Value));
             e.Value=url;
         }
         FaSite.Log();
