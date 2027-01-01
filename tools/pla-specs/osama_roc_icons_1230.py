@@ -4,7 +4,7 @@ their own are drawn after photos (tools/icons-src/weapon_grid/taiwan_icons.py, d
 import os
 ICONS = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'mod', 'source', 'runtime-qa', 'icons')
 PICTURE = {'ROC APILAS': ('INF_AT4', 'FA_PLA_WP_EU_APILAS'),   # weapon: the picture it had, the picture it gets
-           'ROC T91': ('INF_M4A1', 'FA_PLA_WP_TW_T91'), 'ROC T85': ('INF_M4A1_M203', 'FA_PLA_WP_TW_T85'), 'ROC T91 CQC': ('INF_CQBR', 'FA_PLA_WP_TW_T91K1'), 'ROC T91K1': ('INF_M4_MOD2', 'FA_PLA_WP_TW_T91K1'),
+           'ROC T91': ('INF_M4A1', 'FA_PLA_WP_TW_T91'), 'ROC T85': ('INF_M4A1_M203', 'FA_PLA_WP_TW_T85'), 'ROC T91 CQC': ('INF_CQBR', 'FA_PLA_WP_TW_T91CQC'), 'ROC T91K1': ('INF_M4_MOD2', 'FA_PLA_WP_TW_T91K1'),
            'ROC T-112': ('INF_M4_MOD2', 'FA_PLA_WP_TW_T112'), 'ROC T112 DMR': ('INF_M38', 'FA_PLA_WP_TW_T112'), 'ROC T65K2': ('INF_M16A4', 'FA_PLA_WP_TW_T65K2'), 'ROC T65K2 (Reserve)': ('INF_M16A4', 'FA_PLA_WP_TW_T65K2'),
            'ROC T75': ('INF_M249E3', 'FA_PLA_WP_TW_T75'), 'ROC T75 (Reserve)': ('INF_M249E3', 'FA_PLA_WP_TW_T75'), 'ROC T75 SFAW': ('INF_MK46_SUP', 'FA_PLA_WP_TW_SFAW'),
            'ROC Kestrel HESH': ('INF_LAW', 'FA_PLA_WP_TW_KESTREL'), 'ROC Kestrel HEAT': ('INF_LAW', 'FA_PLA_WP_TW_KESTREL'), 'ROC Kestrel-2': ('INF_AT4', 'FA_PLA_WP_TW_KESTREL2'),

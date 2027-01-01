@@ -14,7 +14,19 @@ def T65K2():
 
 
 def T91K1():
-    f = 1920; p=Eu('TW_T91K1',blur=4.5); X=lambda *q:[(f-x,y) for x,y in q]; w=lambda x0,y0,x1,y1:p.win(*X((x0,y0),(x1,y0),(x1,y1),(x0,y1)))
+    """cut out of Osama's photo of a show gun (31 Dec 2026, 17:39: "make the T91K1 icon out of this image"), turned level by 16 degrees: with its sight, front grip with the two legs and the two folding sights, and without a magazine, as there. Cable lock left out.
+    The gun is turned a little away from the camera; only the teeth of the top rail are drawn evenly, the rest is the photo's own outline"""
+    p=Eu('TW_T91K1',blur=4.); w=lambda x0,y0,x1,y1:p.win((x0,y0),(x1,y0),(x1,y1),(x0,y1))
+    for i in range(23): p.rub((529+i*11.6,70),(534.5+i*11.6,70),(534.5+i*11.6,82),(529+i*11.6,82))
+    for x in (556,600,643,685,727,770): w(x,97,x+34,102.5)
+    for x in (556,600,643): w(x,117.5,x+37,123.5)
+    w(434,115,515,133); w(49,160.5,91,165); p.win((70,252),(75,254),(95,218),(90,216)); p.dots((79,182.5,5))
+    return p.ln((522,84),(522,142)).ln((249,106),(249,172)).ln((280,86),(280,144)).ln((300,112),(300,160)).ln((420,58),(516,58)).ln((725,108),(725,140))
+
+
+def T91CQC():
+    """the drawing the T91K1 had until 31 Dec 2026 (one icon, one gun)"""
+    f = 1920; p=Eu('TW_T91CQC',blur=4.5); X=lambda *q:[(f-x,y) for x,y in q]; w=lambda x0,y0,x1,y1:p.win(*X((x0,y0),(x1,y0),(x1,y1),(x0,y1)))
     for x in (440,506,566): w(x,298,x+40,310)
     for x in (470,508,546,584): w(x,338,x+18,350); w(x,376,x+18,386)
     p.dots((f-822,180,26),(f-746,172,11),(f-880,166,11),(f-325,400,14)); w(712,312,772,336)
@@ -129,6 +141,6 @@ def HF2E():
     q=p.t; p.t=(1.,0,0,0.); p.add((28,79),(172,79),(172,85),(28,85)).add((118,58),(127,56),(150,80),(138,80)).add((30,70),(42,70),(46,80),(28,80)).ln((29,79.4),(171,79.4)); p.t=q; return p
 
 
-ICONS = {**{f'FA_PLA_WP_TW_{n}': globals()[n] for n in 'T91 T91K1 T112 T65K2 T75 SFAW T85 KESTREL KESTREL2'.split()}, 'FA_PLA_WP_EU_M200': M200}
+ICONS = {**{f'FA_PLA_WP_TW_{n}': globals()[n] for n in 'T91 T91K1 T91CQC T112 T65K2 T75 SFAW T85 KESTREL KESTREL2'.split()}, 'FA_PLA_WP_EU_M200': M200}
 LIST = {f'FA_PLA_TW_{n}': globals()[n] for n in 'WANCHIEN TK3 HF2E'.split()}   # weapon list of vehicles and planes: fill and outline both left
 LOADOUT = {'FA_PLA_LOADOUT_WANCHIEN': WANCHIEN, 'FA_PLA_LOADOUT_HF2E': HF2E}   # loadout buttons: both right

@@ -3,7 +3,8 @@
 Drawn after photos to the standard of `docs/engine/weapon-hud-icons.md` (Osama, 30 December 2026). Source: `tools/icons-src/weapon_grid/taiwan_icons.py`, cut-outs `cuts/EU_TW_*.png`. The photos themselves are not in the repo.
 
 - **T91, T85** (grenade launcher): "T85 Grenade Launcher set under T91 Rifle 20120211.jpg", Wikimedia Commons
-- **T91K1, T91 CQC**: "T91 Assault Rifle noBG.png", Wikimedia Commons
+- **T91K1**: a photo of a show gun from Osama, 31 December 2026 (source of the photo not known)
+- **T91 CQC**: "T91 Assault Rifle noBG.png", Wikimedia Commons
 - **T-112, T112 DMR**: "XT-112.png", Wikimedia Commons; without the grip pod of the show gun
 - **T65K2**: "TwT65.JPG", Wikimedia Commons
 - **T75**: "T75 light machine gun.jpg", Wikimedia Commons, CC BY-SA 4.0; the stock is hidden there and follows Wikimedia Commons 52646148485
