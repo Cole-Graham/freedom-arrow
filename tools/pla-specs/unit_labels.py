@@ -55,7 +55,7 @@ def new_nations(t, game, dev_units):
 
 def tables(read, vanilla):
     return {f: table(read, vanilla, f, n) for f, n in (('Units', 'units.json'), ('SpecializationsJson', 'specializations.json'), ('SpecializationAvailabilitiesJson', 'specialization_availabilities.json'),
-            ('TransportAvailabilitiesJson', 'transport_availabilities.json'), ('OptionsJson', 'options.json'), ('ModificationsJson', 'modifications.json'))}
+            ('TransportAvailabilitiesJson', 'transport_availabilities.json'), ('OptionsJson', 'options.json'), ('ModificationsJson', 'modifications.json'), ('AmmunitionsJson', 'ammunitions.json'), ('WeaponAmmunitionsJson', 'weapon_ammunitions.json'))}   # the last two for maps/scenarios/test_weapons.py
 
 
 def labels(read, vanilla, dev=False):
