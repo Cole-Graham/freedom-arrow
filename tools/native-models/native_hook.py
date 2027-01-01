@@ -186,6 +186,8 @@ MODEL_OF = {'UK Typhoon FGR4': 'DE Eurofighter Typhoon', 'UK Wildcat HMA2': 'TES
             # Singapore's placeholder cards (Osama 31 Dec 2026 22:49 "give it all"; tools/pla-specs/singapore_1231.py): they show our vehicle named here until their own model comes
             'SG Hunter': 'TEST KR AS21 Redback', 'SG Hunter 105': 'TEST KR K21 105', 'SG Hunter AD': 'DE Skyranger 30', 'SG Bionix II': 'K21 KNIFV', 'SG Bionix 40/50': 'K200 KIFV', 'SG Terrex s5 HED': 'DE Boxer CRV', 'SG Leopard 2SG': 'DE Leopard 2A6',
             'SG Bronco 3': 'FR BvS10 VHM', 'SG Bronco 3 Mortar': 'ROC CM-22', 'SG Primus 52': 'DE PzH 2000', 'SG SLWH Pegasus': 'PLA Lynx 66 120 mm Mortar-Howitzer', 'SG SIGMA 155': 'TEST UK Archer', 'SG Jaeger 6': 'TEST CN Robot Wolf',
+            # Korea's toys (tools/pla-specs/pacific_toys_1231.py): without a line here they stood in 1.0.1-dev.10 as an Abrams and an F-16
+            'KR K2 PIP': 'K2 Black Panther', 'KR KF-21EJ': 'KF-21 Block 1',
             'NL AS532U2 Cougar': 'ROC EC225', 'IT Pegaso': 'FR CAESAR v2',
             # Loadouts that are unit rows since 30 Dec 2026 (tools/pla-specs/osama_looks_1230.py) and look like another row of the card
             'PLA ZTZ-99A JD-3 jammer': 'PLA ZTZ-99A', 'PLA ZTZ-99A LSDW': 'PLA ZTZ-99A', 'PLA ZTZ-99A LSDW + GL-6 APS (ZTZ-99B)': 'PLA ZTZ-99A GL-6 APS (ZTZ-99B)',
