@@ -97,7 +97,7 @@ static partial class RankedMenu
             FaUi.Cur=root;float x=0;
             for(int i=0;i<FaUi.Kinds.Length;i++)
             {
-                if(i>0){var d=FaUi.Img(x+gap,(h-dot)/2,dot,dot,new Color(0.78f,0.82f,0.81f));d.sprite=PreviewDots.Picture();x+=2*gap+dot;}
+                if(i>0){var d=FaUi.Img(x+gap,(h-dot)/2,dot,dot,Color.white);d.sprite=PreviewDots.White();x+=2*gap+dot;}
                 x+=FaUi.Tag(x,h/2,i,h);
             }
             root.sizeDelta=new Vector2(x,h);float room=c.Rt.rect.width-20,s=room>50&&x>room?room/x:1;root.localScale=new Vector3(s,s,1);

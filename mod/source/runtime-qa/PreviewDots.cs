@@ -26,7 +26,7 @@ static class PreviewDots
     static bool dotsOff,lockOff;static int logs;static float next;
     static HangarUnitFilter bar;static DeckCreationPopup popup;static RectTransform barLegend,popupLegend;
     static TooltipData gameTip;static bool gameQuiet;static IntPtr tipOwner;   // the game's own CREATE tooltip while ours is shown
-    static Sprite dot;static readonly List<Transform> dots=new();
+    static Sprite dot,white;static readonly List<Transform> dots=new();
     public static void Install(HarmonyLib.Harmony h)
     {
         void Hook(Type t,string method,string after)=>h.Patch(AccessTools.Method(t,method)??throw new MissingMethodException(t.Name+"."+method),postfix:new HarmonyMethod(typeof(PreviewDots),after));
@@ -128,17 +128,18 @@ static class PreviewDots
         var canvas=t.GetComponentInParent<Canvas>();if(canvas==null||t.parent==null)return;
         float have=t.parent.lossyScale.x,want=canvas.rootCanvas.transform.lossyScale.x;if(have>1e-6f&&want>1e-6f&&Mathf.Abs(t.localScale.x-want/have)>1e-3f)t.localScale=Vector3.one*(want/have);
     }
-    internal static Sprite Picture()
+    internal static Sprite Picture()=>FaUi.Alive(dot)?dot:dot=Draw(new Color(0.345f,0.84f,0.41f));
+    internal static Sprite White()=>FaUi.Alive(white)?white:white=Draw(Color.white);   // the same dot in white: a tint on the green one stays green
+    static Sprite Draw(Color fill)
     {
-        if(FaUi.Alive(dot))return dot;
         const int n=64;const float edge=31.5f,ring=9f;   // black outline 2 of 13 units
         var tex=new Texture2D(n,n,TextureFormat.RGBA32,false){hideFlags=HideFlags.DontUnloadUnusedAsset,filterMode=FilterMode.Bilinear,wrapMode=TextureWrapMode.Clamp};
         for(int y=0;y<n;y++)for(int x=0;x<n;x++)
         {
             float d=Mathf.Sqrt((x-31.5f)*(x-31.5f)+(y-31.5f)*(y-31.5f));
-            var c=Color.Lerp(new Color(0.345f,0.84f,0.41f),Color.black,Mathf.Clamp01(d-(edge-ring)+0.5f));c.a=Mathf.Clamp01(edge-d+0.5f);tex.SetPixel(x,y,c);
+            var c=Color.Lerp(fill,Color.black,Mathf.Clamp01(d-(edge-ring)+0.5f));c.a=Mathf.Clamp01(edge-d+0.5f);tex.SetPixel(x,y,c);
         }
-        tex.Apply();dot=Sprite.Create(tex,new Rect(0,0,n,n),new Vector2(0.5f,0.5f));dot.hideFlags=HideFlags.DontUnloadUnusedAsset;return dot;
+        tex.Apply();var s=Sprite.Create(tex,new Rect(0,0,n,n),new Vector2(0.5f,0.5f));s.hideFlags=HideFlags.DontUnloadUnusedAsset;return s;
     }
 
     // ---------- legend
