@@ -1,0 +1,750 @@
+{
+ "UserData/FreedomArrow/Native/PLA/fa_pla_assets_fa_pla_catj5.bundle": {
+  "slug": "catj5",
+  "cards": [
+   "J-5 Drone"
+  ],
+  "source": "a54e893990a134276c7ffe0fa01a15805168f338e1a760424c62ec5a25b5894d",
+  "old": "d6adfdf0e9d7fb8e911dde3489a1e0c7847b83f436bd2c9055a9b76be2a0f6a7",
+  "new": "33b39e70374a2f87bf640b7239087116c5f19ba9f71526d322a8fca7eab8c925",
+  "mb": [
+   6.99,
+   6.65
+  ],
+  "zip_mb": [
+   6.49,
+   6.2
+  ]
+ },
+ "UserData/FreedomArrow/Native/PLA/fa_pla_assets_fa_pla_catj6.bundle": {
+  "slug": "catj6",
+  "cards": [
+   "J-6W Drone"
+  ],
+  "source": "46833d626de9707eae2e69e6d2a714590c8b7601cf7e802d5d3f50a90f609388",
+  "old": "87016ce26344c99f078d4c82a8ee964b3286b51531448ceac89b8de881b9411b",
+  "new": "2a080d96fc3be846bb6b9b702f02594f646dbe0ae883605bcd85cf1ced03a9a1",
+  "mb": [
+   6.96,
+   6.79
+  ],
+  "zip_mb": [
+   6.47,
+   6.33
+  ]
+ },
+ "UserData/FreedomArrow/Native/PLA/fa_pla_assets_fa_pla_catj7.bundle": {
+  "slug": "catj7",
+  "cards": [
+   "J-7IIH"
+  ],
+  "source": "36cd35de6c003359253f21538cb34262aefe7964483fc1cab071ea00e67852b5",
+  "old": "4bb13dce103172a06232a62a220a2ccccb82e0d4afa0e51fdd02ff8b80e7e331",
+  "new": "996feaf84eee2e5c8e5b9e82a947bf219f2999a5ec2371c2972fd3bc7a2632bc",
+  "mb": [
+   10.94,
+   10.74
+  ],
+  "zip_mb": [
+   10.12,
+   9.95
+  ]
+ },
+ "UserData/FreedomArrow/Native/PLA/fa_pla_assets_fa_pla_catjiutianuav.bundle": {
+  "slug": "catjiutianuav",
+  "cards": [
+   "Jiutian UAV"
+  ],
+  "source": "9e154c18e70830a2a24fa00b2a40c63d8cd2d1a2f4ddd500b65dc1d5c1e27f14",
+  "old": "9c0f71e1bb89ea329712629db938c0e48a842ded3fca1b0804c9120705db4b7c",
+  "new": "cd06c9a88ff47c88b4606b66f8b094c96b35c663512323f58850ab9f9e5d983c",
+  "mb": [
+   8.43,
+   8.54
+  ],
+  "zip_mb": [
+   7.88,
+   8.0
+  ]
+ },
+ "UserData/FreedomArrow/Native/PLA/fa_pla_assets_fa_pla_catkq200.bundle": {
+  "slug": "catkq200",
+  "cards": [
+   "KQ-200"
+  ],
+  "source": "c50724c3ef51027e3492d6ead77e723bdff5a2deb3720c63094381c26c2d968c",
+  "old": "9d367ba7ac5e125ac0d97bc30fa4e309172dd78e7b5456afbbd9b93df6da7aeb",
+  "new": "2c3d861880af9ba093e03414cbad95a26b5911be5f6f9cf70ebceef44576a6f7",
+  "mb": [
+   13.42,
+   13.29
+  ],
+  "zip_mb": [
+   12.41,
+   12.34
+  ]
+ },
+ "UserData/FreedomArrow/Native/PLA/fa_pla_assets_fa_pla_catwz7.bundle": {
+  "slug": "catwz7",
+  "cards": [
+   "WZ-7"
+  ],
+  "source": "63a341ec88cc11c8d857ac375c6ec607526c2705bbf344f3f164b4857605b5a5",
+  "old": "7fab51292915ccf6c857569338a748c6cb0bdada0a3949aa31712689faaca7f2",
+  "new": "2712c89497ecadbc2f9707d5393f424198d415a76f53faed3a453db08893ae43",
+  "mb": [
+   7.87,
+   7.89
+  ],
+  "zip_mb": [
+   7.4,
+   7.42
+  ]
+ },
+ "UserData/FreedomArrow/Native/PLA/fa_pla_assets_fa_pla_caty8familysellerpackage.bundle": {
+  "slug": "caty8familysellerpackage",
+  "cards": [
+   "Y-8"
+  ],
+  "source": "973bba404a0c02205d5774a6c039d3e5d301b1a269601d2ff4a6383f13343dd2",
+  "old": "973bba404a0c02205d5774a6c039d3e5d301b1a269601d2ff4a6383f13343dd2",
+  "new": "0f598a8e30d1fc8bf9fc802ef1712faa1d2e0b4e992fc3c74c0d5e64b3bfb0f7",
+  "mb": [
+   9.07,
+   8.88
+  ],
+  "zip_mb": [
+   8.35,
+   8.22
+  ]
+ },
+ "UserData/FreedomArrow/Native/PLA/fa_pla_assets_fa_pla_fh97a.bundle": {
+  "slug": "fh97a",
+  "cards": [
+   "FH-97A"
+  ],
+  "source": "9a8128e0b9c928e2333795ac454960f8f6c5558a35372f37a534661f6cfe751d",
+  "old": "45f6c2eec1f65ccdd96ccea78a50cb0a2a6a44a09961efd4d433822acb9a4721",
+  "new": "afd5533b67823651acd55be9af974559d03b2352ce5d5c3a67b0f55be4df9724",
+  "mb": [
+   3.43,
+   3.43
+  ],
+  "zip_mb": [
+   3.23,
+   3.24
+  ]
+ },
+ "UserData/FreedomArrow/Native/PLA/fa_pla_assets_fa_pla_gj11.bundle": {
+  "slug": "gj11",
+  "cards": [
+   "GJ-11"
+  ],
+  "source": "b56052ded666e85d80f7f0836908ff963968025b168266efa8c40b632611b04c",
+  "old": "b56052ded666e85d80f7f0836908ff963968025b168266efa8c40b632611b04c",
+  "new": "f264a72459a5f6c004ffa9da9eb9e8a87c8ddc73bdbad6a2101060859cb2d835",
+  "mb": [
+   3.95,
+   4.07
+  ],
+  "zip_mb": [
+   3.73,
+   3.82
+  ]
+ },
+ "UserData/FreedomArrow/Native/PLA/fa_pla_assets_fa_pla_h6k.bundle": {
+  "slug": "h6k",
+  "cards": [
+   "H-6K"
+  ],
+  "source": "7710752c390d5db09ab39024a2a70c98efd7f01eb78343425f0882ccab3fd153",
+  "old": "45e744b6afd6d575e2f59ba1cdbac6ea3b0a7526f503f61cdb9fa78343df9276",
+  "new": "6a35c73144bcfa5a3dd5899ceaeeb44502e4be0ca7bccc7f25db3bda5a618bb3",
+  "mb": [
+   10.21,
+   10.23
+  ],
+  "zip_mb": [
+   9.58,
+   9.61
+  ]
+ },
+ "UserData/FreedomArrow/Native/PLA/fa_pla_assets_fa_pla_j10a.bundle": {
+  "slug": "j10a",
+  "cards": [
+   "J-10B"
+  ],
+  "source": "749fc4e7cc25355473f17dc355227205afcfe1e3632548a1db72030efcf538ca",
+  "old": "7549526b95fbd0d426127d6b92df8572786195c39f6327b68e22c9e2cd7ad883",
+  "new": "2aafc748e01c2eb8d75fbecb28190ed3f5f44978aac653c90e2429313582519e",
+  "mb": [
+   11.43,
+   11.54
+  ],
+  "zip_mb": [
+   10.61,
+   10.71
+  ]
+ },
+ "UserData/FreedomArrow/Native/PLA/fa_pla_assets_fa_pla_j10c.bundle": {
+  "slug": "j10c",
+  "cards": [
+   "J-10C"
+  ],
+  "source": "370bdb4d4c381e29ee8299bdee8601980e42a75d9b64773694232d9aae67138f",
+  "old": "92e1e9f717f3617d4e15a571fefbf7a09bad21bcec5969c64d16c525dde52925",
+  "new": "42dc78e690a1f46bb82a4b095e2f095d1e022c84ab9d5b18ba095051e335c3ff",
+  "mb": [
+   11.53,
+   11.63
+  ],
+  "zip_mb": [
+   10.71,
+   10.8
+  ]
+ },
+ "UserData/FreedomArrow/Native/PLA/fa_pla_assets_fa_pla_j11b.bundle": {
+  "slug": "j11b",
+  "cards": [
+   "J-11BS"
+  ],
+  "source": "94238e883f46aca68fddd5e08b68fdfae2a0df33d540e2a315c79b4f9b91ef34",
+  "old": "b47dffde262aebbf0bbede0e2d20cf6cb73fc5d4b6706c16d353444f2a75c014",
+  "new": "e9f86e269c967859742f707113b4074c544900c2cd6484c577298204c168f608",
+  "mb": [
+   7.68,
+   7.62
+  ],
+  "zip_mb": [
+   7.2,
+   7.14
+  ]
+ },
+ "UserData/FreedomArrow/Native/PLA/fa_pla_assets_fa_pla_j11bhg.bundle": {
+  "slug": "j11bhg",
+  "cards": [
+   "J-11BHG"
+  ],
+  "source": "c3e0282cc870dd9e1828dfe37d5bdad33cfd95b06264303904841432a2d33f9b",
+  "old": "d7b7666522dbfc8501d4afd486179b7edffb94c909786c0b7bd18d01a1bc4c2a",
+  "new": "ad8e061326c5188f61335bf88dcd21c85632e10d65dfc798ffbe90a2fc66981a",
+  "mb": [
+   7.68,
+   7.62
+  ],
+  "zip_mb": [
+   7.2,
+   7.15
+  ]
+ },
+ "UserData/FreedomArrow/Native/PLA/fa_pla_assets_fa_pla_j11d.bundle": {
+  "slug": "j11d",
+  "cards": [
+   "J-11D"
+  ],
+  "source": "02d315f4dc8302237b069918cf277b9abfec1abeee8475d19796130688da0802",
+  "old": "454c680a60dbfa1398be628ad0c02522e7b36b7bbdac07f9f764133c6c4b9029",
+  "new": "e5dd387dbc187efa8274583b71ce695ae1a63a2ec1a42f73db2cfc719df5f429",
+  "mb": [
+   7.79,
+   8.01
+  ],
+  "zip_mb": [
+   7.3,
+   7.48
+  ]
+ },
+ "UserData/FreedomArrow/Native/PLA/fa_pla_assets_fa_pla_j15.bundle": {
+  "slug": "j15",
+  "cards": [
+   "J-15"
+  ],
+  "source": "81afdbfe806beb1f42f2b87d95d115cb7bc4bc8baaeb6453c70a6c239b38093f",
+  "old": "6b546b32011375f0f378002aeb2ccc497fe748f969d0a059a3a32caa3591ec2a",
+  "new": "890da5d368dbd32564f244d3b3b8d435cb2942e8a599e988b1a93c91b36b936b",
+  "mb": [
+   8.32,
+   8.25
+  ],
+  "zip_mb": [
+   7.81,
+   7.75
+  ]
+ },
+ "UserData/FreedomArrow/Native/PLA/fa_pla_assets_fa_pla_j15d.bundle": {
+  "slug": "j15d",
+  "cards": [
+   "J-15D"
+  ],
+  "source": "072c6278b44f344a4af2676a5dcf3a8bd4b5aafc06c9a85f61fa7c6f5e259c33",
+  "old": "e8726c5d588c5e7258f9e623a932e5cd5e5bba05919155bdbe7fc420d779cbe8",
+  "new": "f64780097779b6f038735a4cdb23cd340392f16231a00a307905684b8207bb73",
+  "mb": [
+   12.56,
+   12.72
+  ],
+  "zip_mb": [
+   11.71,
+   11.87
+  ]
+ },
+ "UserData/FreedomArrow/Native/PLA/fa_pla_assets_fa_pla_j16.bundle": {
+  "slug": "j16",
+  "cards": [
+   "J-16"
+  ],
+  "source": "199fc36d491ac8ec1dcac4bbb2b577063104736e6058614043e520951c675436",
+  "old": "3462633532d6bc3534e776344dc059d4aeed2d5fc4f2ea1546ef22e176c4a550",
+  "new": "f2850f200405f1240ff3de398d59a9f01862ac62e75468e5945ddd7b5e0e27a4",
+  "mb": [
+   7.69,
+   7.6
+  ],
+  "zip_mb": [
+   7.21,
+   7.13
+  ]
+ },
+ "UserData/FreedomArrow/Native/PLA/fa_pla_assets_fa_pla_j16d.bundle": {
+  "slug": "j16d",
+  "cards": [
+   "J-16D"
+  ],
+  "source": "d2cc5748d37bedc37491ad5fab51192516747c150a59c4e589883737aef5f3ea",
+  "old": "ca5b2b559b777941861ebd681f9840e4ae3df0e54755227eedf77bbc8368da20",
+  "new": "411bfc09e1b418da42b334bf714c1192121216a31886d70d41b1574e668e052f",
+  "mb": [
+   7.78,
+   7.98
+  ],
+  "zip_mb": [
+   7.29,
+   7.46
+  ]
+ },
+ "UserData/FreedomArrow/Native/PLA/fa_pla_assets_fa_pla_j20.bundle": {
+  "slug": "j20",
+  "cards": [
+   "J-20"
+  ],
+  "source": "9b520a47b1d40cf8a430af2845b565bf8d5bdabc8cecb0352d5970c3336e760e",
+  "old": "6312b8138c7021e75338f416ca3be0ee3c90b846acd798736af001413a780113",
+  "new": "070a0037d9a769e377ba77d50541d016b08e3f5a627fc15d06739cb5dd80f214",
+  "mb": [
+   11.13,
+   11.33
+  ],
+  "zip_mb": [
+   10.3,
+   10.49
+  ]
+ },
+ "UserData/FreedomArrow/Native/PLA/fa_pla_assets_fa_pla_j20s.bundle": {
+  "slug": "j20s",
+  "cards": [
+   "J-20S"
+  ],
+  "source": "eab335cf1fe37a21fecee4bc24a5cb0984dc0cc34a05eeef71d6efbea5e5d759",
+  "old": "30a6ed7ab9422d37560a926b2af53a1cff0ec79d90442a56c0385c5505417bfb",
+  "new": "061f0f3ab83c03889c1cf3d772cc3e2b1a5adbb1ae68198a420aace675a9c93f",
+  "mb": [
+   13.73,
+   13.56
+  ],
+  "zip_mb": [
+   12.73,
+   12.61
+  ]
+ },
+ "UserData/FreedomArrow/Native/PLA/fa_pla_assets_fa_pla_j31.bundle": {
+  "slug": "j31",
+  "cards": [
+   "J-31"
+  ],
+  "source": "51e48061b0080a91c92d9334f337cea9549a8596d1f0a0f9755c601c95e42509",
+  "old": "e2b6b14387fb77f272d9f193ef63238fb33459bd620435a803d1e232090deeef",
+  "new": "9c99a16932dc776eb36bd854801999384c85a05b164f10e33b535a1f6221e5a7",
+  "mb": [
+   7.9,
+   7.92
+  ],
+  "zip_mb": [
+   7.36,
+   7.39
+  ]
+ },
+ "UserData/FreedomArrow/Native/PLA/fa_pla_assets_fa_pla_j35.bundle": {
+  "slug": "j35",
+  "cards": [
+   "J-35"
+  ],
+  "source": "29f1c00554e500131777c66e70a344e06bb2e18798b143007976515a4c72d661",
+  "old": "350e9831f4c28d27ac00982841ab0d630b859d08f167777c78b86f7ce022d3a0",
+  "new": "afbcfb665ba2817f551ab0e21cb55ac9d3dcdb18e8ac32cf37364afa86b5e89b",
+  "mb": [
+   10.98,
+   11.14
+  ],
+  "zip_mb": [
+   10.14,
+   10.29
+  ]
+ },
+ "UserData/FreedomArrow/Native/PLA/fa_pla_assets_fa_pla_j36.bundle": {
+  "slug": "j36",
+  "cards": [
+   "J-36"
+  ],
+  "source": "f43998197d47fd98587b64148947a6bca0ec79eeebb7f6eb02b1379ed40da1ab",
+  "old": "5dbca51fb01a95ca9ffca1da9909308f2473cbd3af314da8336e67f3a798c021",
+  "new": "8fceb7dbb6db5bc6cdd4e6a6a5f34d1d7c606be02d3299962c5314ab16555e78",
+  "mb": [
+   11.09,
+   11.15
+  ],
+  "zip_mb": [
+   10.23,
+   10.32
+  ]
+ },
+ "UserData/FreedomArrow/Native/PLA/fa_pla_assets_fa_pla_j50.bundle": {
+  "slug": "j50",
+  "cards": [
+   "J-50"
+  ],
+  "source": "a526314fc06cbc12a3729040bfad39d94152b59f6b1b8a19889cf13a1bc9fb91",
+  "old": "3248d00b40342f5b6a70ea1974705b2db1047a15012e013878e31fd71332d6e7",
+  "new": "412bf6870f2522aaa136cb48dbba1f9e7ebe8ae3558148a11f0e8c6d5c2e7ba6",
+  "mb": [
+   10.64,
+   10.78
+  ],
+  "zip_mb": [
+   9.86,
+   9.99
+  ]
+ },
+ "UserData/FreedomArrow/Native/PLA/fa_pla_assets_fa_pla_j8.bundle": {
+  "slug": "j8",
+  "cards": [
+   "J-8D"
+  ],
+  "source": "395a66616d2d1073961d23653c4547b27374dcb1295df1d5848c5329ca53411d",
+  "old": "b4b8d89bbe9abd8eedae342094d29ac9f88bcf832e73ccb7899afc9862ca80bb",
+  "new": "774d4a8b72e7702f19946b6091c21ee11e4d3bcd0f1241cef1b0b60b7392d5bc",
+  "mb": [
+   8.6,
+   8.2
+  ],
+  "zip_mb": [
+   7.89,
+   7.57
+  ]
+ },
+ "UserData/FreedomArrow/Native/PLA/fa_pla_assets_fa_pla_md22.bundle": {
+  "slug": "md22",
+  "cards": [
+   "MD-22"
+  ],
+  "source": "810721281ab52e4852496399bc75054954cf0f03dc020492c986dcc38d38f814",
+  "old": "c88e2ca0df8774131d572d928a6f5046a1fdfbad1e8d7c64d523a07ab50fbed9",
+  "new": "68e343934463a9a11193ffd4751a2c2e60081bf795b84247bfbc610513244f04",
+  "mb": [
+   6.89,
+   7.15
+  ],
+  "zip_mb": [
+   6.51,
+   6.74
+  ]
+ },
+ "UserData/FreedomArrow/Native/PLA/fa_pla_assets_fa_pla_su30mkk.bundle": {
+  "slug": "su30mkk",
+  "cards": [
+   "Su-30MKK"
+  ],
+  "source": "9800f9390530f990bd684d744df008f88d4a1cedee205dc6e272460f00af09d2",
+  "old": "27d0a691a2befd17817275fee15fbe009993220a939e73a41039d9fe7ac99172",
+  "new": "31f95e91b1cafc6c8b1c63014eae53668f4595ae6bf335402a2c4e737fb14c0a",
+  "mb": [
+   7.69,
+   7.6
+  ],
+  "zip_mb": [
+   7.2,
+   7.13
+  ]
+ },
+ "UserData/FreedomArrow/Native/PLA/fa_pla_assets_fa_pla_wingloong.bundle": {
+  "slug": "wingloong",
+  "cards": [
+   "Wing Loong"
+  ],
+  "source": "959b11848bc57c333fb5afa9d9af97a42bda2a40a9dedac9e5b92f32a63cc312",
+  "old": "ec6ba095d8c94c156c7934d408179d2cf025433bddcea93091c04b593984f026",
+  "new": "3a90a92ff0c05578e2d8fc0c401a956bf7fa2c4a3bde91fcdf21ad71e98536d8",
+  "mb": [
+   6.3,
+   6.38
+  ],
+  "zip_mb": [
+   5.83,
+   5.89
+  ]
+ },
+ "UserData/FreedomArrow/Native/PLA/fa_pla_assets_fa_pla_wz8.bundle": {
+  "slug": "wz8",
+  "cards": [
+   "WZ-8"
+  ],
+  "source": "1d0e4d0bc8706dbf209c56236c13e3a65f9017fdb26670568f1a81334b808c72",
+  "old": "970a0f2d061a41b3c1c53bb3a47dca8a247cc6dda0140902502de9d6f6b48803",
+  "new": "d579283efa433cd5fcb20644b97f91737216b3e0af197773d0c3d4cd901ba45d",
+  "mb": [
+   7.07,
+   7.22
+  ],
+  "zip_mb": [
+   6.65,
+   6.78
+  ]
+ },
+ "UserData/FreedomArrow/Native/USRU/fa_usru_assets_fa_usru_f15sesilenteagle.bundle": {
+  "slug": "f15sesilenteagle",
+  "cards": [
+   "F-15SE Silent Eagle"
+  ],
+  "source": "41b6301186749db0f3b87ad653668282883f8b3d3c449392aae9b6e103bc5181",
+  "old": "842212aa62c924748d33f07385630a5120b8014c3bc71d8f7378c70bc587dfa3",
+  "new": "2dc7e0d9c61cecedf3c594c6725c764121cfa6cc79bf9d2889293789bba4abc7",
+  "mb": [
+   18.65,
+   16.74
+  ],
+  "zip_mb": [
+   16.76,
+   15.13
+  ]
+ },
+ "UserData/FreedomArrow/Native/USRU/fa_usru_assets_fa_usru_f21supertomcat.bundle": {
+  "slug": "f21supertomcat",
+  "cards": [
+   "F-21 Super Tomcat"
+  ],
+  "source": "02910d55fae69825ff738c440d573d9b187fdeb64333c7e230f4fc4e6a000fed",
+  "old": "3ce863a87ad40982783ffb0138269ebe50fddc9d218b596de1465291325c5eff",
+  "new": "f7a0902b0eb2e47bb17273196408b80a9590589a82f3082e15742ccb11c95af1",
+  "mb": [
+   9.88,
+   9.37
+  ],
+  "zip_mb": [
+   9.02,
+   8.58
+  ]
+ },
+ "UserData/FreedomArrow/Native/USRU/fa_usru_assets_fa_usru_f2a.bundle": {
+  "slug": "f2a",
+  "cards": [
+   "F-2A"
+  ],
+  "source": "4359897d0258935570c3950d5fe7a04128384597494e417df71e9cf0a49a2186",
+  "old": "7d02d7796b3be881019effec737e765b806ac8bb29f0ae307088f96e83e93816",
+  "new": "f9788aafd532f1be06104b6d06042fc9566c9bd3ff4d416f685a9fa5ca462e6d",
+  "mb": [
+   9.64,
+   8.64
+  ],
+  "zip_mb": [
+   8.84,
+   8.01
+  ]
+ },
+ "UserData/FreedomArrow/Native/USRU/fa_usru_assets_fa_usru_f35brokn.bundle": {
+  "slug": "f35brokn",
+  "cards": [
+   "F-35B (ROKN)"
+  ],
+  "source": "84f29cfa6d4f20e5e5eab3fe064dbb4f2dbd073e9524299b6e35dbcad6f432ba",
+  "old": "ecf2839e7918eb9394c8eb4ac04dd8e4cb448e5b028885e7ae14acc2a227f970",
+  "new": "db24ac64422efa08513c958e7e93782f6dbfa58bff4de029b56a2b62aeccae09",
+  "mb": [
+   12.1,
+   10.77
+  ],
+  "zip_mb": [
+   11.0,
+   9.89
+  ]
+ },
+ "UserData/FreedomArrow/Native/USRU/fa_usru_assets_fa_usru_faea18ggrowler.bundle": {
+  "slug": "faea18ggrowler",
+  "cards": [
+   "EA-18G Growler"
+  ],
+  "source": "fede3ca3f40189fc013e1dfc1e8536c5176e80443bc04b221b018aad5bb9e01f",
+  "old": "740464f599c73cf778ea1a9ad067a26175b5445df17e750dd4d4a38be5f1a9a5",
+  "new": "52b212c3eea89c300560c905b01651826b67c9fe48d235a4f592bfd40251068a",
+  "mb": [
+   18.02,
+   16.6
+  ],
+  "zip_mb": [
+   16.66,
+   15.46
+  ]
+ },
+ "UserData/FreedomArrow/Native/USRU/fa_usru_assets_fa_usru_faf35c.bundle": {
+  "slug": "faf35c",
+  "cards": [
+   "F-35C"
+  ],
+  "source": "fd583eb6f57f0258273a7b697dca04a49f1d3c29ff2db8bd622977f40afed8c1",
+  "old": "b373d10312eceea7ee9c50ba9ad9afc779d6a2405c2836f76ab33b1a636408f9",
+  "new": "095ba047037abbda8536b73b1f69f0fca59578df8b93e635ab8ab8f2c079b32a",
+  "mb": [
+   15.52,
+   14.01
+  ],
+  "zip_mb": [
+   14.17,
+   12.89
+  ]
+ },
+ "UserData/FreedomArrow/Native/USRU/fa_usru_assets_fa_usru_frmirage2000drmv.bundle": {
+  "slug": "frmirage2000drmv",
+  "cards": [
+   "Mirage 2000D RMV"
+  ],
+  "source": "916464639a2642063bd66e833a2d3e1616611b23294bfadf5d799edc5d8c6af7",
+  "old": "5632abe50060de707cebfcd0deaf835e8aaf0bb4d6af2057ae991184e37465d1",
+  "new": "770045865773e2a02c86fc4e0a06b7acd09a317184109ef566b7dc7aa1462ebc",
+  "mb": [
+   9.12,
+   8.59
+  ],
+  "zip_mb": [
+   8.37,
+   7.92
+  ]
+ },
+ "UserData/FreedomArrow/Native/USRU/fa_usru_assets_fa_usru_kf21block1.bundle": {
+  "slug": "kf21block1",
+  "cards": [
+   "KF-21 Block 1"
+  ],
+  "source": "2da4beb50fb716b900d63bb7c5b6776345c84fbb1a93be5cda999023f320dcc6",
+  "old": "5c424369353665f590c7a09b69672f2df1b3e10bc90fa5b0a768949e78b4bc66",
+  "new": "40783af19e09f429812aa6238c12a6a7b07edf29593ffb293a6fce92d4a0613c",
+  "mb": [
+   9.46,
+   9.2
+  ],
+  "zip_mb": [
+   8.82,
+   8.6
+  ]
+ },
+ "UserData/FreedomArrow/Native/USRU/fa_usru_assets_fa_usru_kf21boramae.bundle": {
+  "slug": "kf21boramae",
+  "cards": [
+   "KF-21 Boramae"
+  ],
+  "source": "7212ed27f646fed13f5b00bdd1f7968a7346378fe037648246ef82146cd92b68",
+  "old": "636387e62452eddc4a1a4980a360386fbb968ccb7d41772c760886eb91e8656b",
+  "new": "ceb925ec1f8019bf39e482e7d4583bacf3f93d33bee3cbd0340df84026c8a91e",
+  "mb": [
+   12.85,
+   10.51
+  ],
+  "zip_mb": [
+   11.66,
+   9.69
+  ]
+ },
+ "UserData/FreedomArrow/Native/USRU/fa_usru_assets_fa_usru_su47berkut.bundle": {
+  "slug": "su47berkut",
+  "cards": [
+   "Su-47 Berkut"
+  ],
+  "source": "82f6eb7e9e697c2d549c5ae91def1662ab981abaa2ed149d3c1a5755631103ec",
+  "old": "079d55851cb52e6aca04973108702ad8237fd8d5a46fa33be17b902e94dda53a",
+  "new": "13801395b664bbf9f986575064db275838c6b89005afce98aba3694fa6a15f4b",
+  "mb": [
+   12.28,
+   10.98
+  ],
+  "zip_mb": [
+   11.23,
+   10.15
+  ]
+ },
+ "UserData/FreedomArrow/Native/USRU/fa_usru_assets_fa_usru_su75checkmate.bundle": {
+  "slug": "su75checkmate",
+  "cards": [
+   "Su-75 Checkmate"
+  ],
+  "source": "61382c72bd8d29c97ede3517d50d7a556fe846ad28f507e747f4f6b9e3a30194",
+  "old": "cc13eac59978ced67d4e02020d05b76fea54d061940f0efd22cb154fa95372f3",
+  "new": "b97a170b2288e135976218c79aff24fb8949ca5798437c954ac70d77c69a7b03",
+  "mb": [
+   8.52,
+   8.62
+  ],
+  "zip_mb": [
+   7.99,
+   8.08
+  ]
+ },
+ "UserData/FreedomArrow/Native/USRU/fa_usru_assets_fa_usru_usxq58avalkyrie.bundle": {
+  "slug": "usxq58avalkyrie",
+  "cards": [
+   "XQ-58A Valkyrie"
+  ],
+  "source": "7c7db5d88a3b71ed4b7aa4c7a0ddc2894e071a0be72f10d9a696be52fb21206e",
+  "old": "8957a8c1da50e30c057fda0169898126505fc320e3747229242efbef083bf8be",
+  "new": "f2853962d05fcb5917c226fc0290414d278e980f101f12d130769d2b01acb9ea",
+  "mb": [
+   1.39,
+   1.62
+  ],
+  "zip_mb": [
+   1.27,
+   1.46
+  ]
+ },
+ "UserData/FreedomArrow/Native/USRU/fa_usru_assets_fa_usru_x47b.bundle": {
+  "slug": "x47b",
+  "cards": [
+   "X-47B"
+  ],
+  "source": "bb4096abaf2598ec74a9023b8d2ba15a8f51329239a71c5194848252abbbfef1",
+  "old": "c6cfa49888adde4dcfd50e64ebd564b3214cc39875a2b7dff722be2dbe1ef701",
+  "new": "31e55d1a0b1bd94b8003ad58cbb74cc1a031d3ee0277299f8fc6cb5299c7abcd",
+  "mb": [
+   6.94,
+   6.84
+  ],
+  "zip_mb": [
+   6.54,
+   6.46
+  ]
+ },
+ "UserData/FreedomArrow/Native/USRU/fa_usru_assets_fa_usru_yf23blackwidowii.bundle": {
+  "slug": "yf23blackwidowii",
+  "cards": [
+   "YF-23 Black Widow II"
+  ],
+  "source": "b0187ad0cf5c3b751892c54c72317ffd562df6b4fff046908e3cbd9d0f6e4f4d",
+  "old": "eebed7d4cd2b0f7769c18ce804273ba7d6ff457c7617df48ce6d42b8b5e00001",
+  "new": "464b515b6b4339580a114225612e22ba72733aebc02610891f388a71b03f9b8c",
+  "mb": [
+   6.22,
+   6.33
+  ],
+  "zip_mb": [
+   5.84,
+   5.95
+  ]
+ }
+}
