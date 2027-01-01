@@ -548,6 +548,48 @@
 "US_PATRIOT_PAC3-Label"
 ],
 [
+"FR Gazelle",
+"Gazelle SA 342M",
+"HOLD",
+"US_MH6-Label",
+"US_MH6-Label"
+],
+[
+"UK Gazelle",
+"Gazelle AH.1",
+"HOLD",
+"US_MH6-Label",
+"US_MH6-Label"
+],
+[
+"DE H145M LKH",
+"H145M LKH",
+"HOLD",
+"US_MH6-Label",
+"US_MH6-Label"
+],
+[
+"DE H145M SOF",
+"H145M LUH SOF",
+"HOLD",
+"US_MH6-Label",
+"US_MH6-Label"
+],
+[
+"IT A109 EOA",
+"A109 EOA",
+"HOLD",
+"US_MH6-Label",
+"US_MH6-Label"
+],
+[
+"DE M113 Panzermorser",
+"M113 Panzermörser",
+"KEEP",
+"DLC2_M113_PANZERMORSER-label",
+"DLC2_M113_PANZERMORSER-label"
+],
+[
 "IT HIMARS",
 "HIMARS",
 "KEEP",

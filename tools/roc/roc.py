@@ -1299,7 +1299,7 @@ VEH = {
                                                            'ShortGroundAttackBurst': 20, 'NormalGroundAttackBurst': 40, 'LongGroundAttackBurst': 60}},
                              # Tim Gery 3 Dec 20:0x (#roc): the 27x 180mm option renamed the card "M270A1 ATACMS" (the M270A1 ATACMS option's
                              # ReplaceUnitName); "change it back to Thunderbolt-2000": no rename (None, as on 1858 vanilla options).
-                             'option_set': {'27x 180mm HE': {'ReplaceUnitName': None}}},
+                             'option_set': {'27x 180mm HE': {'ReplaceUnitName': None, 'OptionPicture': 'MLRS_HE'}}},
     # Shawn 27 Nov 19:0x: "数据参考PT-76主炮的数据" - the gun is a copy of the PT-76 D-56TS 76mm (weapon 321) and fires the PT-76's own rows
     # (76mm HEAT / 76mm HE, shared, not copied); was a 105mm M68E1 copy with renamed rounds.
     # Tim Gery 4 Dec 00:3x (#roc): "M41D Main Gun: Firing While Moving Prohibited" (own M32K1 copy; the PT-76 donor row 321 is untouched).

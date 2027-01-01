@@ -17,7 +17,7 @@ import k200_mortar_0101
 import pacific_toys_1231
 import singapore_1231
 import own_rig_test_1231
-import pacific_union_1230, osama_heavy_aa_0101, osama_sensor_cards_0101
+import pacific_union_1230, osama_heavy_aa_0101, osama_sensor_cards_0101, osama_faction_cards_0101
 import roc_hook
 from unit_status import DEV_ONLY, NAME_TAG, is_dev_only
 
@@ -28,7 +28,7 @@ def test_units(t):
 
 def apply(t, g, ok, rec, version):
     U = t['Units']
-    names = {u.get('Name') for u in U.values() if u} | set(pacific_union_1230.VEHICLES) | set(pacific_union_1230.LATER) | set(pacific_infantry_1230.S) | set(pacific_infantry_1230.LATER) | set(pacific_infantry_1230.LATEST) | set(pacific_union_1230.MORE) | set(osama_heavy_aa_0101.CARDS) | set(osama_sensor_cards_0101.CARDS) | set(own_rig_test_1231.ROWS) | {osama_navy_seals_1231.NAME} | pacific_toys_1231.NAMES | singapore_1231.NAMES | set(k200_mortar_0101.CARDS)   # those are made after this section, and in dev builds only
+    names = {u.get('Name') for u in U.values() if u} | set(pacific_union_1230.VEHICLES) | set(pacific_union_1230.LATER) | set(pacific_infantry_1230.S) | set(pacific_infantry_1230.LATER) | set(pacific_infantry_1230.LATEST) | set(pacific_union_1230.MORE) | set(osama_heavy_aa_0101.CARDS) | set(osama_sensor_cards_0101.CARDS) | osama_faction_cards_0101.NAMES | set(own_rig_test_1231.ROWS) | {osama_navy_seals_1231.NAME} | pacific_toys_1231.NAMES | singapore_1231.NAMES | set(k200_mortar_0101.CARDS)   # those are made after this section, and in dev builds only
     ok(not (DEV_ONLY - names), ('dev-only-units.json names a unit that does not exist', sorted(DEV_ONLY - names)[:10]))
     tests = test_units(t)
     SA, TA = t['SpecializationAvailabilitiesJson'], t['TransportAvailabilitiesJson']

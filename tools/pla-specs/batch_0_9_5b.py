@@ -1874,6 +1874,11 @@ import osama_heavy_aa_0101
 with g.scope('ukone'):print('HEAVY AA 0101',json.dumps(osama_heavy_aa_0101.apply(t,g,ok,rec,_d),ensure_ascii=False))
 import osama_sensor_cards_0101
 with g.scope('ukone'):print('SENSOR CARDS 0101',json.dumps(osama_sensor_cards_0101.apply(t,g,ok,rec,_d),ensure_ascii=False))
+import osama_faction_cards_0101
+with g.scope('ukone'):print('FACTION CARDS 0101',json.dumps(osama_faction_cards_0101.apply(t,g,ok,rec,_d),ensure_ascii=False))
+import osama_aacv_ride_0101   # CM-34 AACV: transport of the ROC AA Team only (Osama 1 Jan 2027, Virgil V891)
+if _d:
+    with g.scope('ukone'):print('AACV RIDE 0101',json.dumps(osama_aacv_ride_0101.apply(t,g,ok,rec),ensure_ascii=False))
 _old=squad_reload['squads'];squad_reload=unit_standards.check(t,ok,rec);_pu={str(v['unit']) for v in (rec.get('pacific_infantry_1230') or {}).values()}
 ok(all(squad_reload['squads'].get(k)==v for k,v in _old.items()) and all(k.split(':')[-1] in _pu or k.split(':')[0] in _pu for k in set(squad_reload['squads'])-set(_old)),('only the new squads get a reload row',sorted(set(squad_reload['squads'])-set(_old))))
 print('PF-98 LABELS 1229: at the end',json.dumps(osama_pf98_labels_1229.verify(t,ok,rec),ensure_ascii=False))
