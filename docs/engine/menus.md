@@ -67,6 +67,16 @@ Lateralus: "add "invite to lobby" button to WHO IS ONLINE page, for the multipla
 - **Needs:** a hub with `InviteToLobby`. With an older hub the sender sees "The invite was not sent".
 - Log: `FREEDOM_ARROW_LOBBY_INVITE`. No Harmony hook: our handler goes into ArrowQueue's connection (`HubLink._on`). Not seen in the game yet. Open: whether the game gives its invite to a player who is not the host.
 
+## Mod server card with one row per kind of game (31 Dec 2026)
+
+Lateralus: "more detailed showing status for different types of game modes", then "yeah go with C, and gold is good for ranked".
+
+- **The card:** `ModServerModes.cs`. RANKED (gold), PvP, LLM AI, FREEDOM ARROW AI, each with a short state and a button. JOIN (green) when a lobby is open, else PLAY. RANKED opens the Ranked page; PvP and FREEDOM ARROW AI open the Multiplayer page with only that kind listed (not saved as the player's filter); LLM AI opens the DeepSeek pop-up, or the Multiplayer page while in a lobby.
+- **Made of:** a panel of 488 x 200 on ArrowQueue's card, whose own parts are switched off. Without a connection it shows the reason. The first error brings the old card back.
+- **Numbers:** hub `ModeStatus` every 5 s (`hub/Modes.cs`). "Open" = in the list, a slot free, the player's build, not his own. "Running" comes from what each client reports (`ReportMode`: kind and lobby id); players on an older build count only in the totals at the top.
+- **The right column of the Home page** (1080 units high, measured 27 Nov 2026 on Osama's PC): Server Status y 128, News y 280 (405 high), `DLCButton` y 722 (150 high, only for players without the free Baltic DLC). They have no layout group. Up to 1.0.0 the news was pushed down by the card and overlapped the DLC box. Now each frame the news is kept under the panel and the DLC box under the news; the column ends at 1037.
+- Test: `ranked-test/ms1.py`, 11 checks. Not seen in the game yet.
+
 ## Private lobbies and Steam's Join Game (31 Dec 2026)
 
 Lateralus: "I want to add another checkbox in lobbies for "allow friends to join off steam", which should be greyed out unless the "show in lobby list" is turned OFF. It should be turned on by default as well, even in private lobbies."
@@ -182,3 +192,4 @@ Lateralus: "Yes if its an easy fix".
 - 2027-01-01 01:25 PST (America/Los_Angeles) — Mod Lobbies is the Multiplayer page: one list with filters, coloured kinds; invite to lobby (Lateralus).
 - 2027-01-01 01:34 PST (America/Los_Angeles) — DeepSeek card opens a pop-up to create or join a lobby; the box is called "Show in lobby list" (Lateralus).
 - 2027-01-01 01:47 PST (America/Los_Angeles) — PUBLIC and PRIVATE create buttons; box "Allow friends to join off Steam" (Lateralus).
+- 2027-01-01 01:56 PST (America/Los_Angeles) — Mod server card with one row per kind of game; news and DLC box under it (Lateralus).

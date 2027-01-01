@@ -36,10 +36,11 @@ static class ModLobbiesPage
         }
     }
     static readonly string[] keys={"pvp","llm","fa"};
-    static bool Listed(int k)=>!(Hidden.Value??"").Split(',').Contains(keys[k]);
+    static int only=-1;   // opened from a row of the Mod server card: only that kind, until a filter is clicked or the page closes; not saved
+    static bool Listed(int k)=>only>=0?k==only:!(Hidden.Value??"").Split(',').Contains(keys[k]);
     static void SetListed(Func<int,bool> on)
     {
-        Hidden.Value=string.Join(",",Enumerable.Range(0,3).Where(k=>!on(k)).Select(k=>keys[k]));scroll=0;sig="";
+        Hidden.Value=string.Join(",",Enumerable.Range(0,3).Where(k=>!on(k)).Select(k=>keys[k]));only=-1;scroll=0;sig="";
         MenuNav.State($"Multiplayer page filters: hidden '{Hidden.Value}'");
         try{cfg.SaveToFile(false);}catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_MOD_LOBBIES filters not saved: "+e.Message);}
     }
@@ -75,7 +76,7 @@ static class ModLobbiesPage
             if(def!=null)h.Patch(def,postfix:new HarmonyMethod(typeof(ModLobbiesPage),nameof(DefaultPost)));
             MenuNav.Health("mod_lobbies_create_kinds",sup!=null&&def!=null,sup!=null&&def!=null?"ArrowQueue Game.SupportedScenarios + Game.DefaultMap hooked (hidden PvE maps left out while creating)":"ArrowQueue Game.SupportedScenarios or DefaultMap not found: the create map list also shows the hidden PvE maps");
         }
-        Page.OnHidden=_=>{TopPanel(false);tab=TabLobbies;scroll=0;RankedMenu.HideSearch(Page.Keep);};
+        Page.OnHidden=_=>{TopPanel(false);tab=TabLobbies;only=-1;scroll=0;RankedMenu.HideSearch(Page.Keep);};
         MenuNav.Health("mod_lobbies_page",Ready,Ready?"ArrowQueue data layer found":"missing "+string.Join(", ",missing));
     }
 
@@ -88,11 +89,12 @@ static class ModLobbiesPage
     static string Compat(){try{return mCompat.Invoke(null,null) as string??"";}catch{return "";}}
     static long LobbyId(){try{GameServices.TryGetService<Il2CppBrokenArrow.Client.Ecs.GNetwork.Services.Lobby.NetworkLobbyService>(out var l,false);return l?.LobbyId??0;}catch{return 0;}}
 
+    public static void OpenKind(int kind){if(Open("the Mod server card")){only=kind;sig="";}}
     public static bool Open(string from)
     {
         if(!Ready)return false;
         if(!Page.Show())return false;
-        tab=TabLobbies;scroll=0;sig="";nextFetch=nextOnline=0;lobbyAtOpen=LobbyId();
+        tab=TabLobbies;only=-1;scroll=0;sig="";nextFetch=nextOnline=0;lobbyAtOpen=LobbyId();
         try{mHello.Invoke(null,null);}catch{}
         MenuNav.State($"Mod Lobbies opened from {from} (in a lobby: {lobbyAtOpen!=0})");
         return true;
@@ -129,7 +131,7 @@ static class ModLobbiesPage
         string lob=string.Join(";",rows.Select(r=>S(r,"lobbyId")+S(r,"count")+S(r,"size")+S(r,"state")+S(r,"scenario")+B(r,"sameBuild")+B(r,"full")+B(r,"watchable")));
         string ppl=people?RankedMenu.OnlineSig():"";
         float at=Get(fLobbiesAt) is float f?f:0;
-        return $"{tab}|{scroll}|{Hidden.Value}|{TopPanelLine()}|{lob}|{ppl}|{I(ol,"total")}|{I(ol,"sameBuild")}|{Get(fLobbiesError)}|{Is(pLive)}|{Is(pInGroup)}|{Is(pFollowing)}|{(int)((now-at)/5)}|{LobbyId()!=0}|{FaUi.Chinese()}";
+        return $"{tab}|{scroll}|{Hidden.Value}|{only}|{TopPanelLine()}|{lob}|{ppl}|{I(ol,"total")}|{I(ol,"sameBuild")}|{Get(fLobbiesError)}|{Is(pLive)}|{Is(pInGroup)}|{Is(pFollowing)}|{(int)((now-at)/5)}|{LobbyId()!=0}|{FaUi.Chinese()}";
     }
 
     const int RowsShown=11;const float RowH=56,LeftW=420,RX=470,RW=1130;
@@ -282,8 +284,9 @@ static class ModLobbiesPage
         if(rows.Length==0)
         {
             FaUi.Txt(RX,180,RW,60,all.Length==0?T("No lobbies yet. Create one and you will be the first host.","还没有大厅。创建一个，成为第一个房主。")
+                :only>=0?T($"No open {FaUi.Kinds[only].Name} lobbies right now. Create one and you will be the first host.",$"目前没有开放的 {FaUi.Kinds[only].Name} 大厅。创建一个，成为第一个房主。")
                 :all.Length==1?T("Your filters hide the only open lobby.","筛选隐藏了唯一的大厅。"):T($"Your filters hide all {all.Length} lobbies.",$"筛选隐藏了全部 {all.Length} 个大厅。"),20,FaUi.Main,false,TextAlignmentOptions.Center);
-            if(all.Length>0)FaUi.TextButton(RX+RW/2-90,248,180,34,T("SHOW ALL","全部显示"),14,FaUi.Green,true,()=>SetListed(_=>true),"show all");
+            if(all.Length>0)FaUi.TextButton(RX+RW/2-90,248,180,34,T("SHOW ALL","全部显示"),14,FaUi.Green,true,()=>{if(only>=0){only=-1;sig="";}else SetListed(_=>true);},"show all");
             return;
         }
         bool inGroup=Is(pInGroup),following=Is(pFollowing);

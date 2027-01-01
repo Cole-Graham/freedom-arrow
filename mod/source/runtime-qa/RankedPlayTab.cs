@@ -32,7 +32,8 @@ static partial class RankedMenu
     // opening of the Play tab.
     const string RankedCardName="Menu Picture Button - Ranked";
     // Home page Ranked card (HomeLinks.cs, Osama 29 Nov): the same click as the Play tab's Ranked card.
-    internal static void OpenFromHome(){PlaySelected();Open();}
+    internal static void OpenFromHome()=>OpenFromHome(null);
+    internal static void OpenFromHome(string q){PlaySelected();try{if(q!=null&&!(pActive.GetValue(null) is true))queue=q;}catch{}Open();}
     const string AiCardName="Menu Picture Button - Player vs AI",DsCardName="Menu Picture Button - DeepSeek";
     static readonly List<UnityEngine.Events.UnityAction> cardClicks=new();
     // a copy of the Skirmish card with its own click

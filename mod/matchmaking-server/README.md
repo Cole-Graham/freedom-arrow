@@ -35,6 +35,10 @@ Test: start a private hub (`FAQUEUE_URL=http://127.0.0.1:8653 FAQUEUE_PREFIX=/hu
 
 `hub/LobbyInvites.cs`, one call: `InviteToLobby(steamId, {kind, scenario, invite})`. The hub sends `LobbyInvite` to that player. Details: `docs/engine/menus.md`. Test on a private hub as above: `python ranked-test/li1.py`, expect `ALL OK` (9 checks).
 
+## Numbers per kind of game (31 Dec 2026, Lateralus)
+
+`hub/Modes.cs`: `ReportMode(kind, lobbyId)` from every client, `ModeStatus()` for the Mod server card. Test: `python ranked-test/ms1.py`, expect `ALL OK` (11 checks; on a hub that was just started).
+
 ## Private lobbies (31 Dec 2026, Lateralus)
 
 `PrivateLobby({lobby, hidden, closed})` from the host, `PrivateLobby({lobby})` from the guests. Details: `docs/engine/menus.md`. Test: `python ranked-test/pl1.py`, expect `ALL OK` (8 checks, 45 s).

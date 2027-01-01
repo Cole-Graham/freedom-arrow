@@ -183,6 +183,7 @@ static partial class RankedMenu
         t.ContinueWith(new Action<Task<JsonElement>>(r=>Finish(r,done)));
     }
     // for other FA features on the same hub connection (DeployReady); false = not connected
+    internal static object Link{get{var l=fLink?.GetValue(null);return l!=null&&Traverse.Create(l).Property("Open").GetValue<bool>()?l:null;}}
     internal static bool HubCall(string method,Action<string> done,params object[] args){var link=fLink?.GetValue(null);if(link==null||!Traverse.Create(link).Property("Open").GetValue<bool>())return false;Call(method,done,args);return true;}
     static void Finish(Task<JsonElement> r,Action<string> done)
     {
@@ -313,7 +314,7 @@ static partial class RankedMenu
     public static void Tick()
     {
         try{var t=Time.unscaledTime;DeckGateCompat();HoldRotation();LobbyTick(t);DeepSeekLobby.Tick();PanelTick();ResultTick(t);PlayLayoutTick(t);CardsTick(t);LobbyOptionsBox.Tick(t);}catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_RANKED tick: "+e.Message);}
-        PageTick();Notice.Tick(Time.unscaledTime);LobbyInvite.Tick(Time.unscaledTime);ModLobbyNoGroup.SteamTick(Time.unscaledTime);
+        PageTick();Notice.Tick(Time.unscaledTime);LobbyInvite.Tick(Time.unscaledTime);ModLobbyNoGroup.SteamTick(Time.unscaledTime);ModServerCard.Tick(Time.unscaledTime);
         try{SeasonStop(Time.unscaledTime);}catch(Exception e){season=null;MelonLogger.Warning("FREEDOM_ARROW_RANKED season end: "+e.Message);}
         if(open&&(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name!="Hangar_Scene"))Close("menu scene left");
         if(open)try{if(pInLobby.GetValue(null) is true)Close("joined a lobby");}catch{}

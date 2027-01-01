@@ -14,7 +14,7 @@ namespace FreedomArrow;
 // 3. The player of the first report was connected all the time (log of 28 Dec, 23:39:19 connected, card 23:39:43). ArrowQueue first asks a web address for who
 //    is online (/api/online), which our server does not have, and waits 60 s before it asks the connection itself. So every player saw the red text for
 //    up to a minute after each start. Signal._http = false is what ArrowQueue sets itself after the first refusal: it now asks the connection at once.
-static class ModServerCard
+static partial class ModServerCard
 {
     const string OwnVersion="0.10.31";
     static string version="";static bool off;static string said="";static int logs;static float firstAt=-1f;
@@ -55,6 +55,7 @@ static class ModServerCard
             if(fMsg.GetValue(null) is not Il2CppTMPro.TMP_Text msg||msg==null||msg.WasCollected)return;
             var online=fOnline.GetValue(null);bool fresh=online!=null&&pFresh.Invoke(null,null) is true;
             var (color,line,kind)=fresh?Connected(online):NotConnected();
+            Modes(online,fresh,color,line);
             string text=$"<color={color}>{line}</color>";if(fresh)text=$"Freedom Arrow {version} · {Of(online,"myBuild")}\n"+text;
             if(msg.text!=text)msg.text=text;
             if(kind!=said){said=kind;if(logs++<12)MelonLogger.Msg($"FREEDOM_ARROW_MOD_SERVER_TEXT: {kind}{(fresh?$" (mine {version} {Of(online,"myBuild")}, most players {Of(online,"latest")} {Of(online,"latestBuild")})":$" (last error: {fError.GetValue(null) as string??"none"})")}");}

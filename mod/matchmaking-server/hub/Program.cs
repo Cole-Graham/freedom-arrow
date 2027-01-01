@@ -60,6 +60,7 @@ sealed class Player
     public string Conn = "", SteamId = "", Name = "", Build = "", Version = "", Pack = "";
     public string Status = "menu";      // menu | searching | lobby | battle
     public string? LobbyId, SearchMode, PartyId;
+    public string Mode = "", ModeMatch = "";   // what he plays (Modes.cs)
     public bool Dir;                     // subscribed to directory updates
     public bool RankedDeckOk; public string RankedDeck = "";   // ranked default deck, reported by the FA client (Lateralus 22 Nov)
     public DateTime Since = DateTime.UtcNow;
@@ -394,6 +395,9 @@ sealed class GameHub : Hub
     }
 
     public object PrivateLobby(JsonElement report) { lock (Store.Lock) return PrivateLobbies.Sync(Me(), report, DateTime.UtcNow); }
+
+    public object ReportMode(string mode, string match) { lock (Store.Lock) { Modes.Report(Me(), mode, match); return true; } }
+    public object ModeStatus() { lock (Store.Lock) return Modes.Status(Me(), DateTime.UtcNow); }
 
     public object DeepSeekOpen() { lock (Store.Lock) return DeepSeek.Open(Me(), DateTime.UtcNow); }
     public object DeepSeekJoin(JsonElement what) { lock (Store.Lock) { DeepSeek.Log ??= _log; return DeepSeek.Join(Me(), what, DateTime.UtcNow); } }

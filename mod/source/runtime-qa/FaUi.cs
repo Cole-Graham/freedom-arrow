@@ -169,9 +169,10 @@ static class FaUi
     // freedom arrow AI rectangle to orange, and PvP rectangle to red"). One place for name and colour: Multiplayer card, lobby list, its filters and create buttons. The DeepSeek and PvE cards have theirs painted in the picture.
     public static readonly (string Name,Color C)[] Kinds={("PvP",new Color32(205,45,55,255)),("LLM AI",new Color32(77,107,254,255)),("FREEDOM ARROW AI",new Color32(226,112,18,255))};
     // left edge x, middle y, height h; returns the width
-    public static float Tag(float x,float mid,int kind,float h)
+    public static float Tag(float x,float mid,int kind,float h)=>Tag(x,mid,Kinds[kind].Name,Kinds[kind].C,h);
+    public static float Tag(float x,float mid,string name,Color c,float h)
     {
-        var (name,c)=Kinds[kind];var box=Img(x,mid-h/2,10,h,c);var t=Txt(x,mid-h/2,400,h,name,h*0.62f,Color.white,true,TextAlignmentOptions.Center);
+        var box=Img(x,mid-h/2,10,h,c);var t=Txt(x,mid-h/2,400,h,name,h*0.62f,Color.white,true,TextAlignmentOptions.Center);
         float w=Mathf.Ceil(t.preferredWidth+h*0.62f);box.rectTransform.sizeDelta=new Vector2(w,h);t.rectTransform.sizeDelta=new Vector2(w,h);return w;
     }
     public static void HLine(float x,float y,float w)=>Img(x,y,w,1,Line);
