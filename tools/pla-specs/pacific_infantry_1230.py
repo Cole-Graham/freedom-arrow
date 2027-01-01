@@ -63,13 +63,20 @@ S = {
     'JP ARDB Type 01': ('Amphibious LMAT Team', SOG, 408, 90, 3, SHOCK, 2, HEAVY, SWIM, ARMY, [(3, 'T20', None), (1, 'T20', 'LMAT')], {}),
     'JP ARDB Type 91': ('Amphibious Type 91 Team', SOG, 69, 50, 4, SHOCK, 2, AIRDEF, SWIM, ARMY, [(2, 'T20', None), (2, 'T20', 'T91')], {}),
 }
+# Added after dev builds had the squads above (as pacific_union_1230.LATER): a call of its own at the end, so that no other unit gets another number. The 707th Special Mission Group, a placeholder: "a placeholder sf unit in the korean
+# marines thats the 707th Group that uses all SCARS" (Osama 31 Dec 2026 22:09). The base game has the SCAR-H, its Mk13 launcher and the Mk.20; its SCAR-L is the SCAR-H (look, sound, icon) with the 5.56 round of our elite HK 416A5.
+LATE_WEAPONS = {'SCARL': (71, 'SCAR-H', 'SCAR-L', {}, [(469, None)], 240)}
+LATE_REUSE = {'SCARH': (71, 376, 160), 'MK13': (116, 529, 48), 'MK20': (532, 391, 100), 'FLASH': REUSE['FLASH']}
+LATE = {
+    'KR 707th SMG': ('707th Special Mission Group', MARINES, 150, 80, 2, ELITE, 2, SMOKE4, DROP, DELTA, [(3, 'SCARL', None), (1, 'SCARL', 'FLASH'), (2, 'SCARH', 'MK13'), (2, 'MK20', None)], {}),
+}
 CARD = {MARINES: 'MARINES', ARMORED: 'ARMORED', MECH: 'MECH', SOG: 'SOG'}   # placeholder picture: the prefix FA_EU_INF_ is the one CardIcons.cs loads by itself
-KEY = {'PZF3': 1, 'CG3': 1, 'CG4': 1, 'RAYBOLT': 1, 'LMAT': 1, 'METISM': 1, 'SHINGUNG': 1, 'T91': 1, 'LAW': 2, 'K15': 2, 'K3': 2, 'MK3': 2, 'MINIMI': 2, 'PARA': 2, 'K6': 1, 'K4': 1, 'M2': 1, 'K14': 1, 'M24': 1}   # who falls late, as in eurocorp_infantry_1224.KEY
+KEY = {'PZF3': 1, 'CG3': 1, 'CG4': 1, 'RAYBOLT': 1, 'LMAT': 1, 'METISM': 1, 'SHINGUNG': 1, 'T91': 1, 'LAW': 2, 'K15': 2, 'K3': 2, 'MK3': 2, 'MINIMI': 2, 'PARA': 2, 'K6': 1, 'K4': 1, 'M2': 1, 'K14': 1, 'M24': 1, 'MK20': 2}   # who falls late, as in eurocorp_infantry_1224.KEY
 OPTICS = {AIRDEF: 41, SCOUT: 3}
 RIDES = {MARINES: ('KR KAAV7A1', 'KR UH-60P', 'KR CH-47D'), ARMORED: ('K200 KIFV', 'K21 KNIFV', 'TEST KR AS21 Redback', 'KR BMP-3'), MECH: ('Type 89 FV', 'JP HMV', 'JP UH-60JA'), SOG: ('JP AAV7A1', 'JP V-22B', 'JP UH-60J', 'JP CH-47JA')}
 
 
-def squads(t, g, ok, rec, dev):
+def squads(t, g, ok, rec, dev, S=S, WEAPONS=WEAPONS, REUSE=REUSE):
     from unit_status import DEV_ONLY
     if not (dev or PUBLIC): return 'not in this build'
     U, W, A, AR = (t[k] for k in ('Units', 'WeaponsJson', 'AmmunitionsJson', 'ArmorsJson')); rows = lambda tab, **kw: sorted([r for r in t[tab].values() if r and all(r.get(k) == v for k, v in kw.items())], key=lambda r: r['Id'])
@@ -106,7 +113,7 @@ def squads(t, g, ok, rec, dev):
         g.add('SpecializationAvailabilitiesJson', card0, {'UnitId': u, 'SpecializationId': spec, 'MaxAvailabilityXp0': cards})
         out[name] = {'unit': u, 'hud': hud, 'spec': spec, 'cost': cost, 'cards': cards, 'men': n, 'weapons': {W[wid[w]]['HUDName'].strip(): k for w, k in carry.items()}}
     same = lambda a, b: all(W[a][k] == W[b][k] for k in W[b] if k not in ('Id', 'Name', 'HUDName', 'HUDIcon')); ok(all(same(wid[k], v[0]) for k, v in WEAPONS.items()), 'every new weapon has every number of its parent')
-    rec['pacific_infantry_1230'] = out; return {'squads': len(out), 'per spec': dict(collections.Counter(v['spec'] for v in out.values())), 'new weapons': len(WEAPONS), 'with a picture of their own': own}
+    rec.setdefault('pacific_infantry_1230', {}).update(out); return {'squads': len(out), 'per spec': dict(collections.Counter(v['spec'] for v in out.values())), 'new weapons': len(WEAPONS), 'with a picture of their own': own}
 
 
 def rides(t, g, ok, dev):

@@ -24,7 +24,7 @@ def test_units(t):
 
 def apply(t, g, ok, rec, version):
     U = t['Units']
-    names = {u.get('Name') for u in U.values() if u} | set(pacific_union_1230.VEHICLES) | set(pacific_union_1230.LATER) | set(pacific_infantry_1230.S) | set(own_rig_test_1231.ROWS)   # those are made after this section, and in dev builds only
+    names = {u.get('Name') for u in U.values() if u} | set(pacific_union_1230.VEHICLES) | set(pacific_union_1230.LATER) | set(pacific_infantry_1230.S) | set(pacific_infantry_1230.LATE) | set(own_rig_test_1231.ROWS)   # those are made after this section, and in dev builds only
     ok(not (DEV_ONLY - names), ('dev-only-units.json names a unit that does not exist', sorted(DEV_ONLY - names)[:10]))
     tests = test_units(t)
     SA, TA = t['SpecializationAvailabilitiesJson'], t['TransportAvailabilitiesJson']
