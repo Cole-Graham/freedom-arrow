@@ -385,5 +385,73 @@
     "testdeiristslm"
    ]
   }
+ ],
+ "1.0.1-dev.10": [
+  {
+   "asked": "Osama 31 Dec 2026 15:31 and 16:1x: \"this is a standing rule that all battle models have their gears and bays up\" (Virgil V706 to V760)",
+   "models": [
+    "catj5",
+    "catj6",
+    "catj7",
+    "catjiutianuav",
+    "catkq200",
+    "catwz7",
+    "caty8familysellerpackage",
+    "f15sesilenteagle",
+    "f21supertomcat",
+    "f2a",
+    "f35bjasdf",
+    "f35brokn",
+    "faea18ggrowler",
+    "faf35c",
+    "fh97a",
+    "frmirage2000drmv",
+    "gj11",
+    "h6k",
+    "j10a",
+    "j10c",
+    "j11b",
+    "j11bhg",
+    "j11d",
+    "j15",
+    "j15d",
+    "j16",
+    "j16d",
+    "j20",
+    "j20s",
+    "j31",
+    "j35",
+    "j36",
+    "j50",
+    "j8",
+    "kf21block1",
+    "kf21boramae",
+    "md22",
+    "rocc130he",
+    "rocf5f",
+    "rocfck1",
+    "rocfck1amlu",
+    "rocmirage20005",
+    "su30mkk",
+    "su47berkut",
+    "su57d",
+    "su75checkmate",
+    "testdetornadoids",
+    "usxq58avalkyrie",
+    "wingloong",
+    "wz8",
+    "x47b",
+    "yf23blackwidowii"
+   ]
+  },
+  {
+   "asked": "CAESAR \"looks shiny and rubbery\", Osama 31 Dec 2026, Virgil V749 and V797; KF-21EX: Osama 22:17, Virgil V814 D b",
+   "models": [
+    "caesarn",
+    "frcaesarv2",
+    "krkf21ex",
+    "krkf21ex_armory"
+   ]
+  }
  ]
 }

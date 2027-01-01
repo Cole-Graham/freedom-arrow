@@ -1356,3 +1356,8 @@ FA_PLA2_hq9bs400	hub0/_deathState/0/_data[0]/Data[0]/Vfx	VFX_FIRE_SMOKE_VEH
 FA_PLA2_hq9bs400	hub0/_deathState/0/_data[0]/Data[1]/Vfx	VFX_Explosion_MediumPlus_500kg_HE_1
 FA_PLA2_hq9c	hub0/_deathState/0/_data[0]/Data[0]/Vfx	VFX_FIRE_SMOKE_VEH
 FA_PLA2_hq9c	hub0/_deathState/0/_data[0]/Data[1]/Vfx	VFX_Explosion_MediumPlus_500kg_HE_1
+FA_USRU_krkf21ex	hub0/_deathState/0/_data[0]/Data[0]/Vfx	Explosion_Plane_Ground
+FA_USRU_krkf21ex	hub0/_deathState/0/_data[0]/Data[1]/Vfx	VFX_BurnSmokeImpactGround
+FA_USRU_krkf21ex	hub0/_deathState/0/_data[1]/Data[0]/Vfx	New_Explosion_Water_Impact_Heli3
+FA_USRU_krkf21ex	hub0/_gameState/1/_activeVfx[0]/Vfx	VFX_Exhaust_Inversion_Trail_Aircraft_yello
+FA_USRU_krkf21ex	hub0/_preDeathState/1/_data[0]/Data[0]/Vfx	Burn_Small_Plane
