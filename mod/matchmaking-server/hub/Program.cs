@@ -376,6 +376,8 @@ sealed class GameHub : Hub
 
     // Ranked view for the FA ranked menu: own ratings/levels on both ladders, players searching per mode, the season.
     public object? SetRankedDeck(bool ok, string name) { lock (Store.Lock) { var p = Me(); p.RankedDeckOk = ok; p.RankedDeck = Clip(name ?? "", 64); Ranked.Decks[p.SteamId] = (ok, p.RankedDeck); } return null; }
+    // the DLCs this player has (client MapDlc.cs, Lateralus 1 Jan 2027): only a player with a map's DLC can be its host
+    public object? SetDlc(int[] owned) { lock (Store.Lock) Ranked.Dlc[Me().SteamId] = (owned ?? Array.Empty<int>()).Where(i => i is > 0 and < 100).Take(20).ToHashSet(); return null; }
     public object GetRanked() { lock (Store.Lock) { var p = Me(); return new { season = Ranked.Season, seasonName = Ranked.SeasonName, seasonTime = Ranked.SeasonTime(), me = Ranked.Me(p.SteamId), searching = Ranked.QueueInfo(), inQueue = Ranked.Queue.Any(e => e.Members.Contains(p.SteamId)), match = Ranked.MatchOf(p.SteamId),
         pools = Ranked.Formats.ToDictionary(f => f.Key, f => f.Value.pool), recentPlayers = Ranked.RecentPlayers(p.SteamId),
         groupDecks = Ranked.GroupDecks(p), extra = Ranked.Extra(p.SteamId), search = Ranked.SearchInfo(p.SteamId) }; } }

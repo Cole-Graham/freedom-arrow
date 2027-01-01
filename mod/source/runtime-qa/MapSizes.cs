@@ -10,7 +10,7 @@ namespace FreedomArrow;
 // (a vanilla or third-party map) has no size.
 static class MapSizes
 {
-    public sealed class Entry{public string Name,Guid,Size,Base,Rev;public bool Ranked,Skirmish;}
+    public sealed class Entry{public string Name,Guid,Size,Base,Rev;public bool Ranked,Skirmish;public int[] Dlc=Array.Empty<int>();}
     static Dictionary<string,Entry> byName;static bool loaded;
     static Dictionary<string,Entry> All()
     {
@@ -23,7 +23,7 @@ static class MapSizes
             {
                 var e=new Entry{Name=m.GetProperty("name").GetString()??"",Guid=m.GetProperty("guid").GetString()??"",Size=m.GetProperty("size").GetString()??"",
                     Base=m.GetProperty("base").GetString()??"",Ranked=m.GetProperty("ranked").GetBoolean(),Skirmish=m.GetProperty("skirmish").GetBoolean(),
-                    Rev=m.TryGetProperty("rev",out var rev)?rev.GetString()??"":""};
+                    Rev=m.TryGetProperty("rev",out var rev)?rev.GetString()??"":"",Dlc=m.TryGetProperty("dlc",out var dlc)?dlc.EnumerateArray().Select(x=>x.GetInt32()).ToArray():Array.Empty<int>()};
                 byName[e.Name]=e;
             }
             // Internal revisions (Lateralus 1 Jan 2027: "just for developer differentiation"): only this log line has them, no screen.
@@ -35,6 +35,8 @@ static class MapSizes
     }
     // "1v1" / "2v2" / "3v3" / "4v4" / "PvE", or null for a map that is not in the list.
     public static string SizeOf(string scenario)=>scenario!=null&&All().TryGetValue(scenario,out var e)?e.Size:null;
+    // the DLC numbers the host of this map needs (MapDlc.cs)
+    public static int[] DlcOf(string scenario)=>scenario!=null&&All().TryGetValue(scenario.Trim(),out var e)?e.Dlc:Array.Empty<int>();
     // Open slots per team in a new mod lobby, and the team size above which the oversized-team warning shows. [4v4] maps are played as
     // 4v4 or 5v5 (Lateralus 23 Nov 2026: "For mod lobbies the default number of slots open should be 10 for these maps").
     public static int PlayersPerTeam(string size)=>size switch{"1v1"=>1,"2v2"=>2,"3v3"=>3,"4v4"=>5,_=>-1};

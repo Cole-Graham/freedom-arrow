@@ -77,6 +77,9 @@ def registry(out):
     for name in pve.ALL_NAMES:
         meta=json.loads((out/name/'meta.json').read_text())
         rows.append(dict(id='pve',name=name,guid=meta['guid'],size='PvE',base='',ranked=False,skirmish='Skirmish' in name))
+    for r in rows:
+        dlc=json.loads((out/r['name']/'meta.json').read_text())['dlc']   # the host needs these (MapDlc.cs, hub Ranked.cs; Lateralus 1 Jan 2027)
+        if dlc:r['dlc']=dlc
     built={p.name for p in out.iterdir() if p.is_dir()}
     assert built=={r['name'] for r in rows},('built scenarios missing from maps.json',sorted(built^{r['name'] for r in rows}))
     for s in SIZES:assert any(r['ranked'] and r['size']==s for r in rows),('no ranked map for',s)
