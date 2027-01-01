@@ -1870,6 +1870,7 @@ import own_names_1231;print('OWN NAMES 1231',json.dumps(own_names_1231.apply(t,g
 print('UK PACKS 1229: at the end',json.dumps(uk_packs_1229.verify(t,ok,rec),ensure_ascii=False))
 print('ORDERS 1317 1229: at the end',json.dumps(osama_orders_1317_1229.verify(t,ok,rec),ensure_ascii=False))
 import osama_j36_heavy_sead_1231;print('J-36 HEAVY SEAD 1231',json.dumps(osama_j36_heavy_sead_1231.apply(t,g,ok,rec)))   # +100 instead of +70 (Osama 31 Dec 2026 22:57)
+import osama_tank_caliber_1231;print('TANK CALIBER 1231',json.dumps(osama_tank_caliber_1231.apply(t,g,ok,rec),ensure_ascii=False))   # "M35 105mm" (Osama 31 Dec 2026)
 # ---------- Unit cards of the European vehicles and aircraft in focolate's style (Osama 28 Dec 17:52). After the removals. See osama_cards_europe_1228.py.
 import osama_cards_europe_1228;print('CARDS EUROPE 1228',osama_cards_europe_1228.apply(t,g,ok,rec))
 # Photos for the European squads: the SAS at night with the red glow, the Parachute Regiment (Osama 29 Dec 03:02). See osama_cards_squads_1229.py.
