@@ -24,18 +24,18 @@ IFV = {
 }
 TAB = {
     'SG Leopard 2SG': ('Leopard 2SG', 'DE Leopard 2A6', SPEC, 2), 'SG Bronco 3': ('Bronco 3', 'UK BvS10 Viking', SPEC, 4), 'SG Belrex Mortar': ('Belrex Mortar', 'Stryker MC', SPEC, 3), 'SG Bronco 3 Mortar': ('Bronco 3 Mortar', 'M1064A3', SPEC, 3),
-    'SG Bronco 3 Radar': ('Bronco 3 Counter-battery Radar', 'Stryker RV', SPEC, 2), 'SG SSPH Primus': ('SSPH Primus', 'M109A6 Paladin', SPEC, 3), 'SG Primus 52': ('Primus 52', 'DE PzH 2000', SPEC, 1), 'SG SLWH Pegasus': ('SLWH Pegasus', 'PLA Lynx 66 120 mm Mortar-Howitzer', SPEC, 3),
+    'SG SSPH Primus': ('SSPH Primus', 'M109A6 Paladin', SPEC, 3), 'SG Primus 52': ('Primus 52', 'DE PzH 2000', SPEC, 1), 'SG SLWH Pegasus': ('SLWH Pegasus', 'PLA Lynx 66 120 mm Mortar-Howitzer', SPEC, 3),
     'SG SIGMA 155': ('SIGMA 155', 'TEST UK Archer', SPEC, 2), 'SG Mechanised Igla': ('Mechanised Igla', 'AN/TWQ-1 Avenger', SPEC, 4), 'SG Aster 30': ('Aster 30 SAMP/T (RSAF)', 'Patriot PAC-3', SPEC, 2), 'SG Jaeger 6': ('Jaeger 6', 'TEST CN Robot Wolf', SPEC, 4),
     'SG Terrex Mothership': ('Terrex Mothership', 'Stryker RV', SPEC, 2), 'SG A-4SU': ('A-4SU Super Skyhawk', 'AV-8B Harrier II Plus', SPEC, 3),
 }
-PROTOTYPE, IDEA = ('Hunter 105', 'Terrex s5 HED', 'Bronco 3 Mortar', 'Bronco 3 Counter-battery Radar', 'Jaeger 6', 'Terrex Mothership'), ('Hunter Spike', 'Hunter AD', 'Primus 52')
+PROTOTYPE, IDEA = ('Hunter 105', 'Terrex s5 HED', 'Bronco 3 Mortar', 'Jaeger 6', 'Terrex Mothership'), ('Hunter Spike', 'Hunter AD', 'Primus 52')
 BODY = {'SG Hunter': 'TEST KR AS21 Redback', 'SG Mechanised Igla': 'M113A3', 'SG Bronco 3 Mortar': 'ROC CM-22'}   # the body where it is not the source's
 PRICE = {'SG Bionix II': 50, 'SG Hunter Spike': 75, 'SG Mechanised Igla': 80}   # where a weapon of the source is gone or another one is there; all others cost what the source costs
 W_, A_, E_ = 'Custom_Slot_Weapon_package', 'Custom_Slot_Armor', ('Custom_Option_Default', 'Custom_Option_SRAT2_ERA')
 KEEP = {
     'SG G-Wagen': {W_: ('Custom_Option_M2_HMG', 'RBS-70')}, 'SG HIMARS': {'Custom_Slot_Ammunition': ('Custom_Option_HE_warheads',)}, 'SG LSV': {W_: ('Custom_Option_M240_machinegun', 'Custom_Option_Mk19_AGL')},
     'SG Hunter Spike': {W_: ('Custom_Option_TOW2A_ATGM',)}, 'SG Bionix 40/50': {W_: ('Custom_Option_Mk19_AGL',)}, 'SG Terrex ICV': {W_: ('Custom_Option_M2_HMG', 'Custom_Option_Mk19_AGL'), A_: E_},
-    'SG Titan': {W_: ('Dragoon',), A_: E_}, 'SG Belrex Mortar': {A_: E_}, 'SG Bronco 3 Radar': {W_: ('Custom_Option_M2_HMG', 'Custom_Option_M240_machinegun')}, 'SG Mechanised Igla': {W_: ('Custom_Option_Single_stinger_pod',)},
+    'SG Titan': {W_: ('Dragoon',), A_: E_}, 'SG Belrex Mortar': {A_: E_}, 'SG Mechanised Igla': {W_: ('Custom_Option_Single_stinger_pod',)},
     'SG Terrex Mothership': {W_: ('Custom_Option_M2_HMG', 'Custom_Option_Mk19_AGL', 'Custom_Option_M240_machinegun', 'Custom_Option_Bushmaster2_autocannon')},
     'SG A-4SU': {'Custom_Slot_Outer_pylons': ('Custom_Option_Empty', '2x AIM-9 Sidewinder'), 'Custom_Slot_Middle_pylons': ('2x AIM-9 Sidewinder', '2x AGM-65 Maverick', '2x GBU-54 LJDAM 500lb'),
                  'Custom_Slot_Inner_pylons': ('2x AGM-65 Maverick', '4x GBU-54 LJDAM 500lb', 'Custom_Option_24xZuni', 'Custom_Option_2xFuel'), 'Custom_Slot_Centerline': ('Custom_Option_Empty', 'Custom_Option_Designation_pod')},
@@ -45,11 +45,15 @@ WEAPONS = {   # as in pacific_infantry_1230.WEAPONS
     'M16S1': (362, 'M16A4', 'M16S1', {}, [(16, None)], 160), 'ULTIMAX': (60, 'M249E3', 'Ultimax 100 Mk 8', {}, [(51, None)], 400), 'MATADOR': ('RGW 90', 'RGW 90', 'MATADOR', RGW, [('90mm HEDP', None)], 1), 'MATADORAS': (1031, 'SMAW-D HIT', 'MATADOR-AS', RGW, [(937, '90mm anti-structure')], 1),
     'STK40': (75, 'Mk19 AGL', 'STK 40 AGL', {}, [(50, None)], 192), 'CIS50': (206, 'M2 Browning', 'CIS 50MG', {}, [(19, None)], 400),
     'BR18': (50, 'M4A1', 'BR18', {}, [(16, None)], 160), 'IAR6940': (51, 'M27 IAR', 'Colt IAR6940E-SG', {}, [(619, None)], 160),
-    'SAR21MMS': (722, 'M4A1 URG-I', 'SAR 21 MMS', {}, [(358, '5.56 Ultra')], 160), 'SAR21GL': (58, 'M203', 'SAR 21 M203', {}, [(29, None)], 48), 'MP7': (508, 'MP5SD6', 'MP7A1', {}, [(341, '4.6x30mm')], 160),
+    'SAR21MMS': (722, 'M4A1 URG-I', 'SAR 21 MMS', {}, [(358, '5.56 Ultra')], 160), 
     'HECATE': (764, 'AXMC', 'PGM Mini-Hecate', {}, [(389, None)], 40), 'HK417': (532, 'SCAR Mk.20', 'HK417', {}, [(391, None)], 100),
+    # Osama 1 Jan 2027 (Virgil V860 B, V861 C, V864), see pacific_infantry_1230.WEAPONS. AME: ST Engineering's rifles of the Singapore Airshow of February 2026. The corner-shot SAR 21 RCF and the CPW are names on guns that play differently, not their own numbers
+    'A514': (210, 'HK 416 D10RS', 'AME-A514', {}, [(469, None)], 160), 'A514GL': (58, 'M203', 'AME-A514GL', {}, [(29, None)], 48), 'A516L': (51, 'M27 IAR', 'AME-A516L', {}, [(619, None)], 160), 'A520SS': (532, 'SCAR Mk.20', 'AME-A520SS', {}, [(391, None)], 100), 'A510': (522, 'Kord 6P68', 'AME-A510', {}, [(620, '5.56x45mm short')], 160),
+    'CPW': (188, 'VSS', 'CPW', {}, [(375, '4.6x30mm')], 100), 'SHARP': (54, 'M110', 'SAR 21 SMASH', {}, [(40, '5.56 Ultra')], 100), 'RCF': (527, 'AN-94', 'SAR 21 RCF', {}, [(568, '5.56 Ultra')], 180), 'ABMS': (365, 'MTL-30', 'STK 40 ABMS', {}, [(273, '40 mm air-burst')], 100),
+    'STK40B': (203, 'Mk 47 ALGL', 'STK 40 Mk 2', {}, [(279, None)], 192), 'MGL': (68, 'M32 MGL', 'Milkor MGL', {}, [(470, None)], 120), 'SLAP': (959, 'KPV', 'CIS 50MG SLAP', {}, [(163, '12.7 mm SLAP')], 400),
 }
-REUSE = {'HK': ('HK 416A5', 240), 'HKS': (210, 469, 160), 'FNMAG': ('MAG 58', 400), 'P90': ('FN P90', 240), 'M203': (363, 29, 48), 'M110': (540, 370, 100), 'IGLA': (160, 106, 3), 'SPIKELR': (697, 2000177, 4), 'SPIKESR': (644, 2000173, 1)}
-ULTRA = {'SG SOTF': 'HK', 'SG NDU': 'HKS'}   # the same round under its Singapore name: 5.56 Ultra
+REUSE = {'HK': ('HK 416A5', 240), 'HKS': (210, 469, 160), 'FNMAG': ('MAG 58', 400), 'M203': (363, 29, 48), 'M110': (540, 370, 100), 'IGLA': (160, 106, 3), 'SPIKELR': (697, 2000177, 4), 'SPIKESR': (644, 2000173, 1), 'ADS': (182, 366, 160), 'DP64': (184, 117, 80), 'GM94': (166, 911, 120)}
+ROUND = {('SG SOTF', 'A514'): '5.56 Ultra', ('SG Commandos', 'A514'): '5.56 Ultra', ('SG NDU', 'HKS'): '5.56 Ultra', ('SG SOTF', 'GM94'): '43 mm thermobaric'}   # the same round under another name; the GM-94's real round is thermobaric, the base game's row only has a name for it
 S = {   # as in pacific_infantry_1230.S: card name, spec, LIKE, price, cards, armour, stealth, ability, movement, body, men, other quantities
     # reservists
     'SG NS Infantry': ('NS Infantry Section', SPEC, 57, 35, 10, PI.LINE, 2, PI.GRENADE, PI.WALK, PI.ARMY, [(2, 'M16S1', None), (1, 'M16S1', 'M203'), (2, 'M16S1', 'MATADOR'), (2, 'ULTIMAX', None)], {}),
@@ -63,17 +67,21 @@ S = {   # as in pacific_infantry_1230.S: card name, spec, LIKE, price, cards, ar
     # regulars: the one squad between, the dismounts of the IFVs
     'SG Armoured Infantry': ('Armoured Infantry (SAF)', SPEC, 57, 45, 8, PI.SHOCK, 2, PI.GRENADE, PI.WALK, PI.ARMY, [(4, 'BR18', None), (1, 'BR18', 'MATADOR'), (1, 'IAR6940', None)], {}),
     # special forces
-    'SG Guards': ('Guards', SPEC, 64, 70, 4, PI.ELITE, 2, PI.GRENADE, PI.DROP, PI.AIRBORNE, [(2, 'SAR21MMS', None), (1, 'SAR21MMS', 'SAR21GL'), (2, 'SAR21MMS', 'MATADOR'), (1, 'IAR6940', None), (1, 'FNMAG', None)], {}),
-    'SG Commandos': ('Commandos', SPEC, 150, 70, 3, PI.ELITE, 2, PI.SMOKE4, PI.DROP, PI.DELTA, [(2, 'SAR21MMS', None), (1, 'SAR21MMS', 'MATADOR'), (2, 'P90', None), (1, 'IAR6940', None)], {}),
+    'SG Guards': ('Guards', SPEC, 64, 85, 4, PI.ELITE, 2, PI.GRENADE, PI.DROP, PI.AIRBORNE, [(1, 'SAR21MMS', None), (1, 'SHARP', None), (1, 'SAR21MMS', 'ABMS'), (2, 'SAR21MMS', 'MATADOR'), (1, 'IAR6940', None), (1, 'FNMAG', None)], {}),
+    'SG Commandos': ('Commandos', SPEC, 150, 85, 3, PI.ELITE, 2, PI.SMOKE4, PI.DROP, PI.DELTA, [(1, 'RCF', None), (1, 'A514', 'A514GL'), (1, 'SAR21MMS', 'MATADOR'), (1, 'A510', None), (1, 'MGL', None), (1, 'A516L', None)], {}),
     'SG Commando Snipers': ('Commando Snipers', SPEC, 68, 60, 2, PI.SHOCK, 3, PI.SCOUT, PI.DROP, PI.SNIPER, [(1, 'M110', None), (1, 'HECATE', None)], {}),
-    'SG SOTF': ('Special Operations Task Force', SPEC, 177, 65, 2, PI.ELITE, 3, PI.SCOUT, PI.DROP, PI.DELTA, [(2, 'HK', None), (1, 'HK', 'SPIKESR'), (1, 'MP7', None)], {}),
-    'SG NDU': ('Naval Diving Unit', SPEC, 276, 50, 2, PI.ELITE, 2.5, PI.SCOUT, PI.SWIM, PI.DELTA, [(2, 'HKS', None), (1, 'MP7', None), (1, 'HK417', None)], {}),
+    'SG SOTF': ('Special Operations Task Force', SPEC, 177, 75, 2, PI.ELITE, 3, PI.SCOUT, PI.DROP, PI.DELTA, [(1, 'A514', None), (1, 'A514', 'SPIKESR'), (1, 'A514', 'GM94'), (1, 'A520SS', None)], {}),
+    'SG NDU': ('Naval Diving Unit', SPEC, 276, 65, 2, PI.ELITE, 2.5, PI.SCOUT, PI.SWIM, PI.DELTA, [(1, 'HKS', None), (1, 'ADS', 'DP64'), (1, 'CPW', None), (1, 'HK417', None)], {}),
+}
+LATE = {   # a call of its own at the end of the block: no unit above gets another number (saved decks)
+    'SG STK 40 Mk 2': ('STK 40 AGL Mk 2 Team', SPEC, 149, 50, 2, PI.ELITE, 2, PI.HEAVY, PI.DROP, PI.ARMY, [(2, 'SAR21MMS', None), (2, 'STK40B', None)], {}),
+    'SG CIS 50MG SLAP': ('CIS 50MG SLAP Team', SPEC, 148, 45, 2, PI.ELITE, 2, PI.HEAVY, PI.DROP, PI.ARMY, [(2, 'SAR21MMS', None), (2, 'SLAP', None)], {}),
 }
 _CAR, _AIR = ('SG G-Wagen', 'SG M113A2 Ultra'), ('SG H225M', 'SG CH-47F', 'SG LSV')
-RIDES = {**{n: _CAR for n in ('SG NS Infantry', 'SG NS Engineers', 'SG Spike LR', 'SG Igla', 'SG STK 40 AGL', 'SG CIS 50MG', 'SG Spike SR')}, 'SG NS Scouts': (*_CAR, 'SG LSV'), **{n: _AIR for n in ('SG Guards', 'SG Commandos', 'SG Commando Snipers', 'SG SOTF', 'SG NDU')},
+RIDES = {**{n: _CAR for n in ('SG NS Infantry', 'SG NS Engineers', 'SG Spike LR', 'SG Igla', 'SG STK 40 AGL', 'SG CIS 50MG', 'SG Spike SR')}, 'SG NS Scouts': (*_CAR, 'SG LSV'), **{n: _AIR for n in ('SG Guards', 'SG Commandos', 'SG Commando Snipers', 'SG SOTF', 'SG NDU', 'SG STK 40 Mk 2', 'SG CIS 50MG SLAP')},
          'SG Armoured Infantry': ('SG Hunter', 'SG Bionix II', 'SG Bionix 40/50', 'SG Terrex ICV', 'SG Titan')}
 PLACEHOLDERS = {**IFV, **TAB}
-NAMES = {*VEHICLES, *PLACEHOLDERS, *S}
+NAMES = {*VEHICLES, *PLACEHOLDERS, *S, *LATE}
 
 
 def spec(t, g, ok, rec, dev):
@@ -89,8 +97,8 @@ def units(t, g, ok, rec, dev, heli):
     PU.KEEP.update(KEEP); cars = PU.vehicles(t, g, ok, rec, dev, heli, VEHICLES); PI.CARD[SPEC] = 'SG'; PI.RIDES[SPEC] = (); PI.RIDES_OF.update(RIDES)
     squads = PI.squads(t, g, ok, rec, dev, S, WEAPONS, REUSE); shown = PU.vehicles(t, g, ok, rec, dev, heli, PLACEHOLDERS); placeholders(t, g, ok, rec)
     U, A, WA = t['Units'], t['AmmunitionsJson'], t['WeaponAmmunitionsJson']; by = {u['Name']: i for i, u in U.items() if u}; wid = PI.MADE[tuple(WEAPONS)][0]; new = {}
-    for name, key in ULTRA.items():
-        (r,) = [r for r in WA.values() if r and r['UnitId'] == by[name] and r['WeaponId'] == wid[key]]; a = r['AmmunitionId']; new[a] = new.get(a) or g.add('AmmunitionsJson', A[a], {'Name': 'SG 5.56 Ultra', 'HUDName': '5.56 Ultra'}); g.put('WeaponAmmunitionsJson', r['Id'], {'AmmunitionId': new[a]})
+    for (name, key), hud in ROUND.items():
+        (r,) = [r for r in WA.values() if r and r['UnitId'] == by[name] and r['WeaponId'] == wid[key]]; a = r['AmmunitionId']; new[a] = new.get(a) or g.add('AmmunitionsJson', A[a], {'Name': f'SG {hud}', 'HUDName': hud}); g.put('WeaponAmmunitionsJson', r['Id'], {'AmmunitionId': new[a]})
     return {'vehicles': cars, 'placeholders': shown, 'squads': squads, 'rides': PI.rides(t, g, ok, dev)}
 
 

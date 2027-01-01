@@ -31,7 +31,7 @@ class Graph:
   return self._key('ModificationsJson',self.t['ModificationsJson'][data['ModificationId']])+f" | {data['Name']}"
  def _free(self,table):
   b=next(b for b in BLOCKS if b['owner']==self.owner);lo,hi=b['tables'].get(table,b['tables']['*'])
-  held=set(PINS.get(self.owner,{}).get(table,{}).values())
+  held=set(PINS.get(self.owner,{}).get(table,{}).values())|set(b.get('gone',{}).get(table,()))   # gone: numbers of cards that were taken out; nobody gets them, so no other unit moves (saved decks)
   uid=next((i for i in range(lo,hi+1) if i not in self.t[table] and i not in held),None);assert uid,(table,self.owner,'reserved block is full')
   return uid
  def put(self,table,uid,fields):

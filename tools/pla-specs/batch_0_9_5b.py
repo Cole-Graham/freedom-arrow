@@ -1868,6 +1868,8 @@ with g.scope('singapore'):print('SINGAPORE 1231',json.dumps(singapore_1231.units
 # K200 mortar carrier for both Korean specs, dev builds only, once the native set has its model (Virgil V814, V853, V855). See k200_mortar_0101.py.
 import k200_mortar_0101
 with g.scope('koreamortar'):print('K200 MORTAR 0101',json.dumps(k200_mortar_0101.apply(t,g,ok,rec,roc_hook.dev_version(V),_heli),ensure_ascii=False))
+_d=roc_hook.dev_version(V)
+with g.scope('pacific2'):print('PACIFIC 0101',json.dumps([pacific_infantry_1230.squads(t,g,ok,rec,_d,pacific_infantry_1230.LATEST),pacific_union_1230.vehicles(t,g,ok,rec,_d,_heli,pacific_union_1230.MORE),pacific_union_1230.k1(t,g,ok,_d),pacific_infantry_1230.rides(t,g,ok,_d,last=True)],ensure_ascii=False))   # Virgil V864 to V870
 _old=squad_reload['squads'];squad_reload=unit_standards.check(t,ok,rec);_pu={str(v['unit']) for v in (rec.get('pacific_infantry_1230') or {}).values()}
 ok(all(squad_reload['squads'].get(k)==v for k,v in _old.items()) and all(k.split(':')[-1] in _pu or k.split(':')[0] in _pu for k in set(squad_reload['squads'])-set(_old)),('only the new squads get a reload row',sorted(set(squad_reload['squads'])-set(_old))))
 print('PF-98 LABELS 1229: at the end',json.dumps(osama_pf98_labels_1229.verify(t,ok,rec),ensure_ascii=False))
@@ -1888,6 +1890,7 @@ with g.scope('plb'):print('BAY MOUNT MERGE 1229',json.dumps(bay_mount_merge_1229
 # Navy SEALs for the Marines' recon tab, dev builds only (Osama 31 Dec 2026 22:14). A number block of its own (usinf): new American squads go after it. See osama_navy_seals_1231.py.
 import osama_navy_seals_1231
 with g.scope('usinf'):print('NAVY SEALS 1231',json.dumps(osama_navy_seals_1231.apply(t,g,ok,rec,roc_hook.dev_version(V)),ensure_ascii=False))
+with g.scope('pacific'):print('PACIFIC ARMS 0101',json.dumps(pacific_infantry_1230.seals(t,g,ok,roc_hook.dev_version(V)),ensure_ascii=False))   # SNT 6.8 mm and Pike on the SEALs' rows (Virgil V864)
 import unit_status;print('UNIT NAMES without DEV / TEST:',unit_status.check_names(t,ok),'units')
 rec['weapon_coverage_rows_final']=weapon_coverage_check.check(t,patches,ok)
 ok(unit_standards.check(t,ok,rec)==squad_reload, 'PLA balance preserves disposable squad reloads')

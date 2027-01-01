@@ -5,7 +5,6 @@ previews ... Korea and Japan specs"; flag FA_PACIFIC_UNION_FLAG (sun over waves,
 - In a release it would be a preview like Eurocorp: every spec name ends in "(Preview)", battlegroup size 0, CREATE locked.
 - Dev builds only. PUBLIC = True is the one step that puts it into a release in place of "Blue Dragon (Preview)"; that needs Osama's word (Virgil V423, 1). Units on dev-only-units.json stay out of a release either way.
 - Blue Dragon (spec 23, USA) is the same idea of November. One unit has one country, so its cards move here with their numbers (saved decks have none: it was never playable) and the empty spec hides.
-- Type 10 has no card for now (V423, 2: the Japanese tanks are "tanks, but not strong ones").
 vehicles() (Virgil V423, 3): the Korean and Japanese vehicles and aircraft the base game has the model of. Every number is the one of the unit it copies: price, armour, weapons, optics. Loadouts the
 country does not have are left out (KEEP), nothing is added or renamed. The two AH-1S stand on the AH-1W and the HMV on the Humvee, their closest relatives in the game. Three of the types serve in both specs
 of a country; one unit stands in one spec only, so the second spec has another variant (K55A1 and K55A1 (ROKMC); UH-60JA of the army and UH-60J of the air force).
@@ -22,13 +21,13 @@ SPECS = {   # id: (internal name, shown name, icon, description)
     MECH: ('PU Japan Mechanized Preview', 'Japan: 2nd Division', 'FA_JP_MECH', 'Japanese mechanized and motorized infantry with light tanks; stats, models and prices are a first proposal.'),
     SOG: ('PU Japan Special Forces Preview', 'Japan: Special Operations Group', 'FA_JP_SOG', 'Japanese special forces, amphibious and airborne troops; stats, models and prices are a first proposal.'),
 }
-MOVES = {   # internal name: spec, or None = no card for now
+MOVES = {   # internal name: spec
     'K263 Vulcan': MARINES, 'M48A5K': MARINES, 'F-35B (ROKN)': MARINES, 'KF-21 Block 1': MARINES,
     'K2 Black Panther': ARMORED, 'K21 KNIFV': ARMORED, 'TEST KR K21 105': MARINES, 'TEST KR AS21 Redback': MARINES, 'K200 KIFV': ARMORED, 'KR K-SAM Chunma': ARMORED, 'T-80U (ROK)': ARMORED,
     'KF-21 Boramae': ARMORED, 'BD Korean Riflemen': ARMORED,
     'Type 90': MECH, 'Type 16 MCV': MECH, 'Type 89 FV': MECH, 'Type 87 AW': MECH, 'Type 93 Kin-SAM': MECH, 'TEST JP Type 87 RCV': MECH, 'TEST JP RCV (P)': SOG, 'BD Japanese Riflemen': MECH,
     'F-2A': SOG,
-    'Type 10': None,
+    'Type 10': MECH,   # Osama 1 Jan 2027 02:2x: "add the type 10 wtf" (Virgil V866; V423 2 had it without a card)
 }
 
 
@@ -57,9 +56,7 @@ def moves(t, g, ok, rec, dev):
         card = cards[name]; uid = SA[card]['UnitId']
         ok([i for i, r in SA.items() if r and r['UnitId'] == uid] == [card], (name, 'one card'))
         g.put('Units', uid, {'CountryId': COUNTRY})
-        if spec: g.put('SpecializationAvailabilitiesJson', card, {'SpecializationId': spec}); continue
-        for i in [i for i, r in TA.items() if r and r['SpecializationAvailabilityId'] == card]: g.remove('TransportAvailabilitiesJson', i)
-        g.remove('SpecializationAvailabilitiesJson', card); g.put('Units', uid, {'DisplayInArmory': False})
+        g.put('SpecializationAvailabilitiesJson', card, {'SpecializationId': spec})
     g.put('SpecializationsJson', OLD, {'ShowInHangar': False})
     out = {S[i]['UIName']: sorted(U[r['UnitId']]['HUDName'] for r in SA.values() if r and r['SpecializationId'] == i) for i in SPECS}
     ok(not any(r and r['SpecializationId'] == OLD for r in SA.values()) and all(out.values()), 'Blue Dragon is empty, each new spec has a card')
@@ -89,7 +86,7 @@ VEHICLES = {   # internal name: (card name, the unit it copies, spec, cards)
     'KR BMP-3': ('BMP-3 (ROK)', 'BMP-3', ARMORED, 4), 'KR K55A1': ('K55A1', 'M109A6 Paladin', ARMORED, 3), 'KR M270': ('M270A1 MLRS (ROK)', 'M270 MLRS', ARMORED, 2),
     'KR Patriot PAC-3': ('Patriot PAC-3 (ROKAF)', 'Patriot PAC-3', ARMORED, 2), 'KR AH-64E': ('AH-64E Apache (ROK)', 'NL AH-64E Apache', ARMORED, 2),
     'JP HMV': ('HMV', 'Humvee', MECH, 6), 'JP M270': ('M270 MLRS (JGSDF)', 'M270A2 GMLRS', MECH, 2), 'JP Patriot PAC-3 MSE': ('Patriot PAC-3 MSE (JASDF)', 'Patriot PAC-3 MSE', MECH, 2),
-    'JP UH-60JA': ('UH-60JA', 'UH-60M Blackhawk', MECH, 6), 'JP AH-1S': ('AH-1S Cobra (JGSDF)', 'AH-1W Supercobra', MECH, 4),
+    'JP UH-60JA': ('UH-60JA', 'UH-60M Blackhawk', MECH, 6), 'JP AH-1S': ('AH-1S Cobra (JGSDF)', 'AH-1W Supercobra', SOG, 2),
     'JP AAV7A1': ('AAV7A1 (JGSDF)', 'AAVP-7A1', SOG, 4), 'JP V-22B': ('V-22B Osprey (JGSDF)', 'MV-22B Osprey', SOG, 4), 'JP UH-60J': ('UH-60J (JASDF)', 'UH-60M Blackhawk', SOG, 4),
     'JP CH-47JA': ('CH-47JA Chinook', 'CH-47 Chinook', SOG, 2), 'JP AH-64D': ('AH-64DJP Apache Longbow', 'AH-64D Longbow', SOG, 2), 'JP F-15J': ('F-15J Eagle', 'F-15C Eagle', SOG, 2),
     'JP F-35A': ('F-35A (JASDF)', 'F-35A', SOG, 2), 'JP C-130H': ('C-130H (JASDF)', 'C-130J-30 Hercules', SOG, 2),
@@ -97,9 +94,24 @@ VEHICLES = {   # internal name: (card name, the unit it copies, spec, cards)
 LATER = {   # added after dev builds had the units above and the squads: a call of its own at the end, so that no unit there gets another number (saved decks)
     'JP F-15SE': ('F-15SE Silent Eagle (JASDF)', 'F-15SE Silent Eagle', SOG, 2),
 }
+MORE = {   # from 1 Jan 2027 on, in a number block of its own (pacific2): the 'pacific' block ends with cards that still wait for a model
+    'KR Robot Dog': ('Armed Robot Dog (ROK)', 'TEST CN Robot Wolf', MARINES, 4),   # Korea's trial of August 2024; the rows of Singapore's Jaeger 6 (Virgil V860 B 8, V864)
+    'KR K1A2': ('K1A2', 'K1A1', MARINES, 2),   # Osama 1 Jan 2027 02:2x: "So there's K1E1 for Korea armored, their marines get K1A1 and K1A2" (Virgil V870): the A2 differs in electronics, not in gun or armour
+    'JP Type 73': ('Type 73 Truck', 'LMTV', MECH, 6),   # without helicopters no ride of the 2nd Division has a seat for each of the eight men of the Chu-MAT team; on the LMTV, its closest relative in the game
+}
 MAIN = VEHICLES
 LINKS = ('UnitArmorsJson', 'UnitPropulsionsJson', 'UnitAbilitiesJson', 'SensorUnitsJson', 'TurretUnitsJson', 'WeaponAmmunitionsJson')
 TURRETS, ABILITIES = [f'Turret{i}Id' for i in range(21)], [f'Ability{i}Id' for i in (1, 2, 3)]
+
+
+def k1(t, g, ok, dev):
+    """K1 and K1A1 from the hidden units to Korea (V870). None of the three has a model of its own yet: the card text says so"""
+    if not (dev or PUBLIC): return 'not in this build'
+    U = t['Units']; by = {u['Name']: i for i, u in U.items() if u}; out = {}
+    for name, hud, spec, cards in (('K1', 'K1E1', ARMORED, 4), ('K1A1', 'K1A1', MARINES, 3), ('KR K1A2', 'K1A2', MARINES, 2)):
+        u = by[name]; (c,) = [r for r in t['SpecializationAvailabilitiesJson'].values() if r and r['UnitId'] == u]; ok(c['MaxAvailabilityXp0'] == cards and c['SpecializationId'] in (27, spec), (name, 'hidden until now', c)); out[hud] = U[u]['Cost']
+        g.put('SpecializationAvailabilitiesJson', c['Id'], {'SpecializationId': spec}); g.put('Units', u, {'HUDName': hud, 'CountryId': COUNTRY, 'DisplayInArmory': True, 'Description': 'Placeholder model: M1A2 SEP v2 TUA. Stats and price are a first proposal.'})
+    return out
 
 
 def vehicles(t, g, ok, rec, dev, heli, VEHICLES=VEHICLES):
