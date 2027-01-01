@@ -65,7 +65,7 @@ static partial class ModServerCard
         {
             FaUi.Img(0,0,W,H,new Color(0.043f,0.055f,0.059f,0.94f),true);FaUi.Frm(0,0,W,H,new Color(0.75f,0.8f,0.78f,0.6f));
             var title=FaUi.Txt(16,10,330,24,FaUi.T("Mod server · Freedom Arrow","模组服务器 · Freedom Arrow"),16,FaUi.Main,true);
-            var dot=FaUi.Img(16+Mathf.Ceil(title.preferredWidth)+10,17,10,10,fresh?new Color(0.2f,0.88f,0.37f):new Color(0.95f,0.3f,0.25f));dot.sprite=PreviewDots.Picture();
+            var dot=FaUi.Img(16+Mathf.Ceil(title.preferredWidth)+10,17,10,10,fresh?new Color(0.2f,0.88f,0.37f):new Color(0.95f,0.3f,0.25f));dot.sprite=PreviewDots.White();
             FaUi.Txt(W-16-120,10,120,24,"v"+version,13,FaUi.Main,false,TextAlignmentOptions.MidlineRight);
             ColorUtility.TryParseHtmlString(color,out var c);
             if(!fresh){FaUi.Txt(24,60,W-48,120,line,15,c,false,TextAlignmentOptions.Center,true);return;}
