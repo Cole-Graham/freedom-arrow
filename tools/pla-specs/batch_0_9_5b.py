@@ -1876,6 +1876,9 @@ import osama_sensor_cards_0101
 with g.scope('ukone'):print('SENSOR CARDS 0101',json.dumps(osama_sensor_cards_0101.apply(t,g,ok,rec,_d),ensure_ascii=False))
 import osama_faction_cards_0101
 with g.scope('ukone'):print('FACTION CARDS 0101',json.dumps(osama_faction_cards_0101.apply(t,g,ok,rec,_d),ensure_ascii=False))
+import osama_card_pics_0101
+if _d:
+    with g.scope('ukone'):print('CARD PICTURES 0101',json.dumps(osama_card_pics_0101.apply(t,g,ok,rec)))
 import osama_vulcano_0101
 with g.scope('ukone'):print('VULCANO 0101',json.dumps(osama_vulcano_0101.apply(t,g,ok,rec,_d),ensure_ascii=False))
 import osama_pacific_places_0101
