@@ -1,6 +1,6 @@
 // The measuring part of the smoke test map (Virgil V785, V790, V791): how long from the order to a standing cloud, how many shells, how far off, one point against a wall. Runs only in a scenario whose name starts with "FA TEST Smoke"
 // (maps/scenarios/test_smoke.py), offline, with the same order the bots give (Smoke in CommanderAdvance.cs). Nothing is patched: the clouds are read from the game's own list (SmokeHelper._allMapSmokes) five times a second.
-// Every kind of gun has a lane of its own and fires west at 500, 1,000, 1,500 and 2,000 m, each time the one with the most smoke shells left: 3 shells on a point, 3 as a wall of 320 m, one shell (the salvo is cut after so many). Log: FA_SMOKE_TEST
+// Every kind of gun has a lane of its own and fires west at 500, 1,000, 1,500 and 2,000 m, each time the one with the most smoke shells left: 3 shells on a point, 3 as a wall of 160 m, 3 as a wall of 320 m (80 and 160 units; 1 unit = 2 m), one shell (the salvo is cut after so many). Log: FA_SMOKE_TEST
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -15,7 +15,7 @@ namespace FreedomArrow;
 
 internal static partial class Commander
 {
-    const float TestEach = 52f; static readonly float[] testFar = { 250f, 500f, 750f, 1000f }; static readonly string[] testHow = { "3 on a point", "wall of 3", "1 shell" };
+    const float TestEach = 52f; static readonly float[] testFar = { 250f, 500f, 750f, 1000f }; static readonly string[] testHow = { "3 on a point", "wall of 160 m", "wall of 320 m", "1 shell" };
     sealed class SmokeLane { public readonly List<int> Guns = new(); public int Gun, Had, Last, Cut; public string Name = ""; public Vector3 At, From, To; public bool Ordered; public float FirstShot = -1f, LastShot = -1f; public readonly List<(IntPtr id, Vector3 at, float born, float full, float gone, float off, float radius)> Clouds = new(); }
     static IntPtr testScene; static float testNext, testBegan = -1f, testAt; static int testJob = -1; static bool testOff; static Bot testBot; static readonly List<SmokeLane> lanes = new();
     static void TestLog(string s) => MelonLoader.MelonLogger.Msg("FA_SMOKE_TEST " + s);
@@ -46,7 +46,7 @@ internal static partial class Commander
         foreach (var x in lanes)
         {
             x.Gun = x.Guns.OrderByDescending(u => SmokeRounds(bus, u)).First(); var p = PosOf(x.Gun); x.Clouds.Clear(); x.FirstShot = x.LastShot = -1f; x.Cut = how == "1 shell" ? 1 : 3; x.Ordered = false; if (p == Vector3.zero) continue; x.Had = x.Last = SmokeRounds(bus, x.Gun);
-            x.At = p - new Vector3(far, 0f, 0f); var across = new Vector3(0f, 0f, how == "wall of 3" ? 80f : 0f); x.From = x.At - across; x.To = x.At + across;
+            x.At = p - new Vector3(far, 0f, 0f); var across = new Vector3(0f, 0f, how == "wall of 320 m" ? 80f : how == "wall of 160 m" ? 40f : 0f); x.From = x.At - across; x.To = x.At + across;
             if (x.Had > 0) { Smoke(bus, testBot, x.Gun, x.From, x.To, DurationEnum.Short, now); x.Ordered = true; }
         }
         TestLog($"job {testJob + 1} of {testFar.Length * testHow.Length}: {how} at {2f * far:0} m");
@@ -76,7 +76,7 @@ internal static partial class Commander
         foreach (var x in lanes)
         {
             if (!x.Ordered) { TestLog($"RESULT {how} {2f * far:0} m | {x.Name} | no order: no smoke shells left"); continue; } var across = (x.To - x.From).normalized;
-            TestLog(FormattableString.Invariant($"RESULT {how} {2f * far:0} m | {x.Name} | shells {x.Had - x.Last}, first shot {x.FirstShot:0.0} s, last {x.LastShot:0.0} s | clouds {x.Clouds.Count}: ") + string.Join("; ", x.Clouds.Select(c => FormattableString.Invariant($"there after {c.born:0.0} s, full after {c.full:0.0} s, {2f * c.off:0} m off, {4f * c.radius:0} m wide{(how == "wall of 3" ? $", {2f * Vector3.Dot(c.at - x.At, across):0} m along" : "")}"))));
+            TestLog(FormattableString.Invariant($"RESULT {how} {2f * far:0} m | {x.Name} | shells {x.Had - x.Last}, first shot {x.FirstShot:0.0} s, last {x.LastShot:0.0} s | clouds {x.Clouds.Count}: ") + string.Join("; ", x.Clouds.Select(c => FormattableString.Invariant($"there after {c.born:0.0} s, full after {c.full:0.0} s, {2f * c.off:0} m off, {4f * c.radius:0} m wide{(how.StartsWith("wall") ? $", {2f * Vector3.Dot(c.at - x.At, across):0} m along" : "")}"))));
         }
     }
 }

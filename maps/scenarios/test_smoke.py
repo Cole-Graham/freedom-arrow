@@ -5,7 +5,7 @@ import tempfile, uuid
 from pathlib import Path
 import common as C
 NAME = 'FA TEST Smoke'; X, Z0, LANE, STEP = 5160.0, 3950.0, 230.0, 14.0; GROUND = 100.0
-GUNS = [('2S31 Vena', 2), ('M1064A3', 1), ('MT-LB Mortar', 1), ('PLA Lynx CS-SM8 81 mm Mortar', 2), ('PLA Catalogue PLL-09', 4), ('M109A7 Paladin', 3)]   # so many of each that the smoke shells last for 12 jobs
+GUNS = [('2S31 Vena', 3), ('M1064A3', 2), ('MT-LB Mortar', 1), ('PLA Lynx CS-SM8 81 mm Mortar', 2), ('PLA Catalogue PLL-09', 6), ('M109A7 Paladin', 4)]   # so many of each that the smoke shells last for 16 jobs, 40 a lane
 
 def build(T, version, out):
     U, M, O = T['Units'], T['ModificationsJson'], T['OptionsJson']; head, nodes, objects, meta = C.read_bascr(Path(__file__).resolve().parent/'airport_4v4', 'layout'); goals = C.native_goals_out_of_reach
@@ -25,7 +25,7 @@ def build(T, version, out):
         if o.get('_type') == 18 and o['_dname'] == 'Camera A': o['pos'] = at(X+250, GROUND, mid); o['height'] = 700.0
         if o.get('_type') == 13: o['isBot'] = False
     head['editorCamPos'] = at(X+500, 700, mid)
-    C.stamp(head, meta, NAME, str(uuid.uuid5(uuid.NAMESPACE_URL, NAME)), f'Freedom Arrow {version}: {", ".join(names)} lay smoke at 500 to 2,000 m, as one cloud, as a wall and with a single shell. The times are written to the log. It takes 11 minutes, nothing to do.', 'BA Codex', 0, False)
+    C.stamp(head, meta, NAME, str(uuid.uuid5(uuid.NAMESPACE_URL, NAME)), f'Freedom Arrow {version}: {", ".join(names)} lay smoke at 500 to 2,000 m, as one cloud, as walls of 160 and 320 m and with a single shell. The times are written to the log. It takes 15 minutes, nothing to do.', 'BA Codex', 0, False)
     for t in meta.get('teams', []):
         for s in t.get('slots', []): s['bot'] = False
     C.native_goals_out_of_reach = lambda *a: None      # no conquest in it
