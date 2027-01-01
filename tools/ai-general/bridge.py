@@ -480,6 +480,12 @@ def mid_targets(s, beaten=None, aims=None, names=None, table=None):
     except Exception as e: print(f'MID TARGETS NOT WORKED OUT: {e!r}', flush=True); return ''
 MID_LESSONS = ('MAIN EFFORT', 'TAKE WHAT IS OPEN', 'ATTACK WHEN', 'PROBE', 'HELP A STUCK', 'STAY IN YOUR LANE', 'A GROUP KEEPS ITS ZONE', 'PUSH WHEN')   # these speak of holding in front of a zone, of waiting for a second group, or name a zone and a group themselves: here only mid_targets does that
 SQUADS = ('SQUADS ALONE', 'ONE TANK DOES NOT WIN IT')      # with tank_odds on both stay out of the attack in the middle, as of round 3: TARGETS names zone and group there (Virgil V907 1)
+def alone_now(now):
+    """{bot: its group} for which SQUADS ALONE came with this question: the one tank on its list goes before the gun (arty.py tank_first)"""
+    return {int(m[1]): m[1] + m[2] for x in now or () if (m := re.match(r'SQUADS ALONE[^:]*: (\d+)(\w*) has been at ', x))}
+def aa_named(now):
+    """the bots TANKS NEED AA AND APS names in this question: their AA line never waits for a gun (Virgil V930)"""
+    return {int(n) for x in now or () if x.startswith('TANKS NEED AA') for n in re.findall(r'Bot (\d+) asks now for', x)}
 def weak_zones(s, beaten=None, late=None, names=None, keep=False, table=None):
     """the places for it, worked out: what we need to be ahead, the zones that are not ours with the most points and the least known, and the group for each. In Rara's match (cbaa5e89, 31 Dec) the order came at 2,272 s and every group went on into Charlie and Bravo, 2 points
     each with 1,000 to 2,600 known, while India (8 points, about 100 known) and Golf (4, nothing known) stood open: 98:96 became 98:174. In this round it says what TAKE WHAT IS OPEN says in the others, so that one is silent (ROUND3_LESSONS): one list, one group for a zone.
@@ -1082,13 +1088,14 @@ def main():
     p.add_argument('--gpt-key', default='~/.config/ba-codex/openai.key'); p.add_argument('--public', action='store_true', help='questions come from any host: Gate'); p.add_argument('--day-usd', type=float, default=150.0, help='emergency stop for abuse, not a budget'); p.add_argument('--stop-at', type=int, default=0, choices=[0, *range(50, 96)], metavar='0 or 50-95', help='0, the default: never stop (Osama 26 Dec 2026: "take off all limits"). 50-95: ask nothing once a limit of the OpenCode plan is this many %% used; other work runs on that plan'); a = p.parse_args(); OpenAI.stop = a.stop_at
     live, lock = {}, threading.Lock(); gate = Gate(os.path.join(os.path.dirname(os.path.abspath(a.log)), 'STOP'), a.day_usd) if a.public else None
     began = set(); books = {}; purses = {}; flights = {}; guns = {}; armed = {}
-    def with_arty(match, own):
-        """does this match play with the artillery rules: decided at its first question, so that rulebook, reminders and numbers stay together"""
+    def with_arty(match, st, own):
+        """(does this match play with the artillery rules, can it have a mortar for each bot): decided at its first question, so that rulebook, reminders and numbers stay together. The decks come in the first 20 s only: a match this process sees for the first time later and without them, after a restart, plays
+        without both (Virgil V909 B 4)"""
         with lock:
             if match not in armed:
                 for k in list(armed)[:-60]: armed.pop(k)
-                armed[match] = bool(arty and own.get('arty_floors', 0) > 0)
-            return armed[match]
+                armed[match] = bool(arty and own.get('arty_floors', 0) > 0), not (type(st.get('t')) in (int, float) and st['t'] > 20 and not any(isinstance(x.get('deck'), str) and x['deck'] for x in st.get('bots') or [] if isinstance(x, dict)))
+            return armed[match][0] and armed[match][1], armed[match][1]
     def guns_of(match):
         with lock:
             if match not in guns:
@@ -1145,12 +1152,12 @@ def main():
                             began.intersection_update(gate.seen)
                     st = json.loads(text); ratio = None; now_ = tune()      # read once for the whole answer: the order, the reminders and the numbers must not come from two files (TARS #899, 5)
                     if isinstance(st, dict) and 'worth_ratio' in st: ratio = rec['worth_ratio'] = st.pop('worth_ratio'); text = json.dumps(st, ensure_ascii=False, separators=(',', ':'))      # what both sides really have (build 611 on, CommanderWorth.cs): for the income only, he must never see it (Osama 28 Dec 2026: "No don't let Deepseek see the whole army")
-                    level = ('general2free' if st.get('free') else 'general2') + ('+memory' if st.get('memory') else '' if st.get('one_group') and st.get('free') else '+dev8' if gate else '') + ('+one' if st.get('one_group') and st.get('free') else '') + ('+open' if st.get('one_group') and st.get('free') and opening(match, st, now_) else '') + ('+unknown' if st.get('unknown') and st.get('free') else '') + ('+own' if st.get('own_zones') and st.get('free') else '') + ('+air' if st.get('free') and any(0 < (b.get('air_share') or 0) <= 1 for b in st['bots']) else '') if path == 'general' and st.get('v') == 2 else path; big_guns = path == 'general' and st.get('v') == 2 and with_arty(match, now_); level += '+arty' if big_guns else ''
+                    level = ('general2free' if st.get('free') else 'general2') + ('+memory' if st.get('memory') else '' if st.get('one_group') and st.get('free') else '+dev8' if gate else '') + ('+one' if st.get('one_group') and st.get('free') else '') + ('+open' if st.get('one_group') and st.get('free') and opening(match, st, now_) else '') + ('+unknown' if st.get('unknown') and st.get('free') else '') + ('+own' if st.get('own_zones') and st.get('free') else '') + ('+air' if st.get('free') and any(0 < (b.get('air_share') or 0) <= 1 for b in st['bots']) else '') if path == 'general' and st.get('v') == 2 else path; big_guns, decks_ = with_arty(match, st, now_) if path == 'general' and st.get('v') == 2 else (False, False); level += '+arty' if big_guns else ''
                     if path == 'general' and st.get('v') == 2 and any(b.get('unit_limits') for b in st['bots']): text = json.dumps({**st, 'unit_limits_rule': LIMITS}, ensure_ascii=False)
-                    own, last = by_round(now_, st if path == 'general' else {}); mid = path == 'general' and midway(now_, st); rec.update({'mid': True} if mid else {}); numbers = dict(own, arty_floors=own.get('arty_floors', 0) if big_guns else 0); air = flights_of(match) if sead and path == 'general' and numbers.get('sead_two_at', 0) > 0 and st.get('build') in sead.BUILDS else None; air = air if air and air.ready(st, numbers) else None      # one check for the text and for the groups
+                    own, last = by_round(now_, st if path == 'general' else {}); mid = path == 'general' and midway(now_, st); rec.update({'mid': True} if mid else {}); numbers = dict(own, arty_floors=own.get('arty_floors', 0) if big_guns else 0, mortar_always=own.get('mortar_always', 0) if decks_ else 0); air = flights_of(match) if sead and path == 'general' and numbers.get('sead_two_at', 0) > 0 and st.get('build') in sead.BUILDS else None; air = air if air and air.ready(st, numbers) else None      # one check for the text and for the groups
                     lim = book(match) if own.pop('unit_limits_server', 0) > 0 and limits and path == 'general' and st.get('v') == 2 else None      # the public 1.0.0 does not count itself (limits.py; its own switch, never sent to the game)
                     if income and own.get('income_dynamic', 0) > 0 and path == 'general' and st.get('v') == 2: own['income_factor'], rec['income'] = purse_of(match).step(st, own, ratio)      # income.py: one number for each match
-                    own = {k: v for k, v in own.items() if k.split('@')[0] not in (*SERVER, 'recon_factor', 'worth_ratio', *(arty.NAMES if arty else ()), *(SEAD_OWN if (st.get('build') or 0) < 616 or sead and st.get('build') in sead.BUILDS else SEAD_OWN[2:]))}
+                    own = {k: v for k, v in own.items() if k.split('@')[0] not in (*SERVER, 'recon_factor', 'worth_ratio', *(arty.NAMES if arty else ()), *(('gun_every',) if own.get('arty_floors', 0) > 0 and not big_guns else ()), *(SEAD_OWN if (st.get('build') or 0) < 616 or sead and st.get('build') in sead.BUILDS else SEAD_OWN[2:]))}
                     if lim: text = text if (seen := lim.see(st)) is st else json.dumps(seen, ensure_ascii=False)
                     if air and (k := air.told(st, numbers)): text = json.dumps({**json.loads(text), 'sead_group': k, **({'sead_group_rule': SEAD_RULE} if k > 1 else {})}, ensure_ascii=False)
                     big = guns_of(match) if arty and path == 'general' and (numbers.get('arty_floors', 0) > 0 or numbers.get('mortar_always', 0) > 0) else None
@@ -1168,7 +1175,7 @@ def main():
                         try: rec.update({'go_in': w} if (w := go_in(M, st, ans, numbers)) else {})
                         except Exception as e: print(f'GO IN NOT WORKED OUT: {e!r}', flush=True)
                     if staff_recon(ans, recon): rec['staff_recon'] = ans['lean']['Recon']
-                    if big and (r := big.step(st, ans, numbers, planes | {n for n in aa_reach if (st.get('enemy_army') or {}).get('attack helicopter')})): rec['arty'] = r      # before the SEAD flights and the unit limits, they put their own lines in front
+                    if big and (r := big.step(st, ans, numbers, planes, alone_now(getattr(M, 'now', ())), aa_reach, aa_named(getattr(M, 'now', ())))): rec['arty'] = r      # before the SEAD flights and the unit limits, they put their own lines in front
                     if air and (r := air.step(st, ans, numbers, said)): rec['sead'] = r
                     if lim and rec.get('sead', {}).get('start'): lim.lines_most += max(2, rec['sead'].get('lines', 2))
                     over = lim.cut(st, ans) if lim else []; rec.update(({'limits': lim.record()} if lim else {}) | ({'over_limit': over} if over else {})); out = json.dumps(ans)

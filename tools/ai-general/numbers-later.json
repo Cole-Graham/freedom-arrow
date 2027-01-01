@@ -17,6 +17,7 @@
   "round3_arty_make_up": 0,
   "round3_arty_wait": 0,
   "gun_every": 30,
-  "mid_arty_wait": 0
+  "mid_arty_wait": 0,
+  "arty_aa_enough": 99
  }
 }
