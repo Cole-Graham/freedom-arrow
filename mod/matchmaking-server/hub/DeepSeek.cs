@@ -60,8 +60,8 @@ static class DeepSeek
     }
     static readonly object Nothing = new { known = false };
     // A host who says he is in no lobby has closed his (TARS #896, Virgil V783: a team was sent into a lobby that was closed right before the search or right after the reservation, and waited 45 s). Alone in it: it goes at once, and everybody on his
-    // way there is told "gone". With others in it the game makes one of them host: nobody new is sent there from now on (Seen over 5 s), the next host takes it over with its reservations, and without one Purge ends it after 10 s. A host who
-    // moves to another lobby and reports that one comes here too, his old lobby is over either way
+    // way there is told "gone". With others in it the game makes one of them host: nobody new is sent there from now on (Seen over 5 s), the next host takes it over with its reservations, and without one Purge ends it after 10 s. Only for
+    // "in no lobby": a host who moves to another lobby and reports that one does not come here, his old lobby ends by the silence (Purge)
     static void Closed(Player p, DateTime now)
     {
         foreach (var l in Lobbies.Values.Where(x => x.Host == p.SteamId).ToList())
