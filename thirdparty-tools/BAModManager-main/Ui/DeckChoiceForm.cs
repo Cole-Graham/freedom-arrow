@@ -32,14 +32,19 @@ internal sealed class DeckChoiceForm : Form
         static string Names(IReadOnlyList<string> decks) => string.Join(", ", decks.Take(5)) + (decks.Count > 5 ? ", …" : "");
 
         stack.Controls.Add(Line(T("You signed in to Steam with another account. Which decks do you want to use on this PC?"), Theme.Text, 14));
-        Option(T("Decks of the account you used before ({0})", offer.OtherAccount.Count), Names(offer.OtherAccount), DeckSync.Choice.OtherAccount, ButtonKind.Primary);
+        // Lateralus 31 Dec 2026 18:01 ("yes fix the wording"): from the third account on, "the account before" and "both" are wrong
+        bool more = offer.Sharing > 1;
+        Option(more ? T("Decks you already share on this PC ({0})", offer.OtherAccount.Count)
+            : offer.Apart > 0 ? T("Decks of the account you don't keep separate ({0})", offer.OtherAccount.Count)
+            : T("Decks of the account you used before ({0})", offer.OtherAccount.Count), Names(offer.OtherAccount), DeckSync.Choice.OtherAccount, ButtonKind.Primary);
         if (offer.ThisAccount.Count > 0)
         {
-            Option(T("Decks of the account you are signed in with now ({0})", offer.ThisAccount.Count), Names(offer.ThisAccount), DeckSync.Choice.ThisAccount);
-            Option(T("Both together"), T("Two different decks with the same name are both kept; one gets a (2)."), DeckSync.Choice.Both);
+            Option(more ? T("Use this account's decks on all your accounts ({0})", offer.ThisAccount.Count) : T("Decks of the account you are signed in with now ({0})", offer.ThisAccount.Count),
+                Names(offer.ThisAccount) + (more ? "\n" + T("They also replace the shared decks on your other accounts.") : ""), DeckSync.Choice.ThisAccount);
+            Option(more ? T("All together") : T("Both together"), T("Two different decks with the same name are both kept; one gets a (2)."), DeckSync.Choice.Both);
         }
-        Option(T("Keep the accounts separate"), T("Each account keeps its own decks, as Steam does it."), DeckSync.Choice.Apart);
-        stack.Controls.Add(Line(T("Unless you keep them separate, both accounts then always have the same decks. Decks that are not used stay in Deck backups. You can choose again in Settings."), Theme.TextMuted, 0));
+        Option(more ? T("Keep this account separate") : T("Keep the accounts separate"), more ? T("It keeps its own decks. Your other accounts go on sharing theirs.") : T("Each account keeps its own decks, as Steam does it."), DeckSync.Choice.Apart);
+        stack.Controls.Add(Line(more ? T("Unless you keep it separate, this account then always has the same decks as the others. Decks that are not used stay in Deck backups. You can choose again in Settings.") : T("Unless you keep them separate, both accounts then always have the same decks. Decks that are not used stay in Deck backups. You can choose again in Settings."), Theme.TextMuted, 0));
         Paint += (_, e) => { using var pen = new Pen(Theme.Accent, 2); e.Graphics.DrawRectangle(pen, 1, 1, ClientSize.Width - 2, ClientSize.Height - 2); };
     }
 

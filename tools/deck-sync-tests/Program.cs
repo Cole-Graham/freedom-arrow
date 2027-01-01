@@ -47,6 +47,14 @@ int zips = Directory.GetFiles(DeckGuard.BackupDir, "*.zip").Count(z => { using v
 Two(null); Is("closed without an answer: nothing changed", setB, 1); pick = DeckSync.Choice.OtherAccount; Launcher(); Is("... asked again", setA, 2);
 Login("C"); pick = DeckSync.Choice.Apart; Launcher(); Is("a third account apart", "", 3); Write("C1", "c"); Upload(); Login("A"); Launcher(); Is("... the other two still share", setA, 3); Login("C"); Launcher(); Is("... C has its own", "C1=c", 3);
 Two(DeckSync.Choice.Both); DeckSync.ChooseAgain(); Launcher(); pick = DeckSync.Choice.ThisAccount; Login("A"); Launcher(); Is("choose again in Settings: asked at the next change", setA, 2); Login("B"); Launcher(); Is("... and the mixed set is gone as B", setA, 2);
+// a third account when two share: each answer for all three
+foreach (var (p, want) in new[] { (DeckSync.Choice.OtherAccount, setA), (DeckSync.Choice.ThisAccount, "C1=c FreedomArrow/Same=ccc"), (DeckSync.Choice.Both, "C1=c FreedomArrow/OnlyA=oa FreedomArrow/Same=ccc FreedomArrow/Same (2)=aaa W=wa") })
+{
+    Two(DeckSync.Choice.OtherAccount); Upload(); clouds["C"] = new() { ["C1"] = "c", ["FreedomArrow/Same"] = "ccc" }; pick = p;
+    Login("C"); Launcher(); Is($"third account, {p}", want, 2); if (offer!.Sharing != 2 || offer.Apart != 0) { bad++; Console.WriteLine("FAIL the question counts 2 sharing accounts"); }
+    Upload(); Login("A"); Launcher(); Is("... as A", want, 2); Upload(); Login("B"); Launcher(); Is("... as B", want, 2); Upload(); Login("C"); Launcher(); Is("... as C again", want, 2);
+}
+Two(DeckSync.Choice.Apart); Login("C"); pick = DeckSync.Choice.OtherAccount; Launcher(); Is("third account after one kept apart: the decks of the one that is not", setA, 2); if (offer!.Sharing != 1 || offer.Apart != 1) { bad++; Console.WriteLine("FAIL the question counts 1 and 1"); }
 // switched there and back without the launcher
 Reset(); Login("A"); Write("X", "x1"); Upload(); Launcher(); Login("B"); Launcher(); Game(() => Write("FreedomArrow/Y", "y"), false); Login("A"); Launcher(); Login("B"); Login("A"); Is("Steam alone: Y is gone", "X=x1"); Launcher(); Is("there and back unseen: asked, put back", "FreedomArrow/Y=y X=x1", 2);
 answer = false; File.Delete(Path.Combine(D(), "X.dek")); Launcher(); Is("deleted outside a watched game: No is respected", "FreedomArrow/Y=y", 3); Launcher(); Is("... and not asked again", "FreedomArrow/Y=y", 3);

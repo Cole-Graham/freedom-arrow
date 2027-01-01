@@ -18,8 +18,8 @@ public static class DeckSync
 {
     /// <summary>OtherAccount = the decks used here before replace this account's; ThisAccount = the other way round; Both = put together; Apart = this account is left alone.</summary>
     public enum Choice { OtherAccount, ThisAccount, Both, Apart }
-    /// <summary>Deck names (without .dek), Freedom Arrow decks first.</summary>
-    public sealed record Offer(IReadOnlyList<string> OtherAccount, IReadOnlyList<string> ThisAccount);
+    /// <summary>Deck names (without .dek), Freedom Arrow decks first; and how many accounts use the first set already, how many are kept apart.</summary>
+    public sealed record Offer(IReadOnlyList<string> OtherAccount, IReadOnlyList<string> ThisAccount, int Sharing, int Apart);
 
     /// <summary>Set by the launcher window; null = not decided, asked again at the next check.</summary>
     public static Func<Offer, Choice?> Choose { get; set; } = _ => null;
@@ -93,7 +93,7 @@ public static class DeckSync
             if (s.Last == null) { s.Shared.Add(account); watched = true; }   // first time: these are this account's decks
             else if (s.Last != account && !s.Shared.Contains(account) && !s.Apart.Contains(account))
             {
-                var offer = new Offer(Names(Copy), Names(DeckGuard.Folder));
+                var offer = new Offer(Names(Copy), Names(DeckGuard.Folder), s.Shared.Count, s.Apart.Count);
                 Choice? choice = offer.OtherAccount.Count == 0 ? Choice.ThisAccount : Choose(offer);
                 if (choice == null) return null;
                 log($"Another Steam account, decks: {choice}");
