@@ -16,7 +16,7 @@ namespace FreedomArrow;
 
 internal static partial class Commander
 {
-    sealed class Advance { public float Shells = -1f, Down = -1f, Smoke = -1f, Stands = -1f, Held; public bool Over, Ordered; public string Why = "", Front = ""; public int Places; public bool CouldWall, Walled; public string NoWall = ""; }
+    sealed class Advance { public float Shells = -1f, Down = -1f, Smoke = -1f, Stands = -1f, Held; public bool Over, Ordered; public string Why = "", Front = ""; public int Places; public float Mortar = -1f; public bool MortarReach; public bool CouldWall, Walled; public string NoWall = ""; }
     static readonly Dictionary<(int bot, int part, int zone), Advance> advances = new(); static int advanceLogs; static bool advancesOff; static float advanceBattle = -1f;
     static void Advances(EcsEventBus bus, Bot a, List<Bot> team, float now, float age)
     {
@@ -30,7 +30,11 @@ internal static partial class Commander
                 if (b == null || zone == null || zone.CapturedBy != null && zone.CapturedBy.UID == a.TeamUid || g.Command?.Stance is not ("push" or "attack")) { advances.Remove(key); continue; }
                 var goal = zone.transform.position; var near = known.Where(e => Flat(e.At, goal) < 600f).ToList(); if (near.Count == 0) continue;
                 bool gone = g.WaveValue > 0f; advances.TryGetValue(key, out var x); if (x != null && x.Over && !gone) { advances.Remove(key); x = null; }   // that attack is over, the group gathers for the next one
-                if (x == null) advances[key] = x = new Advance(); if (x.Over) continue;
+                if (x == null)
+                {   // where the nearest mortar with smoke shells stood when the attack was ordered (Virgil V799 3c): nobody waits for one, it is counted
+                    advances[key] = x = new Advance(); foreach (var o in team) foreach (int u in o.Mortars.Where(u => o.Units.ContainsKey(u) && AiFacts.SmokeSalvo(unitIdOf.GetValueOrDefault(u)) > 0)) { var mp = PosOf(u); if (mp == Vector3.zero) continue; float md = near.Min(e => Flat(e.At, mp)); if (x.Mortar < 0f || md < x.Mortar) x.Mortar = md; x.MortarReach |= md < 0.97f * GunRange(o, u).max; }
+                    S(a, x.Mortar < 0f ? "wave_mortar_none" : x.MortarReach ? "wave_mortar_in_reach" : "wave_mortar_out_of_reach");
+                } if (x.Over) continue;
                 var men = (gone ? g.Wave : g.Last.Keys.AsEnumerable()).Where(u => b.Units.ContainsKey(u) && !Aboard(u) && !b.Retreating.ContainsKey(u)).Select(u => (u, p: PosOf(u), car: b.Units[u] is Role.Armor or Role.Ifv)).Where(q => q.p != Vector3.zero).ToList(); if (men.Count == 0) continue;
                 if (men.Any(q => q.car)) men.RemoveAll(q => !q.car); float front = men.Min(q => near.Min(e => Flat(e.At, q.p))), eta = AiAdvance.Eta(front, sight);
                 if (gone && (front <= sight || men.Any(q => now - hitAt.GetValueOrDefault(q.u, -99f) < 3.5f))) { Contact(a, g, x, zone.Data.HUDText, front, now, on); continue; }
@@ -50,7 +54,7 @@ internal static partial class Commander
                 {
                     var tube = GunFor(bus, a, foe.At, now, true); bool clear = !team.Any(o => o.Units.Keys.Any(u => !Aboard(u) && o.Units[u] is not (Role.Air or Role.Heli) && PosOf(u) is var p && p != Vector3.zero && Flat(p, foe.At) < sight));
                     var s = AiAdvance.Smoke(new AiAdvance.Look { Eta = eta, Ready = tube.ready, Land = tube.land, Falls = float.NaN, Held = x.Held, Most = look.Most, Out = gone, NoWait = noWait }, x.Shells < 0f ? gun.ready < 0f : now >= x.Down, clear);
-                    bool may = !SmokeMany(a, now) && SmokeRounds(bus, tube.gun) > Tune.SmokeKeep.For((tube.bot ?? a).Uid);
+                    bool may = SmokeRounds(bus, tube.gun) > Tune.SmokeKeep.For((tube.bot ?? a).Uid);
                     if (s.order && may && !UnderCloud(a.Side, foe.At, now))
                     {
                         Vector3 from = foe.At; Vector3? to = null; int salvo = AiFacts.SmokeSalvo(unitIdOf.GetValueOrDefault(tube.gun)); // as a wall only when the whole salvo is in the tube and both ends are in reach
@@ -75,7 +79,7 @@ internal static partial class Commander
     {
         x.Over = true; bool shells = x.Shells >= 0f && x.Down <= now, smoke = x.Smoke >= 0f && x.Stands <= now; S(a, "advance"); if (x.Places > 1) S(a, "push_two_places"); if (x.CouldWall) S(a, "push_wall_could"); if (shells) S(a, "advance_shells_first"); if (smoke) S(a, "advance_smoke_first"); string why = x.Shells >= 0f ? "" : x.Why == "" ? "not looked at" : x.Why;
         if (why != "") S(a, "advance_no_fire_" + (why.StartsWith("out of range") ? "range" : why.StartsWith("reloading") ? "reloading" : why.StartsWith("no gun") ? "no_gun" : why == "still far" ? "late" : "other"));
-        if (Few(advanceLogs++, 120)) Log($"t={now - a.BattleAt:0}: attack of {g.Id} on {zone}, {g.WaveValue:0} points, first contact at {front:0}: {(x.Shells < 0f ? "no shells before it, " + why : $"shells {(x.Ordered ? "by the clock" : "of another order")}, {now - x.Down:0} s after the first came down")}{(x.Smoke < 0f ? "" : $", {(x.Walled ? "smoke wall" : "smoke")} stands {now - x.Stands:0} s{(x.NoWall != "" ? ", no wall: " + x.NoWall : "")}")}, {x.Front}, waited {x.Held:0} s{(on ? "" : " (advance_fire 0: only counted)")}");
+        if (Few(advanceLogs++, 120)) Log($"t={now - a.BattleAt:0}: attack of {g.Id} on {zone}, {g.WaveValue:0} points, first contact at {front:0}: {(x.Shells < 0f ? "no shells before it, " + why : $"shells {(x.Ordered ? "by the clock" : "of another order")}, {now - x.Down:0} s after the first came down")}{(x.Smoke < 0f ? "" : $", {(x.Walled ? "smoke wall" : "smoke")} stands {now - x.Stands:0} s{(x.NoWall != "" ? ", no wall: " + x.NoWall : "")}")}{(x.Mortar < 0f ? ", no smoke mortar" : $", nearest smoke mortar {2f * x.Mortar:0} m from the nearest of them at the order, {(x.MortarReach ? "in" : "out of")} reach")}, {x.Front}, waited {x.Held:0} s{(on ? "" : " (advance_fire 0: only counted)")}");
     }
     // the gun of the team that can fire at this place first: seconds until it is loaded, and until its first shells are down. ready below 0: none, and why. smoke: mortars that have smoke shells only
     static (float ready, float land, string why, Bot bot, int gun) GunFor(EcsEventBus bus, Bot a, Vector3 at, float now, bool smoke)

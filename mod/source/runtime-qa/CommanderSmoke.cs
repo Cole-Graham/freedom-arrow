@@ -4,7 +4,7 @@
 //    mortar reaches it: smoke on the vehicle, where it will be when the cloud stands. Vehicles without smoke of their own first. Its way back is not touched (Osama 20:57)
 //  - atgm_smoke: a known anti-tank team, seen in the last 40 s, that has a vehicle of ours within its reach: smoke on it, at any time, also in a fight
 //  - little smoke (Osama 21:21: "He doesn't need much smoke, just a little. Because he needs mind his ammo count"; Virgil V790): one cloud for one cause, never a second one for the same way back or the same team, none where one stands, smoke_most clouds a
-//    minute for a bot, both jobs together. One job is one short salvo of the game (21:24: "the smallest salvo is usually enough"), 3 shells, 4 from the CS-SM8, 10 from the PLL-09; every shell makes a whole cloud,
+//    minute for a bot, both jobs together; the smoke before a wave has its own limit, one for a push (V799). The dearest of the vehicles that go back at the same time comes first; those under smoke_back_worth points get none. One job is one short salvo of the game (21:24: "the smallest salvo is usually enough"), 3 shells, 4 from the CS-SM8, 10 from the PLL-09; every shell makes a whole cloud,
 //    radius 50 units = 100 m, so 200 m wide, for 60 s. smoke_rounds cuts it after so many shells (V792: 3). The last smoke_keep shells of a mortar are for vehicles that go back
 //  - the mortar's jobs in this order: a vehicle going back, an anti-tank team, smoke before an attack (CommanderAdvance.cs), explosive shells on infantry (MortarInfantry). Out of smoke shells: it goes for ammunition at once, whatever else it has left
 //  - both numbers 0 (today): nothing is ordered, it is only counted what would have been done and what stood in the way
@@ -40,9 +40,9 @@ internal static partial class Commander
     {
         bool on = Tune.RetreatMortarSmoke.For(b.Uid) >= 0.5f; foreach (var k in backSmoke.Keys.Where(k => b.Units.ContainsKey(k) && !b.Retreating.ContainsKey(k) && !saving.ContainsKey(k)).ToList()) backSmoke.Remove(k);
         var l = b.Units.Where(k => k.Value is Role.Armor or Role.Ifv).Select(k => (u: k.Key, since: b.Retreating.TryGetValue(k.Key, out float r) && !(b.Rearming.Contains(k.Key) && b.Hp.GetValueOrDefault(k.Key, 1f) > 0.6f) ? r : saving.TryGetValue(k.Key, out var s) ? s.At : -1f)).Where(x => x.since >= 0f && now - x.since < 15f && !(backSmoke.TryGetValue(x.u, out var d) && (d.done || d.since == x.since && !on))).ToList();
-        foreach (var (u, since) in l.OrderBy(x => b.RetreatSmoke.TryGetValue(x.u, out var s) && !s.how.Contains("no charge") ? 1 : 0))
+        float worth = Tune.SmokeBackWorth.For(b.Uid); foreach (var (u, since) in l.OrderByDescending(x => b.Value.GetValueOrDefault(x.u)).ThenBy(x => b.RetreatSmoke.TryGetValue(x.u, out var s) && !s.how.Contains("no charge") ? 1 : 0))
         {
-            var p = PosOf(u); if (p == Vector3.zero) continue; var known = Known2(b).Where(e => now - e.T < 45f && e.Type is not (8 or 16) && Flat(e.At, p) < 1200f).ToList(); bool first = !backSmoke.ContainsKey(u); if (known.Count == 0) continue; if (first) { S(b, "back_smoke"); backSmoke[u] = (since, false); }
+            var p = PosOf(u); if (p == Vector3.zero) continue; var known = Known2(b).Where(e => now - e.T < 45f && e.Type is not (8 or 16) && Flat(e.At, p) < 1200f).ToList(); bool first = !backSmoke.ContainsKey(u); if (known.Count == 0) continue; if (first) { S(b, "back_smoke"); backSmoke[u] = (since, false); } if (b.Value.GetValueOrDefault(u) < worth) { if (first) S(b, "back_smoke_no_cheap"); backSmoke[u] = (since, true); continue; }
             // who can hurt it: the weapons that aim at it and go through its armour; none read: tanks, IFVs and anti-tank teams that are near
             var aims = dangers.TryGetValue(u, out var aim) ? aim.Select(x => known.OrderBy(e => Flat(e.At, x.From)).First()).Distinct().ToList() : new List<Seen>(); var hurts = aims.Count > 0 ? aims : known.Where(e => e.Role is AiUnit.Tank or AiUnit.ATGMInf or AiUnit.IFV && Flat(e.At, p) < 900f).ToList();
             bool self = aims.Count == 0 || hurts.Count > 2; var foe = hurts.OrderByDescending(e => e.Cost).FirstOrDefault(); var tube = self ? default : GunFor(bus, b, foe.At, now, true); if (!self && (tube.ready < 0f || tube.ready > 5f)) self = true;
@@ -73,7 +73,7 @@ internal static partial class Commander
         if (now - smokeClock.GetValueOrDefault(b.Uid, -99f) < 10f) return; smokeClock[b.Uid] = now; bool gone = false;
         foreach (int u in b.Mortars.Where(u => b.Units.ContainsKey(u) && AiFacts.SmokeSalvo(unitIdOf.GetValueOrDefault(u)) > 0)) { S(b, "smoke_mortar_s", 10); if (b.Retreating.ContainsKey(u)) { S(b, "smoke_mortar_away_s", 10); gone = true; } else if (SmokeRounds(bus, u) < 3) { S(b, "smoke_mortar_low_s", 10); gone = true; } } smokeGone[b.Uid] = gone;
     }
-    static bool SmokeMany(Bot b, float now) => smokeTimes.Count(c => c.bot == b.Uid) >= Tune.SmokeMost.For(b.Uid);
+    static bool SmokeMany(Bot b, float now) => smokeTimes.Count(c => c.bot == b.Uid && c.job != "wave") >= Tune.SmokeMost.For(b.Uid);
     // the mortars of this bot that were told to lay smoke: enough shells are out, the rest of the mission is taken from them. Looked at every second; a tube loads for 4 to 7 s, the CS-SM8 (4 in the magazine, one a second) may get 2 off
     static void SmokeShots(EcsEventBus bus, Bot b, float now)
     {
