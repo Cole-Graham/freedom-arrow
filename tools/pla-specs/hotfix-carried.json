@@ -1,0 +1,8 @@
+{
+ "94dcd3be7": "7d21e7064 the same; the frame line of Runtime.cs also calls TipTest here, every call of the live line is there",
+ "c3a09b9f2": "8bff9ddf2 the same; unit_icons.py has the HJ-73D too (48cc0a2d6)",
+ "ec5803910": "a6a72eff4 the same; the label list has the HHQ-10 too (b2b971f4f)",
+ "41aa918b3": "98142f250, 90b403711 the same limits; planes have no limit any more (9b4a90b59, Osama 30 Dec 2026 02:22), and the plane budget is in the same lines",
+ "ad648c2f8": "e64b59d6c the same; the SEAD escort is part of the SEAD groups now (9b4a90b59)",
+ "05a423010": "806def9a9 the same; the guard also counts and reports (c78f24dad, 5ab833aa5)"
+}

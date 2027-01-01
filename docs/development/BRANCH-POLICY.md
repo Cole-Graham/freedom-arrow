@@ -117,6 +117,13 @@ Work that is built on its own branch and merged later gets its own block of row 
 - **ROC** (Osama, 25 Nov 2026): branch `codex/batch/shawn/roc`, code in `tools/roc/`. Units 5000-5999, options 28000-28999, specializations 60-69, country 9, every other table 2900000-2999999. On `codex/development` there is no `tools/roc/roc.py`, so the hook adds nothing.
 - **Option numbers never move** (Virgil, 25 Dec 2026). A saved deck stores the number of each loadout option it picked. `mod/option-ids.json` holds the numbers of the European and preview units (owner `uk`); a new option takes a number after the last one. For a new package, run the batch once with `BA_PIN_OPTIONS=1` (it writes the new lines and stops), then as usual, and commit the changed file. If a package gets another name, edit its line and keep the number. If it goes, put `gone: ` before its name. `package.py` stops when an option of any country has another number than in the build before it. Code: `tools/pla-specs/option_ids.py`.
 
+## Hotfixes of the live version
+
+Every hotfix of a live version goes onto `codex/development` too, on the day it is released (Lateralus, 31 Dec 2026: "that should always be done whenever a hotfix for a live version is released"). The hotfix is made at the tag of the release, so its commits do not get there by themselves.
+
+- **The guard is in code.** `tools/pla-specs/hotfix_gate.py` runs at every `package.py` build. It takes the hotfix tags of the newest release and stops when a line or file they brought is not in the tree.
+- **Another form:** when development has the change in another form, compare the two and write one line in `tools/pla-specs/hotfix-carried.json`.
+
 ## Document change log
 
 - 2026-11-11 22:27:20 PST (America/Los_Angeles) — Recorded approved layout, explicit batch isolation and unchanged 83-branch cleanup scope; prepared for publication once GitHub permission preflight succeeds.
@@ -133,3 +140,4 @@ Work that is built on its own branch and merged later gets its own block of row 
 - 2026-12-25 15:10 PST (America/Los_Angeles) — No batch branch: for the LLM general's work only (Virgil, on Osama's "You decide", 25 Dec 15:08).
 - 2026-12-25 15:19 PST (America/Los_Angeles) — No new branches for any thread (Osama, 25 Dec 15:09); replaces the entry of 15:10.
 - 2026-12-25 19:46 PST (America/Los_Angeles) — Option numbers never move: `mod/option-ids.json` and the check in `package.py` (Virgil, NOTE93).
+- 2026-12-31 17:12 PST (America/Los_Angeles) — Hotfixes of the live version are carried to `codex/development`; guard `hotfix_gate.py` (Lateralus).
