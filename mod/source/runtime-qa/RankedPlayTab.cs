@@ -61,7 +61,7 @@ static partial class RankedMenu
     static void SetText(Transform card,string child,string text)
     {
         var t=card.Find(child)?.GetComponent<Il2CppTMPro.TextMeshProUGUI>();if(t==null)return;
-        if(child=="Title"&&!t.enableAutoSizing){t.enableWordWrapping=false;t.fontSizeMax=t.fontSize;t.fontSizeMin=18f;t.enableAutoSizing=true;}   // "Multiplayer PvP" on one line
+        if(child=="Title"&&!t.enableAutoSizing){t.enableWordWrapping=false;t.fontSizeMax=t.fontSize;t.fontSizeMin=18f;t.enableAutoSizing=true;}   // on one line
         string now=t.text;if(now==text)return;
         t.text=text;if(textSaid++<6)MelonLogger.Msg($"FREEDOM_ARROW_PLAY_TAB {card.name} {child}: '{now}' -> '{text}'");
     }
@@ -72,14 +72,39 @@ static partial class RankedMenu
         {
             var (title,text)=c.Label switch
             {
-                "Multiplayer"=>(zh?"多人 PvP":"Multiplayer PvP",null),
+                "Multiplayer"=>(zh?"多人游戏":"Multiplayer",null),
                 "Ranked"=>(zh?"排位赛":"Ranked",zh?"与其他玩家较量，检验你的实力":"Test your skill against other players"),
                 "DeepSeek"=>("DeepSeek",zh?"与队友一起对抗会思考的 AI 将军":"Team up against an AI general that thinks"),
                 "PvE"=>("PvE",zh?"单人或合作，对战 Freedom Arrow AI":"Fight the Freedom Arrow AI, solo or co-op"),
                 _=>(null,zh?"离线对战原版 AI":"Offline battles against the vanilla AI"),
             };
             if(title!=null)SetText(c.T,"Title",title);if(text!=null)SetText(c.T,"Description",text);
+            if(c.Label=="Multiplayer")KindRow(c);
         }
+    }
+    // "PvP ● LLM AI ● FREEDOM ARROW AI" as coloured rectangles under the title "Multiplayer" (Lateralus 31 Dec 2026, thread Lateralus2; before: title "Multiplayer PvP"). Made once per card, at the first opening
+    // of the tab (text widths are measured on an active object). The title goes up 12 of the card's 600 units to make room. No hook.
+    static bool kindRowOff;
+    static void KindRow(PlayCard c)
+    {
+        if(kindRowOff||!c.T.gameObject.activeInHierarchy||c.T.Find("FA_Kinds")!=null)return;
+        var was=FaUi.Cur;
+        try
+        {
+            const float h=18,gap=7,dot=6;
+            var root=new GameObject("FA_Kinds").AddComponent<RectTransform>();root.SetParent(c.T,false);root.anchorMin=root.anchorMax=new Vector2(0.5f,0);root.pivot=new Vector2(0.5f,0.5f);root.anchoredPosition=new Vector2(0,34);
+            FaUi.Cur=root;float x=0;
+            for(int i=0;i<FaUi.Kinds.Length;i++)
+            {
+                if(i>0){var d=FaUi.Img(x+gap,(h-dot)/2,dot,dot,new Color(0.78f,0.82f,0.81f));d.sprite=PreviewDots.Picture();x+=2*gap+dot;}
+                x+=FaUi.Tag(x,h/2,i,h);
+            }
+            root.sizeDelta=new Vector2(x,h);float room=c.Rt.rect.width-20,s=room>50&&x>room?room/x:1;root.localScale=new Vector3(s,s,1);
+            var title=c.T.Find("Title")?.GetComponent<RectTransform>();if(title!=null)title.anchoredPosition+=new Vector2(0,12);
+            MelonLogger.Msg($"FREEDOM_ARROW_PLAY_TAB Multiplayer card: {FaUi.Kinds.Length} lobby kinds under the title, {x:0} wide, scale {s:0.00}, card {c.Rt.rect.width:0}x{c.Rt.rect.height:0}, title y {(title==null?float.NaN:title.anchoredPosition.y):0}");
+        }
+        catch(Exception e){kindRowOff=true;MelonLogger.Error("FREEDOM_ARROW_PLAY_TAB_KINDS_FAILED: off for this session, the Multiplayer card has no lobby kinds. "+e);}
+        finally{FaUi.Cur=was;}
     }
     static Sprite ArtSprite(string file)
     {
@@ -117,7 +142,7 @@ static partial class RankedMenu
                 var holder=new GameObject("FA hidden play cards");holder.SetActive(false);holder.transform.SetParent(p.transform,false);
                 if(camp!=null)camp.SetParent(holder.transform,false);
                 if(scen!=null)scen.SetParent(holder.transform,false);
-                // left to right: Multiplayer PvP, Ranked, DeepSeek, PvE, Skirmish
+                // left to right: Multiplayer, Ranked, DeepSeek, PvE, Skirmish
                 int first=Math.Min(mp.GetSiblingIndex(),sk.GetSiblingIndex());row.Clear();
                 void Add(string label,string file,Transform t){if(!art.ContainsKey(file))art[file]=ArtSprite(file);t.SetSiblingIndex(first+row.Count);row.Add(new PlayCard{Label=label,File=file,T=t,Art=art[file]});}
                 Add("Multiplayer","multiplayer.png",mp);

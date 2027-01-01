@@ -37,7 +37,7 @@ static class DeepSeekLobby
     const int Slots3=3;
     static MethodInfo mCreateOwn,mMaps,mStop,mJoin;static Type tInvite;
     static long here;static float createAt=-1f;static string lastMap="";
-    public static bool Here=>here!=0;static float leftAt=-100f;
+    public static bool Here=>here!=0;internal static bool Making=>createAt>0f;static float leftAt=-100f;
     public static bool JustLeft=>here!=0||moving||Time.unscaledTime-leftAt<4f;
     // players are on their way here, or the match starts: nobody else comes in from the Mod Lobbies list
     internal static bool Hold=>here!=0&&(hub.Known&&hub.Coming>0||startAt>0f||launched);

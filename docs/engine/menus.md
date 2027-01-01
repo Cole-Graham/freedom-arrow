@@ -29,7 +29,7 @@ Press **Ctrl+Shift+M** in the main menu. FA then clicks through these steps and 
 
 1. Home
 2. Play
-3. Multiplayer, which should open the FA Mod Lobbies page
+3. Multiplayer, which should open the FA Multiplayer page (`ModLobbiesPage`)
 4. BACK, which should return to Play
 5. ArrowQueue `ModTab.Open`, which should open the FA page
 6. A game tab, which should hide the FA page
@@ -37,20 +37,35 @@ Press **Ctrl+Shift+M** in the main menu. FA then clicks through these steps and 
 
 The test never creates or joins a lobby.
 
-## Mod Lobbies page
+## Multiplayer page (until 31 Dec 2026: Mod Lobbies)
 
+Lateralus, 31 Dec 2026: "I want to get rid of the seperate PvP Lobbies and PvE Lobbies tab, and just have one list with filters". The code keeps the name `ModLobbiesPage.cs`.
+
+- **The three kinds:** PvP (red), LLM AI (blue), FREEDOM ARROW AI (orange). Names and colours have one place, `FaUi.Kinds`; `FaUi.Tag` draws the rectangle. The Multiplayer card, the filters, the lobby rows, the create buttons and the lobby invite use it. The DeepSeek and PvE cards have theirs painted in the picture (`menu/deepseek.png`, `menu/playervsai.png`).
 - **Left column:**
-  - CREATE YOUR OWN LOBBY
+  - CREATE A LOBBY with one button per kind. PvP and FREEDOM ARROW AI open the map picker. LLM AI does what the DeepSeek card does, and is off while you are in a lobby.
   - ONLINE WITH THE MOD, with the count of players on your build
   - BACK TO YOUR LOBBY, shown only while you are in a lobby
   - BACK, which returns to Play
 - **Right column:**
-  - Two tabs: MOD LOBBIES (PLAY / SPECTATE, grey for another build) and WHO IS ONLINE.
-  - The update status and REFRESH.
-  - 11 rows per page, with ▲/▼ paging.
+  - Two tabs: LOBBIES and WHO IS ONLINE. The update status and REFRESH.
+  - SHOW: three tick boxes with the rectangles and the number of lobbies of that kind. Without the tick those lobbies are not in the list. All are on at first; the choice is kept in `Options.cfg` (`LobbyListHidden`). When the filters hide every lobby the list says so and has SHOW ALL.
+  - 11 rows per page, with ▲/▼ paging. The rectangle stands behind the name. PLAY / SPECTATE; grey for another build. The kind of a lobby comes from its map name (`KindOf`).
+- **WHO IS ONLINE:** INVITE TO LOBBY, see the next section. The Ranked page shows the same list with INVITE TO GROUP.
 - **Refresh rate:** the list is fetched every 4 s, and the online list every 20 s.
 - **Joining:** joining or creating a lobby hides the page and reselects the Play tab, where the game shows its lobby screen.
-- **Language:** text is in Chinese when the game language is Chinese.
+- **Language:** text is in Chinese when the game language is Chinese (not WHO IS ONLINE).
+- Not seen in the game yet in this form.
+
+## Invite to lobby (31 Dec 2026)
+
+Lateralus: "add "invite to lobby" button to WHO IS ONLINE page, for the multiplayer menu".
+
+- **Sender:** `LobbyInvite.Send` gives the game's own lobby invite (`GetInviteMessage`) to the hub (`InviteToLobby`, `mod/matchmaking-server/hub/LobbyInvites.cs`). Steam's invite is not used, because it reaches friends only. No group is made. No button for players in a battle, on another build or already in your lobby. Without a lobby the button is grey and a click says what to do. Ranked lobbies are closed.
+- **Hub:** passes it to that one player as the message `LobbyInvite` and stores nothing. 15 invites a minute, the same player once in 20 s. Test: `ranked-test/li1.py`, 9 checks.
+- **Receiver:** a card at the top centre for 60 s with JOIN and DECLINE, in every menu, not in a battle or a ranked lobby. The sound is ArrowQueue's for a group invite, with its option. JOIN ends a search, leaves the lobby you are in and joins as a Steam invite does; it gives up after 45 s.
+- **Needs:** a hub with `InviteToLobby`. With an older hub the sender sees "The invite was not sent".
+- Log: `FREEDOM_ARROW_LOBBY_INVITE`. No Harmony hook: our handler goes into ArrowQueue's connection (`HubLink._on`). Not seen in the game yet. Open: whether the game gives its invite to a player who is not the host.
 
 ## Replays (FreedomArrowReplay)
 
@@ -65,10 +80,10 @@ The replay mod was renamed from Aurka's ArrowReplay to our fork `FreedomArrowRep
 
 Osama: "so it's Multiplayer PVP, then ranked, then Deepseek (new button), then PVE, then Skirmish"; "Maybe instead of Player vs AI we call it PVE"; "Player vs Deepseek should open to a lobby except there's only 3 people ... the matchmaker puts you into a queue to find another player to fill the party to 3 ... If players want to queue as 1 or 2, they need to lock the slots".
 
-**Short answer:** the row is Multiplayer PvP, Ranked, DeepSeek, PvE, Skirmish. The DeepSeek card opens a private game lobby with three slots, on a random 3v3 map with an LLM general. FIND MATCH fills the open slots. It is always three players against three bots: no slot can be locked and nothing else starts (Osama, 26 December 2026: "I should never be able to play anything other than a 3v3").
+**Short answer:** the row is Multiplayer (until 31 Dec 2026 "Multiplayer PvP"; now with the three coloured kinds under the title, `KindRow`), Ranked, DeepSeek, PvE, Skirmish. The DeepSeek card opens a private game lobby with three slots, on a random 3v3 map with an LLM general. FIND MATCH fills the open slots. It is always three players against three bots: no slot can be locked and nothing else starts (Osama, 26 December 2026: "I should never be able to play anything other than a 3v3").
 
 - **The row:** one list in that order (`RankedMenu.row`, `RankedPlayTab.cs`). The DeepSeek card and its maps are in every build since 0.9.16-rc.2 (before: dev builds only). "Player vs. AI" is "PvE" on the screen; the code keeps the old names.
-- **The lobby:** `DeepSeekLobby.cs`. It has the box "Show in Mod Lobbies list", on by default as in a PvP lobby: it stands under PvE LOBBIES as "<host>'s Deepseek Lobby 1/3", without SPECTATE, and is out of the list while players are on their way or the match starts. It has no map choice and no settings (a plain box stands over the map card: "RANDOM 3v3 MAP", and the picture and name of the map once three players are in), and the enemy team has three bots. The PvE map list does not have the maps with the general, so this lobby is the only way to them. Its name is "<host>'s Deepseek Lobby". The panel with FIND MATCH is a child of the game's lobby screen, so it shows only while that is open; on another page it comes back only for a match that is about to start.
+- **The lobby:** `DeepSeekLobby.cs`. It has the box "Show in Mod Lobbies list", on by default as in a PvP lobby: it stands in the list with the LLM AI rectangle, without SPECTATE, and is out of the list while players are on their way or the match starts. It has no map choice and no settings (a plain box stands over the map card: "RANDOM 3v3 MAP", and the picture and name of the map once three players are in), and the enemy team has three bots. The PvE map list does not have the maps with the general, so this lobby is the only way to them. Its name is "<host>'s Deepseek Lobby". The panel with FIND MATCH is a child of the game's lobby screen, so it shows only while that is open; on another page it comes back only for a match that is about to start.
 - **The matchmaker:** each PC in the lobby calls the hub's `DeepSeekSync` once a second (`mod/matchmaking-server/hub/DeepSeek.cs`). Two searching lobbies of the same build and the same team size are put together when the players of the one fit in the open slots of the other. The smaller party gets the invite of the other lobby, leaves its own and joins; its guests go before its host.
 - **The start:** a full team that the matchmaker made starts after 45 s, a team that came complete after 5 s. Two players or fewer never start.
 - **Test of the hub:** `mod/matchmaking-server/ranked-test/ds1.py`, 18 checks.
@@ -144,3 +159,4 @@ Lateralus: "Yes if its an easy fix".
 - 2026-12-29 16:34 PST (America/Los_Angeles) — Final score after a match in full (Lateralus).
 - 2026-12-29 16:55 PST (America/Los_Angeles) — Play tab row off the right side: cause and fix (Lateralus).
 - 2026-12-31 16:52 PST (America/Los_Angeles) — Notice while somebody searches ranked (Lateralus).
+- 2027-01-01 01:25 PST (America/Los_Angeles) — Mod Lobbies is the Multiplayer page: one list with filters, coloured kinds; invite to lobby (Lateralus).

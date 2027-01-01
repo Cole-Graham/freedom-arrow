@@ -380,6 +380,19 @@ sealed class GameHub : Hub
     // DeepSeek lobbies (DeepSeek.cs, Osama 24 Dec 2026)
     public object DeepSeekSync(JsonElement report) { lock (Store.Lock) { DeepSeek.Log ??= _log; return DeepSeek.Sync(Me(), report, DateTime.UtcNow); } }
 
+    // invite to a lobby (LobbyInvites.cs, Lateralus 31 Dec 2026)
+    public async Task<object> InviteToLobby(string to, JsonElement lobby)
+    {
+        string why;
+        lock (Store.Lock)
+        {
+            var p = Me(); var q = Store.BySteam.GetValueOrDefault(to ?? ""); object? m;
+            (why, m) = LobbyInvites.Make(p, q, lobby, DateTime.UtcNow);
+            if (m != null) { To(q!, "LobbyInvite", m); _log.LogInformation("lobby invite {from} -> {to}", p.Name, q!.Name); }
+        }
+        await Flush(); return new { sent = why == "", why };
+    }
+
     public object GetOnlinePlayers() { lock (Store.Lock) return Store.BySteam.Values.Select(p => p.Online()).ToArray(); }
 
     public object GetLobbyList(string compat)

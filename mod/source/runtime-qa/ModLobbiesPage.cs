@@ -18,15 +18,36 @@ static class ModLobbiesPage
     static FieldInfo fLobbies,fLobbiesError,fLobbiesAt,fOnline,fOnlineList;
     static MethodInfo mHello,mFetchLobbies,mFetchOnline,mCompat,mCreate,mJoin,mWatch,mMode,pInLobby,pInGroup,pFollowing,pLive,pSteamId,pProduct,pProductVer;
     public static bool Ready;
-    // Lateralus 17 Dec 2026 (thread Lateralus2): "a separate lobby system for PvE games". The page has three tabs: PvP LOBBIES, PLAYER vs. AI
-    // LOBBIES and WHO IS ONLINE (this replaces the 2 Dec "Show PvE lobbies" filter). A lobby is Player vs. AI when its host made it with CREATE
-    // PLAYER vs. AI LOBBY: it runs the map's "vs AI" twin (VsAiLobby.cs), whose name every player sees in the list. Old [FA] PvE maps
-    // (hidden from the map lists, still installed) count too. The host's own lobby while it is still being created follows the button pressed.
+    // One list with filters (Lateralus 31 Dec 2026, thread Lateralus2: "I want to get rid of the seperate PvP Lobbies and PvE Lobbies tab, and just have one list with filters"; it replaces the two tabs of 17 Dec).
+    // Every lobby is PvP, LLM AI or FREEDOM ARROW AI, shown by the coloured rectangle behind the host's name (FaUi.Kinds). The filters are three tick boxes with the same rectangles; "if the filter is not checked then
+    // it just shouldn't show the lobby". All are on at first; the choice is kept in Options.cfg (LobbyListHidden).
+    // The kind comes from the map: the "vs AI" twin (VsAiLobby.cs), whose name every player sees in the list, its DeepSeek twin, or a regular map. Old [FA] PvE maps
+    // (hidden from the map lists, still installed) count as FREEDOM ARROW AI. The host's own lobby while it is still being created follows the button pressed.
+    const int Pvp=0,Llm=1,FaAi=2;
+    static int KindOf(object r)=>VsAiLobby.IsGpt(S(r,"scenario"))?Llm:!IsPve(r)?Pvp:DeepSeekLobby.Making&&S(r,"state")=="creating"&&S(r,"hostName")==MyName()?Llm:FaAi;
+    static MelonPreferences_Category cfg;static MelonPreferences_Entry<string> hiddenKinds;
+    static MelonPreferences_Entry<string> Hidden
+    {
+        get
+        {
+            if(hiddenKinds!=null)return hiddenKinds;
+            cfg=MelonPreferences.CreateCategory("FreedomArrow");cfg.SetFilePath("UserData/FreedomArrow/Options.cfg");
+            return hiddenKinds=cfg.CreateEntry("LobbyListHidden","",description:"Kinds of lobbies the Multiplayer page does not list: pvp, llm, fa");
+        }
+    }
+    static readonly string[] keys={"pvp","llm","fa"};
+    static bool Listed(int k)=>!(Hidden.Value??"").Split(',').Contains(keys[k]);
+    static void SetListed(Func<int,bool> on)
+    {
+        Hidden.Value=string.Join(",",Enumerable.Range(0,3).Where(k=>!on(k)).Select(k=>keys[k]));scroll=0;sig="";
+        MenuNav.State($"Multiplayer page filters: hidden '{Hidden.Value}'");
+        try{cfg.SaveToFile(false);}catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_MOD_LOBBIES filters not saved: "+e.Message);}
+    }
     static bool IsPve(object r)=>IsPveName(S(r,"scenario"))||VsAiLobby.IsTwin(S(r,"scenario"))
         ||(S(r,"state")=="creating"&&VsAiLobby.Creating&&S(r,"hostName")==MyName());
     static string MyName(){try{return AccessTools.PropertyGetter(tGame,"MyName")?.Invoke(null,null) as string??"";}catch{return "";}}
     internal static bool IsPveName(string n)=>(n??"").IndexOf("PvE",StringComparison.OrdinalIgnoreCase)>=0;
-    const int TabPvp=0,TabPve=1,TabPeople=2;
+    const int TabLobbies=0,TabPeople=1;
     static int tab;static bool people=>tab==TabPeople;static int scroll;static string sig="";static float nextFetch,nextOnline,nextSig;
     static long lobbyAtOpen;static bool backToLobby;
 
@@ -54,7 +75,7 @@ static class ModLobbiesPage
             if(def!=null)h.Patch(def,postfix:new HarmonyMethod(typeof(ModLobbiesPage),nameof(DefaultPost)));
             MenuNav.Health("mod_lobbies_create_kinds",sup!=null&&def!=null,sup!=null&&def!=null?"ArrowQueue Game.SupportedScenarios + Game.DefaultMap hooked (hidden PvE maps left out while creating)":"ArrowQueue Game.SupportedScenarios or DefaultMap not found: the create map list also shows the hidden PvE maps");
         }
-        Page.OnHidden=_=>{TopPanel(false);tab=TabPvp;scroll=0;RankedMenu.HideSearch(Page.Keep);};
+        Page.OnHidden=_=>{TopPanel(false);tab=TabLobbies;scroll=0;RankedMenu.HideSearch(Page.Keep);};
         MenuNav.Health("mod_lobbies_page",Ready,Ready?"ArrowQueue data layer found":"missing "+string.Join(", ",missing));
     }
 
@@ -71,7 +92,7 @@ static class ModLobbiesPage
     {
         if(!Ready)return false;
         if(!Page.Show())return false;
-        tab=TabPvp;scroll=0;sig="";nextFetch=nextOnline=0;lobbyAtOpen=LobbyId();
+        tab=TabLobbies;scroll=0;sig="";nextFetch=nextOnline=0;lobbyAtOpen=LobbyId();
         try{mHello.Invoke(null,null);}catch{}
         MenuNav.State($"Mod Lobbies opened from {from} (in a lobby: {lobbyAtOpen!=0})");
         return true;
@@ -108,7 +129,7 @@ static class ModLobbiesPage
         string lob=string.Join(";",rows.Select(r=>S(r,"lobbyId")+S(r,"count")+S(r,"size")+S(r,"state")+S(r,"scenario")+B(r,"sameBuild")+B(r,"full")+B(r,"watchable")));
         string ppl=people?RankedMenu.OnlineSig():"";
         float at=Get(fLobbiesAt) is float f?f:0;
-        return $"{tab}|{scroll}|{TopPanelLine()}|{lob}|{ppl}|{I(ol,"total")}|{I(ol,"sameBuild")}|{Get(fLobbiesError)}|{Is(pLive)}|{Is(pInGroup)}|{Is(pFollowing)}|{(int)((now-at)/5)}|{LobbyId()!=0}|{FaUi.Chinese()}";
+        return $"{tab}|{scroll}|{Hidden.Value}|{TopPanelLine()}|{lob}|{ppl}|{I(ol,"total")}|{I(ol,"sameBuild")}|{Get(fLobbiesError)}|{Is(pLive)}|{Is(pInGroup)}|{Is(pFollowing)}|{(int)((now-at)/5)}|{LobbyId()!=0}|{FaUi.Chinese()}";
     }
 
     const int RowsShown=11;const float RowH=56,LeftW=420,RX=470,RW=1130;
@@ -117,27 +138,29 @@ static class ModLobbiesPage
         Page.Clear();
         bool zh=FaUi.Chinese();string T(string en,string cn)=>zh?cn:en;
         // left column
-        FaUi.Txt(0,0,LeftW,40,T("MOD LOBBIES","模组大厅"),30,FaUi.Main,true);
-        FaUi.Txt(0,40,LeftW,24,T("Mod players only · Scenario lobbies only","仅模组玩家 · 仅剧本大厅"),15,FaUi.Dim);
-        // Lateralus 17 Dec: CREATE YOUR OWN LOBBY becomes CREATE PvP LOBBY and CREATE PLAYER vs. AI LOBBY. Both use ArrowQueue's own create flow
-        // (search / group checks, map picker, private Scenario lobby); the map picker lists only that kind of map (CreateKind, see Install).
-        CreateButton(90,T("CREATE PvP LOBBY","创建 PvP 大厅"),false);
-        CreateButton(150,T("CREATE PvE LOBBY","创建 PvE 大厅"),true);
+        FaUi.Txt(0,0,LeftW,40,T("MULTIPLAYER","多人游戏"),30,FaUi.Main,true);
+        FaUi.Txt(0,40,LeftW,24,T("Lobbies with other Freedom Arrow players","与其他 Freedom Arrow 玩家的大厅"),15,FaUi.Dim);
+        // PvP and FREEDOM ARROW AI use ArrowQueue's own create flow (search / group checks, map picker, private Scenario lobby); the map picker lists the regular maps (createKind, see Install). LLM AI does what the
+        // Play tab's DeepSeek card does (a 3v3 lobby on a random map, no picker); not while the player is in a lobby: that card cannot be reached then either.
+        bool inLobby=LobbyId()!=0;
+        FaUi.Txt(0,80,LeftW,24,T("CREATE A LOBBY","创建大厅"),15,FaUi.Dim,true);
+        CreateButton(108,Pvp,()=>Create(false),true);
+        CreateButton(164,Llm,()=>{MenuNav.State("Multiplayer page: CREATE LLM AI LOBBY");DeepSeekLobby.Open();},!inLobby);
+        CreateButton(220,FaAi,()=>Create(true),true);
         var ol=Online();
-        FaUi.Txt(0,230,LeftW,26,T("ONLINE WITH THE MOD","在线模组玩家"),18,FaUi.Main,true);
-        FaUi.Txt(0,256,140,60,ol==null?"—":I(ol,"total").ToString(),50,FaUi.Green,true);
+        FaUi.Txt(0,294,LeftW,26,T("ONLINE WITH THE MOD","在线模组玩家"),18,FaUi.Main,true);
+        FaUi.Txt(0,312,140,80,ol==null?"—":I(ol,"total").ToString(),50,FaUi.Green,true);   // 80 high: in a box of 60 the 50-point number was cut away whole (1.0.0d, screenshot of Lateralus 31 Dec)
         string product="";try{product=$"{pProduct?.Invoke(null,null)} {pProductVer?.Invoke(null,null)}".Trim();}catch{}
-        FaUi.Txt(150,264,LeftW-150,50,ol==null?T("no connection to the queue server","无法连接匹配服务器"):T("your build: ","你的版本：")+I(ol,"sameBuild")+"\n"+product,15,FaUi.Dim,false,TextAlignmentOptions.TopLeft,true);
-        if(LobbyId()!=0)
+        FaUi.Txt(150,330,LeftW-150,50,ol==null?T("no connection to the queue server","无法连接匹配服务器"):T("your build: ","你的版本：")+I(ol,"sameBuild")+"\n"+product,15,FaUi.Dim,false,TextAlignmentOptions.TopLeft,true);
+        if(inLobby)
         {
-            FaUi.TextButton(0,340,LeftW,46,T("BACK TO YOUR LOBBY","返回你的大厅"),17,FaUi.Green,true,()=>{Page.Hide("back to lobby");MenuNav.SelectPlay("back to the lobby");},"back to lobby");
-            FaUi.Txt(0,388,LeftW,24,TopPanelLine(),15,FaUi.Dim,false,TextAlignmentOptions.Center).richText=true;   // the hidden game panel's "Players ready n/n · …" line, with its colours (dev.7 showed the tags)
+            FaUi.TextButton(0,404,LeftW,46,T("BACK TO YOUR LOBBY","返回你的大厅"),17,FaUi.Green,true,()=>{Page.Hide("back to lobby");MenuNav.SelectPlay("back to the lobby");},"back to lobby");
+            FaUi.Txt(0,452,LeftW,24,TopPanelLine(),15,FaUi.Dim,false,TextAlignmentOptions.Center).richText=true;   // the hidden game panel's "Players ready n/n · …" line, with its colours (dev.7 showed the tags)
         }
-        FaUi.TextButton(0,420,LeftW,46,T("BACK","返回"),17,FaUi.Main,true,()=>{Page.Hide("back");MenuNav.SelectPlay("Mod Lobbies BACK");},"back");
+        FaUi.TextButton(0,inLobby?484:404,LeftW,46,T("BACK","返回"),17,FaUi.Main,true,()=>{Page.Hide("back");MenuNav.SelectPlay("Mod Lobbies BACK");},"back");
         // right column: tabs, status, refresh
-        FaUi.Tab(RX,0,180,40,T("PvP LOBBIES","PvP 大厅"),tab==TabPvp,()=>{tab=TabPvp;scroll=0;nextFetch=0;sig="";},"tab pvp lobbies",new Color(0.93f,0.27f,0.25f));   // red (Lateralus 17 Dec)
-        FaUi.Tab(RX+200,0,290,40,T("PvE LOBBIES","PvE 大厅"),tab==TabPve,()=>{tab=TabPve;scroll=0;nextFetch=0;sig="";},"tab player vs ai lobbies",new Color(0.33f,0.6f,1f));   // blue
-        FaUi.Tab(RX+510,0,200,40,T("WHO IS ONLINE","在线玩家"),people,()=>{tab=TabPeople;scroll=0;nextFetch=0;sig="";},"tab people");
+        FaUi.Tab(RX,0,130,40,T("LOBBIES","大厅"),!people,()=>{tab=TabLobbies;scroll=0;nextFetch=0;sig="";},"tab lobbies");
+        FaUi.Tab(RX+150,0,200,40,T("WHO IS ONLINE","在线玩家"),people,()=>{tab=TabPeople;scroll=0;nextFetch=0;sig="";},"tab people");
         float at=Get(fLobbiesAt) is float f?f:0;
         string status=Get(fLobbiesError)!=null?T("no connection to the queue server","无法连接匹配服务器"):Is(pLive)?T("live","实时"):T("updated ","更新于 ")+(int)Mathf.Max(0,now-at)+T(" s ago"," 秒前");
         FaUi.Txt(RX+RW-420,0,280,40,status,15,FaUi.Dim,false,TextAlignmentOptions.MidlineRight);
@@ -147,9 +170,17 @@ static class ModLobbiesPage
         // the same one the Ranked page uses) in the right column, without INVITE.
         if(people){RankedMenu.DrawOnline(Page.Body,Page.Keep,RX,48,RW,92+RowsShown*RowH+40-48,false);return;}
         RankedMenu.HideSearch(Page.Keep);
-        FaUi.Txt(RX,48,RW,24,T("«Play» takes a seat, «Spectate» watches without one. Grey: another build.","「加入」占一个位置，「观战」不占位置。灰色：其他版本。"),15,FaUi.Dim);
-        FaUi.HLine(RX,80,RW);
-        Lobbies(zh);
+        var all=Arr(Get(fLobbies));
+        FaUi.Txt(RX,48,56,28,T("SHOW","显示"),14,FaUi.Dim,true);float fx=RX+58;
+        for(int i=0;i<3;i++)
+        {
+            int k=i;bool on=Listed(k);float from=fx;
+            var box=FaUi.Img(fx,52,20,20,new Color(1,1,1,on?1f:0.6f));box.sprite=FaUi.Tick(false);if(on)FaUi.Img(fx,52,20,20,Color.white).sprite=FaUi.Tick(true);
+            fx+=28;fx+=FaUi.Tag(fx,62,k,22)+8;var n=FaUi.Txt(fx,48,40,28,all.Count(r=>KindOf(r)==k).ToString(),15,on?FaUi.Main:FaUi.Dim,true);fx+=Mathf.Ceil(n.preferredWidth);
+            FaUi.Click(from,48,fx-from,28,()=>SetListed(x=>x==k?!Listed(x):Listed(x)),null,"filter "+keys[k]);fx+=34;
+        }
+        FaUi.HLine(RX,84,RW);
+        Lobbies(all,zh);
     }
 
     // Lateralus 17 Dec 2026 ("propose a fix to the overlap of the back to lobby card on the mod lobbies menu", then option A "Do this"): while
@@ -184,12 +215,12 @@ static class ModLobbiesPage
         return "";
     }
 
-    static void CreateButton(float y,string label,bool pve)
+    static void CreateButton(float y,int kind,Action create,bool on)
     {
-        var plus=FaUi.Img(0,y,56,50,new Color(0,0,0,0.6f),true);FaUi.Frm(0,y,56,50,FaUi.Border);FaUi.Txt(0,y,56,50,"+",28,FaUi.Main,true,TextAlignmentOptions.Center);
-        var bar=FaUi.Img(56,y,LeftW-56,50,new Color(1,1,1,0.06f),true);FaUi.Txt(76,y,LeftW-76,50,label,18,FaUi.Main,true);
-        Action create=()=>Create(pve);
-        FaUi.Click(0,y,56,50,create,plus,pve?"create pve":"create pvp");FaUi.Click(56,y,LeftW-56,50,create,bar,pve?"create pve":"create pvp");
+        const float h=48;
+        var plus=FaUi.Img(0,y,56,h,new Color(0,0,0,0.6f),on);FaUi.Frm(0,y,56,h,FaUi.Border);FaUi.Txt(0,y,56,h,"+",28,on?FaUi.Main:new Color(1,1,1,0.25f),true,TextAlignmentOptions.Center);
+        var bar=FaUi.Img(56,y,LeftW-56,h,new Color(1,1,1,0.1f),on);FaUi.Tag(76,y+h/2,kind,24);
+        if(on){FaUi.Click(0,y,56,h,create,plus,"create "+keys[kind]);FaUi.Click(56,y,LeftW-56,h,create,bar,"create "+keys[kind]);}
     }
     // Both buttons list the regular maps (Lateralus 17 Dec: "players should just be able to choose from the regular 1v1/2v2/3v3/4v4 map tabs").
     // The Player vs. AI button marks the lobby that is about to be made (VsAiLobby.BeginCreate). While CreateClicked runs (synchronous up to the
@@ -198,18 +229,17 @@ static class ModLobbiesPage
     static void Create(bool pve,bool unlisted=false)
     {
         MenuNav.State("Mod Lobbies: CREATE "+(pve?"PLAYER vs. AI":"PvP")+" LOBBY"+(unlisted?" (from the Play tab card: starts out of the list)":""));
-        createKind=pve?TabPve:TabPvp;VsAiLobby.BeginCreate(pve);ModLobbyNoGroup.NextLobbyUnlisted(unlisted);
+        createKind=pve?FaAi:Pvp;VsAiLobby.BeginCreate(pve);ModLobbyNoGroup.NextLobbyUnlisted(unlisted);
         try{mCreate.Invoke(null,null);}catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_MOD_LOBBIES create: "+(e.InnerException??e).Message);}
         finally{createKind=-1;}
     }
     // "PvE" on the screen since 24 Dec 2026 (Osama: "Maybe instead of Player vs AI we call it PVE").
-    // The Play tab's Player vs. AI card (Lateralus 20 Dec 2026, thread Lateralus UI, "go with A"): this page on its PLAYER vs. AI tab, then the
-    // same create flow as CREATE PLAYER vs. AI LOBBY (map picker, then the lobby on the map's vs AI twin). The lobby starts out of the Mod
-    // Lobbies list. A player who closes the map picker is on the PLAYER vs. AI tab, where co-op lobbies of other hosts are listed.
+    // The Play tab's Player vs. AI card (Lateralus 20 Dec 2026, thread Lateralus UI, "go with A"): this page, then the
+    // same create flow as its FREEDOM ARROW AI create button (map picker, then the lobby on the map's vs AI twin). The lobby starts out of the
+    // list. A player who closes the map picker is on this page, where co-op lobbies of other hosts are listed.
     public static void OpenVsAi()
     {
         if(!Open("the Play tab's Player vs. AI card")){MelonLogger.Warning("FREEDOM_ARROW_MOD_LOBBIES Player vs. AI card: the Mod Lobbies page did not open (ArrowQueue missing or not ready); no lobby made");return;}
-        tab=TabPve;sig="";
         Create(true,true);
     }
     static int filterSaid;
@@ -220,7 +250,7 @@ static class ModLobbiesPage
         {
             int before=list.Count;
             for(int i=list.Count-1;i>=0;i--){string n=ScenarioName(list[i]);if(IsPveName(n)||VsAiLobby.IsTwin(n))list.RemoveAt(i);}
-            if(filterSaid++<3)MelonLogger.Msg($"FREEDOM_ARROW_MOD_LOBBIES create map list ({(createKind==TabPve?"Player vs. AI":"PvP")}): {list.Count} of {before} maps (hidden PvE maps left out)");
+            if(filterSaid++<3)MelonLogger.Msg($"FREEDOM_ARROW_MOD_LOBBIES create map list ({(createKind==FaAi?"Player vs. AI":"PvP")}): {list.Count} of {before} maps (hidden PvE maps left out)");
         }
         catch(Exception e){if(filterSaid++<3)MelonLogger.Warning("FREEDOM_ARROW_MOD_LOBBIES map filter: "+e.Message);}
     }
@@ -241,25 +271,34 @@ static class ModLobbiesPage
         FaUi.TextButton(RX+340,y,120,30,"▼",14,FaUi.Main,pg<pages-1,()=>{scroll=Math.Min((pages-1)*RowsShown,scroll+RowsShown);},"page down");
     }
 
-    static void Lobbies(bool zh)
+    // "[FA] [3v3] Bay of Winds vs AI 0.2" -> "Bay of Winds": the format and the kind stand in the row already
+    internal static string Map(string s)=>s.StartsWith("[FA]",StringComparison.Ordinal)?RankedMenu.MapName(s).Replace(" vs AI",""):s;
+    static void Lobbies(object[] all,bool zh)
     {
         string T(string en,string cn)=>zh?cn:en;
-        bool pve=tab==TabPve;
-        var rows=Arr(Get(fLobbies)).Where(r=>IsPve(r)==pve).ToArray();
-        if(rows.Length==0){FaUi.Txt(RX,200,RW,60,pve?T("No PvE lobbies yet. Create one and you will be the first host.","还没有 PvE 大厅。创建一个，成为第一个房主。")
-            :T("No PvP lobbies yet. Create one and you will be the first host.","还没有 PvP 大厅。创建一个，成为第一个房主。"),20,FaUi.Main,false,TextAlignmentOptions.Center);return;}
+        var rows=all.Where(r=>Listed(KindOf(r))).ToArray();
+        if(rows.Length==0)
+        {
+            FaUi.Txt(RX,180,RW,60,all.Length==0?T("No lobbies yet. Create one and you will be the first host.","还没有大厅。创建一个，成为第一个房主。")
+                :all.Length==1?T("Your filters hide the only open lobby.","筛选隐藏了唯一的大厅。"):T($"Your filters hide all {all.Length} lobbies.",$"筛选隐藏了全部 {all.Length} 个大厅。"),20,FaUi.Main,false,TextAlignmentOptions.Center);
+            if(all.Length>0)FaUi.TextButton(RX+RW/2-90,248,180,34,T("SHOW ALL","全部显示"),14,FaUi.Green,true,()=>SetListed(_=>true),"show all");
+            return;
+        }
         bool inGroup=Is(pInGroup),following=Is(pFollowing);
         scroll=Math.Min(scroll,Math.Max(0,(rows.Length-1)/RowsShown*RowsShown));
         for(int i=0;i<RowsShown&&scroll+i<rows.Length;i++)
         {
-            var r=rows[scroll+i];float y=92+i*RowH;bool ds=VsAiLobby.IsGpt(S(r,"scenario")),same=B(r,"sameBuild"),full=B(r,"full");
+            var r=rows[scroll+i];float y=92+i*RowH;int kind=KindOf(r);bool ds=kind==Llm,same=B(r,"sameBuild"),full=B(r,"full");
             FaUi.Img(RX,y,RW,RowH-6,new Color(1,1,1,same?0.06f:0.03f));
             string mode=S(r,"mode");try{mode=mMode?.Invoke(null,new object[]{mode}) as string??mode;}catch{}
             FaUi.Txt(RX,y,64,RowH-6,mode,14,same?FaUi.Main:FaUi.Dim,true,TextAlignmentOptions.Center);
-            FaUi.Txt(RX+78,y+4,RW-78-300,24,$"{(ds?T(S(r,"hostName")+"'s Deepseek Lobby",S(r,"hostName")+" 的 Deepseek 大厅"):S(r,"hostName"))}   {I(r,"count")}/{I(r,"size")}",17,same?FaUi.Main:FaUi.Dim,true);
+            // the rectangle behind the name (Lateralus 31 Dec: "for lobby row I prefer if the rectangle is displayed behind the name")
+            const float nameMax=RW-78-300-190;
+            var name=FaUi.Txt(RX+78,y+4,nameMax,24,$"{S(r,"hostName")}   {I(r,"count")}/{I(r,"size")}",17,same?FaUi.Main:FaUi.Dim,true);
+            FaUi.Tag(RX+78+Mathf.Min(nameMax,Mathf.Ceil(name.preferredWidth))+14,y+16,kind,18);
             string st=S(r,"state");
             string sub=st=="creating"?T("being created","正在创建"):full?T("full","已满"):T("gathering","招募中");
-            if(ds)sub+=T(" · 3v3 against DeepSeek · random map"," · 3v3 对战 DeepSeek · 随机地图");else if(S(r,"scenario") is string sc&&sc.Length>0)sub+=" · "+sc;else if(st=="creating")sub+=T(" · the host is picking the map"," · 房主正在选择地图");
+            if(ds)sub+=T(" · against DeepSeek · random map"," · 对战 DeepSeek · 随机地图");else if(S(r,"scenario") is string sc&&sc.Length>0)sub+=" · "+Map(sc);else if(st=="creating")sub+=T(" · the host is picking the map"," · 房主正在选择地图");
             if(!same)sub+=T(" · another build"," · 其他版本");
             FaUi.Txt(RX+78,y+26,RW-78-300,20,sub,13,FaUi.Dim);
             var row=r;

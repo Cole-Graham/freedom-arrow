@@ -101,7 +101,7 @@ static partial class RankedMenu
             bool click=!InGameLobby();string sig=$"{show1}|{showT}|{click}|{FaUi.Chinese()}";var parent=First().transform.parent;
             if(FaUi.Alive(bar)&&drawn==sig&&bar.transform.parent==parent)return;
             if(FaUi.Alive(bar))UnityEngine.Object.Destroy(bar);
-            drawn=sig;bar=new GameObject("FA_RankedNotice");bar.SetActive(false);rt=bar.AddComponent<RectTransform>();rt.SetParent(parent,false);
+            drawn=sig;bar=new GameObject("FA_RankedNotice");rt=bar.AddComponent<RectTransform>();rt.SetParent(parent,false);
             bar.AddComponent<LayoutElement>().ignoreLayout=true;rt.anchorMin=rt.anchorMax=rt.pivot=new Vector2(0,1);
             var was=FaUi.Cur;FaUi.Cur=rt;
             try

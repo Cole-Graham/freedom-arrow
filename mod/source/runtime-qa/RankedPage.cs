@@ -482,9 +482,9 @@ static partial class RankedMenu
             online.TryGetValue(id,out var o);bool same=o!=null&&P(o,"sameBuild")=="True",inParty=o!=null&&P(o,"inParty")=="True";
             Img(564,y,470,40,new Color(0,0,0,0.5f));
             var pic=SteamPic(id);if(pic!=null)Pic(566,y+2,36,36,pic,false);
-            Txt(610,y,250,40,name,16,Color.white,true);
-            Txt(800,y,124,40,o==null?"not in FA":!same?"other FA build":inParty?"in a group":P(o,"state"),13,o!=null&&same?Green:dim,false,TextAlignmentOptions.MidlineRight);
-            if(same&&!inParty&&GroupCount()<MaxGroup)Choice(930,y+6,96,28,"Invite",false,14,()=>{mInvite.Invoke(null,new object[]{o,Time.unscaledTime});note="Invitation sent to "+name+".";noteUntil=Time.unscaledTime+6f;MelonLogger.Msg("FREEDOM_ARROW_RANKED group invite "+name);});
+            Txt(610,y,226,40,name,16,Color.white,true);
+            Txt(776,y,124,40,o==null?"not in FA":!same?"other FA build":inParty?"in a group":P(o,"state"),13,o!=null&&same?Green:dim,false,TextAlignmentOptions.MidlineRight);
+            if(same&&!inParty&&GroupCount()<MaxGroup)Choice(908,y+6,120,28,"Invite to group",false,14,()=>{mInvite.Invoke(null,new object[]{o,Time.unscaledTime});note="Invitation sent to "+name+".";noteUntil=Time.unscaledTime+6f;MelonLogger.Msg("FREEDOM_ARROW_RANKED group invite "+name);});
         }
         if(rows.Count>Vis)
         {
@@ -522,7 +522,7 @@ static partial class RankedMenu
     // ONE Who is online renderer for the Ranked page and the FA Mod Lobbies page (Lateralus 2 Dec 18:1x: "We need to keep a single source of
     // truth for this menu"; 3 Dec 2026: "the design of who is online in the rank screen should share as single source of truth with the design
     // in the mod lobbies screen ... The designs look different"). Both pages call DrawOnline with their own place and width; the only
-    // difference is invites (Ranked: INVITE into your ranked group). Header: count line; search box; ALL / FRIENDS / RECENTLY PLAYED (one
+    // difference is the button (Lateralus 31 Dec 2026): INVITE TO GROUP on the Ranked page, INVITE TO LOBBY here (LobbyInvite.cs). Header: count line; search box; ALL / FRIENDS / RECENTLY PLAYED (one
     // choice; RECENTLY PLAYED = players met in a started hub lobby, hub GetRanked.recentPlayers, the list the invite picker already used).
     // Rows (ArrowQueue's look): avatar, state dot, name, "friend" / "played recently", state; under it "v<version> · <build code>"; another
     // build grey. The search box lives in the page's keep layer (not cleared by a rebuild), so typing keeps its focus.
@@ -536,23 +536,23 @@ static partial class RankedMenu
     }
     internal static string OnlineSig()
     {
-        try{var ps=OnlinePlayers();return string.Join(",",ps.Select(o=>P(o,"steamId")+P(o,"state")+P(o,"inParty")+P(o,"sameBuild")+(SteamPic(P(o,"steamId"))!=null?"p":"")))+"|"+onlineTop+"|"+OnlineView+"|"+SearchText()+"|"+RecentIds().Count+"|"+GroupCount();}catch{return "";}
+        try{var ps=OnlinePlayers();return string.Join(",",ps.Select(o=>P(o,"steamId")+P(o,"state")+P(o,"inParty")+P(o,"sameBuild")+(SteamPic(P(o,"steamId"))!=null?"p":"")))+"|"+onlineTop+"|"+OnlineView+"|"+SearchText()+"|"+RecentIds().Count+"|"+GroupCount()+"|"+LobbyInvite.Sig();}catch{return "";}
     }
     static string SearchText(){foreach(var b in searchBoxes.Values)if(b!=null&&!b.WasCollected&&b.gameObject.activeInHierarchy)return b.text??"";return "";}
     // the Mod Lobbies page asks the hub for its recently played list (the Ranked page asks every 5 s anyway)
     internal static void OnlineTick(float now){if(OnlineView==2&&now>=nextAsk){nextAsk=now+15f;Ask();}}
-    internal static void DrawOnline(Transform body,Transform keep,float x,float y,float w,float h,bool invites)
+    internal static void DrawOnline(Transform body,Transform keep,float x,float y,float w,float h,bool group)
     {
         var keepCur=cur;
         if(font==null)font=FaUi.GameFont();
         try
         {
             cur=body;var box=Node("FA_WhoIsOnline",x,y,w,h);cur=box;
-            OnlineBlock(keep,x,y,w,h,invites);
+            OnlineBlock(keep,x,y,w,h,group);
         }
         finally{cur=keepCur;}
     }
-    static void OnlineBlock(Transform keep,float bx,float by,float w,float h,bool invites)
+    static void OnlineBlock(Transform keep,float bx,float by,float w,float h,bool group)
     {
         var dim=new Color(0.75f,0.75f,0.75f);var me=MySteam();
         var friendIds=new HashSet<string>(SteamFriends().Select(f=>f.id));var recent=RecentIds();
@@ -560,7 +560,8 @@ static partial class RankedMenu
             .OrderBy(o=>P(o,"steamId")==me?0:friendIds.Contains(P(o,"steamId"))?1:2).ThenBy(o=>P(o,"sameBuild")=="True"?0:1).ThenBy(o=>P(o,"name"),StringComparer.OrdinalIgnoreCase).ToList();
         int total=all.Count,same=all.Count(o=>P(o,"sameBuild")=="True");
         // header: count line left; search + chooser right
-        Txt(0,0,w-760,30,$"{total} online with the mod · {same} on your build"+(invites?" · Invite: into your ranked group":""),15,dim);
+        string said=group?"":LobbyInvite.Note;var mates=group?null:LobbyInvite.Mates();bool inLobby=!group&&LobbyInvite.CanInvite;
+        Txt(0,0,w-760,30,said.Length>0?said:$"{total} online with the mod · {same} on your build",15,said.Length>0?new Color(1f,0.75f,0.3f):dim);
         string[] labels={"ALL","FRIENDS","RECENTLY PLAYED"};float[] widths={76,120,200};float cx=w;
         for(int k=labels.Length-1;k>=0;k--)
         {
@@ -594,15 +595,32 @@ static partial class RankedMenu
             if(pic!=null)Pic(x+2,y+2,46,46,pic,false);else Txt(x+2,y+2,46,46,ini==default(char)?"?":char.ToUpperInvariant(ini).ToString(),18,Color.white,true,TextAlignmentOptions.Center);
             Img(x+60,y+10,9,9,sb?stColor:dim);
             // Labels have rich text off (names as typed), so "friend", "played recently" and the state are their own labels after the name
-            var nm=Txt(x+76,y+2,Math.Min(460,colW-300),26,name+(id==me?" (you)":""),17,sb?Color.white:dim,true);
-            float nx=x+76+Math.Min(Math.Min(460,colW-300),nm.GetPreferredValues(nm.text).x)+12;
-            if(friendIds.Contains(id)){var t=Txt(nx,y+4,80,24,"friend",13,new Color(0.91f,0.75f,0.33f));nx+=t.GetPreferredValues("friend").x+10;}
-            if(recent.Contains(id)&&id!=me){var t=Txt(nx,y+4,140,24,"played recently",13,new Color(0.63f,0.78f,1f));nx+=t.GetPreferredValues("played recently").x+10;}
+            // (the lobby page's columns are narrower: there the two marks stand in the second line, so that the button has room)
+            float nameMax=group?Math.Min(460,colW-300):colW-76-12-100-170;
+            var nm=Txt(x+76,y+2,nameMax,26,name+(id==me?" (you)":""),17,sb?Color.white:dim,true);
+            float nx=x+76+Math.Min(nameMax,nm.GetPreferredValues(nm.text).x)+12;
+            void Marks(ref float mx,float my)
+            {
+                if(friendIds.Contains(id)){var t=Txt(mx,my,80,24,"friend",13,new Color(0.91f,0.75f,0.33f));mx+=t.GetPreferredValues("friend").x+10;}
+                if(recent.Contains(id)&&id!=me){var t=Txt(mx,my,140,24,"played recently",13,new Color(0.63f,0.78f,1f));mx+=t.GetPreferredValues("played recently").x+10;}
+            }
+            if(group)Marks(ref nx,y+4);
             Txt(nx,y+4,140,24,stText,14,sb?stColor:dim,true);
             var sub=string.Join(" · ",new[]{P(o,"ver").Length>0?"v"+P(o,"ver"):"",P(o,"code")}.Where(t=>t.Length>0));
-            Txt(x+76,y+27,Math.Min(500,colW-200),20,sb?sub:sub+" · another build",13,sb?Green:dim,true);
-            if(!invites||id==me)continue;
-            if(sb&&!inParty&&GroupCount()<MaxGroup)Choice(x+colW-110,y+10,100,30,"INVITE",false,14,()=>{mInvite.Invoke(null,new object[]{o,Time.unscaledTime});note="Invitation sent to "+name+".";noteUntil=Time.unscaledTime+6f;MelonLogger.Msg("FREEDOM_ARROW_RANKED group invite "+name);});
+            var second=Txt(x+76,y+27,Math.Min(500,colW-200),20,sb?sub:sub+" · another build",13,sb?Green:dim,true);
+            if(!group)
+            {
+                float sx=x+76+second.GetPreferredValues(second.text).x+12;Marks(ref sx,y+25);
+                if(id==me||!sb||st=="battle")continue;
+                bool mate=mates.Contains(id),done=LobbyInvite.Invited(id);float bxx=x+colW-160;
+                if(mate||done){Txt(bxx,y,150,RowH-6,mate?"in your lobby":"invited",13,mate?dim:Green,false,TextAlignmentOptions.MidlineRight);continue;}
+                // without a lobby the button is grey; a click on it says what to do
+                var bg=Img(bxx,y+10,150,30,new Color(0,0,0,inLobby?0.6f:0.3f),true);Frm(bxx,y+10,150,30,inLobby?new Color(Green.r,Green.g,Green.b,0.7f):new Color(1,1,1,0.2f));
+                Txt(bxx,y+10,150,30,"INVITE TO LOBBY",13,inLobby?Green:new Color(0.62f,0.66f,0.65f,0.7f),true,TextAlignmentOptions.Center);
+                Click(bxx,y+10,150,30,()=>LobbyInvite.Send(id,name),bg);continue;
+            }
+            if(id==me)continue;
+            if(sb&&!inParty&&GroupCount()<MaxGroup)Choice(x+colW-160,y+10,150,30,"INVITE TO GROUP",false,14,()=>{mInvite.Invoke(null,new object[]{o,Time.unscaledTime});note="Invitation sent to "+name+".";noteUntil=Time.unscaledTime+6f;MelonLogger.Msg("FREEDOM_ARROW_RANKED group invite "+name);});
             else if(inParty)Txt(x+colW-130,y,120,RowH-6,"in a group",13,dim,false,TextAlignmentOptions.MidlineRight);
         }
         if(all.Count>vis)

@@ -159,13 +159,20 @@ static class FaUi
         Txt(x,y,w,h,label,size,on?c:new Color(Dim.r,Dim.g,Dim.b,0.6f),true,TextAlignmentOptions.Center);
         if(on)Click(x,y,w,h,a,bg,log);
     }
-    // tint (Lateralus 17 Dec: PvP LOBBIES red, PLAYER vs. AI LOBBIES blue): the label and underline in that colour, dimmed when the tab is not selected
-    public static void Tab(float x,float y,float w,float h,string label,bool on,Action a,string log,Color? tint=null)
+    public static void Tab(float x,float y,float w,float h,string label,bool on,Action a,string log)
     {
-        var c=tint is Color k?(on?k:new Color(k.r,k.g,k.b,0.55f)):on?Main:Dim;
-        var t=Txt(x,y,w,h,label,22,c,true);
-        if(on)Img(x,y+h-2,Mathf.Min(w,t.preferredWidth),2,tint??Green);
+        var t=Txt(x,y,w,h,label,22,on?Main:Dim,true);
+        if(on)Img(x,y+h-2,Mathf.Min(w,t.preferredWidth),2,Green);
         Click(x,y,w,h,a,null,log);
+    }
+    // The coloured rectangles of the lobby kinds (Lateralus 31 Dec 2026, thread Lateralus2: "use the same colored rectangle designs as the "LLM AI" and "FREEDOM ARROW AI" as on the other play buttons", "change the
+    // freedom arrow AI rectangle to orange, and PvP rectangle to red"). One place for name and colour: Multiplayer card, lobby list, its filters and create buttons. The DeepSeek and PvE cards have theirs painted in the picture.
+    public static readonly (string Name,Color C)[] Kinds={("PvP",new Color32(205,45,55,255)),("LLM AI",new Color32(77,107,254,255)),("FREEDOM ARROW AI",new Color32(226,112,18,255))};
+    // left edge x, middle y, height h; returns the width
+    public static float Tag(float x,float mid,int kind,float h)
+    {
+        var (name,c)=Kinds[kind];var box=Img(x,mid-h/2,10,h,c);var t=Txt(x,mid-h/2,400,h,name,h*0.62f,Color.white,true,TextAlignmentOptions.Center);
+        float w=Mathf.Ceil(t.preferredWidth+h*0.62f);box.rectTransform.sizeDelta=new Vector2(w,h);t.rectTransform.sizeDelta=new Vector2(w,h);return w;
     }
     public static void HLine(float x,float y,float w)=>Img(x,y,w,1,Line);
     // One-line text box in the current parent (as ArrowQueue's own search field): placeholder in italics, 32 characters.
