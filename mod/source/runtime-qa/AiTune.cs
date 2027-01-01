@@ -156,6 +156,7 @@ internal static class Tune
         TellSentBack = N("tell_sent_back", 0f, 0f, 60f),   // he is told when so many different squads of a group that attacks were sent back by fire within 2 min, once every 2 min; 0: never
         SeenStays = N("seen_stays", 0f, 0f, 300f),   // squads seen in an attacked zone stay marks for the shells for so many seconds, and the whole group in the area goes in; they are never a reason to wait; 0: 75 s as before
         QuickMortarDeck = N("quick_mortar_deck", 0f, 0f, 1f),   // 1: a deck drawn for a bot of the general has a mortar with smoke shells that aims in 6 s or less, else it is drawn again. Counts only from the host's lobby on (StartNumbers.cs)
+        TanksClockFirst = N("tanks_clock_first", 0f, 0f, 1f),   // 1: the 90 and 150 s that tanks stand at firing range run from the start of the wave, or from the order to this zone; 0: from its last reinforcement
         HisSaveFor = N("his_save_for", 0f, 0f, 300f),   // so many seconds the first thing on his list is saved for, from 45 s on with the staff's free money, never the plane purse; 0: 45 s and his own money only
         FiresMost = N("fires_per_answer", 3f, 0f, 8f),   // so many zones for shells in one answer; above 3 the bridge must let them through first, in the answer and in the state
         AnswerWait = N("answer_wait", 45f, 5f, 600f),   // a group decides for itself after so many seconds without an answer

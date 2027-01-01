@@ -220,7 +220,8 @@ internal static partial class Commander
             bool squadsThere = Known2(b).Any(e => e.Type == 2 && now - e.T < 60f && Flat(e.At, goal) < 500f), ourSquads = g.Wave.Any(u => b.Infantry.Contains(u)), first = g.Wave.Any(u => b.Infantry.Contains(u) && !Aboard(u) && Flat(PosOf(u), goal) < 250f);
             // Since 23 Dec evening at every zone the enemy holds or is known at ("tanks and ifvs should be supporting from a range"): 150 s at most while squads are on their way
             bool held = zone.CapturedBy != null && zone.CapturedBy.UID != b.TeamUid || AiOps.EnemyAt(Known(b, now), goal.x, goal.z, 700f) > 0f;
-            if (AiRules.TanksWaitForSquads.On(g.Plus) && fight.Count > 0 && !first && !g.Off("wait_squads", null) && (squadsThere && !ourSquads ? now - g.LaunchedAt < 90f : ourSquads && (squadsThere || held && now - g.LaunchedAt < Tune.TanksRange.For(b.Uid))))
+            float stood = now - g.StandsSince(AiRules.TanksClockFirst.On(g.Plus) && Tune.TanksClockFirst.For(b.Uid) >= 0.5f); if (held && ourSquads && !squadsThere && fight.Count > 0 && now - g.LaunchedAt < 150f && now - g.StandsSince(true) >= 150f) S(b, "tanks_clock_restarted");   // how often the old clock holds them longer than 150 s
+            if (AiRules.TanksWaitForSquads.On(g.Plus) && fight.Count > 0 && !first && !g.Off("wait_squads", null) && (squadsThere && !ourSquads ? stood < 90f : ourSquads && (squadsThere || held && stood < Tune.TanksRange.For(b.Uid))))
             {
                 var face = Facing(b, goal, now); if (Flat(face, goal) > 700f) face = goal; var dir = muster - face; dir.y = 0f; dir = dir.normalized; var side = new Vector3(-dir.z, 0f, dir.x); int n = 0;
                 foreach (var u in fight)

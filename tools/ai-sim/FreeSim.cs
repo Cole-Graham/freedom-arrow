@@ -189,6 +189,12 @@ internal static class FreeSim
         (BattleGroup g, float at) Hide(float hidden, int gathered) { Set(""); var g = G(); Plan(g, U(1, 1, 100, 0), 400f); g.Hidden = hidden; var us = U(1, gathered, g.MusterX, g.MusterZ); us.AddRange(U(10, 2, 1200, 755)); us.AddRange(U(12, 1, 1000, 980)); for (float t = 406f; t < 700f; t += 6f) { Plan(g, us, t); if (g.Wave.Count > 0) return (g, t); } return (g, 999f); }
         var hid0 = Hide(0f, 4); var hid1 = Hide(900f, 4); N($"seen_stays: 900 points hidden there: {hid1.g.Wave.Count} go in instead of {hid0.g.Wave.Count}, at {hid1.at:0} s and {hid0.at:0} s", hid1.g.Wave.SetEquals(new[] { 1, 2, 3, 4, 10, 11 }) && hid0.g.Wave.SetEquals(new[] { 1, 2, 3, 4 }) && hid1.at <= hid0.at);
         hid0 = Hide(0f, 2); hid1 = Hide(900f, 2); N($"seen_stays: with half of it gathered it is not later than without ({hid1.at:0} s, {hid0.at:0} s)", hid1.at <= hid0.at); Set(On);
+        {   // tanks_clock_first (Virgil V845): a reinforcement does not start the 150 s again, another zone does
+            Set(""); var g = G(); Plan(g, U(1, 1, 100, 0), 400f); var us = U(1, 4, g.MusterX, g.MusterZ); Plan(g, us, 406f); float a0 = g.StandsSince(true), b0 = g.StandsSince(false); us.AddRange(U(10, 2, g.MusterX, g.MusterZ)); for (float tt = 412f; tt < 520f && g.Wave.Count < 6; tt += 6f) Plan(g, us, tt);
+            N($"tanks_clock_first: two join the wave, the clock of the last reinforcement goes from {b0:0} to {g.StandsSince(false):0}, the new one stays at {g.StandsSince(true):0}", g.Wave.Count == 6 && a0 == 406f && g.StandsSince(true) == a0 && g.StandsSince(false) > b0);
+            g.ZoneSince = 600f; N("tanks_clock_first: sent to another zone: from that order on", g.StandsSince(true) == 600f);
+        }
+        Set(On);
         // a unit that comes into the area while the wave is out joins at once
         a.us.First(u => u.Id == 30).X = 700; Plan(a.g, a.us, 412f); N("one that comes into the area joins the wave", a.g.Wave.Contains(30));
         // a second group for the same zone, one of its four units there: today it waits for the others, with all_in it goes with the first (which waits for it 60 s at most, today too)
@@ -575,9 +581,9 @@ internal static class FreeSim
         O("the group stands in it and has no job", Told(true, 2000, -1500, Nothing), "750 no_group=true on"); O("the group stands in it and holds it", Told(true, 2000, -1500, Job("8A", "Bravo", "hold")), "750 on");
         O("the group is elsewhere and has no job", Told(true, 800, -600, Nothing), "0 no_group=true on"); O("the group is elsewhere and goes for another zone", Told(true, 800, -600, Job("8A", "Charlie", "take")), "0 no_group=true on");
         O("the group is on the way to it", Told(true, 800, -600, Job("8A", "Bravo", "hold")), "0 on"); O("one unit of the group stayed in it", Told(true, 800, -600, Job("8A", "Charlie", "take"), w => { var u = w.Units[0].u; u.X = 2000; u.Z = -1500; }), "150 no_group=true on");
-        O("a unit 990 away, no other zone nearer", Told(true, 800, -600, Nothing, w => { var u = w.Units[0].u; u.X = 2000; u.Z = -2490; }), "150 no_group=true on"); O("a unit 1010 away", Told(true, 800, -600, Nothing, w => { var u = w.Units[0].u; u.X = 2000; u.Z = -2510; }), "0 no_group=true on");
+        O("a unit 240 away: within 250 it is there (a40b59ad3, Virgil V799)", Told(true, 800, -600, Nothing, w => { var u = w.Units[0].u; u.X = 2000; u.Z = -1740; }), "150 no_group=true on"); O("a unit 260 away", Told(true, 800, -600, Nothing, w => { var u = w.Units[0].u; u.X = 2000; u.Z = -1760; }), "0 no_group=true on");
         O("a unit 700 away but nearer to Charlie", Told(true, 800, -600, Nothing, w => { var u = w.Units[0].u; u.X = 2000; u.Z = -700; }), "0 no_group=true on");
-        O("a zone that is not ours", Told(true, 2000, -1500, Nothing, w => w.Zones[1].Owner = 0), "- on"); O("the enemy's zone", Told(true, 2000, -1500, Nothing, w => w.Zones[1].Owner = 2), "- on"); O("another zone, not ours, in the same state", Told(true, 2000, -1500, Nothing, null, true, "Delta"), "- on");
+        O("a zone that is not ours", Told(true, 2000, -1500, Nothing, w => w.Zones[1].Owner = 0), "750 on"); O("the enemy's zone", Told(true, 2000, -1500, Nothing, w => w.Zones[1].Owner = 2), "750 on"); O("another zone, not ours, in the same state", Told(true, 2000, -1500, Nothing, null, true, "Delta"), "0 on");
         Check("O1 own zones", !new World(true, 200f, 800, -600).Gen.OwnZones, "off unless a match asks for it"); O("switched off", Told(false, 2000, -1500, Nothing), "-"); O("with the locks", Told(true, 2000, -1500, Nothing, null, false), "-");
     }
     static void Points()

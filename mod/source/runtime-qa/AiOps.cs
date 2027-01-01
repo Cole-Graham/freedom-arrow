@@ -69,6 +69,9 @@ internal sealed class BattleGroup
     internal float Hidden;    // squads seen in its zone in the last minutes that the count has forgotten (CommanderGround, seen_stays): all of the group in the area go in; nobody waits for them
     internal float Company;   // squads of the group in houses near its zone (CommanderGround, alone_company): not in the planner's list
     internal int AreaTaken, AreaJoined; internal float FirstAt = -999f;   // when the wave that is out started; LaunchedAt is its last reinforcement
+    // since when the tanks of this wave stand at firing range before its zone (CommanderGround, "150 s at most"). first (tanks_clock_first): since the wave went out or was sent to this zone, whichever is later; else since its last reinforcement, so every unit that joined started the 150 s again
+    // and in a big push they never ended (Osama's match c62529d1, 31 Dec 2026: 8A's tanks 1,450 to 1,900 m from Lima for minutes; Virgil V842, V845)
+    internal float StandsSince(bool first) => first ? Math.Max(FirstAt, ZoneSince) : LaunchedAt;
     internal float WaveNow = -1f; internal string WaveId = ""; internal (string id, bool ok, string what)? WaveSaid;   // the server's order (AiDirect.cs): the next wave starts now with this share of what the group can move, and what came of it
     internal bool Held;   // committed to its zone: orders for another one are not taken (Plan)
     internal OpsCommand Command;   // from the LLM general (AiGeneral.cs); null in every normal match
