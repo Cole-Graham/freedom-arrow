@@ -86,6 +86,7 @@ suffix = r'''
   Switch(FolderFor(62));Frame(p,21054);Check(Last=="Win.mp3","Final: end song wins");End(p,21100);Check(playedOnce,"Final: end song once");
   pack="Black Hawk Down";SetFinal("");Check(finalPlayed.Count==0,"Final: new match starts clean");Switch(FolderFor(50));SetFinal("Close");End(p,21101);Check(Last=="GLA theme 09.mp3","Final: GLA 09");
   SetFinal("Winning");Check(finalFile==null,"Final: missing song falls back");Gap(p,21200,10);
+  FileAt("Black Hawk Down/Battle/GLA theme 09.mp3");Check(FinalSongs.Is(pack,folder,Path.Combine(folder,"GLA theme 09.mp3")),"Final: an old copy counts too");File.Delete(Path.Combine(folder,"GLA theme 09.mp3"));
   SetFinal("");Gap(p,21400,120);Check(!Files(folder).Any(f=>f.Contains("GLA theme 09")),"GLA 09 in the shuffle");
   Console.WriteLine("PASS final phase: 10 s fade, each song once a match, then other songs with 10 s pauses, change of state, cancelled fade, end song wins, missing song falls back, GLA 09 only here");
  }

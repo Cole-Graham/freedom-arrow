@@ -21,7 +21,8 @@ static class FinalSongs
         ["Black Hawk Down/Close"] = "Final/GLA theme 09.mp3",
     };
 
-    public static bool Is(string pack, string folder, string file) => new[] { "Winning", "Losing", "Close" }.Any(s => For(pack, folder, s) == file);
+    // By name: an older install can still have GLA theme 09 in Battle (Lateralus's folder, 31 Dec 2026).
+    public static bool Is(string pack, string folder, string file) => new[] { "Winning", "Losing", "Close" }.Any(s => Path.GetFileName(For(pack, folder, s)) == Path.GetFileName(file));
 
     // null: no final phase, not in battle, or the pack has no such song (then the normal battle songs go on)
     public static string For(string pack, string folder, string state)
