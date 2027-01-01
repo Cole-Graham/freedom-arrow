@@ -48,8 +48,17 @@ Read from GameAssembly of BA 1.5.0 (27569374), 27 Dec 2026. The return delay was
 - Log: `FREEDOM_ARROW_REFUND_RINGS first row` with the ring size, the start and the room.
 - Open: whether the unit cards of an open shop category cover the row.
 
+## One income tick (Lateralus, 31 December 2026)
+**Sold planes now pay in the same one-second tick as the income. Before, they paid a small part every frame, so the points ran without a pause.**
+- The game credits income once a second (`PlayerEconomyService.Update`, `_updateTimer` of 1 s, read from the code). The K/D bonus is part of the rate of that tick, so it never had a tick of its own.
+- `FlatEconomy.EconomyAfter` sees the timer fire and calls `PlaneSale.IncomeTick`. Amount, duration and rings are the same; the last part of a refund comes up to a second later.
+- No income tick for 1.5 s (a spectator's PC, flat income off): the refunds are paid without it.
+- Refunds of helicopters and ground units are one payment at the sale, as in the base game.
+- Log: `FREEDOM_ARROW_PLANE_SALE refunds are paid with the income tick`. Not built into a package, not seen in a match.
+
 ## Document change log
 
 - 2026-12-27 15:09 PST (America/Los_Angeles) — Created: return delay, fuel, weapon groups, tooltip and the refund time proposal.
 - 2026-12-27 15:59 PST (America/Los_Angeles) — The refund time rule and its code.
 - 2026-12-27 16:22 PST (America/Los_Angeles) — The refund rings.
+- 2026-12-31 21:3x PST (America/Los_Angeles) — Refunds are paid with the income tick (Lateralus).

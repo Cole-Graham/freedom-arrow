@@ -17,7 +17,7 @@ namespace FreedomArrow;
 //   refund = clamp(RefundMultiplier x (Cost x (1 - HealthCostMultiplier x HP lost) - _supplyMul x missing ammo/flare supply), Min%..Max% of Cost)
 // and, when onlyCount is false, adds it to the owner's PlayerInfo.Points (0x6DCC87-0x6DCCD2). Those settings are global, so for units of
 // category Aircrafts (UnitCategoryType 6) the values in plane-refund.json are swapped in for the call and restored after it (same method as the
-// unshipped 0.7 PlaneRefund.cs). For a real sale the instant payment is taken back and paid out evenly over PayoutSeconds (game time).
+// unshipped 0.7 PlaneRefund.cs). For a real sale the instant payment is taken back and paid out evenly over PayoutSeconds (game time), in the same one-second tick as the income.
 // The payout time is PlaneRefundTime.Seconds: from the ammunition and fuel used when plane-refund.json has a "Time" block (Lateralus 27 Dec 2026), else PayoutSeconds.
 // Helicopters (5), pilots and every other unit keep the native refund. Lost planes: RefundUnit is not called, so nothing is paid (vanilla too).
 // HUD (ShopHud.cs calls Hud): RefundRings.cs, right of the points: the points per minute still coming and one ring for each sold plane.
@@ -108,17 +108,26 @@ static class PlaneSale
     }
     // what sold planes will still pay this player (the general's state, AiGeneral)
     internal static float Coming(int uid){float c=0f;foreach(var q in payouts)if(q.Player!=null&&q.Player.UID==uid)c+=Math.Max(0f,q.Amount-q.Paid);return c;}
-    // Main thread: pay every frame the share that game time has made due.
+    // Main thread. What game time has made due is paid with the income tick, once a second, so that the points move in one step with the flat and the K/D income (Lateralus 31 Dec 2026 21:20, thread Lateralus4: "make all of
+    // them tick together at the normal income tick rate"; until then every frame). IncomeTick comes from FlatEconomy.EconomyAfter. Where no income tick comes (a spectator's PC, flat income off), LateUpdate pays after TickWait.
+    const float TickWait=1.5f;static float paidAt=-99f;static bool tickSaid,waitSaid;
+    internal static void IncomeTick(){if(on&&!broken&&payouts.Count>0)Pay(true);}
     public static void LateUpdate()
     {
         if(!on||broken||payouts.Count==0)return;
+        float now=Time.time,first=float.MaxValue;foreach(var q in payouts)first=Math.Min(first,q.Start);
+        if(now-Math.Max(paidAt,first)>=TickWait||now<paidAt)Pay(false);
+    }
+    static void Pay(bool tick)
+    {
         try
         {
             // 15 Nov 2026 test (Lateralus 15:26 PST "it doesn't seem to work at all"): the first version compared the session with a value that
             // started at zero and cleared every payout on the first frame after a sale, so the points were taken back and never paid.
             // Each payout now remembers its own session and is only dropped when that session has really ended.
             var cur=CurrentSession();
-            float now=Time.time;
+            float now=Time.time;paidAt=now;
+            if(tick?!tickSaid:!waitSaid){if(tick)tickSaid=true;else waitSaid=true;MelonLogger.Msg(tick?"FREEDOM_ARROW_PLANE_SALE refunds are paid with the income tick":$"FREEDOM_ARROW_PLANE_SALE no income tick for {TickWait} s: refunds are paid without it until one comes");}
             for(int i=payouts.Count-1;i>=0;i--)
             {
                 var q=payouts[i];
