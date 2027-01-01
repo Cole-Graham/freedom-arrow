@@ -20,9 +20,9 @@ r=sync(8,[g],listed=True);ok('the guest takes it over at once, x is still on his
 bye(g);time.sleep(11);ok('nobody takes it over: gone 10 s later',x.call('DeepSeekSync',{'lobby':'8'})=={'known':False})
 # a host who moves on is no closed lobby for those he goes to; a guest who says good-bye closes nothing
 m,n,o=P('m'),P('n'),P('o');sync(9,[m,n],listed=True);bye(n);ok('a guest who leaves closes nothing',o.call('DeepSeekOpen')['lobbies']==1);sync(10,[m],listed=True);ok('the host is in another lobby: the old one is gone, the new one is offered',o.call('DeepSeekOpen')['lobbies']==1 and move(o.call('DeepSeekJoin',{}))==10)
+import urllib.request,json;ok('/health counts DeepSeek lobbies',json.load(urllib.request.urlopen(B.rsplit('/hubs',1)[0]+'/health')).get('deepseek')==1 if '/test/' not in B else True)
 # who left is not counted any more: "waiting" and "others" at once, /health after 15 s without anybody asking (TARS #896 second review, Virgil V798)
 q,u,v=P('q','B2'),P('u','B2'),P('v','B2');sync(11,[q,u],search=True,listed=True);r=sync(12,[v]);ok('a team that searches is counted',r.get('waiting')==2 and r.get('others')==2);bye(q);bye(u);r=sync(12,[v]);ok('its host and guest left: nobody is waiting',r.get('waiting')==0 and r.get('others')==0);bye(v)
-import urllib.request,json;ok('/health counts DeepSeek lobbies',json.load(urllib.request.urlopen(B.rsplit('/hubs',1)[0]+'/health')).get('deepseek')==1 if '/test/' not in B else True)
 health=lambda:json.load(urllib.request.urlopen(B.rsplit('/hubs',1)[0]+'/health')).get('deepseek') if '/test/' not in B else 0
 time.sleep(17);ok('/health counts none 17 s after the last report, without a call in between',health()==0)
 print('ALL OK' if not bad else f'{len(bad)} FAILED: {bad}')
