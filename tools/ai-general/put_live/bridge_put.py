@@ -36,6 +36,35 @@ def ready(p):
         try: return e.code==403 and json.loads(e.read())=={'error':'match id'}
         except Exception: return False
     except Exception: return False
+SETUP=240      # a match asks once when its setup begins and not again before the battle, 168 s later in the middle of 141 matches, 226 s in the longest
+def asked():
+    """until when a match has last needed us: the end of the last question of each match in general.jsonl, and SETUP s more for one that is in its setup (a bridge that starts again in there has lost the decks, they come with the first question only). Questions without a match id do not
+    count: ready() above asks such a one, the bridge writes it down, and the file's own time then said "a match asked just now" to the very call that had looked: a put of files beside the same bridge (--with, same hash) could never find it quiet (1 Jan 2027, v839: 47 looks in 5 min, nothing
+    live). A line that cannot be read counts as a match, at the file's time; so does an empty file. Something written while we read: now"""
+    G=S+'/general.jsonl'
+    try:
+        with open(G,'rb') as f: n=f.seek(0,2); m=os.fstat(f.fileno()).st_mtime; f.seek(max(0,n-(1<<20))); rows=f.read().split(b'\n')[n>1<<20:]
+        if (os.path.getsize(G),os.path.getmtime(G))!=(n,m): return time.time()
+        t,best,seen,edge=m,None,set(),m
+        for r in reversed(rows):
+            if not r.strip(): continue
+            d=json.loads(r); t=float(d['time']); edge=min(m,t+float(d.get('seconds') or 0))
+            if d.get('match')=='ready-check' and d.get('refused')=='match id' or d.get('match') in seen: continue
+            if best is not None and t<best-900: break
+            seen.add(d.get('match')); st=d.get('state'); e=edge+(SETUP if isinstance(st,dict) and (st.get('t') or 0)<0 else 0); best=e if best is None else max(best,e)
+        # A setup just outside this tail can be as recent as its oldest complete record.
+        if n>1<<20: return max(best or 0,edge+SETUP)
+        return min(m,t) if best is None else best      # None: nothing but such questions in the last megabyte, no match since the oldest of them
+    except Exception:
+        try: return os.path.getmtime(G)
+        except OSError: return time.time()
+def busy():
+    """a question is being answered right now: an open connection on PORT. The bridge writes its line only when the answer is there, so the log cannot know of it (TARS #898, 1 Jan 2027: a restart cut an accepted question off). The bridge closes after every answer"""
+    for f in ('/proc/net/tcp','/proc/net/tcp6'):
+        for l in open(f).read().splitlines()[1:] if os.path.exists(f) else []:
+            c=l.split()
+            if c[3]=='01' and int(c[1].rsplit(':',1)[1],16)==int(PORT): return True
+    return False
 LOADS=[]   # --loads: what the general reads once, at its start (income.py, aa-reach.json ..), beside the live file
 def runs_live_file(p):
     """the process started after the file got its name (ctime = the swap), so that is the file it read; the same for every file of --loads (TARS #892: a run that was killed before the restart left a process with the old income.py)"""
@@ -122,7 +151,7 @@ def put():
         e=run(a.after,'--after')
         if not e and h(L)!=new: e=f'the live file is {h(L)}'
         print(f'LOOK NOW: {text}, but {e}' if e else text); return 3 if e else 0
-    idle=lambda:(time.time()-os.path.getmtime(S+'/general.jsonl'))/60; age=idle(); noisy=f'a match asked {age:.1f} min ago, wanted {a.quiet_min}: nothing done'
+    idle=lambda:0 if busy() else (time.time()-asked())/60; age=idle(); noisy=f'a match asked {max(age,0):.1f} min ago{" or is in its setup" if age<0 else ""}, wanted {a.quiet_min}: nothing done'
     if new==live:
         q=pid(); on=runs_live_file(q) and ready(q); is_='already live and running' if on else 'in place, NOT running yet'
         if (not on or a.with_) and not a.no_restart and age<a.quiet_min: print(f'{new} is {is_}; '+noisy); return 1
@@ -138,7 +167,7 @@ def put():
         if e: print(f'{new} is {is_}, but {e}: nothing done'); return 1
         if on and not a.with_: return good(f'{new} is {is_}')
         if a.with_:
-            late=True; e=run(a.with_,'--with') or ('cancelled before the restart' if cancelled else '')
+            late=True; e=run(a.with_,'--with') or ('cancelled before the restart' if cancelled else '') or ('a match began while the files went in' if not a.no_restart and idle()<a.quiet_min else '')
             if e:
                 u=run(a.undo,'--undo'); print(f'LOOK NOW: {new} runs on, but {e}; {u}' if u else f'{new} runs on as before: {e}; its files are taken back'); return 3 if u else 1
         if a.no_restart: print(f'{new} is {is_}: runs from the next restart'); return 0
@@ -158,7 +187,7 @@ def put():
         if not e and idle()<a.quiet_min: e='a match began while the new file was tested'
         if e: print(f'{e}: nothing done'); return 1
         b=keep(L); late=True
-        e='live changed while I made the backup' if h(b)!=live else run(a.with_,'--with') or ('cancelled before the swap' if cancelled else '') or swap(t,new,live)
+        e='live changed while I made the backup' if h(b)!=live else run(a.with_,'--with') or ('cancelled before the swap' if cancelled else '') or ('a match began while the files went in' if idle()<a.quiet_min else '') or swap(t,new,live)
     except Exception as x:
         same=h(L)==live; u=run(a.undo,'--undo') if late and h(L)!=new else ''; print(f'{"LOOK NOW: "+u if u else "nothing changed" if same else "LOOK NOW: half done, live is "+h(L)}: {type(x).__name__}: {x}'); return 1 if same and not u else 3
     finally:

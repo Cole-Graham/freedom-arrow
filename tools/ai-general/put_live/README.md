@@ -10,4 +10,8 @@ Tests, on a copy of the live folder, without touching the service:
 
     for t in test more four five six; do BEFORE_COPY=<copy of the folder before the change> python3 swaptest/$t.py <folder with the change>; done
 
+The same bridge with other files beside it, a question in the model, a match in its setup and one that begins while the files go in (1 January 2027, TARS #898):
+
+    python3 asked_test.py bridge_put.py
+
 The change they know is the one of 31 December (bridge, income.py, aa-reach.json, five lessons). The folder must be called `swaptest`: the stand-in for the service refuses to run anywhere else.
