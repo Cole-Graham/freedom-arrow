@@ -4,7 +4,7 @@ Before sead_two_at: nothing here. From then on:
  - THE BRAKE. In 615 the staff buys a strike plane and one SEAD plane behind it; a single SEAD plane is only ever bought that way (Cover). strike_every, sent for every bot, stops both. Fighters and everything on the ground go on.
  - THE GROUP. One bot pays all of it when its purse covers it; else the bots pay it together. Each plane is a "flight" line, which the game starts in its next look at that bot. A line goes out only when the PURSE of its bot covers it.
    What is really left counts: "max N" of the deck text first, unit_limits once a plane was used. A bot mixes two SEAD models before a group gets smaller; a group gets smaller only when the decks have no more planes, never for lack of money.
- - THE STRIKE PLANE. In the same answer the brake is off for the bots of the group that still have STRIKE in the purse, for BEHIND seconds: the staff picks plane and bombs by the target, as always.
+ - THE STRIKE PLANE. In the same answer the brake is off for the bots of the group that still have STRIKE in the purse, for strike_behind seconds (45; round 3: round3_strike_behind, Virgil V845 B): the staff picks plane and bombs by the target, as always.
  - WHEN. A known long-range SAM or his own request: as soon as the purses cover the group. Else only with money for the strike plane. Not while a SEAD plane is up, not before the pause of the staff, longer when no strike plane followed the last group.
    A bot that has just lost planes sits out as long as its staff does (100 s for each plane of the last 5 min).
  - THE FLOOR (strike_gap_max, 300 s, 0: none). When the team has bought no strike plane for that long, the brake is off until one is up, also in an answer that starts a group (TARS #866). The staff then buys strike plane and ONE SEAD plane: meant so, counted as "floor" (Virgil V474: about 1.5 a match).
@@ -13,7 +13,7 @@ Before sead_two_at: nothing here. From then on:
  - HIS OWN SEAD LINES are bought one by one in 615. They are taken out and make the group due. He keeps the last word: "alone": true buys that one plane by itself, and in that answer no group starts.
 ready() and most() are the one check for the text he reads and for what is done here: without a deck (the bridge was restarted in the match), with the switch off, in another build, after a fault or with fewer than two planes left neither happens."""
 import re, time
-NAMES = {'sead_two_at': 0, 'sead_three_at': 1e9, 'strike_gap_max': 300}; BUILDS = (615, 626); EVERY, OFF, STRIKE, BEHIND, ALONE, HOLD = 100, 3600, 330, 45, 240, 6
+NAMES = {'sead_two_at': 0, 'sead_three_at': 1e9, 'strike_gap_max': 300, 'strike_behind': 45}; BUILDS = (615, 626); EVERY, OFF, STRIKE, ALONE, HOLD = 100, 3600, 330, 240, 6
 def size(t, tune):
     """how many SEAD planes start together at this second; two_at 0 or missing: always one, as before"""
     n = {k: tune.get(k, v) for k, v in NAMES.items()}
@@ -89,12 +89,12 @@ class Groups:
             self.t = t; n = self.most(st, tune); self.watch(bots, t, n != 1)
             if n == 1: return None
             if not n: return {'group': 0, 'why': 'fewer than two SEAD planes left in all decks'}
-            every = tune.get('strike_every', EVERY); up = {b['bot']: b.get('air') or {} for b in bots}; sead = {(k, plain(p['name'])) for k, l in self.decks.items() for p in l}
+            every = tune.get('strike_every', EVERY); behind = tune.get('strike_behind', NAMES['strike_behind']); up = {b['bot']: b.get('air') or {} for b in bots}; sead = {(k, plain(p['name'])) for k, l in self.decks.items() for p in l}
             # his own lines
             mine = [q for q in buy or [] if not q.get('flight') and (q.get('bot'), plain(q.get('unit', ''))) in sead]; by_word = [q for q in mine if (q.get('bot'), plain(q.get('unit', ''))) in alone]; mine = [q for q in mine if q not in by_word]; self.sum['alone'] += len(by_word)
             for q in by_word: q['count'] = 1
             if mine: self.asked = t; buy = [q for q in buy if q not in mine]
-            if self.at > -9999 and t - self.at <= BEHIND + 30 and any(a.get('strike') for a in up.values()): self.alone = False
+            if self.at > -9999 and t - self.at <= behind + 30 and any(a.get('strike') for a in up.values()): self.alone = False
             rec = {'group': n}; sam, his = bool(st.get('long_range_sams')), t - self.asked <= 90; pause = every if sam or his or not self.alone else max(every, ALONE)
             flying = any(a.get('SEAD') for a in up.values()); ready = [b for b in bots if not self.rests(b, t)]; got = None
             if not flying and not by_word and t - self.at >= pause and not ans.get('no_planes'): got = self.group(ready, n, True) or (self.group(ready, n, False) if sam or his else None)
@@ -102,7 +102,7 @@ class Groups:
                 self.at, self.asked, self.alone = t, -9999, True; by = {b['bot']: b for b in bots}; lines = []; self.free = {}
                 for k, l in got.items():
                     for name in dict(l): lines.append({'bot': k, 'unit': name, 'count': sum(x == name for x, _ in l), 'group': 'A', 'flight': True})
-                    if by[k]['plane_fund'] - sum(p for _, p in l) >= STRIKE: self.free[k] = t + BEHIND
+                    if by[k]['plane_fund'] - sum(p for _, p in l) >= STRIKE: self.free[k] = t + behind
                 buy = lines + (buy or []); rec['start'] = {k: ', '.join(f'{sum(x == name for x, _ in l)} {name}' for name in dict(l)) for k, l in got.items()}; rec['for'] = 'SAM' if sam else 'his' if his else 'strike'; self.sum['groups'].append([t, n, len(got)])
             gap = tune.get('strike_gap_max', NAMES['strike_gap_max']); late = gap > 0 and t - self.struck >= gap
             if late: rec['floor'] = round(t - self.struck); self.sum['floor'] += 1

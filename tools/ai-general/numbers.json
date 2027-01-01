@@ -1,0 +1,28 @@
+{
+ "step 1": {
+  "round3_by_time": 1,
+  "mid_allout_from": 900,
+  "mid_go_now": 1,
+  "mid_his_word_rules": 1,
+  "mid_wave_push": 0.2,
+  "mid_wave_power": 0.4,
+  "mid_wave_join": 0.2,
+  "mid_wave_late": 0.2,
+  "mid_all_in": 2500,
+  "mid_by_time": 1
+ },
+ "step 2": {
+  "empty_behind": 1,
+  "probe_names": 1
+ },
+ "step 3": {
+  "round3_empty_go": 1,
+  "mid_empty_go": 1
+ },
+ "step 4": {
+  "weak_middle": 1
+ },
+ "step 5, public 626 only": {
+  "round3_strike_behind": 120
+ }
+}
