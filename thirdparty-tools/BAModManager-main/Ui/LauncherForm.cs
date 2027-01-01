@@ -215,9 +215,25 @@ internal sealed class LauncherForm : Form
         }
 
         // Docked top controls are added bottom-up
-        body.Controls.Add(_uninstall);
-        body.Controls.Add(Spacer(10));
-        body.Controls.Add(_vanilla);
+#if FA_DEVCHANNEL
+        // 1.0.7: with the build picker and the Linux box there is no room for two rows; they pushed Settings out of the window
+        if (LinuxSteam.IsWine)
+        {
+            var row = new TableLayoutPanel { Dock = DockStyle.Top, Height = 40, ColumnCount = 2, RowCount = 1, BackColor = Theme.Background };
+            row.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50)); row.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+            row.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            _vanilla.Dock = _uninstall.Dock = DockStyle.Fill;
+            _vanilla.Margin = new Padding(0, 0, 5, 0); _uninstall.Margin = new Padding(5, 0, 0, 0);
+            row.Controls.Add(_vanilla, 0, 0); row.Controls.Add(_uninstall, 1, 0);
+            body.Controls.Add(row);
+        }
+        else
+#endif
+        {
+            body.Controls.Add(_uninstall);
+            body.Controls.Add(Spacer(10));
+            body.Controls.Add(_vanilla);
+        }
         body.Controls.Add(Spacer(10));
         body.Controls.Add(_play);
         body.Controls.Add(Spacer(10));
