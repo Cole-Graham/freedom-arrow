@@ -26,7 +26,7 @@ MOVES = {   # internal name: spec, or None = no card for now
     'K263 Vulcan': MARINES, 'M48A5K': MARINES, 'F-35B (ROKN)': MARINES, 'KF-21 Block 1': MARINES,
     'K2 Black Panther': ARMORED, 'K21 KNIFV': ARMORED, 'TEST KR K21 105': MARINES, 'TEST KR AS21 Redback': MARINES, 'K200 KIFV': ARMORED, 'KR K-SAM Chunma': ARMORED, 'T-80U (ROK)': ARMORED,
     'KF-21 Boramae': ARMORED, 'BD Korean Riflemen': ARMORED,
-    'Type 90': MECH, 'Type 16 MCV': MECH, 'Type 89 FV': MECH, 'Type 87 AW': MECH, 'Type 93 Kin-SAM': MECH, 'TEST JP Type 87 RCV': MECH, 'TEST JP RCV (P)': MECH, 'BD Japanese Riflemen': MECH,
+    'Type 90': MECH, 'Type 16 MCV': MECH, 'Type 89 FV': MECH, 'Type 87 AW': MECH, 'Type 93 Kin-SAM': MECH, 'TEST JP Type 87 RCV': MECH, 'TEST JP RCV (P)': SOG, 'BD Japanese Riflemen': MECH,
     'F-2A': SOG,
     'Type 10': None,
 }
@@ -97,6 +97,7 @@ VEHICLES = {   # internal name: (card name, the unit it copies, spec, cards)
 LATER = {   # added after dev builds had the units above and the squads: a call of its own at the end, so that no unit there gets another number (saved decks)
     'JP F-15SE': ('F-15SE Silent Eagle (JASDF)', 'F-15SE Silent Eagle', SOG, 2),
 }
+MAIN = VEHICLES
 LINKS = ('UnitArmorsJson', 'UnitPropulsionsJson', 'UnitAbilitiesJson', 'SensorUnitsJson', 'TurretUnitsJson', 'WeaponAmmunitionsJson')
 TURRETS, ABILITIES = [f'Turret{i}Id' for i in range(21)], [f'Ability{i}Id' for i in (1, 2, 3)]
 
@@ -109,7 +110,7 @@ def vehicles(t, g, ok, rec, dev, heli, VEHICLES=VEHICLES):
     U = t['Units']; rows = lambda tab, **kw: sorted([r for r in t[tab].values() if r and all(r.get(k) == v for k, v in kw.items())], key=lambda r: r['Id'])
     ids = {}; [ids.setdefault((u.get('Name') or '').strip(), []).append(i) for i, u in U.items() if u]
     huds = {(u.get('HUDName') or '').strip() for i, u in U.items() if u}; card0 = rows('SpecializationAvailabilitiesJson', SpecializationId=MARINES)[0]; out = {}
-    ok((VEHICLES is LATER or set(KEEP) <= set(VEHICLES)) and not set(VEHICLES) - DEV_ONLY, ('on dev-only-units.json', sorted(set(VEHICLES) - DEV_ONLY)))
+    ok((VEHICLES is not MAIN or set(KEEP) <= set(VEHICLES)) and not set(VEHICLES) - DEV_ONLY, ('on dev-only-units.json', sorted(set(VEHICLES) - DEV_ONLY)))
     for name, (hud, source, spec, cards) in VEHICLES.items():
         ok(len(ids.get(source, ())) == 1 and name not in ids and hud not in huds, (name, hud, 'one source, new names', ids.get(source))); p, = ids[source]; huds.add(hud)
         u = g.add('Units', {**U[p], 'Name': name, 'HUDName': hud, 'CountryId': COUNTRY, 'DisplayInArmory': True, 'Description': None, 'OriginalName': None, 'OriginalCost': 0, 'ContentMembership': -1})
