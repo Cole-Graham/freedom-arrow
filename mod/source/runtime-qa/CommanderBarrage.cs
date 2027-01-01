@@ -36,6 +36,8 @@ internal static partial class Commander
         catch { }
         return (200f, Math.Max(b.Range.GetValueOrDefault(u), AiFacts.GroundRange(unitIdOf.GetValueOrDefault(u))));
     }
+    // the same for its smoke shells (Virgil V926): what the game says is the range of its standard shell; for Vena, Floks and the MT-LB mortar the smoke shell falls short of it
+    static (float min, float max) SmokeReach(Bot b, int u) { var (min, max) = GunRange(b, u); return (min, AiAdvance.SmokeMax(max, AiFacts.SmokeRange(unitIdOf.GetValueOrDefault(u)))); }
     // true = the group's own placement was used (rocket line chargers and flame launchers with under 900 of range keep the common rule)
     static bool Guns(EcsEventBus bus, Bot b, TaskForce tf, float now)
     {

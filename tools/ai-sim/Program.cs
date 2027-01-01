@@ -132,6 +132,14 @@ namespace FreedomArrow
                 Console.WriteLine("JSON " + JsonSerializer.Serialize(new { big = AiDeck.BigBomb, planes = l.ToDictionary(x => x.Key, x => Math.Round(x.Value, 2)) })); return 0;
             }
             if (a.Contains("tanks")) { foreach (var s in db.Specs.OrderBy(s => s.country)) { var k = AiDeck.Build(db, new List<int> { s.id }, s.country, true, out _).Where(c => c.R == AiRole.Armor).GroupBy(c => c.U.Id).Select(g => (c: AiClass.Of(g.First().U), n: g.First().U.Name.Trim(), p: g.Min(x => x.Cost))).ToList(); Console.WriteLine($"{s.country} {s.id} {s.name}: heavy {k.Count(x => x.c is "heavy tank" or "super heavy tank")} | {string.Join(", ", k.OrderByDescending(x => x.p).Select(x => $"{x.n} {x.p} {x.c}"))}"); } return 0; }
+            if (a.Contains("smoke-range"))
+            {   // the reach of a smoke shell, from the tables (Virgil V926): game = MaxArtyRange as the logs of 615 and 626 print it, units
+                int bad = 0; foreach (var (name, game, want) in new[] { ("LAV-M", 1100f, 1100f), ("2S9 Nona-S", 1275f, 1275f), ("2S23 Nona-SVK", 1275f, 1275f), ("PLA PLL-05", 1275f, 1275f), ("2S31 Vena", 1600f, 1450f), ("DLC3 2S40 Floks", 1600f, 1450f), ("MT-LB Mortar", 1275f, 1100f), ("PLA Catalogue PLL-09", 1750f, 1750f), ("2S39 Magnolia", 1450f, 1450f) })
+                {
+                    var u = db.All.FirstOrDefault(u => u.Name.Trim() == name); float got = u == null ? -1f : AiAdvance.SmokeMax(game, AiFacts.SmokeRange(u.Id)); bool ok = got == want; if (!ok) bad++; Console.WriteLine($"{(ok ? "ok  " : "FAIL")} {name}: the game says {2f * game:0} m, its smoke shells {(u == null ? 0f : 2f * AiFacts.SmokeRange(u.Id)):0} m, used {2f * got:0} m");
+                }
+                Console.WriteLine($"smoke-range: {9 - bad} of 9 passed"); return bad > 0 ? 1 : 0;
+            }
             if (a.Contains("purse-test")) return PurseCheck.Run(db.Specs, (s, c) => AiDeck.Build(db, new List<int> { s }, c, true, out _), verbose);
             if (a.Contains("sead-test")) return SeadCheck.Run(db.Specs, (s, c) => AiDeck.Build(db, s < 1000 ? new List<int> { s } : new List<int> { s / 1000, s % 1000 }, c, true, out _), verbose);   // 4003: specs 4 and 3 together
             if (a.Contains("foot-test")) return FootCheck.Run(db.All, db.Specs, (s, c) => AiDeck.Build(db, new List<int> { s }, c, true, out _), verbose);

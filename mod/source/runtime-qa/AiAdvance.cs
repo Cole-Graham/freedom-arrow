@@ -47,6 +47,7 @@ internal static class AiAdvance
     // CloudRadius is Ammunitions.SmokeRadius of every mortar smoke shell, in units (1 unit = 2 m, the unit card shows twice the table): 50 units = 100 m, a cloud blocks the view over 200 m. Step: 80 units = 160 m from cloud to cloud, a fifth of overlap.
     // So three shells make a line of 160 units = 320 m with smoke over 260 units = 520 m
     internal const float CloudRadius = 50f, Step = 80f;
+    internal static float SmokeMax(float gun, float smoke) => smoke > 0f ? Math.Min(gun, smoke) : gun;   // gun: as the game says; smoke: of the smoke shell, 0 = not known
     internal static ((float x, float z) from, (float x, float z) to, float worth, int covered)? Wall(IReadOnlyList<(float x, float z, float cost)> foes, int shells)
     {
         if (foes.Count < 2 || shells < 2) return null; float most = (shells - 1) * Step; static float D(float ax, float az, float bx, float bz) => MathF.Sqrt((ax - bx) * (ax - bx) + (az - bz) * (az - bz));

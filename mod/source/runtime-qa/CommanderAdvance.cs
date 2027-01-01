@@ -32,7 +32,7 @@ internal static partial class Commander
                 bool gone = g.WaveValue > 0f; advances.TryGetValue(key, out var x); if (x != null && x.Over && !gone) { advances.Remove(key); x = null; }   // that attack is over, the group gathers for the next one
                 if (x == null)
                 {   // where the nearest quick mortar with smoke shells stood when the attack was ordered (Virgil V799 3c): nobody waits for one, it is counted
-                    advances[key] = x = new Advance(); foreach (var o in team) foreach (int u in o.Mortars.Where(u => o.Units.ContainsKey(u) && AiFacts.SmokeSalvo(unitIdOf.GetValueOrDefault(u)) > 0 && AiAdvance.Quick(AiFacts.SmokeAim(unitIdOf.GetValueOrDefault(u))))) { var mp = PosOf(u); if (mp == Vector3.zero) continue; float md = near.Min(e => Flat(e.At, mp)); if (x.Mortar < 0f || md < x.Mortar) x.Mortar = md; x.MortarReach |= md < 0.97f * GunRange(o, u).max; }
+                    advances[key] = x = new Advance(); foreach (var o in team) foreach (int u in o.Mortars.Where(u => o.Units.ContainsKey(u) && AiFacts.SmokeSalvo(unitIdOf.GetValueOrDefault(u)) > 0 && AiAdvance.Quick(AiFacts.SmokeAim(unitIdOf.GetValueOrDefault(u))))) { var mp = PosOf(u); if (mp == Vector3.zero) continue; float md = near.Min(e => Flat(e.At, mp)); if (x.Mortar < 0f || md < x.Mortar) x.Mortar = md; x.MortarReach |= md < 0.97f * SmokeReach(o, u).max; }
                     S(a, x.Mortar < 0f ? "wave_mortar_none" : x.MortarReach ? "wave_mortar_in_reach" : "wave_mortar_out_of_reach");
                 } if (x.Over) continue;
                 var men = (gone ? g.Wave : g.Last.Keys.AsEnumerable()).Where(u => b.Units.ContainsKey(u) && !Aboard(u) && !b.Retreating.ContainsKey(u)).Select(u => (u, p: PosOf(u), car: b.Units[u] is Role.Armor or Role.Ifv)).Where(q => q.p != Vector3.zero).ToList(); if (men.Count == 0) continue;
@@ -61,7 +61,7 @@ internal static partial class Commander
                         if (Tune.PushWall.For(a.Uid) >= 0.5f && x.CouldWall) x.NoWall = salvo is < 2 or > 5 ? $"the gun fires {salvo} shells a salvo" : SmokeRounds(bus, tube.gun) < salvo ? "fewer shells than a salvo" : "an end is out of reach or he forbade it";
                         if (Tune.PushWall.For(a.Uid) >= 0.5f && salvo is >= 2 and <= 5 && SmokeRounds(bus, tube.gun) >= salvo && AiAdvance.Wall(seen, 3) is { } line && !AsideBot("push_wall", a, "laid a smoke wall before an attack"))
                         {
-                            var p1 = new Vector3(line.from.x, foe.At.y, line.from.z); var p2 = new Vector3(line.to.x, foe.At.y, line.to.z); var (min, max) = GunRange(tube.bot, tube.gun); var gp = PosOf(tube.gun); bool In(Vector3 p) => Flat(gp, p) is var d && d > min && d < 0.97f * max;
+                            var p1 = new Vector3(line.from.x, foe.At.y, line.from.z); var p2 = new Vector3(line.to.x, foe.At.y, line.to.z); var (min, max) = SmokeReach(tube.bot, tube.gun); var gp = PosOf(tube.gun); bool In(Vector3 p) => Flat(gp, p) is var d && d > min && d < 0.97f * max;
                             if (In(p1) && In(p2)) { from = p1; to = p2; x.NoWall = ""; }
                         }
                         if (SmokeShells(bus, tube.bot, tube.gun, from, now, to)) { x.Smoke = now; x.Stands = now + tube.land; x.Walled = to != null; S(a, to == null ? "push_cloud" : "push_wall"); clouds.Add((from, x.Stands, a.Side, a.Uid)); if (to is Vector3 e2) { clouds.Add(((from + e2) / 2f, x.Stands, a.Side, a.Uid)); clouds.Add((e2, x.Stands, a.Side, a.Uid)); } smokeTimes.Add((now, a.Uid, "wave", 0f)); }
@@ -87,7 +87,7 @@ internal static partial class Commander
         (float ready, float land, string why, Bot bot, int gun) best = (-1f, 0f, gunsBroken ? "fire missions do not work" : "no gun", null, 0); if (gunsBroken) return best; float gap = 99999f;
         foreach (var o in bots.Where(o => o.TeamUid == a.TeamUid && AiRules.Artillery.On(o.Group.Plus))) foreach (var u in o.Units.Where(k => k.Value == Role.Arty).Select(k => k.Key))
         {
-            bool mortar = o.Mortars.Contains(u); if (o.Retreating.ContainsKey(u) || Locked(u) || smoke && !mortar) continue; var (min, max) = GunRange(o, u); var p = PosOf(u); if (max < 500f || p == Vector3.zero) continue; float d = Flat(p, at); if (d < min) continue; if (d > 0.97f * max) { gap = Math.Min(gap, d - 0.97f * max); continue; }
+            bool mortar = o.Mortars.Contains(u); if (o.Retreating.ContainsKey(u) || Locked(u) || smoke && !mortar) continue; var (min, max) = smoke ? SmokeReach(o, u) : GunRange(o, u); var p = PosOf(u); if (max < 500f || p == Vector3.zero) continue; float d = Flat(p, at); if (d < min) continue; if (d > 0.97f * max) { gap = Math.Min(gap, d - 0.97f * max); continue; }
             if (smoke ? SmokeRounds(bus, u) <= 0 : GunAmmo(bus, u) is >= 0f and < 1f) continue;
             float ready = Math.Max(0f, (smoke ? 12f : Tune.GunEvery.For(o.Uid)) - (now - gunFired.GetValueOrDefault(u, -999f))), land = AiAdvance.Land(smoke ? AiFacts.SmokeAim(unitIdOf.GetValueOrDefault(u)) : AiFacts.GunAim(unitIdOf.GetValueOrDefault(u))); if (best.ready < 0f || ready + land < best.ready + best.land) best = (ready, land, "", o, u);
         }

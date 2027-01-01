@@ -32,6 +32,7 @@ Not covered offline: the network layer (server money, orders sent to the server)
 
 - `general/general.sh N MAPS general|script|one PAR SEED -v`: the general with up to four groups per bot (AiForces.cs) against the plain groups. `script` and `one` need no model: the same dumb orders with split armies and with one army.
 - `python3 tools/ai-sim/rules.py`: the behaviours that only the ordinary bots or only the LLM's team have (`mod/source/runtime-qa/AiRules.cs`). A new behaviour gets its line there, for both teams unless there is a reason. `package.py` stops a build when code asks the old switch `Plus` for a behaviour.
+- `ai-sim TABLES SPAAG smoke-range`: how far the smoke shells of the mortars go, seven of them by name (`SmokeReach`, CommanderBarrage.cs).
 - `ai-sim look`: which scout drives to a zone nobody has looked at, and when its trip is over (`look_zone`, AiLook.cs).
 - `ai-sim regular`: rules of the ordinary bots of 28 Dec 2026 (supply vehicles, two bots that push to a deeper zone, buying in attack and defence).
 - `STANCE=1 ai-sim TABLES SPAAG 20` (-1 = defence): the buying rules while an ordinary bot only attacks or only defends; compare the money split.
