@@ -198,9 +198,10 @@ internal static partial class Commander
             bots.Add(b);
             Log($"bot {VsAiLobby.BotName(side, int.Parse(slot.Split('|')[1]), p.PlayerName)} ({p.PlayerName}) uid {p.UID} {side}: country {b.Country} (lobby allows {(offlineTest ? "ANY" : BotNations.Text(VsAiLobby.LaunchNations(p.TeamSide)))}), deck '{b.Deck}' {b.Cards.Count} cards, {b.Spawns.Count} ground / {b.HeliSpawns.Count} helicopter / {b.PlaneSpawns.Count} plane spawn points of its team");
         }
-        // the LLM plays 3v3 only (Osama 22 Dec 2026: "I want to lock it to 3v3 to make it worth the spend"): other maps get no general, and each side keeps three
-        if (llmSide != "" && !(Il2CppBrokenArrow.MissionEditor.MissionResolver.ScenariosService.ActiveScenario?.Name ?? "").Contains("[3v3]")) { llm = null; foreach (var b in bots) { b.Army.Init(b.Uid, false); b.Plan.Plus = false; } Log("the LLM plays 3v3 maps only: off in this match, no model is asked"); }
-        else if (llmSide != "") foreach (var x in bots.Where(q => bots.Count(y => y.Side == q.Side && y.Uid < q.Uid) >= 3).ToList()) { bots.Remove(x); Log($"bot {x.Uid} ({x.Side}) left idle: three a side"); }
+        // the LLM plays the sizes of its lobby: 1v1 to 4v4 since 31 Dec 2026 (Osama: "2v2 and 4v4", "Deep seek 1v1 is ok"), 3v3 only before (22 Dec: "I want to lock it to 3v3 to make it worth the spend"). A map without a size gets no general, and each side keeps as many as the size says
+        string llmMap = Il2CppBrokenArrow.MissionEditor.MissionResolver.ScenariosService.ActiveScenario?.Name ?? ""; int most = System.Text.RegularExpressions.Regex.Match(llmMap, FreedomArrow.DeepSeekLobby.Sizes ? @"\[([1-4])v\1\]" : @"\[(3)v3\]") is { Success: true } fits ? fits.Groups[1].Value[0] - '0' : 0;
+        if (llmSide != "" && most == 0) { llm = null; foreach (var b in bots) { b.Army.Init(b.Uid, false); b.Plan.Plus = false; } Log($"no general on '{llmMap}': off in this match, no model is asked"); }
+        else if (llmSide != "") foreach (var x in bots.Where(q => bots.Count(y => y.Side == q.Side && y.Uid < q.Uid) >= most).ToList()) { bots.Remove(x); Log($"bot {x.Uid} ({x.Side}) left idle: {most} a side"); }
         if (offlineTest)   // even teams (Lateralus 22 Dec 2026: "do 5v4 where you are the 5th player on the first team but not participating"): the bigger side leaves its last bots idle
             while (bots.Select(b => b.Side).Distinct().Count() == 2 && bots.GroupBy(b => b.Side).Max(x => x.Count()) > bots.GroupBy(b => b.Side).Min(x => x.Count()))
             { var x = bots.Last(b => b.Side == bots.GroupBy(q => q.Side).OrderByDescending(q => q.Count()).First().Key); bots.Remove(x); Log($"bot {x.Uid} ({x.Side}) left idle: even teams"); }

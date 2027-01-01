@@ -269,7 +269,7 @@ static class VsAiLobby
         }
     }
     static readonly HashSet<string> added=new(),cleared=new();
-    // "vs AI ChatGPT" map: its three bots join the side without players by themselves, once per lobby and map; the host can still remove them
+    // "vs AI ChatGPT" map: its bots, as many as the map is for, join the side without players by themselves, once per lobby and map; the host can still remove them
     static readonly HashSet<string> gptDone=new();static float nextGpt;static int gptTries;
     static void GptBots(NetworkLobbyService l,float now)
     {
@@ -277,7 +277,7 @@ static class VsAiLobby
         string key=LobbyId()+"|"+map;if(gptDone.Contains(key))return;nextGpt=now+1f;
         bool Humans(TeamSide s){if(l.State.Teams.TryGetValue(s,out var t)&&t?.Slots!=null)foreach(var x in t.Slots)if(x!=null&&x.Status==LobbySlotStatus.Occupied&&!x.IsBot)return true;return false;}
         bool a=Humans(TeamSide.Alpha),b=Humans(TeamSide.Bravo);if(a==b)return;var side=a?TeamSide.Bravo:TeamSide.Alpha;
-        if(!l.State.Teams.TryGetValue(side,out var td)||td?.Slots==null)return;int n=Math.Min(3,td.Slots.Length),have=0;bool asked=false;
+        if(!l.State.Teams.TryGetValue(side,out var td)||td?.Slots==null)return;int n=Math.Min(DeepSeekLobby.TeamOf(map),td.Slots.Length),have=0;bool asked=false;
         for(byte i=0;i<n;i++)
         {
             var s=td.Slots[i];if(s==null)continue;

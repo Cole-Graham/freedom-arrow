@@ -32,7 +32,7 @@ for size in(2,3,4):
     a.play=True;r=a.sync();ok(f'{size}v{size}: LAUNCH with an open seat starts nothing',r[h]['startMs']==-1);a.play=False
     n=L(size,P(f'n{size}'));n.search=True;n.sync();go(n,a);r=a.sync();ok(f'{size}v{size}: and the next one comes in',len(a.pl)==size and r[h]['open']==0);a.search=False;a.sync()
 a,b=L(2,P('a')),L(4,P('b'));c=L(3,P('c'));[setattr(x,'search',True) for x in(a,b,c)];[x.sync() for x in(a,b,c)];r={**a.sync(),**b.sync(),**c.sync()};ok('2v2, 3v3 and 4v4 never meet',not any(x.get('move') for x in r.values()))
-ok('others counts everybody who searches on this build',r['a']['others']==2);[setattr(x,'search',False) for x in(a,b,c)];[x.sync() for x in(a,b,c)]
+ok('others counts only those who search the same size',r['a']['others']==0);[setattr(x,'search',False) for x in(a,b,c)];[x.sync() for x in(a,b,c)]
 d=L(4,P('d'),P('e'));f=L(4,P('f'),P('g'));d.search=f.search=True;d.sync();f.sync();go(f,d);r=d.sync();ok('4v4: 2 + 2',len(d.pl)==4 and r['d']['open']==0);d.search=False;d.sync()
 q=L(4,P('q1'),P('q2'),P('q3'),P('q4'));r=q.sync();ok('a party of four without a search: full, no start, not searching',r['q1']['open']==0 and r['q1']['startMs']==-1 and not r['q1']['searching']);q.pl.pop();r=q.sync();ok('one of them leaves: still no search, the host presses',not r['q1']['searching'] and r['q1']['open']==1)
 h=L(3,P('h'));h.sync();h.size=2;r=h.sync();ok('the host picks 2v2: two seats',r['h']['size']==2 and r['h']['open']==1);h.size=4;r=h.sync();ok('then 4v4: four',r['h']['size']==4 and r['h']['open']==3)
@@ -43,6 +43,12 @@ y=L(3,P('y1'));y.search=True;y.sync();z=L(3,P('z1','OLD'),manual=False);z.search
 j=L(4,P('j1'),listed=True);j.sync();k=P('k1');r=k.call('DeepSeekJoin',{'at':''});ok('JOIN EXISTING LOBBY finds a 4v4 lobby',r.get('ok') and r['moveHost']=='j1');r=j.sync();ok('and the seat is kept',r['j1']['coming']==1 and r['j1']['open']==2)
 r=P('k2','OLD').call('DeepSeekJoin',{'at':''});ok('an older game never lands in a lobby of another size',not r.get('ok'));r=P('k3','OLD').call('DeepSeekJoin',{'at':'','with':j.pl[0].steam});ok('not by an invite either',not r.get('ok'))
 j.pl[0].call('DeepSeekSync',dict(lobby=j.id,host=True,players=[],free=0,manual=True,size=4));j.pl=[];time.sleep(.1)
+# "N players are waiting in other DeepSeek lobbies. FIND MATCH brings you together." (Virgil V772)
+i1=L(4,P('w1'),P('w2'),listed=True);i1.sync();i2=L(4,P('w3'));i2.sync();m=L(4,P('m1'));r=m.sync();ok('waiting counts the listed lobby and not the one that is off the list',r['m1']['waiting']==2);t=L(2,P('m2'));r=t.sync();ok('not for another size',r['m2']['waiting']==0)
+r=P('m3','OLD');v=L(3,r,manual=False);r=v.sync();ok('an older game gets no such field','waiting' not in r['m3'])
+big=L(4,P('b1'),P('b2'),P('b3'));big.search=True;big.sync();r={**big.sync(),**i1.sync()};ok('three do not fit into two seats: nobody moves',not any(x.get('move') for x in r.values()));big.search=False;big.sync()
+m.search=True;m.sync();r={**i1.sync(),**i2.sync()};ok('the players of the listed lobby stay where they are',not any(x.get('move') for x in r.values()));go(m,i1);r=i1.sync();ok('FIND MATCH goes into the listed lobby although it does not search',len(i1.pl)==3 and r['w1']['players']==3 and r['w1']['open']==1)
+t.search=True;t.sync();r=t.sync();ok('no lobby of its size: it goes on searching',r['m2']['searching'] and not r['m2'].get('move'));t.search=False;t.sync();i1.listed=False;i1.sync()
 u=L(1,P('u1'),listed=True);u.search=True;r=u.sync();ok('1v1: one seat, none open, although he searches and lists it',r['u1']['size']==1 and r['u1']['open']==0 and r['u1']['players']==1)
 g=L(1,P('g1'));g.search=True;g.sync();r={**u.sync(),**g.sync()};ok('1v1: two that search never meet',not any(x.get('move') for x in r.values()));r=P('k4').call('DeepSeekJoin',{'at':'','with':u.pl[0].steam});ok('1v1: nobody gets in, by list or invite',not (r.get('ok') and r.get('moveHost')in('u1','g1')))
 u.play=True;r=u.sync();ok('PLAY 1v1: 5 s',0<r['u1']['startMs']<=5000);u.play=False;u.sync();u.size=3;r=u.sync();ok('the host takes a bigger size: an ordinary lobby with two seats',r['u1']['size']==3 and r['u1']['open']==2 and r['u1']['startMs']==-1)

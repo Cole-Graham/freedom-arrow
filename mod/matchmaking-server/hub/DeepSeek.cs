@@ -44,9 +44,15 @@ static class DeepSeek
         // a move is offered until the player reports the new lobby, so one lost answer does not leave him behind
         if (Moves.TryGetValue(p.SteamId, out var mv)) { if (id == mv.from || id.Length == 0) return new { known = true, move = (object)mv.invite, moveHost = mv.host }; Moves.Remove(p.SteamId); }
         if (!Lobbies.TryGetValue(id, out var l)) return Nothing;
+        // "N players are waiting in other DeepSeek lobbies. FIND MATCH brings you together." (Virgil V755, V772): only in the answer to a game that sends its size, all others get what they got
+        if (l.Manual) return new
+        {
+            known = true, host = l.HostName, players = l.Count, coming = l.Coming.Count, open = Math.Max(0, l.Open), size = l.Team, searching = l.Search, matched = l.Matched, waiting = l.Team == 1 ? 0 : Lobbies.Values.Where(x => x != l && Takes(x, l)).Sum(x => x.Count),
+            waitSec = l.Search ? (int)(now - l.Since).TotalSeconds : 0, others = Lobbies.Values.Where(x => x != l && x.Search && x.Open > 0 && x.Build == l.Build && x.Team == l.Team).Sum(x => x.Count), startMs = l.StartAt is DateTime s ? Math.Max(0, (int)(s - now).TotalMilliseconds) : -1,
+        };
         return new
         {
-            known = true, host = l.HostName, players = l.Count, coming = l.Coming.Count, open = Math.Max(0, l.Open), size = l.Manual ? l.Team : Math.Min(Old, l.Size), searching = l.Search, matched = l.Matched,
+            known = true, host = l.HostName, players = l.Count, coming = l.Coming.Count, open = Math.Max(0, l.Open), size = Math.Min(Old, l.Size), searching = l.Search, matched = l.Matched,
             waitSec = l.Search ? (int)(now - l.Since).TotalSeconds : 0, others = Lobbies.Values.Where(x => x != l && x.Search && x.Open > 0 && x.Build == l.Build).Sum(x => x.Count),
             startMs = l.StartAt is DateTime t ? Math.Max(0, (int)(t - now).TotalMilliseconds) : -1,
         };
@@ -114,12 +120,21 @@ static class DeepSeek
         else if (l.StartAt == null) { l.StartAt = now.AddSeconds(wait); Log?.LogInformation("deepseek lobby {id} complete: {n} players, starts in {s} s", id, l.Players.Count, wait); }
     }
 
+    // a lobby of the same build and size that others may enter: it searches, or it stands in the lobby list
+    static bool Takes(DsLobby x, DsLobby me) => x.Manual && (x.Search || x.Listed) && x.Plays && x.Invite != null && x.Open > 0 && x.StartAt == null && x.Build == me.Build && x.Team == me.Team;
     static void Match(DsLobby me, DateTime now)
     {
         bool Can(DsLobby x) => x.Search && x.Invite != null && x.Open > 0 && x.Coming.Count == 0 && x.StartAt == null;
         if (!Can(me)) return;
         var best = Lobbies.Values.Where(x => x != me && Can(x) && x.Build == me.Build && x.Team == me.Team && x.Size == me.Size && Math.Min(x.Count, me.Count) <= (x.Count >= me.Count ? x.Open : me.Open))
             .OrderByDescending(x => x.Count + me.Count).ThenBy(x => x.Since).FirstOrDefault();   // the fullest team first, then who waits longest
+        if (best == null && me.Manual && Can(me))
+        {   // nobody else searches: into the fullest listed lobby that has room for all of us. Its players stay where they are, they did not ask to be moved
+            var room = Lobbies.Values.Where(x => x != me && !x.Search && x.Coming.Count == 0 && Takes(x, me) && (now - x.Seen).TotalSeconds < 5 && me.Count <= x.Open && !Store.Lobbies.Values.Any(s => s.HostId == x.Host && me.Players.Any(s.Banned.Contains))).OrderBy(x => x.Open).ThenBy(x => x.Since).FirstOrDefault();
+            if (room == null) return;
+            foreach (var id in me.Players) { room.Coming[id] = now.AddSeconds(ComeSec); Moves[id] = (room.Invite!.Value, room.HostName, me.Id, now.AddSeconds(ComeSec), room.Id); }
+            me.Search = false; me.StartAt = null; Log?.LogInformation("deepseek match: {n} players of {a} go to the open lobby of {b} ({c}/{size})", me.Players.Count, me.HostName, room.HostName, room.Count, room.Size); return;
+        }
         if (best == null) return;
         var (stay, go) = best.Count > me.Count || (best.Count == me.Count && best.Since <= me.Since) ? (best, me) : (me, best);
         foreach (var id in go.Players) { stay.Coming[id] = now.AddSeconds(ComeSec); Moves[id] = (stay.Invite!.Value, stay.HostName, go.Id, now.AddSeconds(ComeSec), stay.Id); }

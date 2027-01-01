@@ -143,7 +143,7 @@ static class ModLobbiesPage
         FaUi.Txt(0,0,LeftW,40,T("MULTIPLAYER","多人游戏"),30,FaUi.Main,true);
         FaUi.Txt(0,40,LeftW,24,T("Lobbies with other Freedom Arrow players","与其他 Freedom Arrow 玩家的大厅"),15,FaUi.Dim);
         // PvP and FREEDOM ARROW AI use ArrowQueue's own create flow (search / group checks, map picker, private Scenario lobby); the map picker lists the regular maps (createKind, see Install). LLM AI does what the
-        // Play tab's DeepSeek card does (a 3v3 lobby on a random map, no picker); not while the player is in a lobby: that card cannot be reached then either.
+        // Play tab's DeepSeek card does (a 3v3 lobby on a random map, no picker; the size can be changed in the lobby); not while the player is in a lobby: that card cannot be reached then either.
         bool inLobby=LobbyId()!=0;
         FaUi.Txt(0,80,LeftW,24,T("CREATE A LOBBY","创建大厅"),15,FaUi.Dim,true);
         // PUBLIC and PRIVATE (Lateralus 31 Dec 2026: "instead of just a + button for each of these, make it seperate public and private + buttons... and the private button should just create the lobby with "show in lobby list"

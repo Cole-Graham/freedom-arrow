@@ -16,7 +16,7 @@ static partial class DeepSeekLobby
 {
     static Canvas pop;static bool popShown;static string popNote="",popDrawn="";
     static volatile string openAnswer,joinAnswer,wayAnswer;static int openLobbies=-1,openSlots;static float openAt=-1f,nextOpen,joinAsked=-1f,nextWay;
-    static bool joinMove,unseated;
+    static bool joinMove,unseated;static int want=Old;   // the team size picked in the pop-up; kept until the game closes
 
     internal static void Popup(string why)
     {
@@ -78,7 +78,7 @@ static partial class DeepSeekLobby
         if(openAnswer is string o){openAnswer=null;using var d=JsonDocument.Parse(o);openLobbies=d.RootElement.GetProperty("lobbies").GetInt32();openSlots=d.RootElement.GetProperty("slots").GetInt32();openAt=now;}
         if(now-openAt>6f)openLobbies=-2;   // no answer: an old hub or no connection
         if(now>=nextOpen){nextOpen=now+2f;RankedMenu.HubCall("DeepSeekOpen",a=>openAnswer=a);}
-        string key=$"{openLobbies}|{openSlots}|{joinAsked>0f}|{popNote}|{FaUi.Chinese()}";if(key==popDrawn&&FaUi.Alive(pop))return;
+        string key=$"{openLobbies}|{openSlots}|{joinAsked>0f}|{popNote}|{want}|{FaUi.Chinese()}";if(key==popDrawn&&FaUi.Alive(pop))return;
         popDrawn=key;DrawPopup();
     }
     static void DrawPopup()
@@ -88,13 +88,13 @@ static partial class DeepSeekLobby
         var was=FaUi.Cur;FaUi.Cur=pop.transform;
         try
         {
-            const float W=560,H=336,L=28,BW=W-2*L;
+            const float W=560,L=28,BW=W-2*L;float sh=Sizes?62:0,H=336+sh;
             var back=FaUi.Img(0,0,10,10,new Color(0,0,0,0.6f),true);var brt=back.rectTransform;brt.anchorMin=Vector2.zero;brt.anchorMax=Vector2.one;brt.offsetMin=brt.offsetMax=Vector2.zero;
             FaUi.Click(0,0,10,10,ClosePopup,back,"deepseek pop-up outside");
             var root=FaUi.Node("Card",0,0,W,H);root.anchorMin=root.anchorMax=root.pivot=new Vector2(0.5f,0.5f);root.anchoredPosition=Vector2.zero;FaUi.Cur=root;
             FaUi.Img(0,0,W,H,Bg,true);FaUi.Frm(0,0,W,H,new Color(0.24f,0.25f,0.27f),1.5f);FaUi.Img(0,0,W,4,Blue);
             var title=FaUi.Txt(L,22,300,34,"DEEPSEEK",26,FaUi.Main,true);FaUi.Tag(L+Mathf.Ceil(title.preferredWidth)+14,40,1,22);
-            FaUi.Txt(L,58,BW,24,popNote.Length>0?popNote:FaUi.T("Your team against an AI general that thinks.","与队友一起对抗会思考的 AI 将军。"),15,popNote.Length>0?new Color(1f,0.75f,0.3f):FaUi.Dim);
+            FaUi.Txt(L,58,BW,24,popNote.Length>0?popNote:Sizes?FaUi.T("Your team against an AI general that is constantly learning.","与队友一起对抗不断学习的 AI 将军。"):FaUi.T("Your team against an AI general that thinks.","与队友一起对抗会思考的 AI 将军。"),15,popNote.Length>0?new Color(1f,0.75f,0.3f):FaUi.Dim);
             void Big(float y,string text,string sub,Color c,bool on,Action a)
             {
                 var b=FaUi.Img(L,y,BW,72,on?c:new Color(0.13f,0.14f,0.15f),on);
@@ -103,13 +103,20 @@ static partial class DeepSeekLobby
                 if(on)FaUi.Click(L,y,BW,72,a,b,"deepseek pop-up");
             }
             bool busy=joinAsked>0f;
-            Big(96,FaUi.T("CREATE NEW LOBBY","创建新大厅"),FaUi.T("You are the host","你将成为房主"),new Color(0.2f,0.22f,0.25f),!busy,()=>{ClosePopup();Create();});
-            Big(180,busy?FaUi.T("JOINING","正在加入"):FaUi.T("JOIN EXISTING LOBBY","加入现有大厅"),openLobbies switch
+            if(Sizes)
+            {   // the size belongs to the new lobby only: a box round both (mock-up mp-menu-1231/s3_sizes.png). JOIN takes the fullest lobby of any size
+                FaUi.Img(L,92,BW,134,new Color(0.11f,0.12f,0.13f));
+                for(int i=1;i<=4;i++){int n=i;float bw=(BW-24-24)/4f,x=L+12+(i-1)*(bw+8);bool on=n==want;var b=FaUi.Img(x,104,bw,38,on?Blue:Bg,!busy);if(!on)FaUi.Frm(x,104,bw,38,new Color(0.3f,0.31f,0.33f),1.5f);FaUi.Txt(x,104,bw,38,$"{n}v{n}",17,on?Color.white:FaUi.Dim,true,TextAlignmentOptions.Center);if(!busy)FaUi.Click(x,104,bw,38,()=>{want=n;popDrawn="";},b,$"deepseek pop-up {n}v{n}");}
+                var make=FaUi.Img(L+12,152,BW-24,62,busy?new Color(0.13f,0.14f,0.15f):new Color(0.25f,0.27f,0.31f),!busy);FaUi.Txt(L+12,152,BW-24,62,want==1?FaUi.T("PLAY 1v1","开始 1v1"):FaUi.T($"CREATE NEW {want}v{want} LOBBY",$"创建新的 {want}v{want} 大厅"),20,busy?new Color(1,1,1,0.3f):Color.white,true,TextAlignmentOptions.Center);
+                if(!busy)FaUi.Click(L+12,152,BW-24,62,()=>{ClosePopup();Create(false,want);},make,"deepseek pop-up create");
+            }
+            else Big(96,FaUi.T("CREATE NEW LOBBY","创建新大厅"),FaUi.T("You are the host","你将成为房主"),new Color(0.2f,0.22f,0.25f),!busy,()=>{ClosePopup();Create();});
+            Big(180+sh,busy?FaUi.T("JOINING","正在加入"):FaUi.T("JOIN EXISTING LOBBY","加入现有大厅"),openLobbies switch
             {
                 -2=>FaUi.T("No answer from the lobby server","大厅服务器没有响应"),-1=>FaUi.T("Looking for open lobbies","正在查找开放的大厅"),0=>FaUi.T("No open lobbies right now","目前没有开放的大厅"),
                 _=>FaUi.T($"{openLobbies} open {(openLobbies==1?"lobby":"lobbies")} · {openSlots} free {(openSlots==1?"slot":"slots")}",$"{openLobbies} 个开放大厅 · {openSlots} 个空位"),
             },Blue,openLobbies>0&&!busy,()=>Join("",""));
-            FaUi.TextButton(L,270,BW,40,FaUi.T("CANCEL","取消"),15,FaUi.Main,true,ClosePopup,"deepseek pop-up cancel");
+            FaUi.TextButton(L,270+sh,BW,40,FaUi.T("CANCEL","取消"),15,FaUi.Main,true,ClosePopup,"deepseek pop-up cancel");
         }
         finally{FaUi.Cur=was;}
     }

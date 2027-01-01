@@ -17,11 +17,13 @@ REGISTRY_OUT='_maps.json'
 def twin_name(name):
     base,ver=name.rsplit(' ',1);return f'{base} vs AI {ver}'
 # "vs AI DeepSeek" twins (Osama 23 Dec 2026, thread 1567745029781454889: "make a new dev version that has some 2v2 vs Chatgpt? and give chatgpt 2x
-# income", then "lets make them 3v3"): a second twin of every 3v3 map. The runtime knows them by name (VsAiLobby.IsGpt): DeepSeek leads the side
+# income", then "lets make them 3v3"): a second twin of each map with "deepseek" in maps.json (every 3v3 map). The runtime knows them by name (VsAiLobby.IsGpt): DeepSeek leads the side
 # without players, that side has 1.5 x starting points and income (2 x income until dev.4). In every build since 0.9.16-rc.2 (dev builds only before).
 def gpt_name(name):
     base,ver=name.rsplit(' ',1);return f'{base} vs AI DeepSeek {ver}'   # "vs AI ChatGPT" until 1.0.0-dev.11; DeepSeek leads them since 0.9.16 (Osama 29 Dec 2026: "the deepseek maps still say chatgpt")
-def gpt_maps():return [m for m in MAPS if m.__name__.endswith('_3v3')]
+# Osama 31 Dec 2026 (17:5x and 18:16, "Deep seek 1v1 is ok"): 1v1, 2v2 and 4v4 too. Which maps: "deepseek" in ../maps.json.
+def gpt_maps():
+    src=json.loads((Path(__file__).resolve().parent.parent/'maps.json').read_text())['maps'];return [m for m in MAPS if src[m.__name__].get('deepseek')]
 # "Bot income" (Lateralus 28 Dec 2026, thread 1568104480459722894: a setting for the income of all bots in "regular Freedom Arrow AI lobbies", "100% to 200%"): a slider in our own box in the lobby (LobbyOptionsBox.cs), on the vs AI twins in place of
 # the native Income slider, which does nothing on our maps (FlatEconomy.cs pays a flat 200) and which players still set to 600. BotIncome.cs finds it by its name: the two texts must be the ones there. English first, then Chinese (LangNames.cs).
 BOT_INCOME=('Bot income (%) AI收入（%）','Income and starting points of every bot on both teams. 100 is the normal 200 per minute and 1500 to start. Players are not affected. 双方所有AI的收入和初始点数，100为正常的每分钟200和初始1500。玩家不受影响。')
@@ -75,6 +77,7 @@ def registry(out):
     built={p.name for p in out.iterdir() if p.is_dir()}
     assert built=={r['name'] for r in rows},('built scenarios missing from maps.json',sorted(built^{r['name'] for r in rows}))
     for s in SIZES:assert any(r['ranked'] and r['size']==s for r in rows),('no ranked map for',s)
+    for s in SIZES:assert sum(' vs AI DeepSeek ' in r['name'] and r['size']==s for r in rows)>=4,('fewer than four DeepSeek maps for',s)
     # A joining client with no local scenario name finds its map by the exact set of zone IDs (conquest Settings.ResolveMap). Online maps
     # that share a set must have the same zone values (the PvE copies share their base map's), so a new map cannot reuse another's IDs.
     W=json.loads((Path(__file__).resolve().parent.parent/'source/UserData/FAConquestPrototype/settings.json').read_text())['MapZoneWeights'];by={}
