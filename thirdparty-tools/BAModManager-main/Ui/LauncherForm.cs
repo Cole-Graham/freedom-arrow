@@ -304,6 +304,7 @@ internal sealed class LauncherForm : Form
             if (_fillingBuilds || _builds.SelectedIndex < 0) return;
             HostedDistribution.Chosen = _buildVersions[_builds.SelectedIndex];
             RefreshCard();
+            RefreshGameUpdate();
         };
         var refresh = Theme.MakeButton("↻", ButtonKind.Secondary);
         refresh.AutoSize = false; refresh.Size = new Size(34, 26); refresh.MinimumSize = new Size(0, 0); refresh.Padding = new Padding(0); refresh.Margin = new Padding(0);
@@ -368,6 +369,7 @@ internal sealed class LauncherForm : Form
         }
         finally { _fillingBuilds = false; }
         RefreshCard();
+        RefreshGameUpdate();
     }
 #endif
 
@@ -669,17 +671,13 @@ internal sealed class LauncherForm : Form
             var assets = manifest?.Packages.FirstOrDefault(p => p.Info?.Id == PinnedFreedomArrow.AssetsId)?.Info?.Version;
             _packVersion.Text = pack?.Info?.Version is string installed
                 ? T("Mod {0}", installed) + (assets != null ? "  ·  " + T("Models & music {0}", assets) : "")
-#if FA_DEVCHANNEL
-                : T("Downloads all mod content on PLAY");
-#else
                 : T("Downloads all mod content on INSTALL");
-#endif
 #if FA_DEVCHANNEL
             // the build PLAY will install, when it is not the installed one
             if (HostedDistribution.Verified is { } list && HostedDistribution.Select(list) is { } next && next.Version != pack?.Info?.Version)
             {
-                _packVersion.Text = (pack?.Info?.Version is string from ? T("Mod {0}", from) + "  →  " : "") + next.Version + " on PLAY";
-                if (_buildNote != null) _buildNote.Text = "PLAY installs " + next.Version;
+                _packVersion.Text = (pack?.Info?.Version is string from ? T("Mod {0}", from) + "  →  " : "") + next.Version + " on INSTALL";
+                if (_buildNote != null) _buildNote.Text = "INSTALL gets " + next.Version;
             }
             else if (_buildNote != null && HostedDistribution.Verified != null) _buildNote.Text = "Installed";
             // 1.0.3: say when the shown list is the saved one because the server list could not be downloaded, and why
@@ -1054,19 +1052,21 @@ internal sealed class LauncherForm : Form
 
     /// <summary>Lateralus 11 Dec 2026: "replace the play button with an update button", so starting an update and starting the game are
     /// separate choices. Uses the signed list read by the launcher update check; without it (offline) the button stays PLAY, and PLAY still
-    /// installs what is missing. The dev launcher picks builds itself and keeps PLAY.</summary>
+    /// installs what is missing. Dev launcher (1.0.6, Lateralus 31 Dec 2026: "make sure the dev launcher isn't missing any other features"): the
+    /// same for the picked build; it always says INSTALL, because the picked build can be older than the installed one.</summary>
     private void RefreshGameUpdate()
     {
-#if !FA_DEVCHANNEL
         string? pending = null;
         if (PinnedFreedomArrow.Enabled && _gameDir != null && HostedDistribution.Verified is { } list)
             try { pending = PinnedFreedomArrow.Pending(_gameDir, HostedDistribution.Select(list)); }
             catch (Exception ex) { Log("Update check skipped: " + ex.Message); }
+#if FA_DEVCHANNEL
+        if (pending != null) pending = "install";
+#endif
         _gameUpdate = pending;
         _panel.SetIdleHint(pending == "install" ? T("Press INSTALL: the launcher downloads Freedom Arrow and shows every step here. Then press PLAY to start the game.")
             : pending == "update" ? T("An update is ready. Press UPDATE to install it, then press PLAY to start the game.") : null);
         SetPlayText();
-#endif
     }
 
     /// <summary>The UPDATE / INSTALL button: downloads and installs the selected release without starting the game.</summary>

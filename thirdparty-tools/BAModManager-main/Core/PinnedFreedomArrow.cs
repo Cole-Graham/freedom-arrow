@@ -13,8 +13,8 @@ public static class PinnedFreedomArrow
 #else
     public static bool Enabled => false;
 #endif
-    /// <summary>True for the public Freedom Arrow launcher: its main button is INSTALL or UPDATE before it is PLAY (1.1.24).</summary>
-#if FA_DEV45 && !FA_DEVCHANNEL
+    /// <summary>True for both Freedom Arrow launchers: the main button is INSTALL or UPDATE before it is PLAY (1.1.24; dev launcher 1.0.6).</summary>
+#if FA_DEV45
     public static bool HasInstallButton => true;
 #else
     public static bool HasInstallButton => false;

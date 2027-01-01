@@ -35,7 +35,12 @@ public static class DeckSync
     }
 
     private static readonly string[] Sides = { DeckGuard.Vanilla, DeckGuard.Mod };
+#if FA_DEVCHANNEL
+    // The player launcher's folder: one copy and one choice for both launchers, or the one that did not see the last game would bring old decks back.
+    private static string Root => Path.Combine(Path.GetDirectoryName(AppSettings.FolderPath)!, "FreedomArrowLauncherDev45", "deck-sync");
+#else
     private static string Root => Path.Combine(AppSettings.FolderPath, "deck-sync");
+#endif
     private static string StateFile => Path.Combine(Root, "accounts.json");
     private static string Copy(string side) => Path.Combine(Root, side);
 
