@@ -250,7 +250,12 @@ internal static partial class Commander
         // Both AIs (until 23 Dec 23:04 only the LLM's team; Osama then: "what did I say about Baltic spec?"). The US with its five own specs: USMC, Armored, Airborne, Stryker, SOF (Osama 23 Dec 2026: "make sure the AI never uses the baltic
         // battalion when it is selected to play the US, only use the 5 US specs"). Baltic, Blue Dragon and ROC are USA in the game's data too
         if (b.Country == 2) foreach (var k in names.Keys.Where(k => k is not (3 or 4 or 5 or 6 or 13)).ToList()) names.Remove(k);
-        var pick = AiDeck.PickSpecs(gameDb, names.Keys.ToList(), profiles, rng, out string profile, AiRules.ArmourDecks.On(b.Group.Plus) ? AiDeck.ArmourWeight : 1);
+        // quick_mortar_deck (Osama 31 Dec 2026, 21:11: "the AI should always have one mortar at least", 22:00: "I mean one that has a low aim time"; Virgil V808): a deck drawn for a bot of the general has a mortar with smoke shells that aims in 6 s or less, else it is
+        // drawn again. A rule and no list of names: what the cards make of it tomorrow, it follows. A deck the host chose stays (above), a deck fixed by a test too. Ten draws at most
+        bool quick = AiRules.QuickMortarDeck.On(b.Group.Plus) && StartNumbers.QuickMortarDeck; string profile, log; List<int> pick; List<AiCard> drawn;
+        for (int draw = 1; ; draw++)
+        {
+        pick = AiDeck.PickSpecs(gameDb, names.Keys.ToList(), profiles, rng, out profile, AiRules.ArmourDecks.On(b.Group.Plus) ? AiDeck.ArmourWeight : 1);
         // an offline test match again with the same decks: "decks=3:17+21,4:20+21" in the flag file (Osama 23 Dec 2026: "can we watch deepseek play that same match?", "map and spec")
         if (offlineTest && System.Text.RegularExpressions.Regex.Match(testFlag ?? "", $@"[=,]{b.Uid}:(\d+)\+(\d+)") is { Success: true } fixedDeck)
         {
@@ -258,7 +263,11 @@ internal static partial class Commander
             if (same.All(names.ContainsKey)) { pick = same; profile = "fixed by the test"; } else Log($"bot {b.Uid}: test deck {string.Join("+", same)} is not possible for country {b.Country}, a random one instead");
         }
         if (AiRules.PlaneBudget.On(b.Group.Plus) && profile != "fixed by the test") pick = AiDeck.WithBombs(gameDb, names.Keys.ToList(), pick, b.Country, rng, ref profile);
-        b.Deck = string.Join(" + ", pick.Select(s => names[s])); b.Cards.AddRange(AiDeck.Build(gameDb, pick, b.Country, true, out string log)); PlanFor(b); b.Specs = pick.ToArray();
+        drawn = AiDeck.Build(gameDb, pick, b.Country, true, out log); bool has = drawn.Any(c => c.Mortar && AiFacts.SmokeSalvo(c.U.Id) > 0 && AiAdvance.Quick(AiFacts.SmokeAim(c.U.Id)));
+        if (!quick || has || profile == "fixed by the test" || draw >= 10) { if (!has && quick) Log($"bot {b.Uid}: no_quick_mortar in deck '{string.Join(" + ", pick.Select(s => names[s]))}' ({profile}), it stays"); break; }
+        Log($"bot {b.Uid}: draw {draw} thrown away, no quick mortar with smoke shells: {string.Join(" + ", pick.Select(s => names[s]))} ({string.Join("+", pick)})");
+        }
+        b.Deck = string.Join(" + ", pick.Select(s => names[s])); b.Cards.AddRange(drawn); PlanFor(b); b.Specs = pick.ToArray();
         Log($"bot {b.Uid}: deck '{b.Deck}' (bot profile {profile}, specs {string.Join("+", pick)}): {log}");
     }
     internal static IEnumerable<T> Each<T>(Il2CppSystem.Collections.Generic.IEnumerable<T> src)

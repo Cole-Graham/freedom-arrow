@@ -7,6 +7,7 @@ namespace FreedomArrow;
 // - The host asks the matchmaking server (hub Program.cs /ai/numbers -> tools/ai-general/bridge.py, tune.json) while his lobby is open, every 30 s (VsAiLobby.Record), so the answer is there before the map loads. A guest does not ask: the bots buy with
 //   the points on the host's PC, and a PC never sends the points of a bot.
 // - start_factor: UnevenStart.cs ApplyGptStart. income_factor: Commander.GeneralReset; from the general's first answer on it follows his answers (Tune.Read).
+// - quick_mortar_deck: Commander.BuildDeck (Virgil V808). No answer: 0, decks are drawn as always.
 // - No answer, an old server or a wrong number: VsAiLobby.GptStart and GptIncome, as in every build until now. No hook.
 static class StartNumbers
 {
@@ -30,5 +31,6 @@ static class StartNumbers
         if(s==""||s==said)return;said=s;MelonLogger.Msg("FREEDOM_ARROW_START_NUMBERS of the server for the general's side: "+s);
     }
     internal static float Start=>Tune.One(answer,Tune.StartFactor)??VsAiLobby.GptStart;
+    internal static bool QuickMortarDeck=>Tune.One(answer,Tune.QuickMortarDeck) is >=.5f;   // Commander.BuildDeck
     internal static float Income=>Tune.One(answer,Tune.IncomeFactor)??VsAiLobby.GptIncome;
 }
