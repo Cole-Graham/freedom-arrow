@@ -160,7 +160,7 @@ if m>=key('0.9.4-dev.1'):
         expected.update(deathByScore='True',deathGoal='1000000')
         if b'set_SuddenDeathScore' not in dll or 'native_sudden_death_evaluation'.encode('utf-16-le') in dll:
             bad.append('runtime DLL lacks the sudden death removal')
-    scenarios=[n for n in z.namelist() if n.startswith('UserData/FreedomArrow/scenarios/') and n.endswith('.bascr')]
+    scenarios=[n for n in z.namelist() if n.startswith('UserData/FreedomArrow/scenarios/') and n.endswith('.bascr') and '/FA TEST ' not in n]   # FA TEST: dev builds only, no conquest in it (maps/scenarios/test_aircraft.py)
     if not scenarios:bad.append('no packaged scenarios')
     for f in scenarios:
         nodes=SC2.load(SC2.dec(zipfile.ZipFile(z.open(f)).read('nodes.bam')))
