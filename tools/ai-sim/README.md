@@ -21,6 +21,9 @@ Three steps, fastest first. Do not report an AI change as working before step 3 
      units died, what they were doing, zones over time, group decisions, and map pictures every 30 s.
    - `match/follow.py`: the life of single squads or vehicles.
 
+**How the game reads a purchase line of the general:** `ai-sim TABLES SPAAG reads IN.jsonl OUT.jsonl` (`ReadsCheck.cs`). It calls the game's own `AiBuy.Found`, `Match`, `UsedUp` and `Choose` for recorded lines, with the deck of that
+bot and what was used up, and compares the deck text with the one the game had sent. Whatever reads his lines on the server (`arty.py` `reads`) is checked against this, with the tag and the tables of each public build (Virgil V932).
+
 **Live and offline are read the same way** (Lateralus, 22 Dec 2026): `match/ba-ai-match`. The host of a Player vs. AI match records the same files as an offline
 test (unit snapshots, orders with their reasons every 5 s, shots and hits) and uploads them with its game log. `ba-ai-match list` shows the live matches,
 `ba-ai-match DAY/STEAMID/SESSION` or `ba-ai-match RUNDIR` runs every check on one match, `ba-ai-match all --runs DIR ...` puts the rules per version side by side.
