@@ -14,5 +14,9 @@
     "basis": "Two centered symmetric straight double-edged jian, per Sam; perspective/offset photo motif replaced by native SVG geometry.",
     "source": "User-directed two-jian SVG",
     "supersedes": "Build27 perspective photo motif"
+  },
+  "SKY_WOLF": {
+    "basis": "The side-view wolf the Sky Wolf Commandos had until 29 Dec 2026, unchanged (blob 708e0bc6), under its own name. Osama 31 Dec 2026: Blood Wolves keep his pick 3, Sky Wolf Commandos keep the old icon, one icon for one unit.",
+    "source_master": "TIANLANG-master.png"
   }
 }

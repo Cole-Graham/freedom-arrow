@@ -3,7 +3,7 @@ codex/batch/osama/pla-light-brigade only; inside g.scope('plb'), after the PAP s
 - 03:48 "Test SF goes down to 6 people, 6x VQX181 (the HK416 D10 clone), and 4 shots for the PF-98A, PF-98 clone copy but 800m range. (by the way call
   all the PF-98's just the PF-98, we have some A's lingering around). and then 4 shots for the QW-12, 3 availability. Call them "Sky Wolf Commandos"
   (天狼突击队) and use the blood wolf icon 75 points". Test SF (6001, Light CAB):
-  - card name 'Sky Wolf Commandos 天狼突击队' (Osama gave the Chinese name), 55 -> 75 pts, card icon FA_PLA_INF_BLOOD_WOLF, 3 cards (unchanged).
+  - card name 'Sky Wolf Commandos 天狼突击队' (Osama gave the Chinese name), 55 -> 75 pts, card icon FA_PLA_INF_SKY_WOLF (until 31 Dec 2026 FA_PLA_INF_BLOOD_WOLF), 3 cards (unchanged).
   - 8 -> 6 men, all with the VQX191 (2021547, the back-pocket exact copy of the HK 416 D10RS; Osama's "VQX181"), 160 rounds each (the D10RS's). The
     leader carries the new long-range PF-98 (4 rounds), one man the QW-12 (4 missiles). Armour 'PLA Jiaolong (8, 40 HP)' -> 'Armor Infantry Shock
     6Men' (289: 8, 30 HP), same armour value.
@@ -11,7 +11,7 @@ codex/batch/osama/pla-light-brigade only; inside g.scope('plb'), after the PAP s
 - "call all the PF-98's just the PF-98": the two 'PF-98A' weapons (2011919, 2013157) -> 'PF-98'; the 'PF-98A ammunition' rounds (2011920, 2013158) ->
   'PF-98 ammunition'. Stats unchanged. ('PF-98 (tripod)' and 'PF-98 (prototype)' keep their names.)
 - 03:4x "J-11 both moved to Light CAB" / "J-11BHG and J-11BS": card rows 2008206 (J-11BS, 2 cards) and 2016100 (J-11BHG, 2 cards) PLAAF -> Light CAB."""
-TSF, PF98, PF98_A, QW12, QW12_A, SHOCK6, BLOOD_WOLF_ICON = 6001, 2011832, 2011833, 2016056, 2016057, 289, 'FA_PLA_INF_BLOOD_WOLF'
+TSF, PF98, PF98_A, QW12, QW12_A, SHOCK6, SKY_WOLF_ICON = 6001, 2011832, 2011833, 2016056, 2016057, 289, 'FA_PLA_INF_SKY_WOLF'   # the old side-view wolf under its own name (Osama 31 Dec 2026: one icon, one unit); 6022 is copied from 6001 later and takes it too
 PF98A = [(2011919, 2011920), (2013157, 2013158)]
 J11 = [(2008206, 923, 'J-11BS'), (2016100, 1241, 'J-11BHG')]
 PLAAF = 17
@@ -46,7 +46,7 @@ def apply(t, g, ok, rec):
         g.add('SquadWeaponsJson', sw0, {'UnitId': TSF, 'WeaponId': w, 'Order': n})
         g.add('WeaponAmmunitionsJson', wa0, {'UnitId': TSF, 'WeaponId': w, 'AmmunitionId': a, 'Quantity': q, 'Order': 0})
     (ua,) = rows('UnitArmorsJson', UnitId=TSF); g.put('UnitArmorsJson', ua['Id'], {'ArmorId': SHOCK6})
-    g.put('Units', TSF, {'Name': 'PLA Sky Wolf Commandos', 'HUDName': 'Sky Wolf Commandos 天狼突击队', 'Cost': 75, 'ThumbnailFileName': BLOOD_WOLF_ICON})
+    g.put('Units', TSF, {'Name': 'PLA Sky Wolf Commandos', 'HUDName': 'Sky Wolf Commandos 天狼突击队', 'Cost': 75, 'ThumbnailFileName': SKY_WOLF_ICON})
     (card,) = rows('SpecializationAvailabilitiesJson', UnitId=TSF); ok(card['MaxAvailabilityXp0'] == 3 and card['SpecializationId'] == light, 'Light CAB, 3 cards')
     # PF-98A -> PF-98
     for w, a in PF98A:
