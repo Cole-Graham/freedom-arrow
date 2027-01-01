@@ -1,0 +1,83 @@
+// FA Commander, the LLM's team only: an attack goes by the shells (AiAdvance.cs has the why and the clock; Osama 31 Dec 2026, 20:50; Virgil V782 2). Every 3 s, for each group with an order to take a zone where an enemy is known:
+//  - advance_fire 1: shells on the dearest known position so that they come down before the first unit is in sight of it. A wave that is not out yet stays at its gathering point, which lies in cover and out of sight, until they are down; advance_wait seconds
+//    at most, and not at all when no gun can fire in that time. It waits for nobody else. His own word beats it: "go": "now" and "wait": false.
+//  - advance_smoke 1: then smoke from a mortar that has smoke shells on the dearest known tank or anti-tank team, before the first vehicle is in sight. Never where one of ours is in sight of that place: nobody fires through our own smoke (Osama 20:57).
+//  - both 0 (today): no order, no wait, the attacks are only counted and logged, so that the matches show what it was like before.
+// Log: one line for each attack at its first contact. Counters: advance, advance_shells_first, advance_smoke_first, advance_waited (attacks), advance_wait_s, advance_no_fire_<why>. No hook. One fault turns it off for the match
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+using Il2CppBrokenArrow.Shared.Ecs;
+using Il2CppBrokenArrow.Shared.Ecs.MissionEditor;
+using Il2CppBrokenArrow.ScriptEngine.Data;
+using Role = FreedomArrow.AiRole;
+namespace FreedomArrow;
+
+internal static partial class Commander
+{
+    sealed class Advance { public float Shells = -1f, Down = -1f, Smoke = -1f, Stands = -1f, Held; public bool Over, Ordered; public string Why = ""; }
+    static readonly Dictionary<(int bot, int part, int zone), Advance> advances = new(); static int advanceLogs; static bool advancesOff; static float advanceBattle = -1f;
+    static void Advances(EcsEventBus bus, Bot a, List<Bot> team, float now, float age)
+    {
+        if (advancesOff || !AiRules.ShellsFirst.On(a.Group.Plus)) return; if (advanceBattle != a.BattleAt) { advanceBattle = a.BattleAt; advances.Clear(); }
+        try
+        {
+            var known = Known2(a).Where(e => now - e.T < 75f && e.Type is not (8 or 16)).ToList(); float sight = Tune.AdvanceSight.For(a.Uid); bool on = Tune.AdvanceFire.For(a.Uid) >= 0.5f, smokes = on && Tune.AdvanceSmoke.For(a.Uid) >= 0.5f;
+            foreach (var g in TeamGroups(a))
+            {
+                var key = (g.Bot, g.Part, g.Zone); var b = team.FirstOrDefault(o => o.Uid == g.Bot); var zone = zones?.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == g.Zone);
+                if (b == null || zone == null || zone.CapturedBy != null && zone.CapturedBy.UID == a.TeamUid || g.Command?.Stance is not ("push" or "attack")) { advances.Remove(key); continue; }
+                var goal = zone.transform.position; var near = known.Where(e => Flat(e.At, goal) < 600f).ToList(); if (near.Count == 0) continue;
+                bool gone = g.WaveValue > 0f; advances.TryGetValue(key, out var x); if (x != null && x.Over && !gone) { advances.Remove(key); x = null; }   // that attack is over, the group gathers for the next one
+                if (x == null) advances[key] = x = new Advance(); if (x.Over) continue;
+                var men = (gone ? g.Wave : g.Last.Keys.AsEnumerable()).Where(u => b.Units.ContainsKey(u) && !Aboard(u) && !b.Retreating.ContainsKey(u)).Select(u => (u, p: PosOf(u), car: b.Units[u] is Role.Armor or Role.Ifv)).Where(q => q.p != Vector3.zero).ToList(); if (men.Count == 0) continue;
+                if (men.Any(q => q.car)) men.RemoveAll(q => !q.car); float front = men.Min(q => near.Min(e => Flat(e.At, q.p))), eta = AiAdvance.Eta(front, sight);
+                if (gone && (front <= sight || men.Any(q => now - hitAt.GetValueOrDefault(q.u, -99f) < 3.5f))) { Contact(a, g, x, zone.Data.HUDText, front, now, on); continue; }
+                float Round(Vector3 at) => near.Where(e => Flat(e.At, at) < 200f).Sum(e => e.Cost); var marks = near.OrderByDescending(e => Round(e.At)).Take(3).Select(e => e.At).ToList();
+                if (x.Shells >= 0f && now - x.Down > 60f) { x.Shells = x.Down = -1f; x.Ordered = false; } if (x.Smoke >= 0f && now - x.Stands > AiAdvance.SmokeStands) x.Smoke = x.Stands = -1f;   // too long ago: again
+                // shells on this zone that somebody ordered: his own fire order, the staff, another group's attack
+                if (x.Shells < 0f) { var l = barrages.Where(q => q.side == a.Side && marks.Any(m => Flat(m, q.at) < 200f)).ToList(); if (l.Count > 0) { var q = l.OrderByDescending(q => q.t).First(); if (q.t > x.Shells) { x.Shells = q.t; x.Down = q.t + AiAdvance.Land(false, 0f); } } }
+                var gun = GunFor(bus, a, marks[0], now, false); bool noWait = g.Command.Word == "now" || llm?.Fires.Any(f => f.Zone == g.Zone && age < f.Until && !f.Wait) == true;
+                var look = new AiAdvance.Look { Eta = eta, Ready = gun.ready, Land = gun.land, Falls = x.Shells < 0f ? float.NaN : x.Down - now, Held = x.Held, Most = Tune.AdvanceWait.For(a.Uid), Out = gone, NoWait = noWait };
+                var (order, hold) = AiAdvance.Decide(look); if (x.Shells < 0f) x.Why = gun.ready < 0f ? gun.why : gun.ready > 0f ? "reloading" : eta > gun.land + AiAdvance.Lead ? "still far" : "own units too close";
+                if (!on) continue;
+                if (order) foreach (var m in marks) if (Barrage(bus, a, m, Math.Max(80f, Round(m)), now)) { x.Shells = now; x.Down = now + gun.land; x.Ordered = true; S(a, "advance_ordered"); break; }
+                if (smokes && x.Smoke < 0f && near.Where(e => now - e.T < 40f && e.Role is AiUnit.ATGMInf or AiUnit.Tank).OrderByDescending(e => e.Cost).FirstOrDefault() is { } foe)
+                {
+                    var tube = GunFor(bus, a, foe.At, now, true); bool clear = !team.Any(o => o.Units.Keys.Any(u => !Aboard(u) && o.Units[u] is not (Role.Air or Role.Heli) && PosOf(u) is var p && p != Vector3.zero && Flat(p, foe.At) < sight));
+                    var s = AiAdvance.Smoke(new AiAdvance.Look { Eta = eta, Ready = tube.ready, Land = tube.land, Falls = float.NaN, Held = x.Held, Most = look.Most, Out = gone, NoWait = noWait }, x.Shells < 0f ? gun.ready < 0f : now >= x.Down, clear);
+                    if (s.order && SmokeShells(bus, tube.bot, tube.gun, foe.At, now)) { x.Smoke = now; x.Stands = now + tube.land; } hold |= s.hold && (x.Shells >= 0f || gun.ready < 0f);
+                }
+                else if (x.Smoke >= 0f && !gone && !noWait && x.Held < look.Most && x.Stands - now > eta) hold = true;
+                if (hold && g.Ready > 0f) { if (x.Held == 0f) S(a, "advance_waited"); x.Held += 3f; S(a, "advance_wait_s", 3); } if (hold) g.WaitFire = true;
+            }
+        }
+        catch (Exception e) { advancesOff = true; Log("attacks do not go by the shells in this match: " + (e.InnerException ?? e).Message); }
+    }
+    // the first unit of a wave is in sight of the enemy or hit: what came before it
+    static void Contact(Bot a, BattleGroup g, Advance x, string zone, float front, float now, bool on)
+    {
+        x.Over = true; bool shells = x.Shells >= 0f && x.Down <= now, smoke = x.Smoke >= 0f && x.Stands <= now; S(a, "advance"); if (shells) S(a, "advance_shells_first"); if (smoke) S(a, "advance_smoke_first"); string why = x.Shells >= 0f ? "" : x.Why == "" ? "not looked at" : x.Why;
+        if (why != "") S(a, "advance_no_fire_" + (why.StartsWith("out of range") ? "range" : why.StartsWith("reloading") ? "reloading" : why.StartsWith("no gun") ? "no_gun" : why == "still far" ? "late" : "other"));
+        if (Few(advanceLogs++, 120)) Log($"t={now - a.BattleAt:0}: attack of {g.Id} on {zone}, {g.WaveValue:0} points, first contact at {front:0}: {(x.Shells < 0f ? "no shells before it, " + why : $"shells {(x.Ordered ? "by the clock" : "of another order")}, {now - x.Down:0} s after the first came down")}{(x.Smoke < 0f ? "" : $", smoke stands {now - x.Stands:0} s")}, waited {x.Held:0} s{(on ? "" : " (advance_fire 0: only counted)")}");
+    }
+    // the gun of the team that can fire at this place first: seconds until it is loaded, and until its first shells are down. ready below 0: none, and why. smoke: mortars that have smoke shells only
+    static (float ready, float land, string why, Bot bot, int gun) GunFor(EcsEventBus bus, Bot a, Vector3 at, float now, bool smoke)
+    {
+        (float ready, float land, string why, Bot bot, int gun) best = (-1f, 0f, gunsBroken ? "fire missions do not work" : "no gun", null, 0); if (gunsBroken) return best; float gap = 99999f;
+        foreach (var o in bots.Where(o => o.TeamUid == a.TeamUid && AiRules.Artillery.On(o.Group.Plus))) foreach (var u in o.Units.Where(k => k.Value == Role.Arty).Select(k => k.Key))
+        {
+            bool mortar = o.Mortars.Contains(u); if (o.Retreating.ContainsKey(u) || Locked(u) || smoke && !mortar) continue; var (min, max) = GunRange(o, u); var p = PosOf(u); if (max < 500f || p == Vector3.zero) continue; float d = Flat(p, at); if (d < min) continue; if (d > 0.97f * max) { gap = Math.Min(gap, d - 0.97f * max); continue; }
+            if (smoke ? SmokeRounds(bus, u) <= 0 : GunAmmo(bus, u) is >= 0f and < 1f) continue;
+            float ready = Math.Max(0f, (smoke ? 12f : Tune.GunEvery.For(o.Uid)) - (now - gunFired.GetValueOrDefault(u, -999f))), land = AiAdvance.Land(mortar, d); if (best.ready < 0f || ready + land < best.ready + best.land) best = (ready, land, "", o, u);
+        }
+        if (best.ready < 0f && gap < 99999f) best.why = FormattableString.Invariant($"out of range by {2f * gap:0} m"); return best;
+    }
+    static int SmokeRounds(EcsEventBus bus, int u) { try { var q = bus.Gameplay.GetUnitsAmmo.Invoke(Ints(new List<int> { u }), new AmmoFilterData { Type = NodeAmmoType.Smoke, SpecificAmmoNameFilter = "" }); return q.AmmoCount; } catch { return 0; } }
+    static bool SmokeShells(EcsEventBus bus, Bot b, int u, Vector3 at, float now)
+    {
+        CmdFire(bus, new FireMissionPointData { UnitsList = Ints(new List<int> { u }).Cast<Il2CppSystem.Collections.Generic.IReadOnlyList<int>>(), GroupName = "", TargetGroupName = "", TargetVector = at, AmmoType = AmmoTypeEnum.Smoke, Duration = DurationEnum.Short, Dispersion = 30f, ErrorRadius = 0f, Blocking = false, Queue = false });
+        gunFired[u] = now; S(b, "advance_smoke"); if (Few(shotLogs++, 90)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: mortar {u} lays smoke at ({at.x:0}, {at.z:0}), {Flat(PosOf(u), at):0} away"); return true;
+    }
+}

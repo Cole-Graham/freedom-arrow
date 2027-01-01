@@ -52,6 +52,7 @@ namespace FreedomArrow
                 Console.WriteLine($"nations: {n - bad} of {n} passed"); return bad > 0 ? 1 : 0;
             }
             if (a.Length > 0 && a[0] == "regular") return RegularCheck.Run();
+            if (a.Length > 0 && a[0] == "advance") return AdvanceCheck.Run();
             if (a.Length > 0 && a[0] == "squad") return SquadSim.Run(a.Contains("-v"));
             if (a.Length > 0 && a[0] == "ground") return GroundSim.Run(a.Length > 1 && int.TryParse(a[1], out var gm) ? gm : 40, a.Contains("-v"));
             bool opener = a.Contains("opener");
