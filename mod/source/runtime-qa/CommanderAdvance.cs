@@ -16,7 +16,7 @@ namespace FreedomArrow;
 
 internal static partial class Commander
 {
-    sealed class Advance { public float Shells = -1f, Down = -1f, Smoke = -1f, Stands = -1f, Held; public bool Over, Ordered; public string Why = "", Front = ""; public int Places; public bool CouldWall, Walled; }
+    sealed class Advance { public float Shells = -1f, Down = -1f, Smoke = -1f, Stands = -1f, Held; public bool Over, Ordered; public string Why = "", Front = ""; public int Places; public bool CouldWall, Walled; public string NoWall = ""; }
     static readonly Dictionary<(int bot, int part, int zone), Advance> advances = new(); static int advanceLogs; static bool advancesOff; static float advanceBattle = -1f;
     static void Advances(EcsEventBus bus, Bot a, List<Bot> team, float now, float age)
     {
@@ -54,10 +54,11 @@ internal static partial class Commander
                     if (s.order && may && !UnderCloud(a.Side, foe.At, now))
                     {
                         Vector3 from = foe.At; Vector3? to = null; int salvo = AiFacts.SmokeSalvo(unitIdOf.GetValueOrDefault(tube.gun)); // as a wall only when the whole salvo is in the tube and both ends are in reach
+                        if (Tune.PushWall.For(a.Uid) >= 0.5f && x.CouldWall) x.NoWall = salvo is < 2 or > 5 ? $"the gun fires {salvo} shells a salvo" : SmokeRounds(bus, tube.gun) < salvo ? "fewer shells than a salvo" : "an end is out of reach or he forbade it";
                         if (Tune.PushWall.For(a.Uid) >= 0.5f && salvo is >= 2 and <= 5 && SmokeRounds(bus, tube.gun) >= salvo && AiAdvance.Wall(seen, 3) is { } line && !AsideBot("push_wall", a, "laid a smoke wall before an attack"))
                         {
                             var p1 = new Vector3(line.from.x, foe.At.y, line.from.z); var p2 = new Vector3(line.to.x, foe.At.y, line.to.z); var (min, max) = GunRange(tube.bot, tube.gun); var gp = PosOf(tube.gun); bool In(Vector3 p) => Flat(gp, p) is var d && d > min && d < 0.97f * max;
-                            if (In(p1) && In(p2)) { from = p1; to = p2; }
+                            if (In(p1) && In(p2)) { from = p1; to = p2; x.NoWall = ""; }
                         }
                         if (SmokeShells(bus, tube.bot, tube.gun, from, now, to)) { x.Smoke = now; x.Stands = now + tube.land; x.Walled = to != null; S(a, to == null ? "push_cloud" : "push_wall"); clouds.Add((from, x.Stands, a.Side, a.Uid)); if (to is Vector3 e2) { clouds.Add(((from + e2) / 2f, x.Stands, a.Side, a.Uid)); clouds.Add((e2, x.Stands, a.Side, a.Uid)); } smokeTimes.Add((now, a.Uid, "wave")); }
                     }
@@ -74,7 +75,7 @@ internal static partial class Commander
     {
         x.Over = true; bool shells = x.Shells >= 0f && x.Down <= now, smoke = x.Smoke >= 0f && x.Stands <= now; S(a, "advance"); if (x.Places > 1) S(a, "push_two_places"); if (x.CouldWall) S(a, "push_wall_could"); if (shells) S(a, "advance_shells_first"); if (smoke) S(a, "advance_smoke_first"); string why = x.Shells >= 0f ? "" : x.Why == "" ? "not looked at" : x.Why;
         if (why != "") S(a, "advance_no_fire_" + (why.StartsWith("out of range") ? "range" : why.StartsWith("reloading") ? "reloading" : why.StartsWith("no gun") ? "no_gun" : why == "still far" ? "late" : "other"));
-        if (Few(advanceLogs++, 120)) Log($"t={now - a.BattleAt:0}: attack of {g.Id} on {zone}, {g.WaveValue:0} points, first contact at {front:0}: {(x.Shells < 0f ? "no shells before it, " + why : $"shells {(x.Ordered ? "by the clock" : "of another order")}, {now - x.Down:0} s after the first came down")}{(x.Smoke < 0f ? "" : $", {(x.Walled ? "smoke wall" : "smoke")} stands {now - x.Stands:0} s")}, {x.Front}, waited {x.Held:0} s{(on ? "" : " (advance_fire 0: only counted)")}");
+        if (Few(advanceLogs++, 120)) Log($"t={now - a.BattleAt:0}: attack of {g.Id} on {zone}, {g.WaveValue:0} points, first contact at {front:0}: {(x.Shells < 0f ? "no shells before it, " + why : $"shells {(x.Ordered ? "by the clock" : "of another order")}, {now - x.Down:0} s after the first came down")}{(x.Smoke < 0f ? "" : $", {(x.Walled ? "smoke wall" : "smoke")} stands {now - x.Stands:0} s{(x.NoWall != "" ? ", no wall: " + x.NoWall : "")}")}, {x.Front}, waited {x.Held:0} s{(on ? "" : " (advance_fire 0: only counted)")}");
     }
     // the gun of the team that can fire at this place first: seconds until it is loaded, and until its first shells are down. ready below 0: none, and why. smoke: mortars that have smoke shells only
     static (float ready, float land, string why, Bot bot, int gun) GunFor(EcsEventBus bus, Bot a, Vector3 at, float now, bool smoke)

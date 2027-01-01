@@ -16,7 +16,7 @@ namespace FreedomArrow;
 internal static partial class Commander
 {
     const float TestEach = 52f; static readonly float[] testFar = { 250f, 500f, 750f, 1000f }; static readonly string[] testHow = { "3 on a point", "wall of 3", "1 shell" };
-    sealed class SmokeLane { public readonly List<int> Guns = new(); public int Gun, Had, Last, Cut; public string Name = ""; public Vector3 At, From, To; public bool Ordered; public float FirstShot = -1f, LastShot = -1f; public readonly List<(IntPtr id, Vector3 at, float born, float full, float gone, float off)> Clouds = new(); }
+    sealed class SmokeLane { public readonly List<int> Guns = new(); public int Gun, Had, Last, Cut; public string Name = ""; public Vector3 At, From, To; public bool Ordered; public float FirstShot = -1f, LastShot = -1f; public readonly List<(IntPtr id, Vector3 at, float born, float full, float gone, float off, float radius)> Clouds = new(); }
     static IntPtr testScene; static float testNext, testBegan = -1f, testAt; static int testJob = -1; static bool testOff; static Bot testBot; static readonly List<SmokeLane> lanes = new();
     static void TestLog(string s) => MelonLoader.MelonLogger.Msg("FA_SMOKE_TEST " + s);
     internal static void SmokeTestTick()
@@ -63,10 +63,10 @@ internal static partial class Commander
         for (int i = 0; i < all.Count; i++)
         {
             var c = all[i]; if (c == null) continue; here.Add(c.Pointer); var at = c.Position; var x = lanes.Where(x => x.Ordered).OrderBy(x => Flat(x.At, at)).FirstOrDefault(); if (x == null || Flat(x.At, at) > 250f) continue; int k = x.Clouds.FindIndex(q => q.id == c.Pointer); bool full = c.Opacity >= 0.95f * c.MaxOpacity;
-            if (k < 0) { if (c.SmokeTimeRemaining < TestEach - 2f || lanes.Any(y => y.Clouds.Any(q => q.id == c.Pointer))) continue; x.Clouds.Add((c.Pointer, at, now - testAt, full ? now - testAt : -1f, -1f, Off(x, at))); }
-            else if (full && x.Clouds[k].full < 0f) { var q = x.Clouds[k]; x.Clouds[k] = (q.id, q.at, q.born, now - testAt, q.gone, q.off); }
+            if (k < 0) { if (c.SmokeTimeRemaining < TestEach - 2f || lanes.Any(y => y.Clouds.Any(q => q.id == c.Pointer))) continue; x.Clouds.Add((c.Pointer, at, now - testAt, full ? now - testAt : -1f, -1f, Off(x, at), c.Radius)); }
+            else if (full && x.Clouds[k].full < 0f) { var q = x.Clouds[k]; x.Clouds[k] = (q.id, q.at, q.born, now - testAt, q.gone, q.off, q.radius); }
         }
-        foreach (var x in lanes) for (int k = 0; k < x.Clouds.Count; k++) { var q = x.Clouds[k]; if (q.gone < 0f && !here.Contains(q.id)) x.Clouds[k] = (q.id, q.at, q.born, q.full, now - testAt, q.off); }
+        foreach (var x in lanes) for (int k = 0; k < x.Clouds.Count; k++) { var q = x.Clouds[k]; if (q.gone < 0f && !here.Contains(q.id)) x.Clouds[k] = (q.id, q.at, q.born, q.full, now - testAt, q.off, q.radius); }
     }
     // how far a cloud lies from the line it was ordered on
     static float Off(SmokeLane x, Vector3 at) { var d = x.To - x.From; d.y = 0f; float n = d.sqrMagnitude, t = n < 1f ? 0f : Mathf.Clamp01(((at.x - x.From.x) * d.x + (at.z - x.From.z) * d.z) / n); return Flat(x.From + d * t, at); }
@@ -76,7 +76,7 @@ internal static partial class Commander
         foreach (var x in lanes)
         {
             if (!x.Ordered) { TestLog($"RESULT {how} {2f * far:0} m | {x.Name} | no order: no smoke shells left"); continue; } var across = (x.To - x.From).normalized;
-            TestLog(FormattableString.Invariant($"RESULT {how} {2f * far:0} m | {x.Name} | shells {x.Had - x.Last}, first shot {x.FirstShot:0.0} s, last {x.LastShot:0.0} s | clouds {x.Clouds.Count}: ") + string.Join("; ", x.Clouds.Select(c => FormattableString.Invariant($"there after {c.born:0.0} s, full after {c.full:0.0} s, {2f * c.off:0} m off{(how == "wall of 3" ? $", {2f * Vector3.Dot(c.at - x.At, across):0} m along" : "")}"))));
+            TestLog(FormattableString.Invariant($"RESULT {how} {2f * far:0} m | {x.Name} | shells {x.Had - x.Last}, first shot {x.FirstShot:0.0} s, last {x.LastShot:0.0} s | clouds {x.Clouds.Count}: ") + string.Join("; ", x.Clouds.Select(c => FormattableString.Invariant($"there after {c.born:0.0} s, full after {c.full:0.0} s, {2f * c.off:0} m off, {4f * c.radius:0} m wide{(how == "wall of 3" ? $", {2f * Vector3.Dot(c.at - x.At, across):0} m along" : "")}"))));
         }
     }
 }

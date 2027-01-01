@@ -42,6 +42,8 @@ internal static class AiAdvance
 
     // ---- the wall of a push (Osama 31 Dec 21:33: "Line smoke fire can be used when the AI wants to push"; 17:22: "before a push he smokes known enemy defensives positions"; Virgil V794). The only place where its two ends are chosen.
     // It lies ON the known positions, from the outermost one to the outermost one, when one cloud does not cover them. One short salvo closes (shells - 1) x Step at most; a wider front gets it on its dearest part, never a second salvo
+    // CloudRadius is Ammunitions.SmokeRadius of every mortar smoke shell, in units (1 unit = 2 m, the unit card shows twice the table): 50 units = 100 m, a cloud blocks the view over 200 m. Step: 80 units = 160 m from cloud to cloud, a fifth of overlap.
+    // So three shells make a line of 160 units = 320 m with smoke over 260 units = 520 m
     internal const float CloudRadius = 50f, Step = 80f;
     internal static ((float x, float z) from, (float x, float z) to, float worth, int covered)? Wall(IReadOnlyList<(float x, float z, float cost)> foes, int shells)
     {
