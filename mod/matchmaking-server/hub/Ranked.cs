@@ -81,6 +81,9 @@ static class Ranked
     // Lateralus 27 Nov 2026 ("How can we address these gaps?"): the hub re-reads maps.json within a minute when the file changes, so a new
     // ranked pool needs no restart. A file that does not parse keeps the last good list.
     static Dictionary<string, (string size, string bas)> MapList = new(StringComparer.Ordinal);
+    // The DLCs a map's host needs, by size + base, from maps.json "dlc" (Lateralus 1 Jan 2027: a ranked match on a DLC map did not start, the host had no DLC), and what each player has (SetDlc). A player whose game does not tell counts as without
+    static readonly Dictionary<string, int[]> MapDlc = new(StringComparer.OrdinalIgnoreCase);
+    public static readonly Dictionary<string, HashSet<int>> Dlc = new();
     static string _mapsPath = ""; static DateTime _mapsStamp; static int _mapsTick;
     // Team formats smaller than the largest wait this long for more players (Lateralus 23 Nov 2026: "the 20 s gather time is ok").
     public const double GatherSec = 20;
@@ -121,14 +124,15 @@ static class Ranked
             var rows = JsonNode.Parse(File.ReadAllText(path))!["maps"]!.AsArray();
             var pools = new Dictionary<string, List<string>>();
             var list = new Dictionary<string, (string size, string bas)>(StringComparer.Ordinal);
+            var dlc = new Dictionary<string, int[]>();
             foreach (var r in rows)
             {
                 if (r!["skirmish"]!.GetValue<bool>()) continue;
                 string name = r["name"]!.GetValue<string>(), size = r["size"]!.GetValue<string>(), bas = r["base"]!.GetValue<string>();
-                list[name] = (size, bas);
+                list[name] = (size, bas); if (r["dlc"] is JsonArray need && need.Count > 0) dlc[size + " " + bas] = need.Select(x => x!.GetValue<int>()).ToArray();
                 if (r["ranked"]!.GetValue<bool>()) (pools.TryGetValue(size, out var l) ? l : pools[size] = new()).Add(bas);
             }
-            MapList = list; _mapsStamp = stamp;
+            MapList = list; _mapsStamp = stamp; MapDlc.Clear(); foreach (var (k, v) in dlc) MapDlc[k] = v;
             foreach (var f in Formats.Keys.ToArray())
                 if (pools.TryGetValue(f, out var p) && p.Count > 0) Formats[f] = (Formats[f].size, Formats[f].ladder, p.ToArray());
                 else _log?.LogWarning("ranked maps: no {f} map in {p}; built-in pool kept", f, path);
@@ -339,11 +343,25 @@ static class Ranked
         return s / k;
     }
 
+    // A map of the pool by lot, and who hosts it: the first player of the match who has its DLC. A map nobody in the match can host is left out; only when that is every map (an unreadable list) it goes as before
+    static (string map, string host) Draw(string format, string[] pool, List<RankedEntry> a, List<RankedEntry> b)
+    {
+        var players = a.Concat(b).Select(e => e.Leader).Concat(a.Concat(b).SelectMany(e => e.Members)).Distinct().ToList();
+        foreach (var map in pool.OrderBy(_ => Random.Shared.Next()))
+        {
+            var need = MapDlc.GetValueOrDefault(format + " " + map);
+            var host = need == null ? players[0] : players.FirstOrDefault(p => Dlc.TryGetValue(p, out var has) && need.All(has.Contains));
+            if (host != null) return (map, host);
+        }
+        _log?.LogWarning("ranked {f}: nobody in the match can host any map of the pool", format);
+        return (pool[Random.Shared.Next(pool.Length)], players[0]);
+    }
     static void Create(string mode, string format, string ladder, string[] pool, List<RankedEntry> a, List<RankedEntry> b)
     {
         foreach (var e in a.Concat(b)) Queue.Remove(e);
-        var host = Store.BySteam[a[0].Leader];
-        var map = pool[Random.Shared.Next(pool.Length)];
+        var (map, hostId) = Draw(format, pool, a, b);
+        if (b.Any(e => e.Members.Contains(hostId))) (a, b) = (b, a);   // the host sits in the first team, as always
+        var host = Store.BySteam[hostId];
         var l = new Lobby { Id = Guid.NewGuid().ToString("N")[..16], Mode = mode, Size = 2 * Formats[format].size, Build = host.Build, HostId = host.SteamId, HostName = host.Name, Open = false };
         var m = new RankedMatch { Id = l.Id, Mode = mode, Format = format, Ladder = ladder, LobbyId = l.Id, Map = map };
         Store.Lobbies[l.Id] = l; Matches[m.Id] = m;

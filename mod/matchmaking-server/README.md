@@ -61,3 +61,7 @@ sudo tailscale funnel --https=443 --set-path /hubs off
 ## Income of the DeepSeek side
 
 `GeneralPaid(match, tick, start, income)`: the host reports at each scoring tick, tick 0 only reads. Details: `docs/engine/destruction-score.md`. Test: `python ranked-test/gp1.py`, expect `ALL OK` (8 checks).
+
+## DLC maps in ranked
+
+`SetDlc(owned)`: each game tells which DLCs its player has; `Ranked.Draw` makes a player with the map's DLC the host. The DLC of each map is in `maps.json`, so the hub needs the `maps.json` of the same build. Details: `docs/engine/menus.md`. Test: `RT_MAPS=<the hub's FAQUEUE_MAPS, a copy> python ranked-test/rt18.py`, expect `ALL OK` (7 checks, about 2 minutes).

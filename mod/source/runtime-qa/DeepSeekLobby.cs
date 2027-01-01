@@ -41,10 +41,10 @@ static partial class DeepSeekLobby
     internal static readonly bool Sizes=true;const int Old=3;static int size=Old;
     internal static int TeamOf(string map)=>Sizes&&MapSizes.SizeOf(map) is {Length:3} s&&s[0] is >='1' and <='4'?s[0]-'0':Old;
     static List<ScenarioSource> Maps(int n)=>((IEnumerable)mMaps.Invoke(null,null)).Cast<ScenarioSource>().Where(s=>s?.Name!=null&&s.Name.Contains(VsAiLobby.DsMap,StringComparison.Ordinal)&&(MapSizes.SizeOf(s.Name)??"3v3")==$"{n}v{n}"
-        &&!s.Name.Contains("Baltiisk")&&!s.Name.Contains("] Dam vs AI")).ToList();   // Osama 24 Dec 2026: "lets remove baltisk from the pool"; 27 Dec 01:46: "remove dam from the map pool...the AI seems so stupid there"
+        &&!s.Name.Contains("Baltiisk")&&!s.Name.Contains("] Dam vs AI")&&MapDlc.CanHost(s.Name)).ToList();   // Osama 24 Dec 2026: "lets remove baltisk from the pool"; 27 Dec 01:46: "remove dam from the map pool...the AI seems so stupid there"
     static ScenarioSource Draw(List<ScenarioSource> maps){var pick=maps.Count>1?maps.Where(s=>s.Name!=lastMap).ToList():maps;var map=pick[new System.Random().Next(pick.Count)];lastMap=map.Name;return map;}
     // another map in the lobby that is open: the call the game's own map window makes (LobbyMapChange.cs)
-    static Il2CppSystem.Action<bool,string> drawDone;static float drawAt=-100f;static bool redraw;static string mapSeen="";
+    static Il2CppSystem.Action<bool,string> drawDone;static float drawAt=-100f;static bool redraw;static string mapSeen="",dlcMap="";
     static bool Redraw(NetworkLobbyService l,int n,string why)
     {
         if(!Ready()||!l.IsHost||!FaUi.Alive(settings)){Say($"no new map ({why}): the lobby screen is not known");return false;}
@@ -64,6 +64,8 @@ static partial class DeepSeekLobby
     {
         string map=l.State?.ScenarioMeta?.Name??"";size=TeamOf(map);if(!Sizes)return;
         if(size!=sizeSeen){sizeSeen=size;foreach(var g in hiddenUi)if(FaUi.Alive(g))g.SetActive(true);hiddenUi.Clear();nextLabels=0f;tries.Clear();}   // the seats of the new size show again, Labels hides the rest
+        // a new host without the DLC of the map that is drawn (the old one left): another map, asked once for a map (MapDlc.cs)
+        if(l.IsHost&&!launched&&startAt<0f&&map.Length>0&&map!=dlcMap&&now-drawAt>2f&&!MapDlc.CanHost(map)){dlcMap=map;Redraw(l,size,"the host does not have the DLC of this map");}
         int free=Team(l).free;if(l.IsHost&&!launched){if(free>0&&size>1&&mapFull)redraw=true;if(free==0&&redraw&&startAt<0f&&now-drawAt>2f){redraw=false;Redraw(l,size,"the team is full again");}}
         if(map!=mapSeen)
         {
@@ -128,7 +130,7 @@ static partial class DeepSeekLobby
         }
         catch(Exception e){Err("tick",e);}
     }
-    static void Enter(long id,string how){LookSolo();if(solo)Say("TEST: deepseek-solo.txt is there, free seats count as taken");here=id;mapSeen="";sizeSeen=0;mapFull=redraw=false;drawAt=-100f;search=play=false;startAt=-1f;launched=false;hub=default;hubAt=-1f;tries.Clear();outside.Clear();Say($"in DeepSeek lobby {id} ({how})");}
+    static void Enter(long id,string how){LookSolo();if(solo)Say("TEST: deepseek-solo.txt is there, free seats count as taken");here=id;mapSeen=dlcMap="";sizeSeen=0;mapFull=redraw=false;drawAt=-100f;search=play=false;startAt=-1f;launched=false;hub=default;hubAt=-1f;tries.Clear();outside.Clear();Say($"in DeepSeek lobby {id} ({how})");}
     static float goodbyeUntil=-1f;
     static void Left(float now)
     {

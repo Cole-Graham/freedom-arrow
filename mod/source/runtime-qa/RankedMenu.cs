@@ -133,6 +133,7 @@ static partial class RankedMenu
                 {
                     if(Traverse.Create(s).Property("Name").GetValue<string>()!=exact)continue;
                     mPicked.Invoke(null,new[]{lobby,s});pickWaitFrom=-1f;__result=true;
+                    if(!MapDlc.CanHost(exact))MelonLogger.Warning($"FREEDOM_ARROW_RANKED this player does not have the DLC of {exact}: the game will not start it");
                     MelonLogger.Msg($"FREEDOM_ARROW_RANKED host map {exact} (hub pick {rankedMap} {rankedFmt}, map list, lobby {lobby})");
                     return false;
                 }
@@ -313,7 +314,7 @@ static partial class RankedMenu
     // a reconnect is a new hub session: send the deck at once (the hub keeps it per player since 22 Nov, but older hubs did not)
     public static void Tick()
     {
-        try{var t=Time.unscaledTime;DeckGateCompat();HoldRotation();LobbyTick(t);DeepSeekLobby.Tick();PanelTick();ResultTick(t);PlayLayoutTick(t);CardsTick(t);LobbyOptionsBox.Tick(t);}catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_RANKED tick: "+e.Message);}
+        try{var t=Time.unscaledTime;DeckGateCompat();MapDlc.Tick(t);HoldRotation();LobbyTick(t);DeepSeekLobby.Tick();PanelTick();ResultTick(t);PlayLayoutTick(t);CardsTick(t);LobbyOptionsBox.Tick(t);}catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_RANKED tick: "+e.Message);}
         PageTick();Notice.Tick(Time.unscaledTime);LobbyInvite.Tick(Time.unscaledTime);LobbyVersion.Tick(Time.unscaledTime);ModLobbyNoGroup.SteamTick(Time.unscaledTime);ModServerCard.Tick(Time.unscaledTime);
         try{SeasonStop(Time.unscaledTime);}catch(Exception e){season=null;MelonLogger.Warning("FREEDOM_ARROW_RANKED season end: "+e.Message);}
         if(open&&(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name!="Hangar_Scene"))Close("menu scene left");

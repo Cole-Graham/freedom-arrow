@@ -189,6 +189,15 @@ Lateralus: "Yes if its an easy fix".
 - **Invite card:** it is hidden while the own match loads. The lobby is gone 5 to 10 s before the battle scene comes (8 of 8 launches), and JOIN in that gap would start a second connection.
 - Logs: `FREEDOM_ARROW_LOBBY_VERSION`, `FREEDOM_ARROW_REJOIN`. No hook. The hub needs the new call; a hub without it changes nothing in the lobby.
 
+## DLC maps: the host needs the DLC (1 Jan 2027)
+**Only the host needs the DLC of a map. Ranked and the DeepSeek lobby now look at it; before, such a match did not start.**
+- From the game code: `ScenarioDlcChecker` skips every player who is not the host, and `MapLoaderService.LoadMap` stops a host without the DLC. DLC units in a player's own deck are a separate check.
+- **Maps:** the DLC numbers come from each map file and stand in the shipped `maps.json` (`dlc`). 2 Baltic Battalion (free, must be added in Steam): Kadaga 1v1, Oil Rush 4v4. 3 Russian Guard: Coal Mountain 2v2, Mountain and Below the Mountain 1v1, Daugavpils 3v3. 4 War on Air: Kronstadt 4v4.
+- **Seen in logs, 30 December to 1 January:** a ranked match on Kadaga and 2 of 37 DeepSeek launches on Daugavpils did nothing; 86 of 86 on two other maps started. Who has which DLC was not logged, so the cause is very likely, not proven.
+- **Client** (`MapDlc.cs`): asks the game which DLCs the player has (`UserItemsConfig.TryGetNotOwnedDLC`), logs it (`FREEDOM_ARROW_DLC`) and tells the hub (`SetDlc`). The DeepSeek lobby draws only maps its host can start, also when the host changes.
+- **Hub** (`Ranked.cs Draw`): a map of the pool by lot; the first player of the match with its DLC is the host and sits in the first team. A map nobody can host is left out. A player whose game does not tell (1.0.0 and older) counts as without. Needs the new `maps.json` beside the hub, else it works as before.
+- Test: `ranked-test/rt18.py`. Not built, not seen in the game.
+
 ## Document change log
 
 - 2026-12-20 16:19 PST (America/Los_Angeles) — Added the Play tab's four cards (Player vs. AI card, offline Skirmish text, Skirmish redirect removed) and corrected the "Show in lobby list" exception.
@@ -208,3 +217,4 @@ Lateralus: "Yes if its an easy fix".
 - 2027-01-01 01:47 PST (America/Los_Angeles) — PUBLIC and PRIVATE create buttons; box "Allow friends to join off Steam" (Lateralus).
 - 2027-01-01 01:56 PST (America/Los_Angeles) — Mod server card with one row per kind of game; news and DLC box under it (Lateralus).
 - 2027-01-01 12:58 PST (America/Los_Angeles) — One Freedom Arrow version in a lobby, note after an update in a match, no invite card while a match loads (Lateralus).
+- 2027-01-01 14:0x PST (America/Los_Angeles) — DLC maps: the host needs the DLC, ranked and DeepSeek look at it (Lateralus).
