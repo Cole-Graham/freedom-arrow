@@ -61,4 +61,12 @@ for a, b in [('9', 4), (-1, 4), (True, 4), (3, [4]), (None, 4), (0, None), (0, f
     for t in (0, 180, 360): m.step(sc(t, 0, 4, 1, 2.5), T)
     f, rec = m.step(s, T)
     check(f'invalid score {a}, {b} should leave the rate limit and both signs in force', f == 1.6 and rec.get('goes_to') == 1.1 and 'score' not in rec)
+# a small lead of his is even (Osama 31 Dec 2026, 17:13; V720)
+def lead(d, tune=T, worth=1.0): s = lambda t: st(t, 0, worth) | dict(score=dict(ours=0, theirs=0, our_zone_points=20 + d, their_zone_points=20)); m = I.Income(); return [m.step(s(t), tune) for t in range(0, 1500, 15)][-1]
+E2 = T | dict(tick_even=2)
+for d, k, f in ((2, 0, 1.3), (4, 1, 1.1), (3, 1, 1.1), (1, 0, 1.3), (0, 0, 1.3), (-1, -1, 1.6), (-2, -1, 1.6), (-4, -1, 1.6)): r = lead(d, E2); check(f'tick_even 2, lead {d}: tick {k}, {f} {r}', r[0] == f and r[1]['tick'] == k)
+for d in range(-6, 7): check(f'tick_even missing or 0, lead {d}: as before', lead(d) == lead(d, T | dict(tick_even=0)) and lead(d)[1]['tick'] == (d > 0) - (d < 0))
+check('tick_even 2: a lead of 2 with the bigger army is 1.1 by worth, behind in worth 1.6', lead(2, E2, 1.5)[0] == 1.1 and lead(2, E2, 1.5)[1]['sign'] == 'worth' and lead(2, E2, 0.7)[0] == 1.6)
+check('tick_even 2: behind in the score stays income_max', at(10, 90, 1, 1.0, E2)[1]['sign'] == 'score' and at(10, 90, 1, 1.0, E2)[0] == 1.6)
+for x in ('2', None, True, [2], -1, float('nan'), float('inf')): r = lead(4, T | dict(tick_even=x)); check(f'tick_even {x!r}: the plain number, no error {r}', r[0] == 1.3 and 'why' in r[1])
 if __name__ == '__main__': print(f"income-test: {'FAILED ' + str(bad) if bad else 'passed'}"); sys.exit(bool(bad))

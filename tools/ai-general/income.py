@@ -8,20 +8,22 @@ Where WORTH comes from. Builds from 611 on count both sides in the game and send
    (middle 0.65, eight of ten between 0.5 and 0.77). With 0.65 this says the same as the true numbers in 86 of 100 answers, also in matches the share was not taken from; it wrongly says 1.6 in 1 and wrongly 1.1 in 10. Taking only the planes and supplies he has SEEN out of the
    estimate says 1.6 in 28 where the truth says it in 10: most of what is too much there is money, which nobody sees.
  - it is silent while the money of his bots is more than worth_money of his units' worth (V407: the opening money is not spent yet), and when the estimate means more than HEADS players: builds before 1.0.0 took everybody in the lobby in some matches (13 heads, V405).
+TICK_EVEN (Osama 31 Dec 2026, 17:13: "if the AI is ticking +2, that should be considered even, +2 is too easy for the AI to achieve and it makes him too easy"; V720): a lead of his of so many zone points or less says nothing. A lead of the players always counts.
 SCORE goes before both (Osama 30 Dec 2026, 01:33: "if the AI is losing he gets the income it overrides all other conditions (losing as in score), this doesn't count as an extra condition in the +/- points income"; V419): behind in the score he is to get income_max, whatever the two
 signs say. Level or ahead: the two signs. score_first 0 switches it off.
 The first three minutes: income_factor; then at most income_per_minute, in steps of 0.05, so that the game does not write a log line for every answer.
 All numbers are in tune.json and none of these names goes to the game (NAMES). What is missing or broken in a state: income_factor for that answer, never an error."""
-NAMES = {'income_dynamic': 0, 'score_first': 1, 'income_max': 1.6, 'income_min': 1.1, 'worth_sign': 1, 'worth_share': 0.65, 'worth_money': 0.33, 'worth_low': 0.8, 'worth_high': 1.4, 'income_from': 180, 'income_per_minute': 0.1}; HEADS = 6.5; PLANE = 240; PLAIN = 1.5      # PLAIN: the game's own income_factor, when tune.json has none
+NAMES = {'income_dynamic': 0, 'score_first': 1, 'income_max': 1.6, 'income_min': 1.1, 'worth_sign': 1, 'worth_share': 0.65, 'worth_money': 0.33, 'worth_low': 0.8, 'worth_high': 1.4, 'income_from': 180, 'income_per_minute': 0.1, 'tick_even': 0}; HEADS = 6.5; PLANE = 240; PLAIN = 1.5      # PLAIN: the game's own income_factor, when tune.json has none
 class Income:
     """one match"""
     def __init__(self): self.now, self.at, self.last = None, None, None
     @staticmethod
-    def tick(st):
-        """1: he ticks on the players, -1: they on him, 0: neither or not told"""
+    def tick(st, even=0):
+        """1: he ticks on the players by more than even, -1: they on him, 0: neither or not told"""
+        if type(even) not in (int, float) or not 0 <= even < float('inf'): raise ValueError('tick_even')
         c = st.get('score') or {}; a, b = c.get('our_zone_points'), c.get('their_zone_points')
         if any(v is not None and (type(v) not in (int, float) or v < 0) for v in (a, b)): raise ValueError('zone points')
-        return 0 if a is None or b is None else (a > b) - (a < b)
+        return 0 if a is None or b is None else (a - b > even) - (a < b)
     @staticmethod
     def behind(st):
         """Use the override only with two reported scores. CommanderScore sends explicit zeroes."""
@@ -54,7 +56,7 @@ class Income:
                 return self.last, {'factor': self.last, 'why': f'stale time {self.at} -> {t}'}
             # The fixed opening earns no movement. Ignore stale packets without moving the clock.
             dt = 0 if self.at is None else max(0, t - max(self.at, n['income_from']))
-            tick, w = self.tick(st), self.worth(st, n, ratio)
+            tick, w = self.tick(st, n['tick_even']), self.worth(st, n, ratio)
             by = 0 if w is None else (w >= n['worth_high']) - (w <= n['worth_low']); up, down = tick < 0 or by < 0, tick > 0 or by > 0
             want = plain if up == down else n['income_max'] if up else n['income_min']; sign = 'cancel' if up and down else 'none' if not up and not down else 'both' if tick and by else 'tick' if tick else 'worth'
             lost = self.behind(st) if n['score_first'] > 0 else None

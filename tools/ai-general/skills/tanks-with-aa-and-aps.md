@@ -1,11 +1,12 @@
 ---
 each: match
 rank: 1
-when: t >= 90 and bare.short >= 1
-say: groups with tanks: {bare.names}; short-range AA that can go with them: about {bare.aa}. Bot {bare.bot} asks now for {bare.short} more (MANPADS team or AA vehicle), before the next tank; and the next tank is one with APS
+when: t >= 90 and aa_ask
+say: {aa_ask}
 ---
-TANKS NEED AA AND APS. Tanks never go to the front without short-range AA: helicopters kill them from out of their reach. Every group with tanks needs its own MANPADS team or AA vehicle (classes "AA infantry" and
-"short-range SAM" in the deck; not SLAMRAAM, which stays in the rear, and not the "AA gun", which guards the long-range SAM). Our code gives each group its AA, the strongest group first, but only as many as you ask for: by
+TANKS NEED AA AND APS. Tanks never go to the front without short-range AA: helicopters kill them from out of their reach. Every group with tanks needs its own MANPADS team or AA vehicle with missiles (classes "AA infantry" and
+"short-range SAM" in the deck; not SLAMRAAM and others whose radar works only when they stand, and not the "AA gun", which guards the long-range SAM). REACH DECIDES: an attack helicopter fires its missiles from 1,800 to 2,000 m. AA that reaches less
+never answers it: guns reach 1,300 to 1,500 m, the older MANPADS 1,700 to 1,800 m. Take one that reaches 2,000 m or more; the reminder names those in your deck. It goes with the group by itself and drives at a helicopter that comes near. Our code gives each group its AA, the strongest group first, but only as many as you ask for: by
 itself a bot replaces one. So three groups with tanks need three. In an earlier battle we asked for tanks in
 184 of 221 answers and for AA in two: two or three groups with tanks shared one Stinger team and stood open to the enemy's helicopters.
 Order the AA in the same answer as the tanks, in the opening too, and replace it when it is lost. A group with tanks and no AA does not go in first while an enemy helicopter is about.
