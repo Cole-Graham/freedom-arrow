@@ -1880,6 +1880,8 @@ import osama_hj73_icons_1230;print('HJ-73 ICONS 1230',json.dumps(osama_hj73_icon
 import osama_kq200_seats_1231;print('KQ-200 SEATS 1231',json.dumps(osama_kq200_seats_1231.apply(t,g,ok,rec)))
 # One machine gun in each Taiwanese reserve squad (Osama 31 Dec 2026 17:38). See osama_roc_reserve_mg_1231.py.
 import osama_roc_reserve_mg_1231;print('ROC RESERVE MG 1231',json.dumps(osama_roc_reserve_mg_1231.apply(t,g,ok,rec)))
+# PLL-09: 20 smoke shells, two salvos; 8 did not fill one (Osama 31 Dec 2026 21:52). See osama_pll09_smoke_1231.py.
+import osama_pll09_smoke_1231;print('PLL-09 SMOKE 1231',osama_pll09_smoke_1231.apply(t,g,ok,rec))
 # Icons of the European vehicles and aircraft: our own, or the base game's for what the base game has (Osama 31 Dec 2026 15:58, 16:50; TARS #887). The check stays. See osama_euro_icons_1231.py.
 import osama_euro_icons_1231;print('EURO ICONS 1231',json.dumps(osama_euro_icons_1231.apply(t,g,ok,rec,roc_hook.dev_version(V))),'| cards checked',osama_euro_icons_1231.check(t,ok,a.vanilla))
 # The same for Taiwan (TARS #891). See osama_roc_icons_1231.py.
