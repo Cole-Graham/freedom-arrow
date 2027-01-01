@@ -137,7 +137,7 @@ static class Store
     public static long Revision;
     public static object Health()
     {
-        lock (Lock) return new { ok = true, players = BySteam.Count, lobbies = Lobbies.Count, deepseek = DeepSeek.Lobbies.Count, revision = Revision };
+        lock (Lock) return new { ok = true, players = BySteam.Count, lobbies = Lobbies.Count, deepseek = DeepSeek.Alive(DateTime.UtcNow), revision = Revision };
     }
     public static int Capacity(string? mode) => mode switch
     {

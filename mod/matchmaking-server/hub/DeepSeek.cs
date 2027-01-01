@@ -48,17 +48,21 @@ static class DeepSeek
         // "N players are waiting in other DeepSeek lobbies. FIND MATCH brings you together." (Virgil V755, V772): only in the answer to a game that sends its size, all others get what they got
         if (l.Manual) return new
         {
-            known = true, host = l.HostName, players = l.Count, coming = l.Coming.Count, open = Math.Max(0, l.Open), size = l.Team, searching = l.Search, matched = l.Matched, waiting = l.Team == 1 ? 0 : Lobbies.Values.Where(x => x != l && Takes(x, l)).Sum(x => x.Count),
-            waitSec = l.Search ? (int)(now - l.Since).TotalSeconds : 0, others = Lobbies.Values.Where(x => x != l && x.Search && x.Open > 0 && x.Build == l.Build && x.Team == l.Team).Sum(x => x.Count), startMs = l.StartAt is DateTime s ? Math.Max(0, (int)(s - now).TotalMilliseconds) : -1,
+            known = true, host = l.HostName, players = l.Count, coming = l.Coming.Count, open = Math.Max(0, l.Open), size = l.Team, searching = l.Search, matched = l.Matched, waiting = l.Team == 1 ? 0 : Lobbies.Values.Where(x => x != l && Lives(x, now) && Takes(x, l)).Sum(x => x.Count),
+            waitSec = l.Search ? (int)(now - l.Since).TotalSeconds : 0, others = Lobbies.Values.Where(x => x != l && Lives(x, now) && x.Search && x.Open > 0 && x.Build == l.Build && x.Team == l.Team).Sum(x => x.Count), startMs = l.StartAt is DateTime s ? Math.Max(0, (int)(s - now).TotalMilliseconds) : -1,
         };
         return new
         {
             known = true, host = l.HostName, players = l.Count, coming = l.Coming.Count, open = Math.Max(0, l.Open), size = Math.Min(Old, l.Size), searching = l.Search, matched = l.Matched,
-            waitSec = l.Search ? (int)(now - l.Since).TotalSeconds : 0, others = Lobbies.Values.Where(x => x != l && x.Search && x.Open > 0 && x.Build == l.Build).Sum(x => x.Count),
+            waitSec = l.Search ? (int)(now - l.Since).TotalSeconds : 0, others = Lobbies.Values.Where(x => x != l && Lives(x, now) && x.Search && x.Open > 0 && x.Build == l.Build).Sum(x => x.Count),
             startMs = l.StartAt is DateTime t ? Math.Max(0, (int)(t - now).TotalMilliseconds) : -1,
         };
     }
     static readonly object Nothing = new { known = false };
+    // its host has reported within the 5 s in which others may be sent there: who left is not "waiting" any more (TARS #896, Virgil V798)
+    static bool Lives(DsLobby l, DateTime now) => (now - l.Seen).TotalSeconds < 5;
+    // for /health, which ba-live-hub asks before a switch: lobbies that are not over, also when nobody has asked since (Purge runs only with a call)
+    public static int Alive(DateTime now) => Lobbies.Values.Count(l => (now - l.Seen).TotalSeconds <= GoneSec);
     // A host who says he is in no lobby has closed his (TARS #896, Virgil V783: a team was sent into a lobby that was closed right before the search or right after the reservation, and waited 45 s). Alone in it: it goes at once, and everybody on his
     // way there is told "gone". With others in it the game makes one of them host: nobody new is sent there from now on (Seen over 5 s), the next host takes it over with its reservations, and without one Purge ends it after 10 s. Only for
     // "in no lobby": a host who moves to another lobby and reports that one does not come here, his old lobby ends by the silence (Purge)
