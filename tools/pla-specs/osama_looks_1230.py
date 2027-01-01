@@ -56,6 +56,17 @@ def apply(t, g, ok, rec, lists, go=None):
         if t[kind][v]['IsDefault'] or (kind, v) == EMPTY: return v
         if (kind, v) not in twinned: twinned[kind, v] = g.add(kind, t[kind][v], {'IsDefault': True})
         return twinned[kind, v]
+    # Of the abilities only the FIRST default row loads (LoadAbility, audit_mp_equipment.py), so smoke and APS in two rows lose one of them (found by the audit of 1.0.1-dev.9). As on the base game's T-14 ("Abilities T14 Armata"),
+    # they stand in one row: the card's own row with what the option's rows add; what is neutral is read from the empty ability.
+    joined = {}
+    def one(vs):
+        A = t['AbilitiesJson']; vs = tuple(sorted(vs, key=lambda v: (not A[v].get('IsSmoke'), v)))
+        if vs not in joined:
+            skip = ('Id', 'Name', 'IsDefault'); empty = A[EMPTY[1]]; says = lambda v: {k: x for k, x in A[v].items() if k not in skip and x not in (None, 0, False, '') and x != empty.get(k)}; new = {}
+            for v in vs:
+                for k, x in says(v).items(): ok(new.get(k, x) == x, ('two abilities of one unit disagree', vs, k, new.get(k), x)); new[k] = x
+            joined[vs] = g.add('AbilitiesJson', A[vs[0]], {**new, 'Name': ' + '.join(A[v]['Name'] for v in vs), 'IsDefault': True})
+        return joined[vs]
     for name in CARDS:
         (uid,) = [i for i, u in U.items() if u and u.get('Name') == name]; slots = rows(t, 'ModificationsJson', UnitId=uid); ok(len(slots) == 1, (name, 'one slot', [m['UIName'] for m in slots])); slot = slots[0]['Id']
         opts = sorted(rows(t, 'OptionsJson', ModificationId=slot), key=lambda o: (o['Order'], o['Id'])); ok(not any(o['ReplaceUnitId'] for o in opts), (name, 'no swap yet'))
@@ -72,6 +83,8 @@ def apply(t, g, ok, rec, lists, go=None):
                 if o is base:
                     for x in links[tab]:
                         if x[key] not in want: g.remove(tab, x['Id'])
+                real = [v for v in want if (KINDS[tab], v) != EMPTY]
+                if tab == 'UnitAbilitiesJson' and o is not base and len(real) > 1: g.add(tab, links[tab][0], {'UnitId': r, key: one(real)}); continue
                 for v in want:
                     if o is not base: g.add(tab, src.get(v) or links[tab][0], {'UnitId': r, key: default(tab, v)})
                     else: ok(v in src and default(tab, v) == v, (name, tab, v, 'the card itself has default rows only'))
@@ -99,6 +112,8 @@ def apply(t, g, ok, rec, lists, go=None):
             ok(all(t[KINDS[tab]][x[key]]['IsDefault'] or (KINDS[tab], x[key]) == EMPTY for tab, key in LINKS.items() for x in rows(t, tab, UnitId=r)), (o['Name'], 'every row of the unit is a default'))
             for (kind, v), n in twinned.items(): ok({k for k in t[kind][v] if t[kind][n].get(k) != t[kind][v][k]} == {'Id', 'IsDefault'}, (kind, v, n, 'the twin differs in the default mark only'))
             plain = {(kind, n): v for (kind, v), n in twinned.items()}; now = {k: sorted(plain.get((KINDS[VALUES.get(k, 'UnitAbilitiesJson')], i), i) for i in now[k]) for k in now}
+            parts = {n: [v for v in vs] for vs, n in joined.items()}; now['abilities'] = sorted(v for i in now['abilities'] for v in parts.get(i, [i])); real = lambda L: sorted(v for v in L if ('AbilitiesJson', v) != EMPTY)
+            ok(sum(bool(t['AbilitiesJson'][x['AbilityId']]['IsDefault']) for x in rows(t, 'UnitAbilitiesJson', UnitId=r)) <= 1, (o['Name'], 'one default ability row at most')); w = {**w, 'abilities': real(w['abilities'])}; now['abilities'] = real(now['abilities'])
             ok(all(now[k] == w[k] for k in now), (o['Name'], 'armour, speed, optics, abilities as the loadout', now, w)); mine = [x['TurretId'] for x in rows(t, 'TurretUnitsJson', UnitId=r)]
             ok(sorted(map(sig, mine), key=repr) == sorted(map(sig, w['turrets']), key=repr) and all(T[i]['IsDefault'] for i in mine) and all(T[i]['ParentTurretId'] in (None, 0, *mine) for i in mine), (o['Name'], 'mounts as the loadout', mine, w['turrets']))
             amm = lambda u, L: sorted((x['WeaponId'], x['AmmunitionId'], x['Quantity'], x.get('Order') or 0) for x in L); ok(amm(r, rows(t, 'WeaponAmmunitionsJson', UnitId=r)) == amm(uid, [x for x in links['WeaponAmmunitionsJson'] if x['WeaponId'] in guns]) and guns == weapons(mine), (o['Name'], 'rounds as the loadout'))
@@ -107,7 +122,7 @@ def apply(t, g, ok, rec, lists, go=None):
         out[name] = {'card': uid, 'rows': {U[made[i]]['Name']: (made[i], U[made[i]]['HUDName'], U[made[i]]['Cost']) for i in new}}; twins(uid, [made[i] for i in new], lists)
     lone = [(i, u['Name']) for i, u in U.items() if u and not any(t['ArmorsJson'][r['ArmorId']]['IsDefault'] for r in rows(t, 'UnitArmorsJson', UnitId=i))]
     ok(not lone, ('units without a default armour row: the game cannot make them (UnitEcsBuilder.InitUnitHealth)', lone))
-    out['twins'] = {f'{k} {v}': n for (k, v), n in twinned.items()}
+    out['twins'] = {f'{k} {v}': n for (k, v), n in twinned.items()}; out['one ability row'] = {' + '.join(map(str, vs)): (n, t['AbilitiesJson'][n]['Name']) for vs, n in joined.items()}
     rec['osama_looks_1230'] = out
     return out
 
