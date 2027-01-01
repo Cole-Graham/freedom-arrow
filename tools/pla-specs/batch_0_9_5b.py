@@ -1848,6 +1848,7 @@ print('ROC RIFLEMEN 1230',json.dumps(osama_roc_squads_1230.riflemen(t,g,ok,rec,r
 # CM-32, CM-33, CM-34, CM-34 AACV: the ACV's armour (Osama 30 Dec 2026 03:57). See osama_cm32_armour_1230.py.
 import osama_cm32_armour_1230;print('CM-32 ARMOUR 1230',json.dumps(osama_cm32_armour_1230.apply(t,g,ok,rec,roc_hook.dev_version(V))))
 print('ROC SMAW TEAM 1230',json.dumps(osama_roc_squads_1230.smaw(t,g,ok,rec,roc_hook.dev_version(V)),ensure_ascii=False))   # no machine guns (03:51)
+import osama_kampfschwimmer_1231;print('KAMPFSCHWIMMER 1231',json.dumps(osama_kampfschwimmer_1231.apply(t,g,ok,rec,roc_hook.dev_version(V)),ensure_ascii=False))   # Panzerfaust 3 for the Enforcer (Osama 31 Dec 2026 22:39)
 # The Blue Dragon cards move to the Pacific Union (Osama 30 Dec 2026 01:37), and exact copies of the base game's units of the same type join them. After every section that changes one of those units. See pacific_union_1230.py.
 with g.scope('pacific'):
     print('PACIFIC UNION 1230: cards',json.dumps(pacific_union_1230.moves(t,g,ok,rec,roc_hook.dev_version(V)),ensure_ascii=False))
@@ -1857,6 +1858,7 @@ with g.scope('pacific'):
     print('PACIFIC UNION 1230: later',json.dumps(pacific_union_1230.vehicles(t,g,ok,rec,roc_hook.dev_version(V),_heli,pacific_union_1230.LATER),ensure_ascii=False))   # last in the block: no unit above gets another number
     print('PACIFIC UNION 1230: later squads',json.dumps(pacific_infantry_1230.squads(t,g,ok,rec,roc_hook.dev_version(V),pacific_infantry_1230.LATER),ensure_ascii=False),'| rides',pacific_infantry_1230.rides(t,g,ok,roc_hook.dev_version(V)))   # Osama 30 Dec 2026 20:53 (Virgil V565)
     import pacific_toys_1231;print('PACIFIC TOYS 1231',json.dumps(pacific_toys_1231.apply(t,g,ok,rec,roc_hook.dev_version(V),_heli),ensure_ascii=False))   # last in the block, as the lists above
+    import pacific_loads_1231;print('PACIFIC LOADS 1231',json.dumps(pacific_loads_1231.apply(t,g,ok,rec,roc_hook.dev_version(V)),ensure_ascii=False))
     _old=squad_reload['squads'];squad_reload=unit_standards.check(t,ok,rec);_pu={str(v['unit']) for v in (rec.get('pacific_infantry_1230') or {}).values()}
     ok(all(squad_reload['squads'].get(k)==v for k,v in _old.items()) and all(k.split(':')[-1] in _pu or k.split(':')[0] in _pu for k in set(squad_reload['squads'])-set(_old)),('only the new squads get a reload row',sorted(set(squad_reload['squads'])-set(_old))))
 print('PF-98 LABELS 1229: at the end',json.dumps(osama_pf98_labels_1229.verify(t,ok,rec),ensure_ascii=False))
