@@ -25,3 +25,16 @@ Code: `mod/source/runtime-qa/SupportSlots.cs`, `mod/source/runtime-qa/DeckPrevie
   copied boxes sat on the last box. FA now lays out all six tabs on one grid of as many columns as the longest tab (9), in the width the
   7 boxes used: same step and box shape, scaled evenly from the first box's left edge. `FREEDOM_ARROW_DECK_PREVIEW` logs columns, box
   width, step and scale.
+
+## A card in another row than its own (1 Jan 2027)
+
+**Short answer:** a saved deck keeps a card in the row it had when the deck was made. If we move a unit to another row later, the editor showed the default loadout and price for that card; the deck list was right. Fixed in `DeckWrongRow.cs`, not seen in the game yet.
+
+- Units that moved from RECON to AIR: GJ-11 (1 Dec 2026) and S-70 Okhotnik. 12 of 959 player decks of 29 to 31 Dec have one of them in RECON (9 S-70, 3 GJ-11).
+- Editor: `Deck.InitializeUnitAvailabilities` (0x79E6D0, build 27569374) looks for the card only in the row of its `CategoryType`, else default loadout. `Deck.InitializeCategoryPoints` adds these prices. A loadout change books the difference to the loadout in the deck (`ChangeUnitOptions`).
+- List and preview: `Deck.GetTotalPoints`, base price + option prices in the deck file. Lobby and save: `DeckService.ValidateDeck`, base price + today's prices of the options in the deck; a row may go 10 % over, the total may not.
+- The card stays in the old row and counts for the points of that row. To change `CategoryType` of a unit again means the same for old decks.
+
+## Document change log
+
+- 2027-01-01 14:24 PST (America/Los_Angeles) — A card in another row than its own: cause of the wrong points in the editor, fix (Lateralus).

@@ -324,6 +324,8 @@ public class Runtime : MelonMod
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_MUSIC_ON_LAUNCH_FAILED: not installed; the Music slider keeps the player's value. "+e.Message); }
         try { DeckReorder.Install(HarmonyInstance); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_DECK_REORDER_FAILED: not installed; deck units keep their order. "+e.Message); }
+        try { DeckWrongRow.Install(HarmonyInstance); }
+        catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_DECK_ROW: not installed; the deck editor can show a wrong price for a card in an old row. "+e.Message); }
         try { DeckCodes.Install(HarmonyInstance); }   // Osama 26 Nov 2026: Wargame-style deck codes (DeckCodes.cs)
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_DECK_CODES_FAILED: not installed; decks are unchanged. " + e.Message); }
         try { DeckCodeLog.Install(HarmonyInstance); }   // Osama 2 Dec 2026: every player's deck code in the game log (DeckCodeLog.cs)
