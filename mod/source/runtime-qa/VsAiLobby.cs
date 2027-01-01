@@ -233,7 +233,7 @@ static class VsAiLobby
     static void Slots()
     {
         float now=Time.unscaledTime;if(now<nextSlots)return;nextSlots=now+0.2f;
-        var l=Lobby();if(l==null||!l.IsHost)return;
+        var l=Lobby();if(l==null||!l.IsHost){BotDecks.HideAll();return;}
         try{Record(l);}catch(Exception e){Err("record",e);}
         if(DeepSeekLobby.Here)return;   // its slots are its own (DeepSeekLobby.Seats)
         try{GptBots(l,now);}catch(Exception e){Err("chatgpt bots",e);}

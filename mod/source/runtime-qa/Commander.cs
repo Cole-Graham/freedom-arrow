@@ -232,6 +232,18 @@ internal static partial class Commander
     }
     static GameDb gameDb;
     static void PlanFor(Bot b) => b.Plan = new AiBuy(b.Cards, rng) { Plus = b.Group.Plus, Bot = b.Uid, Limit = id => LimitOf(b, id) };
+    // for the deck list on the bot cards of the lobby (BotDecks.cs): why no bot can play this deck, null: it can. The same reading as below
+    static GameDb lobbyDb;
+    internal static string BotDeckProblem(string code)
+    {
+        try
+        {
+            if (lobbyDb == null) { GameServices.TryGetService<DataBaseService>(out var db, false); if (db == null) return null; lobbyDb = new GameDb(db); }
+            return PlayableDeck(lobbyDb, DeckCodes.Decode(code), out _).Any(c => c.U.Infantry || c.U.Vehicle) ? null : FaUi.T("no ground unit a bot can play", "没有AI可用的地面单位");
+        }
+        catch (Exception e) { return e.Message; }
+    }
+    static List<AiCard> PlayableDeck(GameDb db, DeckCodes.Decoded d, out string said) => AiDeck.FromDeck(db, d.Cards.Select(k => new AiDeck.DeckCard { Unit = k.Unit, Ride = k.Transport, Opts = k.Mods, RideOpts = k.TransportMods }), new List<int> { d.Spec1, d.Spec2 }, out said);
     static void BuildDeck(DataBaseService db, Bot b, string chosen)
     {
         gameDb ??= new GameDb(db); var names = new Dictionary<int, string>();
@@ -240,7 +252,7 @@ internal static partial class Commander
         if (chosen != null)
             try
             {
-                var d = DeckCodes.Decode(chosen); var cs = AiDeck.FromDeck(gameDb, d.Cards.Select(k => new AiDeck.DeckCard { Unit = k.Unit, Ride = k.Transport, Opts = k.Mods, RideOpts = k.TransportMods }), new List<int> { d.Spec1, d.Spec2 }, out string said);
+                var d = DeckCodes.Decode(chosen); var cs = PlayableDeck(gameDb, d, out string said);
                 if (!cs.Any(c => c.U.Infantry || c.U.Vehicle)) throw new InvalidOperationException("no ground unit in it a bot can play");
                 b.Country = d.Country; b.Specs = new[] { d.Spec1, d.Spec2 }; b.Deck = "chosen by the host"; b.Cards.AddRange(cs); PlanFor(b);
                 Log($"bot {b.Uid}: deck chosen by the host, country {d.Country}, specs {d.Spec1}+{d.Spec2}: {said}"); return;
