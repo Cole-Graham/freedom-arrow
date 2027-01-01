@@ -35,7 +35,7 @@ WEAPONS = {
 }
 # weapons that are there already: key: (HUDName, [rounds by HUDName or None = the ones it is carried with], quantity). By name, because the European rows have no fixed number
 REUSE = {'PZF3': ('Panzerfaust 3-IT', 6), 'LAW': ('M72A10 LAW', 1), 'METISM': ('Metis-M', 6), 'MINIMI': (739, 51, 400), 'GLX': ('GLX160', 48), 'CG3': (36, 2000129, 6), 'CG4': ('Carl Gustaf M4', 6), 'M2': ('M2 Browning', 400),
-         'HK': ('HK 416A5', 240), 'PARA': ('Minimi Para', 400), 'FLASH': ('Flashbang', 1), 'SCARH': (71, 376, 160), 'MK13': (116, 529, 48), 'MK20': (532, 391, 100), 'PIKE': (2014236, 2014237, 8), 'M202': (698, 550, 12)}
+         'HK': ('HK 416A5', 240), 'PARA': ('Minimi Para', 400), 'FLASH': ('Flashbang', 1), 'SCARH': (71, 376, 160), 'MK13': (116, 529, 48), 'MK20': (532, 391, 100), 'PIKE': (2014236, 2014237, 8), 'M202': (698, 550, 12), 'TOW2A': (205, 5, 6)}
 LINE, SHOCK, ELITE = 6, 8, 10
 WALK, DROP, SWIM, RUN = 11, 190, 191, 'Infantry 24kmh Bersaglieri'   # movement rows: on foot, + airdrop, + amphibious; the Bersaglieri's by its name
 GRENADE, SMOKE4, HEAVY, AIRDEF, SCOUT = 11, 81, 2000208, 90, 28   # abilities of the base game's squads of the same kind
@@ -89,13 +89,14 @@ LATER = {
 LATEST = {
     'KR Marine Bigung': ('ROKMC Bigung Team', MARINES, 408, 60, 4, SHOCK, 2, SCOUT, SWIM, ARMY, [(3, 'K2C1', None), (1, 'BIGUNG', None)], {}),
     'KR Marine Flame': ('ROKMC Flame Team', MARINES, 63, 50, 3, SHOCK, 2, SMOKE4, SWIM, ARMY, [(3, 'K2C1', None), (1, 'K2C1', 'M202')], {}),
+    'KR TOW-2A': ('TOW-2A Team (ROK)', ARMORED, 414, 55, 4, LINE, 2, HEAVY, WALK, ARMY, [(3, 'K2', None), (1, 'TOW2A', None)], {}),   # Virgil V869: the spec had no guided missile on foot left
     'KR Marine Exo': ('ROKMC Exoskeleton Team', MARINES, 148, 60, 3, SHOCK, 2, HEAVY, RUN, ARMY, [(2, 'K2C1', None), (1, 'K6', None), (1, 'K4AB', None)], {}),
 }
 CARD = {MARINES: 'MARINES', ARMORED: 'ARMORED', MECH: 'MECH', SOG: 'SOG'}   # placeholder picture: the prefix FA_EU_INF_ is the one CardIcons.cs loads by itself
-KEY = {'AW50': 1, 'BIGUNG': 1, 'PIKE': 1, 'M202': 1, 'K4AB': 1, 'STK40B': 1, 'SLAP': 1, 'GM94': 2, 'DP64': 2, 'MGL': 2, 'ABMS': 2, 'BUNKER': 2, 'SNT68': 3, 'K16S': 2, 'STSR23': 2, 'A516L': 3, 'A520SS': 2, 'SHARP': 2, 'HECATE': 1, 'HK417': 2, 'MATADORAS': 3, 'SPIKELR': 1, 'IGLA': 1, 'STK40': 1, 'CIS50': 1, 'M107': 1, 'SPIKESR': 2, 'MATADOR': 3, 'ULTIMAX': 2, 'IAR6940': 3, 'FNMAG': 2, 'M110': 2, 'PZF3': 1, 'CG3': 1, 'CG4': 1, 'RAYBOLT': 1, 'LMAT': 1, 'METISM': 1, 'SHINGUNG': 1, 'T91': 1, 'LAW': 2, 'K15': 2, 'K3': 2, 'MK3': 2, 'MINIMI': 2, 'PARA': 2, 'K6': 1, 'K4': 1, 'M2': 1, 'K14': 1, 'M24': 1, 'MK20': 2, 'K16': 2, 'CHUMAT': 1, 'PM9': 3, 'K11': 2, 'K11GL': 1, 'T96': 1, 'G28E2': 2, 'T06': 3}   # who falls late, as in eurocorp_infantry_1224.KEY
-CREWED = ('K4', 'K6', 'M2', 'T96', 'STK40', 'CIS50', 'K4AB', 'STK40B', 'SLAP'); CARRIER = ('RAYBOLT', 'LMAT', 'METISM', 'CHUMAT', 'SPIKELR', 'M202')   # bodies
+KEY = {'AW50': 1, 'TOW2A': 1, 'BIGUNG': 1, 'PIKE': 1, 'M202': 1, 'K4AB': 1, 'STK40B': 1, 'SLAP': 1, 'GM94': 2, 'DP64': 2, 'MGL': 2, 'ABMS': 2, 'BUNKER': 2, 'SNT68': 3, 'K16S': 2, 'STSR23': 2, 'A516L': 3, 'A520SS': 2, 'SHARP': 2, 'HECATE': 1, 'HK417': 2, 'MATADORAS': 3, 'SPIKELR': 1, 'IGLA': 1, 'STK40': 1, 'CIS50': 1, 'M107': 1, 'SPIKESR': 2, 'MATADOR': 3, 'ULTIMAX': 2, 'IAR6940': 3, 'FNMAG': 2, 'M110': 2, 'PZF3': 1, 'CG3': 1, 'CG4': 1, 'RAYBOLT': 1, 'LMAT': 1, 'METISM': 1, 'SHINGUNG': 1, 'T91': 1, 'LAW': 2, 'K15': 2, 'K3': 2, 'MK3': 2, 'MINIMI': 2, 'PARA': 2, 'K6': 1, 'K4': 1, 'M2': 1, 'K14': 1, 'M24': 1, 'MK20': 2, 'K16': 2, 'CHUMAT': 1, 'PM9': 3, 'K11': 2, 'K11GL': 1, 'T96': 1, 'G28E2': 2, 'T06': 3}   # who falls late, as in eurocorp_infantry_1224.KEY
+CREWED = ('K4', 'K6', 'M2', 'T96', 'STK40', 'CIS50', 'K4AB', 'STK40B', 'SLAP'); CREWS = {'BIGUNG': 'US_Delta_Heavy', 'TOW2A': 'US_Army_TOW'}; CARRIER = ('RAYBOLT', 'LMAT', 'METISM', 'CHUMAT', 'SPIKELR', 'M202')   # bodies
 OPTICS = {AIRDEF: 41, SCOUT: 3}
-RIDES = {MARINES: ('KR KAAV7A1', 'KR UH-60P', 'KR CH-47D', 'TEST KR AS21 Redback'), ARMORED: ('K200 KIFV', 'K21 KNIFV', 'KR BMP-3'), MECH: ('Type 89 FV', 'JP HMV', 'JP Type 73'), SOG: ('JP AAV7A1', 'JP V-22B', 'JP UH-60J', 'JP CH-47JA')}
+RIDES = {MARINES: ('KR KAAV7A1', 'KR UH-60P', 'KR CH-47D', 'TEST KR AS21 Redback'), ARMORED: ('K200 KIFV', 'K21 KNIFV', 'KR BMP-3'), MECH: ('Type 89 FV', 'JP HMV', 'JP Type 73'), SOG: ('JP AAV7A1', 'JP V-22B', 'JP UH-60J', 'JP CH-47JA', 'JP UH-2')}
 
 
 RIDES_OF = {}   # a squad with rides of its own
@@ -136,7 +137,7 @@ def squads(t, g, ok, rec, dev, which=None, WEAPONS=WEAPONS, REUSE=REUSE):
             for _ in range(k):
                 for w in (main, second):
                     if w: carry[w] += 1
-                g.add('SquadMembersJson', member, {'UnitId': u, 'ModelFileName': CREW if main in CREWED else 'US_Delta_Heavy' if main == 'BIGUNG' else WEAPONTEAM if second in CARRIER else body, 'PrimaryWeaponId': wid[main], 'SpecialWeaponId': wid[second] if second else 0, 'DeathPriority': min(KEY.get(main, 4), KEY.get(second, 4))})
+                g.add('SquadMembersJson', member, {'UnitId': u, 'ModelFileName': CREW if main in CREWED else CREWS[main] if main in CREWS else WEAPONTEAM if second in CARRIER else body, 'PrimaryWeaponId': wid[main], 'SpecialWeaponId': wid[second] if second else 0, 'DeathPriority': min(KEY.get(main, 4), KEY.get(second, 4))})
         for i, w in enumerate(carry):
             g.add('SquadWeaponsJson', sw, {'UnitId': u, 'WeaponId': wid[w], 'Order': i})
             for j, x in enumerate(rnd[w]): g.add('WeaponAmmunitionsJson', wa, {'UnitId': u, 'WeaponId': wid[w], 'AmmunitionId': x, 'Order': j, 'Quantity': other.get(w, qty[w])})

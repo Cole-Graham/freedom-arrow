@@ -78,6 +78,11 @@ KEEP = {   # unit: {slot: options}; a slot that is not named keeps all of its op
     'JP M270': {'Custom_Slot_Ammunition': ('Custom_Option_HE_warheads',)},
     'JP AH-64D': {f'Custom_Slot_{b}_pylons': ('Custom_Option_8xHellfire_FF', H2) for b in ('Inner', 'Outer')},
     'JP V-22B': {'Custom_Slot_Weapon_package': ('Custom_Option_Unarmed',)},
+    'KR KF-5E': {'Custom_Slot_Weapon_package': ('Light CAP (AIM-9)', 'CAS (70 mm rocket)', 'Light strike (Mk82 Snakeye)')},
+    'KR KF-16U': {'Custom_Slot_Middle_pylons': ('4x GBU-54 LJDAM 500lb', '2x GBU-56 LJDAM 2000lb', '2x AIM-120 AMRAAM', '2x AIM-9 Sidewinder'), 'Custom_Slot_Inner_pylons': ('Custom_Option_2xFuel', '4x GBU-54 LJDAM 500lb', '2x GBU-56 LJDAM 2000lb', 'Custom_Option_Empty')},
+    'KR 500MD': {f'Custom_Slot_{b}_pylon': ('Custom_Option_7xHydra',) for b in ('Portside', 'Starboard')},   # no TOW in any row for this mount
+    'JP SeaGuardian': {'Custom_Slot_Inner_pylons': ('Custom_Option_Empty',), 'Custom_Slot_ECM': ('Custom_Option_Default',)},   # unarmed
+    'JP UH-2': {'Custom_Slot_Door_guns': ('Custom_Option_2xM240',), 'Custom_Slot_Rear_Pylons': ('Custom_Option_Empty',)},
 }
 VEHICLES = {   # internal name: (card name, the unit it copies, spec, cards)
     'KR KAAV7A1': ('KAAV7A1', 'AAVP-7A1', MARINES, 6), 'KR K55A1 Marines': ('K55A1 (ROKMC)', 'M109A6 Paladin', MARINES, 2), 'KR UH-60P': ('UH-60P Black Hawk', 'UH-60M Blackhawk', MARINES, 6),
@@ -97,6 +102,10 @@ LATER = {   # added after dev builds had the units above and the squads: a call 
 MORE = {   # from 1 Jan 2027 on, in a number block of its own (pacific2): the 'pacific' block ends with cards that still wait for a model
     'KR Robot Dog': ('Armed Robot Dog (ROK)', 'TEST CN Robot Wolf', MARINES, 4),   # Korea's trial of August 2024; the rows of Singapore's Jaeger 6 (Virgil V860 B 8, V864)
     'KR K1A2': ('K1A2', 'K1A1', MARINES, 2),   # Osama 1 Jan 2027 02:2x: "So there's K1E1 for Korea armored, their marines get K1A1 and K1A2" (Virgil V870): the A2 differs in electronics, not in gun or armour
+    # Units of other countries that Korea and Japan have bought or built: Osama 1 Jan 2027 02:2x "we can fill in some US equipment for the japanese specs surely?", "I feel like korea and japan need some fleshing out, some units from other factions (that they import equipment
+    # from) should help round them out" (Virgil V865 B, V869). Every number is the original's, loadouts the country does not have are left out (KEEP). "no f-22 for japan" (02:35)
+    'KR RQ-4B': ('RQ-4B Global Hawk (ROKAF)', 'RQ-4 Global Hawk', MARINES, 2), 'KR KF-5E': ('KF-5E Tiger II', 'ROC F-5F', MARINES, 4), 'KR KF-16U': ('KF-16U', 'F-16V Viper', ARMORED, 2), 'KR 500MD': ('500MD Defender', 'AH-6 Killer Egg', ARMORED, 4),
+    'JP RQ-4B': ('RQ-4B Global Hawk (JASDF)', 'RQ-4 Global Hawk', SOG, 2), 'JP SeaGuardian': ('MQ-9B SeaGuardian (JMSDF)', 'ROC MQ-9B', SOG, 4), 'JP UH-2': ('UH-2 (JGSDF)', 'UH-1Y Venom', SOG, 4),
     'JP Type 73': ('Type 73 Truck', 'LMTV', MECH, 6),   # without helicopters no ride of the 2nd Division has a seat for each of the eight men of the Chu-MAT team; on the LMTV, its closest relative in the game
 }
 MAIN = VEHICLES
@@ -105,12 +114,18 @@ TURRETS, ABILITIES = [f'Turret{i}Id' for i in range(21)], [f'Ability{i}Id' for i
 
 
 def k1(t, g, ok, dev):
-    """K1 and K1A1 from the hidden units to Korea (V870). None of the three has a model of its own yet: the card text says so"""
+    """K1 and K1A1 from the hidden units to Korea (V870). None of the three has a model of its own yet: until one is bought they show the M1A1 HC, hull and turret (the turret rows' names are what ties them to a model), and the card text says so (V872)"""
     if not (dev or PUBLIC): return 'not in this build'
-    U = t['Units']; by = {u['Name']: i for i, u in U.items() if u}; out = {}
+    U, T = t['Units'], t['TurretsJson']; by = {u['Name']: i for i, u in U.items() if u}; out = {}; body = {k: U[by['M1A1 HC']][k] for k in ('ModelFileName', 'PortraitFileName', 'ThumbnailFileName', 'AudioPreset', 'Length', 'Width', 'Height')}
+    TURRET = {'MainTurret M1A2SEP2': 'MainTurret M1A1HC', 'CupolaTurret M1A2SEP2 M2': 'CupolaTurret M1A1HC HMG', 'CupolaTurret M1A2SEP2 M240': 'CupolaTurret M1A1HC MMG'}; ok(all(any(r and r['Name'] == n for r in T.values()) for n in TURRET.values()), 'the turret rows of the M1A1 HC')
     for name, hud, spec, cards in (('K1', 'K1E1', ARMORED, 4), ('K1A1', 'K1A1', MARINES, 3), ('KR K1A2', 'K1A2', MARINES, 2)):
         u = by[name]; (c,) = [r for r in t['SpecializationAvailabilitiesJson'].values() if r and r['UnitId'] == u]; ok(c['MaxAvailabilityXp0'] == cards and c['SpecializationId'] in (27, spec), (name, 'hidden until now', c)); out[hud] = U[u]['Cost']
-        g.put('SpecializationAvailabilitiesJson', c['Id'], {'SpecializationId': spec}); g.put('Units', u, {'HUDName': hud, 'CountryId': COUNTRY, 'DisplayInArmory': True, 'Description': 'Placeholder model: M1A2 SEP v2 TUA. Stats and price are a first proposal.'})
+        g.put('SpecializationAvailabilitiesJson', c['Id'], {'SpecializationId': spec}); g.put('Units', u, {'HUDName': hud, 'CountryId': COUNTRY, 'DisplayInArmory': True, **body, 'Description': 'Placeholder model: M1A1 HC. Stats and price are a first proposal.'})
+        links = [r for r in t['TurretUnitsJson'].values() if r and r['UnitId'] == u]; new = {}; ok([T[r['TurretId']]['Name'] for r in links] == list(TURRET), (name, 'one turret, two roof guns', links))
+        for r in links:
+            old = r['TurretId']; new[old] = g.add('TurretsJson', T[old], {'Name': TURRET[T[old]['Name']], 'ParentTurretId': new.get(T[old]['ParentTurretId'])})
+            for w in [w for w in t['TurretWeaponsJson'].values() if w and w['TurretId'] == old]: g.add('TurretWeaponsJson', w, {'TurretId': new[old]})
+            g.put('TurretUnitsJson', r['Id'], {'TurretId': new[old]})
     return out
 
 
@@ -122,7 +137,7 @@ def vehicles(t, g, ok, rec, dev, heli, VEHICLES=VEHICLES):
     U = t['Units']; rows = lambda tab, **kw: sorted([r for r in t[tab].values() if r and all(r.get(k) == v for k, v in kw.items())], key=lambda r: r['Id'])
     ids = {}; [ids.setdefault((u.get('Name') or '').strip(), []).append(i) for i, u in U.items() if u]
     huds = {(u.get('HUDName') or '').strip() for i, u in U.items() if u}; card0 = rows('SpecializationAvailabilitiesJson', SpecializationId=MARINES)[0]; out = {}
-    ok((VEHICLES is not MAIN or set(KEEP) <= set(VEHICLES)) and not set(VEHICLES) - DEV_ONLY, ('on dev-only-units.json', sorted(set(VEHICLES) - DEV_ONLY)))
+    ok((VEHICLES is not MAIN or set(KEEP) <= set(VEHICLES) | set(MORE)) and not set(VEHICLES) - DEV_ONLY, ('on dev-only-units.json', sorted(set(VEHICLES) - DEV_ONLY)))
     for name, (hud, source, spec, cards) in VEHICLES.items():
         ok(len(ids.get(source, ())) == 1 and name not in ids and hud not in huds, (name, hud, 'one source, new names', ids.get(source))); p, = ids[source]; huds.add(hud); rec.setdefault('copied_from', {})[name] = source   # model_line_check.py
         u = g.add('Units', {**U[p], 'Name': name, 'HUDName': hud, 'CountryId': COUNTRY, 'DisplayInArmory': True, 'Description': None, 'OriginalName': None, 'OriginalCost': 0, 'ContentMembership': -1})
