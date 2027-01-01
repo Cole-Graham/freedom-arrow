@@ -12,6 +12,17 @@ internal static class PurseCheck
         Value = new() { [AiRole.Armor] = 700f, [AiRole.Inf] = 600f, [AiRole.AT] = 400f, [AiRole.Ifv] = 300f } };
     static AiBuy New(List<AiCard> d, int seed = 1) => new(d.ToList(), new Random(seed)) { Plus = true, Free = true };
     static AiBuy.Request Ask(string name, float t, int n = 1) => new() { Name = name, Count = n, At = t };
+    // P10, his_save_for (Virgil V839, d6): a tank first on his list and two squads behind it, said again every 15 s. When does the tank come, what else came before it, what of the staff's money went into it, and is the plane purse left alone
+    static (float at, int others, float help, bool leak) First(List<AiCard> deck, AiCard tank, List<AiCard> squads, float perMinute, float number)
+    {
+        Tune.HisSaveFor.Value = number; var b = New(deck); b.Decide(In(0f, 400f, 0f)); float money = 0f; int others = 0; bool leak = false;
+        for (float t = 403f; t < 1000f; t += 3f)
+        {
+            money += perMinute / 20f; if ((int)(t - 403f) % 15 == 0) b.Ask(squads.Prepend(tank).Select(c => Ask(c.U.Name.Trim(), t)), t); float purse = b.PlaneFund; var q = b.Decide(In(money, t, 0f)); if (q == null) continue; money -= q.Cost; if (q.Card.R != AiRole.Air && b.PlaneFund + 0.6f < purse) leak = true;
+            if (q.Req == null) continue; if (q.Card.U.Id == tank.U.Id) return (t - 403f, others, b.PaidHelp, leak); others++;
+        }
+        return (999f, others, b.PaidHelp, leak);
+    }
     internal static int Run(List<(int id, int country, string name)> specs, Func<int, int, List<AiCard>> build, bool v)
     {
         verbose = v; passed = failed = 0; var shares = new List<float>(); int decks = 0, most = 0; var flights = new List<float>();
@@ -61,6 +72,17 @@ internal static class PurseCheck
                 }
                 string sp = b.SeadPlanes()[0].name; b = New(deck); b.Decide(In(0f, 400f, 0f)); b.Ask(new[] { Ask(sp, 401f, 3) }, 401f); q = b.Decide(In(2500f, 403f, 0f)); Check("P8 three SEAD planes he asks for start together", q?.Got == 3 && q.Extra.Count == 2 && b.Requests.Count == 0, $"{d}: {q?.Got} x {q?.Card.U.Name}");
             }
+        }
+        Tune.Reset(); foreach (float income in new[] { 400f, 200f })
+        {
+            var was = new List<(float at, int others, float help, bool leak)>(); var now = new List<(float at, int others, float help, bool leak)>();
+            foreach (var s in specs)
+            {
+                var deck = build(s.id, s.country); var tank = deck.Where(c => c.R == AiRole.Armor && c.Cost is >= 180 and <= 450).OrderByDescending(c => c.Cost).FirstOrDefault(); var squads = deck.Where(c => c.R == AiRole.Inf && c.Cost is > 60 and < 250).OrderByDescending(c => c.Cost).Take(2).ToList(); if (tank == null || squads.Count < 2) continue;
+                var a = First(deck, tank, squads, income, 0f); var c = First(deck, tank, squads, income, 120f); was.Add(a); now.Add(c); Check("P10 his first thing is never later than before", c.at <= a.at, $"spec {s.id} {s.name}, {income:0} a minute: {tank.U.Name.Trim()} {tank.Cost}: {a.at:0} s before, {c.at:0} now"); Check("P10 not a point from the plane purse", !c.leak, $"spec {s.id} {s.name}"); Check("P10 0: no help", a.help == 0f, $"spec {s.id}: {a.help}");
+            }
+            string L(List<(float at, int others, float help, bool leak)> l) { var o = l.Select(x => x.at).OrderBy(x => x).ToList(); return $"tank after {o[o.Count / 2]:0} s (median), not in 10 min {l.Count(x => x.at > 900f)} of {l.Count}, other things of his before it {l.Average(x => x.others):0.0}, the staff's part {l.Average(x => x.help):0}"; }
+            if (was.Count > 0) Console.WriteLine($"his_save_for at {income:0} a minute: 0: {L(was)}\n      120: {L(now)}");
         }
         Tune.Reset(); Console.WriteLine($"purse-test: {passed} of {passed + failed} passed, {decks} decks; money for planes against a quarter of the income: least {shares.DefaultIfEmpty(0f).Min():0.00}, median {shares.OrderBy(x => x).ElementAtOrDefault(shares.Count / 2):0.00}, most {shares.DefaultIfEmpty(0f).Max():0.00} (refunds are spent again); longest deck text {most}; a flight of SEAD planes from the income alone after {flights.DefaultIfEmpty(0f).Min():0.0} to {flights.DefaultIfEmpty(0f).Max():0.0} min"); return failed > 0 ? 1 : 0;
     }

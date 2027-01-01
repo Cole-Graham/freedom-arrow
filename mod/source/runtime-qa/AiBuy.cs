@@ -455,12 +455,17 @@ internal sealed class AiBuy
         return null;
     }
     // what the general buys from his fund now, or null. He saves 45 s for one thing, then something on his list the fund covers comes first
+    // his_save_for (Virgil V839, d6; Osama 31 Dec 2026, his match at Bravo): the first thing on his list is saved for so long instead, and from 45 s on the staff's free money helps, less what a unit it must have costs; never the plane purse. A tank of 370 stood
+    // behind squads of 150 to 220 and the squads won every time: of 556 tanks on a list for ten answers in a row 227 were not bought. He is told what is missing ("requests"), every 30 s. 0: as before
+    float HisSaves => AiRules.HisFirstSaved.On(Plus) ? Tune.HisSaveFor.For(Bot) : 0f; float savingTold = -999f; internal float PaidHelp;
+    float Help(In i) => HisSaves > 0f && wish?.Req != null && i.Age - wishSince >= SaveFor ? Math.Max(0f, i.Money - (next?.Must == true ? next.Cost : 0f)) : 0f;
     Buy Wish(In i)
     {
         if (wish != null && (!Allowed(wish.Card, i, Meant(wish.Req)) || (wish.Req != null ? !Requests.Contains(wish.Req) : Requests.Count > 0 || Lean.Count == 0))) wish = null;
         if (wish == null) { wish = Choose(i, float.MaxValue, his: true); wishSince = i.Age; }
-        if (wish != null && wish.Cost > WishFund && i.Age - wishSince > SaveFor && Choose(i, WishFund, his: true) is { } other) wish = other;
-        if (wish == null || wish.Cost > WishFund) return null; var b = wish; wish = null; return b;
+        if (wish != null && wish.Cost > WishFund && i.Age - wishSince > Math.Max(SaveFor, HisSaves) && Choose(i, WishFund, his: true) is { } other) wish = other;
+        if (HisSaves > 0f && wish?.Req != null && wish.Cost > WishFund + Help(i) && i.Age - wishSince >= 15f && i.Age - savingTold >= 30f) { savingTold = i.Age; Answers.Add((i.Age, $"{wish.Card.U.Name.Trim()} ({wish.Cost}): first on your list, saved for since {i.Age - wishSince:0} s, {wish.Cost - WishFund:0} short")); }
+        if (wish == null || wish.Cost > WishFund + Help(i)) return null; var b = wish; wish = null; return b;
     }
     Buy Planes(In i, float max)
     {
@@ -752,7 +757,7 @@ internal sealed class AiBuy
             static bool Sam(Buy b) => b != null && (b.Card.LrSam || b.Why.StartsWith("escort")); if (!Sam(next) && Choose(i, float.MaxValue, sam: true) is { } due) { due.Must = true; next = due; nextSince = i.Age; }
             if (Sam(next)) { float lent = Math.Clamp(next.Cost - i.Money, 0f, WishFund * (1f - His)); if (i.Money + lent >= next.Cost) { WishFund -= lent; i.Money += lent; } }
             else if (Wish(i) is { } h) return Wished(h);
-            Buy Wished(Buy h) { WishFund -= h.Cost; PaidFund += h.Cost; if (h.Req == null) PaidGeneral += h.Cost; Got(i, h); hadMoney = i.Money + PlaneFund + WishFund; Bought(i, h); return h; }
+            Buy Wished(Buy h) { float own = Math.Min(WishFund, h.Cost), help = h.Cost - own; WishFund -= own; i.Money -= help; PaidHelp += help; PaidFund += own; if (h.Req == null) PaidGeneral += h.Cost; Got(i, h); hadMoney = i.Money + PlaneFund + WishFund; Bought(i, h); return h; }
         }
         if (next == null) { next = Choose(i, float.MaxValue); nextSince = i.Age; }
         // rule 7: not longer than 45 s for one unit, then the best buy the money covers (a bomber's cover stays due: coverFor)
