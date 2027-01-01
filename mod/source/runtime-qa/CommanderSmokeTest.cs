@@ -17,6 +17,13 @@ internal static partial class Commander
 {
     const float TestEach = 52f; static readonly float[] testFar = { 250f, 500f, 750f, 1000f }; static readonly string[] testHow = { "3 on a point", "wall of 160 m", "wall of 320 m", "1 shell" };
     sealed class SmokeLane { public readonly List<int> Guns = new(); public int Gun, Had, Last, Cut; public string Name = ""; public Vector3 At, From, To; public bool Ordered; public float FirstShot = -1f, LastShot = -1f; public readonly List<(IntPtr id, Vector3 at, float born, float full, float gone, float off, float radius)> Clouds = new(); }
+    // who sees whom through the cloud (Virgil V802 1): an enemy vehicle stands on the 1,000 m target of the first lane, ours in a row towards it. From what distances he is seen, and sees them, before the cloud and while it is full
+    static readonly List<int> eyesOn = new(); static int testFoe; static readonly SortedSet<int> seeBefore = new(), seeIn = new(), seenBefore = new(), seenIn = new();
+    static bool SeesIt(int who, int whom) { try { var set = NativeEcs.Read<Il2CppBrokenArrow.Client.Ecs.FogOfWar.Components.FogOfWarComponent>(entByUid[whom]).VisibleTo; return set != null && set.Contains(entByUid[who]); } catch { return false; } }
+    static void Look(SmokeLane x, bool full, float since)
+    {
+        if (testFoe == 0 || Flat(PosOf(testFoe), x.At) > 30f) return; foreach (int o in eyesOn) { int m = (int)(2f * Flat(PosOf(o), PosOf(testFoe)) / 10f) * 10; if (SeesIt(o, testFoe)) { if (full) seeIn.Add(m); else if (since < 2f) seeBefore.Add(m); } if (SeesIt(testFoe, o)) { if (full) seenIn.Add(m); else if (since < 2f) seenBefore.Add(m); } }
+    }
     static IntPtr testScene; static float testNext, testBegan = -1f, testAt; static int testJob = -1; static bool testOff; static Bot testBot; static readonly List<SmokeLane> lanes = new();
     static void TestLog(string s) => MelonLoader.MelonLogger.Msg("FA_SMOKE_TEST " + s);
     internal static void SmokeTestTick()
@@ -40,6 +47,7 @@ internal static partial class Commander
         {
             var q = new CountUnitsData { WithPlayerUID = testBot.Uid, WithGroup = "", CategoryFilter = UnitCategoryType.None, UnitTypeFilter = UnitType.None, IncludeCargo = true, IncludeHidden = true }; var l = new List<int>(); var r = bus.Gameplay.CountUnits.Invoke(ref q); if (r != null) foreach (var x in r) l.Add(x);
             foreach (var g in l.Where(u => PosOf(u) != Vector3.zero && SmokeRounds(bus, u) > 0).GroupBy(TestName).OrderBy(g => g.Average(u => PosOf(u).z))) { var x = new SmokeLane { Name = g.Key }; x.Guns.AddRange(g); lanes.Add(x); }
+            eyesOn.Clear(); eyesOn.AddRange(l.Where(u => PosOf(u) != Vector3.zero && !lanes.Any(x => x.Guns.Contains(u)))); testFoe = lanes.Count == 0 ? 0 : entByUid.Keys.Where(u => !l.Contains(u) && Flat(PosOf(u), PosOf(lanes[0].Guns[0]) - new Vector3(500f, 0f, 0f)) < 40f).FirstOrDefault(); if (testFoe == 0) TestLog("no enemy on the 1,000 m target: who sees whom is not measured");
             TestLog($"{l.Count} units, {lanes.Count} with smoke shells: {string.Join(", ", lanes.Select(x => $"{x.Guns.Count} {x.Name} at z {PosOf(x.Guns[0]).z:0} with {string.Join("+", x.Guns.Select(u => SmokeRounds(bus, u)))}"))}"); if (lanes.Count == 0) { testJob = 999; return; }
         }
         testAt = now; float far = testFar[testJob / testHow.Length]; string how = testHow[testJob % testHow.Length];
@@ -59,6 +67,7 @@ internal static partial class Commander
             int left = SmokeRounds(bus, x.Gun); if (left < x.Last) { x.Last = left; x.LastShot = now - testAt; if (x.FirstShot < 0f) x.FirstShot = x.LastShot; if (x.Cut > 0 && x.Had - left >= x.Cut) { if (OrderOf(x.Gun).Contains("Fire")) ClearOrders(x.Gun); x.Cut = 0; } }
         }
         GameServices.TryGetService<SmokeHelper>(out var help, false); var all = help?._allMapSmokes; if (all == null) { if (now - testAt < 0.5f) TestLog("the game's list of clouds is not readable"); return; }
+        if (lanes.Count > 0) { var f = lanes[0].Clouds; Look(lanes[0], f.Any(c => c.full > 0f && c.gone < 0f && now - testAt > c.full + 2f && now - testAt < c.born + 45f), now - testAt); }
         var here = new HashSet<IntPtr>();
         for (int i = 0; i < all.Count; i++)
         {
@@ -72,6 +81,7 @@ internal static partial class Commander
     static float Off(SmokeLane x, Vector3 at) { var d = x.To - x.From; d.y = 0f; float n = d.sqrMagnitude, t = n < 1f ? 0f : Mathf.Clamp01(((at.x - x.From.x) * d.x + (at.z - x.From.z) * d.z) / n); return Flat(x.From + d * t, at); }
     static void Result()
     {
+        if (testFoe != 0 && lanes.Count > 0 && Flat(PosOf(testFoe), lanes[0].At) < 30f) TestLog($"SIGHT {testHow[testJob % testHow.Length]}: he is seen from m, before: {string.Join(" ", seeBefore)} | in the full cloud: {string.Join(" ", seeIn)} || he sees ours at m, before: {string.Join(" ", seenBefore)} | in the full cloud: {string.Join(" ", seenIn)}"); seeBefore.Clear(); seeIn.Clear(); seenBefore.Clear(); seenIn.Clear();
         float far = testFar[testJob / testHow.Length]; string how = testHow[testJob % testHow.Length];
         foreach (var x in lanes)
         {
