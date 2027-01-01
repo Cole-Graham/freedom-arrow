@@ -50,6 +50,10 @@
 
 Maps that shipped before these checks and break one are listed by name in `common.py` (`SPAWN_FACING_KEPT`, `ZONE_ICON_KEPT`, `WAYPOINTS_KEPT`). Do not add a new map to those lists; fix the map instead.
 
+## ✈️ The aircraft inspection scenario (dev builds only)
+
+`scenarios/test_aircraft.py` makes "FA TEST Aircraft in flight" from the tables of the build itself (Osama 31 Dec 2026): every aircraft of `tools/native-models/gear-lists/dev.json` as a card in the plane panel, 99 of each, nobody shoots. `package.py` adds it to dev builds and leaves it out of releases and RCs. To play it: scenario editor, group "Content from other sources", Play scenario. It is not in `maps.json` and not in any lobby list.
+
 ## 🗺️ Map overviews on the website
 
 **The FA maps page (<https://freedomarrow.app/tools/maps.html>) draws every map's play area, zones with their values, and spawns with their facing over the game's own map image.** It is rebuilt from the released package by `bin/ba-site-data` at each release, so a new map appears there when it ships.

@@ -153,6 +153,12 @@ with (pkgview.Union([base,PREV_ASSETS]) if MODEL_BUILD else zipfile.ZipFile(base
         _ul=unit_labels.labels(lambda n:override[n] if n in override else z.read(n) if n in z.namelist() else None,VANILLA_DIR,roc_hook.dev_version(V))
         if k not in z.namelist() or z.read(k)!=_ul:override[k]=_ul
         print('UNIT TAGS',{k:len(v) if isinstance(v,dict) else v for k,v in json.loads(_ul).items()})
+    # Osama 31 Dec 2026, 19:38: a scenario to look at the aircraft models in flight, dev builds only (maps/scenarios/test_aircraft.py); made from the tables of this build.
+    if roc_hook.dev_version(V):
+        sys.path.append(str(ROOT/'maps/scenarios'));import test_aircraft,unit_labels
+        _air=test_aircraft.files(unit_labels.tables(lambda n:override[n] if n in override else z.read(n) if n in z.namelist() else None,VANILLA_DIR),V);built.update(_air)
+        for k,b in _air.items():
+            if k not in z.namelist() or z.read(k)!=b:override[k]=b
     retired_scenarios=[n for n in z.namelist() if n.startswith('UserData/FreedomArrow/scenarios/') and not n.endswith('/') and n not in built]
     # 0.9.0-dev.43 (Osama 18 Nov: Delta loading screen 'third hand'): the loading folder is exact, so a replaced picture leaves the package.
     retired_scenarios+=[n for n in z.namelist() if n.startswith('UserData/FreedomArrow/loading/') and not n.endswith('/') and not (SRC/n).is_file()]
