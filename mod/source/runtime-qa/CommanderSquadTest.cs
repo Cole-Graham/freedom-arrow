@@ -52,7 +52,7 @@ internal static partial class Commander
         foreach (var b in bots.ToList())
         {
             int no = int.TryParse((b.P.PlayerName ?? "").Split(' ').Last(), out int n) ? n - 1 : -1; if (no < 0 || no >= squadLanes.Length) { bots.Remove(b); continue; }
-            var (arm, numbers) = squadArms[(no + squadRun - 1) % squadArms.Length]; foreach (var (k, v) in numbers) tune[$"{k}@{b.Uid}"] = v; b.Army.Init(b.Uid, true); b.Plan.Plus = true; b.NextBuy = float.MaxValue; squadLane.Add(new SquadLane { No = no + 1, B = b, Zone = squadLanes[no].zone, Arm = arm });
+            var (arm, numbers) = squadArms[(no + squadRun - 1) % squadArms.Length]; foreach (var (k, v) in numbers) tune[$"{k}@{b.Uid}"] = v; b.Army.Init(b.Uid, true); PlanFor(b); b.NextBuy = float.MaxValue; squadLane.Add(new SquadLane { No = no + 1, B = b, Zone = squadLanes[no].zone, Arm = arm });
         }
         using (var j = JsonDocument.Parse(JsonSerializer.Serialize(new { tune }))) Tune.Read(j.RootElement, s => SquadLog(s));
         SquadLog($"run {squadRun}: {string.Join("; ", squadLane.OrderBy(l => l.No).Select(l => $"lane {l.No} {l.Zone} bot {l.B.Uid} arm {l.Arm}"))}"); if (squadLane.Count != squadLanes.Length) { squadTestOff = true; SquadLog($"stopped: {squadLane.Count} of {squadLanes.Length} bots are there"); }
@@ -64,7 +64,6 @@ internal static partial class Commander
         if (squadTestOff) { Wait(); return false; }
         try
         {
-            plusNow = true;
             if (squadPhase == 0) { Wait(); if (now - bots[0].BattleAt < 3f) return false; ReadState(true); SquadsIntoHouses(bus); squadPhase = 1; squadAt = now + SquadPrep; return false; }
             if (squadPhase == 1) { Wait(); if (now < squadAt) return false; ReadState(true); SquadsStart(now); squadPhase = 2; return false; }
             if (now >= squadNext) { squadNext = now + 1f; ReadState(); float t = now - squadAt; foreach (var l in squadLane) SquadLook(l, t, now); if (t >= squadSaid) { squadSaid += 5f; foreach (var l in squadLane) SquadLog(SquadLine(l, t, "")); } if (!squadHalf && t >= 300f) { squadHalf = true; foreach (var l in squadLane) SquadLog(SquadLine(l, t, "RESULT5 ")); } if (t >= SquadLasts) { foreach (var l in squadLane) SquadLog(SquadLine(l, t, "RESULT12 ")); SquadLog($"run {squadRun} DONE"); squadTestOff = true; } }
