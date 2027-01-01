@@ -1927,6 +1927,9 @@ import osama_roc_icons_1231;print('ROC ICONS 1231',json.dumps(osama_roc_icons_12
 # SHORAD and MANPADS aim in 0.8 to 1.2 s instead of 1 to 2 s (Lateralus 31 Dec 2026 22:28, 22:39). See lateralus/shorad_aim_1231.py.
 import shorad_aim_1231
 with g.scope('plb'):print('SHORAD AIM 1231',json.dumps(shorad_aim_1231.apply(t,g,ok,rec,_heli)))
+# Helicopter air-to-air missiles aim in 1 to 2 s, never 0 (Lateralus 1 Jan 2027). See lateralus/heli_aam_aim_0101.py.
+import heli_aam_aim_0101
+with g.scope('plb'):print('HELI AAM AIM 0101',json.dumps(heli_aam_aim_0101.apply(t,g,ok,rec)))
 # ---------- Weapon icon rules (Lateralus 10 Dec 16:0x): FA_PLA_ files, solid white fill, fill/outline face opposite ways, 2.6:1. See lateralus/weapon_icons_1210.py.
 import weapon_icons_1210;print('WEAPON ICONS',len(weapon_icons_1210.check(t,ok,a.vanilla)))
 # Aircraft loadout names "Role (main weapon)", no quantities (Osama 24 Dec 21:02 'Clean up all the loadout names'): last, on the final tables.
