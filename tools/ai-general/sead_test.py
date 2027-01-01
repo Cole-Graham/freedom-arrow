@@ -50,4 +50,22 @@ g = sead.Groups(); ok('no deck known (bridge restarted): not ready, nothing done
 g = match(); go(g, 900, (0, 0, 0)); r = go(g, 100, (0, 0, 0))[1]; a = go(g, 1000, full); ok('a fault switches it off, says why, and it is not ready any more', 'off' in r and a[2] == [] and a[0]['tune'] == same and not g.ready(S(), N))
 g = match(); go(g, 300, (0, 0, 0), **UP(strike=1)); go(g, 700, (900, 0, 0), refund_coming=100); go(g, 740, (0, 0, 0), **UP(strike=1)); go(g, 900, (0, 0, 0)); ok('the summary', g.sum['groups'] == [[700, 2, 1]] and g.sum['strikes_before'] == 3 and g.sum['strikes_after'] == 3 and g.sum['longest_without_strike'] == 160)
 c = [100.]; g = sead.Groups(); w = []; g.hold(True, lambda: c[0], w.append); c[0] = 102.; g.hold(False, lambda: c[0], w.append); c[0] = 103.; g.hold(False, lambda: c[0], w.append); ok('the answer behind a group waits', w == [4.])
+# per player (V730, V742 E): step x number of bots, each its own share, wait, then together
+R = {**N, 'sead_per_bot': 1, 'sead_wait': 120}; su = lambda f: sorted(f)
+def team(n, t, funds, g=None, tune=R, sams=True, deck='Air: SEAD = MiG-29K 240, MiG-29K cheap 200 | x', limits=None, **a):
+    ks = (8, 9, 10, 11)[:n]
+    if g is None: g = sead.Groups(); g.ready({'v': 2, 'build': 626, 't': 0, 'bots': [bot(k, 0, sead_planes=P, deck=deck) for k in ks]}, tune)
+    ans = {'buy': [], 'tune': dict(same)}; st = {'v': 2, 'build': 626, 't': t, 'bots': [bot(k, f, **{**a, **({'unit_limits': limits[i]} if limits else {})}) for i, (k, f) in enumerate(zip(ks, funds))], **({'long_range_sams': [{'x': 1, 'z': 1}]} if sams else {})}; r = g.step(st, ans, tune); return g, ans, r, su((q['bot'], q['count']) for q in ans['buy'] if q.get('flight'))
+for w in (1, 2, 3, 4):
+    g, a, r, f = team(w, 700, (500,) * w); ok(f'{w} bots at 10:00: two each, at once', f == [(k, 2) for k in (8, 9, 10, 11)[:w]] and r['wanted'] == r['flew'] == 2 * w and r['waited'] == 0 and 'short' not in r)
+    g, a, r, f = team(w, 1500, (760,) * w); ok(f'{w} bots at 25:00: three each', f == [(k, 3) for k in (8, 9, 10, 11)[:w]] and r['flew'] == 3 * w)
+g, a, r, f = team(3, 700, (900, 500, 100)); ok('one cannot pay: it waits and says so', f == [] and r['waits'] == 0 and r['covers'] == 5 and r['wanted'] == 6 and 'flew' not in r); g, a, r, f = team(3, 805, (900, 500, 100), g); ok('105 s: still', f == [] and r['waits'] == 105)
+g, a, r, f = team(3, 820, (900, 500, 100), g); ok('120 s: together, the richest gives one more', f == [(8, 3), (9, 2)] and r['flew'] == 5 and r['short'] == {10: 'money'} and r['waited'] == 120); ok('room for all lines', a['tune']['buys_per_answer'] == 5); ok('the next one waits anew', team(3, 1100, (900, 500, 100), g)[3] == [])
+g, a, r, f = team(3, 700, (260, 200, 100)); g, a, r, f = team(3, 830, (260, 200, 100), g); ok('fewer than today: not even after the wait', f == [] and r['covers'] == 1); g, a, r, f = team(3, 845, (260, 250, 100), g); ok('two are there: they go, as today', f == [(8, 1), (9, 1)] and r['flew'] == 2)
+L = lambda n: {'MiG-29K': f'1 of 9 used, {n} left' if n else '9 of 9 used, NONE LEFT', 'MiG-29K cheap': '1 of 1 used, NONE LEFT'}
+g, a, r, f = team(3, 1500, (900, 900, 900), limits=[L(3), L(2), L(0)]); ok('the decks: who has two gives two, who has none gives none, no waiting for them', f == [(8, 3), (9, 2)] and r['wanted'] == 5 and r['short'] == {9: 'decks', 10: 'no planes left'})
+g, a, r, f = team(3, 700, (820, 500, 500), sams=False); ok('no SAM: with the money for the strike plane', f == [(8, 2), (9, 2), (10, 2)] and a['tune']['strike_every@8'] == 0); g, a, r, f = team(3, 700, (700, 500, 500), sams=False); ok('no money for both: it waits', f == [] and r['covers'] == 5); g, a, r, f = team(3, 820, (700, 500, 500), g, sams=False); ok('then five and the strike plane', r['flew'] == 5 and any(k.startswith('strike_every@') for k in a['tune']))
+g, a, r, f = team(3, 500, (900,) * 3); ok('before 10:00 as before', r is None and f == [] and a['tune'] == same); g, a, r, f = team(3, 500, (900,) * 3, tune={**R, 'sead_one_at': 300}); ok('with sead_one_at: one each', f == [(8, 1), (9, 1), (10, 1)])
+def told2(n, t): g = team(n, 0, (0,) * n)[0]; g.t = None; return g.told({'v': 2, 'build': 626, 't': t, 'bots': [bot(k, 900) for k in (8, 9, 10, 11)[:n]]}, R)
+ok('he reads the number for the team', [told2(n, 700) for n in (1, 2, 3, 4)] == [2, 4, 6, 8] and told2(3, 1500) == 9 and told2(3, 500) == 1)
 print(f'sead_test: {n - bad} of {n} passed'); raise SystemExit(bad > 0)

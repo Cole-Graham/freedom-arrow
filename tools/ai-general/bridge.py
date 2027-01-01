@@ -338,7 +338,7 @@ def give(names, group, q):
 def go_in(M, st, ans, own):
     """empty_go 1 (Virgil V842, V843, V845 C, V851 B 3): a group that was named for an empty zone (goes_in) goes in and does not stop before it. 29 matches: of 25 such attacks with tanks 3 had the zone after five minutes, the tanks came to 600 to 1,000 m and stood. The game holds tanks at firing range until a squad of the
     wave is there ("they drive tanks into enemy infantry range and they die too often", Osama 22 Dec 2026), 150 s at most, but that clock starts again with every unit that joins. So: the job with "go": "now" until 150 are known there, and for its bot tanks_range_for 0 and squads_wait 0. These two end at the FIRST enemy known
-    there and do not come back for CONTACT s: in 1,065 of 2,548 such zones somebody stood within 600 m. They wait for our own eyes too: with no look in the last LOOKED s the group gets "now" alone (of 1,434 go-ins where nobody had ever looked somebody stood within 600 m in 49 %, of 267 with a look in the last 300 s in 25 %). Not at a zone that has beaten us in the last 300 s while nothing fires at it (TARS #895). The two numbers are for a bot, so only while no other group of it with tanks attacks a zone where an enemy is known or was a short time ago.
+    there and do not come back for CONTACT s: in 1,065 of 2,548 such zones somebody stood within 600 m. They wait for our own eyes too: with no look in the last LOOKED s the group gets "now" alone (of 1,434 go-ins where nobody had ever looked somebody stood within 600 m in 49 %, of 267 with a look in the last 300 s in 25 %). Not at a zone that has beaten us in the last 300 s while nothing fires at it (TARS #895). The two numbers are for a bot, so only while no other group of it with tanks attacks a zone where an enemy is known or was a short time ago, or that nobody has looked at in the last LOOKED s (TARS #899, later.py; Virgil V857 B).
     What counts is the order that is carried out: the last job for the group, and after it the last override (AiGeneral.cs); without one the order it has, while that is "take". All or nothing: ans and the names change at the end or not at all -> {group: zone, or "zone, job only"}"""
     A = copy.deepcopy(ans); N = dict(getattr(M, 'named', None) or {}); Z = {z['zone']: z for z in st['zones']}; t = st['t']; number = lambda v: type(v) in (int, float); words = own.get('his_word_rules', 0) > 0; asked = {d.get('group') for d in st.get('decide') or [] if isinstance(d, dict)}; out = {}; bot = lambda g: re.match(r'\d+', g['group'])[0]
     seen = {**(getattr(M, 'contact', None) or {}), **{z['zone']: t for z in st['zones'] if number(z['known_enemy']) and z['known_enemy'] > 0}}; hot = lambda z: not number(z['known_enemy']) or z['known_enemy'] > 0 or 0 <= t - seen.get(z['zone'], -999) < CONTACT
@@ -347,13 +347,14 @@ def go_in(M, st, ans, own):
         if isinstance(j, dict) and j.get('task') and j.get('group') and (free or j['group'] in asked): last[j['group']] = j
     def attacks(g): j = last.get(g['group']); return (j.get('zone') if j['task'] == 'take' else None) if j else g.get('going_for') if str(g.get('order') or '').startswith('take') else None
     shot = {f.get('zone') for f in st.get('fires') or [] if isinstance(f, dict) and str(f.get('state')).startswith('firing now')}; bad = {z for z, at in (getattr(M, 'beaten', None) or {}).items() if 0 <= t - at <= BEATEN_FOR} - shot; groups = {g['group']: g for g in st.get('groups') or []}
+    fresh = lambda z: number(z.get('looked_seconds_ago')) and 0 <= z['looked_seconds_ago'] <= LOOKED      # our own eyes are on it
     for name, n in list(N.items()):
         g, z = groups.get(name), Z.get(n)
         if g is None or z is None or z['owner'] == 'ours' or not number(z['known_enemy']) or z['known_enemy'] >= 150 or not goes_in({**z, 'known_enemy': 0}) or attacks(g) != n: del N[name]; continue
         if n in bad: continue
         if name in last: last[name].setdefault('go', 'now')
         tune_ = A.setdefault('tune', {}); tune_[f'go_now@{bot(g)}'] = 1; out[name] = n
-        if not (number(z.get('looked_seconds_ago')) and 0 <= z['looked_seconds_ago'] <= LOOKED) or hot(z) or any(o is not g and bot(o) == bot(g) and (o.get('units') or {}).get('Armor') and (a := Z.get(attacks(o))) and a['owner'] != 'ours' and hot(a) for o in groups.values()): out[name] = n + ', job only'
+        if not fresh(z) or hot(z) or any(o is not g and bot(o) == bot(g) and (o.get('units') or {}).get('Armor') and (a := Z.get(attacks(o))) and a['owner'] != 'ours' and (hot(a) or not fresh(a)) for o in groups.values()): out[name] = n + ', job only'
         else: tune_.update({f'tanks_range_for@{bot(g)}': 0, f'squads_wait@{bot(g)}': 0})
     ans.clear(); ans.update(A); M.named = N; return out
 def staff_recon(ans, k):
@@ -361,19 +362,28 @@ def staff_recon(ans, k):
     2,666 of them {}). So nothing has to be remembered here, and a restart or the switch cannot bring old factors back (TARS #869)."""
     if k <= 0 or not isinstance(ans.get('lean'), dict) or 'Recon' in ans['lean']: return False
     ans['lean']['Recon'] = min(3.0, max(.25, k)); return True
-SEAD_OWN = ('sead_two_at', 'sead_three_at', 'strike_gap_max', 'strike_behind')   # numbers for sead.py; the game reads the first two itself from build 616 on, but for the public hotfixes in sead.BUILDS
+SEAD_OWN = ('sead_two_at', 'sead_three_at', 'strike_gap_max', 'strike_behind', 'sead_per_bot', 'sead_wait', 'sead_one_at')   # numbers for sead.py; the game reads the first two itself from build 616 on, but for the public hotfixes in sead.BUILDS
 BEFORE = ('start_factor', 'income_factor', 'quick_mortar_deck')   # what the host's lobby asks for before the map loads (GET /numbers; StartNumbers.cs in the mod, Lateralus 28 Dec 2026): starting points and income of the general's side
 # The last round, 2,100 to 2,700 s (Osama 31 Dec 2026, 17:44: "in round 3 deepseek needs to go all out aggression", "for round 3 he always goes full aggression and dynamic difficulty is dialed up one level from whatever it's supposed to be"). "round3" 1 in
 # tune.json: he gets ROUND3 as an order from above with every question, and every number there that begins with round3_ takes the place of the one without it (round3_wave_push = wave_push), from the first answer of round 3 on. 0 or no score in the state: nothing
 def last_round(st):
     r = st['score'].get('round') if isinstance(st, dict) and st.get('v') == 2 and isinstance(st.get('score'), dict) else None; return type(r) is int and r >= 3
+def losing(zones, score=None):
+    """the one test for "behind": he holds fewer zone points than the players, so they score; or as many, and he is behind in the score: then nobody scores and the clock runs for them (Osama 30 Dec 2026: "losing as in score"; Virgil V761). Behind in the score with more zone points: he is
+    catching up, no. The numbers that begin with behind_ and the lesson ATTACK WHEN YOU ARE BEHIND both ask here (Virgil V747)"""
+    p = lambda o: sum(z['points'] for z in zones if z['owner'] == o and type(z['points']) in (int, float)); us, he = p('ours'), p('enemy'); c = score if isinstance(score, dict) else {}; a, b = c.get('ours'), c.get('theirs')
+    return us < he or us == he and type(a) in (int, float) and type(b) in (int, float) and a < b
 # The attack of round 3 in the middle of the match (Osama 1 Jan 2027, 00:2x, on his match c62529d1: "That aggression is good. Can we see it mid game?"; Virgil V844 B). mid_allout_from: from this second of the match on until round 3 takes over; 0 or not there: nothing. Every number that begins with
 # mid_ then takes the place of the one without it. NOT in it: the income step of round 3. Other than in round 3 there is a rest of the match to lose: he is not told that losses do not matter, falling back stays as it is, and no zone is called open because little is known there
 def midway(own, st):
     f = own.get('mid_allout_from', 0); return f > 0 and isinstance(st, dict) and st.get('v') == 2 and st.get('phase') == 'battle' and type(st.get('t')) in (int, float) and st['t'] >= f and not (own.get('round3', 0) > 0 and last_round(st))
 def by_round(own, st):
-    """(the numbers for this state, is it an all-out round); no name with round3 leaves this function"""
-    on = own.get('round3', 0) > 0 and last_round(st); now = {k: v for k, v in own.items() if not k.startswith(('round3', 'mid_'))}
+    """(the numbers for this state, is it an all-out round); no name with round3 or behind_ leaves this function. "behind" 1: from 300 s on, while he is losing(), every number that begins with behind_ takes the place of the one without it (Osama 31 Dec 2026, 17:36: he orders attacks and
+    they come as drips; Virgil V747), but none of his income. The attack in the middle of the match goes before it, round 3 before both"""
+    on = own.get('round3', 0) > 0 and last_round(st); now = {k: v for k, v in own.items() if not k.startswith(('round3', 'mid_', 'behind'))}
+    try: late = own.get('behind', 0) > 0 and st.get('v') == 2 and st.get('phase') == 'battle' and st['t'] >= 300 and losing(st['zones'], st.get('score'))
+    except Exception as e: late = False; print(f'BEHIND NOT WORKED OUT: {e!r}', flush=True)
+    if late: now.update({k[7:]: v for k, v in own.items() if k.startswith('behind_') and k[7:].split('@')[0] not in PURSE})
     if midway(own, st): now.update({k[4:]: v for k, v in own.items() if k.startswith('mid_') and k != 'mid_allout_from' and k[4:].split('@')[0] not in PURSE})
     if on: now.update({k[7:]: v for k, v in own.items() if k.startswith('round3_')})
     return now, on
@@ -465,6 +475,22 @@ def weak_zones(s, beaten=None, late=None, names=None):
         return text
     except Exception as e: print(f'WEAK ZONES NOT WORKED OUT: {e!r}', flush=True); return ''
 ROUND3_LESSONS = ('TANKS NEED AA', 'ROCKETS AGAINST', 'BIG GUNS')   # the others speak of holding, lanes and waiting, or name a zone and a group themselves (TAKE WHAT IS OPEN, ATTACK WHEN YOU ARE BEHIND, PROBE THE GAPS): here only weak_zones does that
+FAR, WALK, FAR_FOR, FAR_AGAIN = 2.0, 2.4, 120, 240      # km from the middle of a group to its zone; km a squad on foot sets out over (walk_most); how long; how long it is quiet about that group afterwards
+def too_far(s, since):
+    """the group that has the order to take a zone and stands too far away to do it (Virgil V747: in 15 % of all five-minute stretches a group did not move while a third of it was "on the road"; 8B had "take India" for 13 minutes at Echo, 2.7 km away, and 35 of its 2,200 points fought).
+    A squad on foot sets out only within 1,200 of the zone (2.4 km, four minutes), so telling him "take" again changes nothing. What he can do is named, or nothing is said: a zone that is not ours and near enough for its squads first, or a group that stands near enough to the first one.
+    since: {group: (zone, when it began)} of the answers before -> (group, text) or None"""
+    num = lambda v: v if type(v) in (int, float) else 0; Z = {z['zone']: z for z in s['zones']}; G = s['groups']; far = lambda g, z: ((g['pos'][0] - z['pos'][0]) ** 2 + (g['pos'][1] - z['pos'][1]) ** 2) ** .5; now = {}; out = []; seen = lambda q: f"{q['known_enemy']:.0f} known" if type(q['known_enemy']) in (int, float) else 'unknown, nobody has looked'
+    for g in G:
+        z = Z.get(g.get('going_for'))
+        if not z or z['owner'] == 'ours' or not str(g.get('order') or '').startswith('take') or num(g.get('points')) < 300 or num(g.get('in_wave')) >= .2 * g['points'] or far(g, z) <= FAR: continue
+        t = since[g['group']][1] if since.get(g['group'], (None,))[0] == z['zone'] else s['t']; now[g['group']] = (z['zone'], t)
+        if s['t'] - t < FAR_FOR: continue
+        near = min((q for q in Z.values() if q['owner'] != 'ours' and q is not z and far(g, q) < WALK and num(q['known_enemy']) * 1.2 <= num(g.get('can_move')) and not any(o is not g and o.get('going_for') == q['zone'] for o in G)), key=lambda q: (far(g, q), -q['points']), default=None)
+        mate = min((o for o in G if o is not g and far(o, z) < WALK and num(o.get('can_move')) >= max(300, 1.2 * num(z['known_enemy'])) and o.get('going_for') != z['zone'] and not ((h := Z.get(o.get('going_for')) or {}).get('owner') == 'ours' and num(h.get('known_enemy')) >= 150)), key=lambda o: far(o, z), default=None)
+        do = [f"{g['group']} takes {near['zone']} first ({near['points']} points, {seen(near)}, {far(g, near):.1f} km from it)"] if near else []; do += [f"{mate['group']} takes {z['zone']}, it stands {far(mate, z):.1f} km from it, and {g['group']} gets another zone"] if mate else []
+        if do: out.append((g['points'], g['group'], f"TOO FAR TO ATTACK: {g['group']} has the order to take {z['zone']} for {(s['t'] - t) // 60} min and {num(g.get('in_wave')):.0f} of its {g['points']:.0f} points are in the attack. Its middle stands {far(g, z):.1f} km away, squads on foot that stand over {WALK} km away do not set out. The same order again changes nothing. {' Or '.join(do)}"))
+    since.clear(); since.update(now); return max(out)[1:] if out else None
 class Unknown(int):
     """known_enemy of a zone nobody has looked at: 0 for the triggers, as before, but a reminder says "unknown" and not 0"""
     def __format__(self, f): return 'unknown'
@@ -503,7 +529,8 @@ def facts(s, decks=None, asked=None, own=None):
     c = [z for z in Z.values() if z.contested]; one = lambda f, l, k: f(l, key=k) if l else Row(); state = lambda g: str(g.state or ''); has = lambda k: any((b.get('support') or {}).get(k) for b in s['bots']); mass = one(max, list(Z.values()), lambda z: z.known_enemy)
     gaps = [z for z in Z.values() if z.points >= 4 and z.owner != 'ours' and z.place != 'our side' and z.known_enemy < 100 and not going.get(z.zone)]
     squads_at = lambda z: sum(n for d in (z.enemy_units, (z.remembered or {}).get('units')) for k, n in (d or {}).items() if k.endswith('infantry') or k == 'anti-tank team'); foot = one(max, list(Z.values()), squads_at)
-    zp = lambda o: sum(z.points for z in Z.values() if z.owner == o)   # pushed back (Osama 26 Dec 2026: "If it's getting steam rolled, it should buy more infantry and tanks and ifvs"): ours, his (the estimate, else what is known), zp_ours, zp_his
+    seen_ = (lambda z: not isinstance(z.known_enemy, Unknown)) if (tune() if own is None else own).get('behind', 0) > 0 else (lambda z: True)      # with "behind" on, a zone nobody has looked at is neither open nor the weakest one (TARS #895); 0: as today
+    zp_behind = losing(s['zones'], s.get('score')); zp = lambda o: sum(z.points for z in Z.values() if z.owner == o)   # pushed back (Osama 26 Dec 2026: "If it's getting steam rolled, it should buy more infantry and tanks and ifvs"): ours, his (the estimate, else what is known), zp_ours, zp_his
     # groups with tanks and the AA that can go with them (Osama 26 Dec 2026: "tanks need Shorad support with them every time they go to the frontline"): bare = the bot that has the fewest for its groups. The state counts all AA of a bot; the
     # long-range SAMs and the gun that guards each (one at first, the second pair stands at about 16 min, the third at 21) are not for the front
     bare = Row(short=0); heli = helicopters(s, G, decks, asked)
@@ -535,9 +562,9 @@ def facts(s, decks=None, asked=None, own=None):
         spare = [g for g in G if (g.can_move or 0) >= 600 and not (there(g).owner == 'ours' and there(g).known_enemy >= 150 and len(going.get(g.going_for, [])) == 1)]
         side = lambda p: (p[0] - s['our_spawn'][0]) * (s['enemy_spawn'][1] - s['our_spawn'][1]) - (p[1] - s['our_spawn'][1]) * (s['enemy_spawn'][0] - s['our_spawn'][0]); order = sorted({z.lane for z in Z.values() if z.lane}, key=lambda n: side(next((z.pos for z in Z.values() if z.zone == n), s['our_spawn'])))
         near = lambda g, z: g.lane in order and z.lane in order and abs(order.index(g.lane) - order.index(z.lane)) <= 1
-        for z in sorted((z for z in Z.values() if z.owner != 'ours' and z.place != 'enemy side' and z.known_enemy < 150 and not going.get(z.zone)), key=lambda z: -z.points):
+        for z in sorted((z for z in Z.values() if z.owner != 'ours' and z.place != 'enemy side' and seen_(z) and z.known_enemy < 150 and not going.get(z.zone)), key=lambda z: -z.points):
             if (l := ([g for g in stuck if near(g, z)] or [g for g in spare if near(g, z) and g in holders] or [g for g in spare if near(g, z)] or stuck or spare)) and (open_zone.zone is None or z.points == open_zone.points and min(far(g, z) for g in l) < open_zone.far): g = min(l, key=lambda g: far(g, z)); open_zone = Row(zone=z.zone, points=z.points, known_enemy=z.known_enemy, taker=g.group, leaves=g.going_for, far=far(g, z), looked=z.looked_seconds_ago)
-        for z in sorted((z for z in Z.values() if z.owner == 'enemy' and z.place != 'enemy side' and z.zone != open_zone.zone and not any('beaten at ' + z.zone in e for e in s['events'])), key=lambda z: z.known_enemy):
+        for z in sorted((z for z in Z.values() if z.owner == 'enemy' and z.place != 'enemy side' and seen_(z) and z.zone != open_zone.zone and not any('beaten at ' + z.zone in e for e in s['events'])), key=lambda z: z.known_enemy):
             l = sorted((g for g in G if (g.can_move or 0) >= 300 and g.group != open_zone.taker and near(g, z) and (g in holders or there(g).zone == z.zone or g in spare)), key=lambda g: (there(g).zone != z.zone, far(g, z)))[:2]
             if len(l) == 2 and sum(g.can_move for g in l) >= 1.2 * z.known_enemy: softest = Row(zone=z.zone, known_enemy=z.known_enemy, pair=f'{l[0].group} and {l[1].group}', points=z.points, going_for=[g.going_for for g in l]); break
         # An open zone that is really open, and a name for the gap (Virgil V843). 29 matches, he behind or level, one look a minute: in a zone of the enemy's side with 0 known nobody stood within 600 m in 57 % (958 looks; three quarters under 120 points), and no more often when
@@ -562,7 +589,7 @@ def facts(s, decks=None, asked=None, own=None):
     aa_ask = f"{heli.alive or 'an'} enemy attack helicopter{'s' if heli.alive > 1 else ''} about, they fire at tanks from 2,000 m. Groups with tanks: {heli.groups}; AA with them that reaches that far: about {heli.reach}. Bot {heli.bot} asks now for {heli.short} of {heli.names}, before the next tank. A gun vehicle does not reach them" if heli.short else \
         f"groups with tanks: {bare.names}; short-range AA that can go with them: about {bare.aa}. Bot {bare.bot} asks now for {bare.short} more (MANPADS team or AA vehicle with missiles), before the next tank; and the next tank is one with APS" if bare.short else ''
     support_ask = 'No artillery, no long-range SAM, no gun AA and no AA for the rear on the list, "lean" Arty 0.25; the only AA is one that reaches helicopters at 2,000 m, for a group with tanks that has none' if heli.on else 'No AA and no artillery on the list, and "lean" AA 0.25 and Arty 0.25'
-    m = dict(heli=heli, aa_ask=aa_ask, support_ask=support_ask, outside=outside, holders=len(holders), open_zone=open_zone, softest=softest, bare=bare, no_eyes=no_eyes, ours=int(points('our_points')), his=int(points('enemy_total_estimate') or points('known_enemy_total')), zp_ours=zp('ours'), zp_his=zp('enemy'), foot=foot, foot_n=squads_at(foot), t=s['t'], even=s.get('even_share', 0), contested=len(c), lo=one(min, c, lambda z: z.our_points_going), hi=one(max, c, lambda z: z.our_points_going), mass=mass, mass_shelled=any(f['zone'] == mass.zone for f in s.get('fires') or []), guns=has('Arty'), recon=has('Recon'),
+    m = dict(heli=heli, aa_ask=aa_ask, support_ask=support_ask, outside=outside, holders=len(holders), open_zone=open_zone, softest=softest, bare=bare, no_eyes=no_eyes, ours=int(points('our_points')), his=int(points('enemy_total_estimate') or points('known_enemy_total')), zp_ours=zp('ours'), zp_his=zp('enemy'), zp_behind=zp_behind, behind_how=f"{zp('ours')}:{zp('enemy')} zone points" + (f" and {s['score']['ours']}:{s['score']['theirs']} in the score: nobody scores now and the clock runs for him" if zp_behind and zp('ours') == zp('enemy') else ''), foot=foot, foot_n=squads_at(foot), t=s['t'], even=s.get('even_share', 0), contested=len(c), lo=one(min, c, lambda z: z.our_points_going), hi=one(max, c, lambda z: z.our_points_going), mass=mass, mass_shelled=any(f['zone'] == mass.zone for f in s.get('fires') or []), guns=has('Arty'), recon=has('Recon'),
              blind=any(not 0 <= (z.looked_seconds_ago or 0) <= 90 and going.get(z.zone) for z in Z.values()), weak_seen=weak_seen, gap=(lambda z: z and Row(z, who=gap1(z) if gap1 else ''))(one(min, gaps, lambda z: min((abs(z.pos[0] - g.pos[0]) + abs(z.pos[1] - g.pos[1]) for g in G), default=0))))
     zones, groups = [], []
     for name, gs in going.items():
@@ -617,7 +644,7 @@ class Remind:
         part = 'round 3' if self.round3 else 'middle' if self.mid else ''
         if part != self.part: self.part = part; self.slow, self.named = ({}, {}) if part else (self.slow, self.named)      # each of the two attacks starts clean, once: no names and no "not nearer" marks of the one before. A group on its way keeps its zone, the lists look at its order (TARS's boundary899, Virgil V852)
         self.deck_texts = {**(self.deck_texts or {}), **(self.decks or {}), **{b['bot']: b['deck'] for b in st.get('bots') or [] if isinstance(b, dict) and isinstance(b.get('deck'), str)}} if st.get('v') == 2 else {}   # the decks come only in the first questions of a match
-        lanes(st); self.known = skills(whole=whole(st)) if self.known is None else self.known; st.pop('build', None); st.pop('words', None); st.pop('free', None); st.pop('unknown', None); st.pop('own_zones', None); st.pop('memory', None); st.pop('one_group', None); st.pop('open_group', None); st.pop('even_share', None); st.update({'events': [e for e in st['events'] if not str(e).startswith('uneven:')]} if isinstance(st.get('events'), list) else {}); self.told = self.told or {}; self.aa_asked = self.aa_asked or {}; self.beaten = {**(self.beaten or {}), **{z: st['t'] for e in st.get('events') or [] for z in re.findall(r'beaten at (\w+)', str(e))}}; st['beaten_at'] = self.beaten; due = [x for x in reminders(st, self.known, self.deck_texts, self.aa_asked, self.own) if (not self.round3 or x.startswith(ROUND3_LESSONS)) and not (self.mid and x.startswith(MID_LESSONS)) and st['t'] - self.told.get(x.split(':')[0], -999) >= 60] if self.remind and st.get('v') == 2 else []; st.pop('beaten_at', None); self.now = due[:2] + [x for x in [x for x in due if not x.startswith(BEHIND)][:2] if x.startswith(KEPT) and x not in due[:2]]
+        lanes(st); self.known = skills(whole=whole(st)) if self.known is None else self.known; st.pop('build', None); st.pop('words', None); st.pop('free', None); st.pop('unknown', None); st.pop('own_zones', None); st.pop('memory', None); st.pop('one_group', None); st.pop('open_group', None); st.pop('even_share', None); st.update({'events': [e for e in st['events'] if not str(e).startswith('uneven:')]} if isinstance(st.get('events'), list) else {}); self.told = self.told or {}; self.aa_asked = self.aa_asked or {}; self.beaten = {**(self.beaten or {}), **{z: st['t'] for e in st.get('events') or [] for z in re.findall(r'beaten at (\w+)', str(e))}}; st['beaten_at'] = self.beaten; due = [x for x in reminders(st, self.known, self.deck_texts, self.aa_asked, self.own) if (not self.round3 or x.startswith(ROUND3_LESSONS)) and not (self.mid and x.startswith(MID_LESSONS)) and st['t'] - self.told.get(x.split(':')[0], -999) >= 60] if self.remind and st.get('v') == 2 else []; st.pop('beaten_at', None); due = self.far(st) + due; self.now = due[:2] + [x for x in [x for x in due if not x.startswith(BEHIND)][:2] if x.startswith(KEPT) and x not in due[:2]]
         for x in self.now: self.told[x.split(':')[0]] = st['t']
         self.named = dict(self.named or {}); at = {z['zone']: z for z in st['zones']} if st.get('v') == 2 and isinstance(st.get('zones'), list) else {}; self.contact = {**(self.contact or {}), **{n: st['t'] for n, z in at.items() if type(z.get('known_enemy')) in (int, float) and z['known_enemy'] > 0}}
         for g, z in [(g, z) for x in self.now for g, z in re.findall(r'^TAKE WHAT IS OPEN.*?\. (\w+) leaves .*? and takes (\w+) NOW', x)] + [(m[2], m[1]) for x in self.now if (m := re.match(r'PROBE THE GAPS.*?: (\w+) .*?\. (\w+) takes it now', x))]:
@@ -629,7 +656,16 @@ class Remind:
     # An order from above (Osama 27 Dec 2026, in his own match: "I also want you to be able to hook in and give defining commands over the generals", "if you can control the AI and get him to push
     # aggressively, he can steamroll us but he's being indecisive"). A text file command/<match id>.txt beside this file is read at every question of that match and goes into the state as its last
     # entry; no file, nothing changes. Written and taken away by hand (Virgil, on Osama's word); no restart, the next question has it. The record of each answer carries it as "command"
-    match = ''; order = ''; round3 = False; mid = False; beaten = None; slow = None; named = None; contact = None; part = ''; own = None      # part: which of the two attacks was on at the last question; own: tune.json as it was read for this question; contact: {zone: when an enemy was last known there}
+    match = ''; order = ''; round3 = False; mid = False; beaten = None; slow = None; named = None; contact = None; part = ''; own = None; stands = None      # part: which of the two attacks was on at the last question; own: tune.json as it was read for this question; contact: {zone: when an enemy was last known there}
+    def far(self, st):
+        """TOO FAR TO ATTACK, once for a group in FAR_AGAIN seconds; not in round 3 and not in the attack in the middle, there the order names the groups"""
+        if not self.remind or self.round3 or self.mid or st.get('v') != 2 or st.get('phase') != 'battle' or st['t'] < 300 or (tune() if self.own is None else self.own).get('behind', 0) <= 0: return []
+        self.stands = {} if self.stands is None else self.stands
+        try: r = too_far(st, self.stands)
+        except Exception as e: print(f'TOO FAR NOT WORKED OUT: {e!r}', flush=True); return []
+        k = r and 'TOO FAR ' + r[0]; out = [r[1]] if r and st['t'] - self.told.get(k, -999) >= FAR_AGAIN else []
+        if out: self.told[k] = st['t']
+        return out
     def command(self, st):
         self.order = ''; self.slow = {} if self.slow is None else self.slow; self.named = self.named or {}; by_time = by_round(tune() if self.own is None else self.own, st)[0].get('by_time', 0) > 0
         if st.get('v') != 2: return
@@ -977,7 +1013,7 @@ def main():
                         except Exception as e: print(f'GO IN NOT WORKED OUT: {e!r}', flush=True)
                     if staff_recon(ans, recon): rec['staff_recon'] = ans['lean']['Recon']
                     if air and (r := air.step(st, ans, numbers, said)): rec['sead'] = r
-                    if lim and rec.get('sead', {}).get('start'): lim.lines_most += 2
+                    if lim and rec.get('sead', {}).get('start'): lim.lines_most += max(2, rec['sead'].get('lines', 2))
                     over = lim.cut(st, ans) if lim else []; rec.update(({'limits': lim.record()} if lim else {}) | ({'over_limit': over} if over else {})); out = json.dumps(ans)
                     if gate:
                         with lock: gate.paid(use.get('usd', 0))

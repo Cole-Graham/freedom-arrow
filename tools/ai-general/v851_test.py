@@ -20,8 +20,9 @@ cs=D+'/../../mod/source/runtime-qa/AiTune.cs'
 if os.path.exists(cs):t=open(cs,errors='replace').read();check('1 AiTune.cs of the check has every number of BEFORE',all(f'N("{x}"' in t for x in b.BEFORE))
 else:print('-- 1 AiTune.cs is not beside this folder: the check in the tree looks at it')
 # 2: the rulebook of every level is the live one, with any numbers
-h=lambda l:hashlib.sha256(b.system(l).encode()).hexdigest()[:12];was=T
-for name,n in(('0',LIVE['tune']),('on',was)):T=dict(n);check(f'2 numbers {name}: all {len(LIVE["rules"])} rulebooks are the live ones',set(LIVE['rules'])==set(b.SYSTEM) and [l for l in b.SYSTEM if h(l)!=LIVE['rules'][l]]==[])
+TEXT=('When he holds more zone points, or as many and he leads in the score, and your army','When he holds more zone points and your army')      # v857: the one sentence of attack-when-behind.md that is new in the rulebook; put back, every rulebook is the live one
+h=lambda l:hashlib.sha256((b.system(l).replace(*TEXT) if b.system(l).count(TEXT[0])<=1 else '').encode()).hexdigest()[:12];was=T
+for name,n in(('0',LIVE['tune']),('on',was)):T=dict(n);check(f'2 numbers {name}: all {len(LIVE["rules"])} rulebooks are the live ones but for the one sentence of ATTACK WHEN YOU ARE BEHIND',set(LIVE['rules'])==set(b.SYSTEM) and [l for l in b.SYSTEM if h(l)!=LIVE['rules'][l]]==[])
 T=was;k=[k for k in b.skills() if not k.standing];check('2 only WEAKLY SEEN is kept out of it, and its reminder still comes',[x.name for x in k]==['WEAKLY SEEN IS NOT WEAK'] and 'WEAKLY SEEN' not in b.system('general2free+memory+one+open'))
 # 3a unknown is not 0
 s=S();s['zones'][0]['known_enemy']='unknown';o,M=led(s);check('3a unknown Hotel: no group by name, no name kept','Hotel (6 points, unknown, nobody has looked): the next group that is free' in o and M.named=={});a=dict(jobs=[take('8A','Hotel')]);r,M=go(s,a,{'8A':'Hotel'});check('3a   and a name from before is over, no number',r=={} and M.named=={} and 'tune' not in a)
@@ -60,7 +61,12 @@ def look(v,M=None):
 for v in(-1,91,None,'unknown','60',True,float('nan')):check(f'V854 looked {v}: job only, the name stays',look(v)==({'10A':'Hotel, job only'},[None,None],'now',1,{'10A':'Hotel'}))
 for v in(0,90,45.5):check(f'V854 looked {v}: both timers',look(v)==({'10A':'Hotel'},[0,0],'now',1,{'10A':'Hotel'}))
 M=b.Remind();check('V854 looked at again: the timers come with the next answer',[look(v,M)[1] for v in(-1,400,12)]==[[None,None],[None,None],[0,0]])
-s=S();s['groups'].append(G('10B',{'Armor':3},900,[6,3],'Bravo'));s['zones'][2].update(known_enemy=0,looked_seconds_ago=400);a=dict(jobs=[take('10A','Hotel')]);r,M=go(s,a,{'10A':'Hotel'});check('V854 an old look at the zone of the neighbour changes nothing',r=={'10A':'Hotel'} and timers(a,10)==[0,0])
+# V857 B (TARS #899, later.py): the two timers are for the whole bot, so the zone another tank group of it attacks must be seen too
+def beside(look,units={'Armor':3},name='10B',owner='enemy'):
+    s=S();s['groups'].append(G(name,units,900,[6,3],'Bravo'));s['zones'][2].update(known_enemy=0,owner=owner,looked_seconds_ago=look);s['zones'][2].pop('looked_seconds_ago') if look is None else None;a=dict(jobs=[take('10A','Hotel')]);r,M=go(s,a,{'10A':'Hotel'});return r,timers(a,10)
+for v_ in(-1,91,400,None,'unknown',True):check(f'V857 its neighbour attacks a zone looked at {v_}: job only',beside(v_)==({'10A':'Hotel, job only'},[None,None]))
+for v_ in(0,90):check(f'V857 its neighbour attacks a zone looked at {v_}: both timers',beside(v_)==({'10A':'Hotel'},[0,0]))
+check('V857 a neighbour without tanks, of another bot, or at a zone of ours does not matter',all(beside(400,**k)==({'10A':'Hotel'},[0,0]) for k in(dict(units={'Inf':5}),dict(name='8B'),dict(owner='ours'))))
 # 4 all or nothing
 s=S();s['groups'][1].update(order='take Hotel',going_for='Hotel');del s['zones'][1]['known_enemy'];a=dict(jobs=[take('10A','Hotel')],plan='x');a0=copy.deepcopy(a);M=b.Remind();M.named={'10A':'Hotel'}
 try:b.go_in(M,s,a,W);ok=False
