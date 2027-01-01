@@ -5,7 +5,7 @@ import tempfile, uuid
 from pathlib import Path
 import common as C
 NAME = 'FA TEST Smoke'; X, Z0, LANE, STEP = 5160.0, 3950.0, 230.0, 14.0; GROUND = 100.0
-GUNS = [('2S31 Vena', 3), ('M1064A3', 2), ('MT-LB Mortar', 1), ('PLA Lynx CS-SM8 81 mm Mortar', 2), ('PLA Catalogue PLL-09', 6), ('M109A7 Paladin', 4)]
+GUNS = [('2S31 Vena', 3), ('M1064A3', 2), ('MT-LB Mortar', 1), ('PLA Lynx CS-SM8 81 mm Mortar', 2), ('PLA Catalogue PLL-09', 5), ('M109A7 Paladin', 4)]
 BTR, EYES = 474, (50, 100, 150, 200, 300, 400, 550, 700)      # vehicles without ammunition: one enemy, ours 100 to 1,400 m from it, to see who sees whom with and without a cloud (Virgil V802 1)
 # the guns: so many of each that the smoke shells last for 16 jobs, 40 a lane
 
