@@ -1,5 +1,5 @@
-"""SEAD planes in groups by match time, for the general's bots of the PUBLIC BUILD 615 ONLY (Osama 30 Dec 2026, 02:19: "Deepseek should bring out SEAD missiles in 2-3 groups instead of single"; "maybe after 10 minutes he brings sead in groups of
-2 and then after 25 minutes its groups of 3"; Virgil V432, V472, V474; TARS #865). Builds from 616 on do it themselves (AiBuy.SeadGroup), 609 and 611 keep what they have.
+"""SEAD planes in groups by match time, for the general's bots of the PUBLIC BUILDS 615 (1.0.0c) AND 626 (1.0.0d, a hotfix of 615 with the same AI code, tag gameplay/1.0.0d-b626) ONLY (Osama 30 Dec 2026, 02:19: "Deepseek should bring out SEAD missiles in 2-3 groups instead of single"; "maybe after 10 minutes he brings sead in groups of
+2 and then after 25 minutes its groups of 3"; Virgil V432, V472, V474; TARS #865). Every other build from 616 on does it itself (AiBuy.SeadGroup), 609 and 611 keep what they have. A NEW PUBLIC HOTFIX NEEDS ITS NUMBER IN BUILDS: 626 was forgotten on 31 Dec 2026 and the groups were off for a day (V714).
 Before sead_two_at: nothing here. From then on:
  - THE BRAKE. In 615 the staff buys a strike plane and one SEAD plane behind it; a single SEAD plane is only ever bought that way (Cover). strike_every, sent for every bot, stops both. Fighters and everything on the ground go on.
  - THE GROUP. One bot pays all of it when its purse covers it; else the bots pay it together. Each plane is a "flight" line, which the game starts in its next look at that bot. A line goes out only when the PURSE of its bot covers it.
@@ -13,7 +13,7 @@ Before sead_two_at: nothing here. From then on:
  - HIS OWN SEAD LINES are bought one by one in 615. They are taken out and make the group due. He keeps the last word: "alone": true buys that one plane by itself, and in that answer no group starts.
 ready() and most() are the one check for the text he reads and for what is done here: without a deck (the bridge was restarted in the match), with the switch off, in another build, after a fault or with fewer than two planes left neither happens."""
 import re, time
-NAMES = {'sead_two_at': 0, 'sead_three_at': 1e9, 'strike_gap_max': 300}; BUILDS = (615,); EVERY, OFF, STRIKE, BEHIND, ALONE, HOLD = 100, 3600, 330, 45, 240, 6
+NAMES = {'sead_two_at': 0, 'sead_three_at': 1e9, 'strike_gap_max': 300}; BUILDS = (615, 626); EVERY, OFF, STRIKE, BEHIND, ALONE, HOLD = 100, 3600, 330, 45, 240, 6
 def size(t, tune):
     """how many SEAD planes start together at this second; two_at 0 or missing: always one, as before"""
     n = {k: tune.get(k, v) for k, v in NAMES.items()}
