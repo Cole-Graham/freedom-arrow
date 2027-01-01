@@ -41,16 +41,13 @@ internal static partial class Commander
     // true = the group's own placement was used (rocket line chargers and flame launchers with under 900 of range keep the common rule)
     static bool Guns(EcsEventBus bus, Bot b, TaskForce tf, float now)
     {
-        var zone = zones?.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == GunZone(b)); if (zone == null) return false; var goal = zone.transform.position; var back = b.Spawn - goal; back.y = 0f; float len = back.magnitude; back = back.normalized; var side = new Vector3(-back.z, 0f, back.x); bool all = true;
+        var zone = zones?.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == GunZone(b)); if (zone == null) return false; var goal = zone.transform.position; bool all = true;
         foreach (var u in tf.Units)
         {
             if (Aside("gun_place", b, u, "moved it")) continue; var (_, max) = GunRange(b, u); if (max < 900f) { all = false; continue; } var p = PosOf(u); if (p == Vector3.zero) continue;
-            bool busy = Masses(b, now).Any(m => Flat(m.at, p) < 0.95f * max && Flat(m.at, p) > 300f) || b.Mortars.Contains(u) && Known2(b).Any(e => now - e.T < 40f && e.Type == 2 && Flat(e.At, p) < 0.95f * max && Flat(e.At, p) > 200f); bool hunted = Threats(b).Any(g => Flat(g, p) < 700f); float d = Flat(p, goal); if (!hunted && (d < 0.95f * max && d > 600f || busy)) continue;   // busy: it has something to shoot at from here. Match g66: a Paladin with 2,025 range drove after every new target of the general and had not fired after 90 s
-            if (now - gunFired.GetValueOrDefault(u, -99f) < 25f && !hunted || now - gunMoved.GetValueOrDefault(u, -99f) < 40f) continue; gunMoved[u] = now;
-            var q = goal + back * Math.Min(len, Math.Max(0.65f * max, Math.Min(900f, 0.8f * max))) + side * ((u % 2 == 0 ? 1 : -1) * (120f + u % 4 * 80f)); if (hunted) q += back * 300f;
-            for (int k = 0; k < 6 && Flat(q, goal) < 0.8f * max && Threats(b).Any(g => Flat(g, q) < 700f); k++) q += back * 100f;   // away from the enemy, but never out of range (match g12: 1,400 from the zone with a range of 1,275, and a new order every 42 s)
-            if (!hunted && Flat(p, q) < 220f) continue;
-            Go(bus, new List<int> { u }, q, 40f, -9101); Note(b, u, "Guns"); S(b, "guns_placed"); if (Few(gunLogs++, 60)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: gun {u} (range {max:0}) goes to {Flat(q, goal):0} from {zone.Data.HUDText}");
+            bool busy = Masses(b, now).Any(m => Flat(m.at, p) < 0.95f * max && Flat(m.at, p) > 300f) || b.Mortars.Contains(u) && Known2(b).Any(e => now - e.T < 40f && e.Type == 2 && Flat(e.At, p) < 0.95f * max && Flat(e.At, p) > 200f);
+            if (AiGuns.Move(GunLook(b, u, now, p, goal, max, busy)) is not { } go) continue; gunMoved[u] = now; if (go.why == AiGuns.Stays) continue; var q = new Vector3(go.x, goal.y, go.z); gunTo[u] = (q, now); if (go.why != "") S(b, "guns_moved_" + go.why.Replace(' ', '_'));
+            Go(bus, new List<int> { u }, q, 40f, -9101); Note(b, u, "Guns"); S(b, "guns_placed"); if (Few(gunLogs++, 60)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: gun {u} (range {max:0}) goes to {Flat(q, goal):0} from {zone.Data.HUDText}{(go.why == "" ? "" : $", {Flat(q, p):0} away: {go.why}")}");
         }
         return all;
     }

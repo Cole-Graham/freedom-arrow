@@ -79,9 +79,9 @@ internal static partial class Commander
     // One line for every ground unit and helicopter a bot lost: what killed it and from how far, whoever fired (Virgil V839). Until now the log had it only from hits it sees, and hits of the other players are not in the host's log: of 45 units bot 9 lost on
     // 31 Dec 2026, 14 had a killer. From the game's death record, so without a player's name; the distance is that of the two units at that moment (a shell in the air has flown from where its gun is now)
     static int lossLines; static bool lossBroken;
-    internal static void LossLine(Il2CppDefaultEcs.Entity e, string name, float cost, string by, Il2CppDefaultEcs.Entity? killer, string whose, bool noFuel)
+    internal static void LossLine(Il2CppDefaultEcs.Entity e, string name, float cost, string by, Il2CppDefaultEcs.Entity? killer, string whose, bool noFuel, int byId = 0)
     {
-        try { LostTo(uidByEnt.GetValueOrDefault(System.Runtime.CompilerServices.Unsafe.As<Il2CppDefaultEcs.Entity, long>(ref e)), by?.Trim() ?? "nothing named"); } catch { }
+        try { if (byId != 0) lossById[uidByEnt.GetValueOrDefault(System.Runtime.CompilerServices.Unsafe.As<Il2CppDefaultEcs.Entity, long>(ref e))] = byId; LostTo(uidByEnt.GetValueOrDefault(System.Runtime.CompilerServices.Unsafe.As<Il2CppDefaultEcs.Entity, long>(ref e)), by?.Trim() ?? "nothing named"); } catch { }
         if (lossBroken || lossLines++ > 3000) return;
         try
         {

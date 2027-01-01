@@ -1,0 +1,76 @@
+// FA Commander, the general's team: what the choice of a place for a gun needs to know (AiGuns.cs; Virgil V950, V956), one gun at a dump, and what the match report says about our guns. The looks and the counters run with every number at 0;
+// orders differ from before only when the server sends gun_apart, gun_salvos, gun_missions or gun_dump
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+using Role = FreedomArrow.AiRole;
+namespace FreedomArrow;
+
+internal static partial class Commander
+{
+    static GunBook gunBook = new(); static readonly Dictionary<int, (Vector3 to, float at)> gunTo = new(); static readonly Dictionary<string, string> artyShown = new(); static readonly List<(string side, Vector3 at, float t)> gunHot = new();
+    static readonly Dictionary<int, int> lossById = new(); static readonly Dictionary<int, float> gunHitSeen = new(); static float gunLookAt; static int gunLostLogs; static bool gunBookBroken;
+    static void GunsReset() { gunBook = new(); gunTo.Clear(); artyShown.Clear(); gunHot.Clear(); lossById.Clear(); gunHitSeen.Clear(); gunLookAt = 0f; gunLostLogs = 0; gunBookBroken = false; }
+    static int GunRole(int u) => gameDb?.Get(unitIdOf.GetValueOrDefault(u))?.Role ?? 0;
+    static bool BigGun(Bot b, int u) => b.Units.TryGetValue(u, out var r) && r == Role.Arty && !b.Mortars.Contains(u) && GunRange(b, u).max >= 900f;
+    // every launcher and howitzer of the team but this one: where it goes to, else where it stands; on a trip: its dump
+    static List<(float x, float z)> GunSpots(Bot b, int but, float now)
+    {
+        var l = new List<(float, float)>();
+        foreach (var o in bots.Where(o => o.TeamUid == b.TeamUid)) foreach (var u in o.Units.Keys.Where(u => u != but && BigGun(o, u)).ToList())
+        {
+            var p = PosOf(u); if (o.Retreating.ContainsKey(u) && o.RepairAt.TryGetValue(u, out var d)) p = d; else if (gunTo.TryGetValue(u, out var g) && now - g.at < 240f) p = g.to; if (p != Vector3.zero) l.Add((p.x, p.z));
+        }
+        return l;
+    }
+    static AiGuns.Look GunLook(Bot b, int u, float now, Vector3 p, Vector3 goal, float max, bool busy)
+    {
+        var l = new AiGuns.Look { Unit = u, Now = now, X = p.x, Z = p.z, GoalX = goal.x, GoalZ = goal.z, HomeX = b.Spawn.x, HomeZ = b.Spawn.z, Max = max, Fired = gunFired.GetValueOrDefault(u, -99f), Moved = gunMoved.GetValueOrDefault(u, -99f), Busy = busy, Mortar = b.Mortars.Contains(u), Foes = Threats(b).Select(g => (g.x, g.z)).ToList() };
+        if (l.Mortar || !AiRules.GunsApart.On(b.Group.Plus)) return l; l.Apart = Tune.GunApart.For(b.Uid); l.Salvos = (int)Tune.GunSalvos.For(b.Uid); l.Howitzer = (int)Tune.GunMissions.For(b.Uid); if (l.Apart <= 0f && l.Salvos <= 0 && l.Howitzer <= 0) return l;
+        l.Launcher = GunRole(u) is AiUnit.MLRS or AiUnit.LAM; l.Shown = artyShown.ContainsKey(b.Side); l.Missions = gunBook.Guns.TryGetValue(u, out var e) ? e.Missions : 0; l.Fresh = !gunTo.ContainsKey(u); l.Others = GunSpots(b, u, now); l.Ground = (x, z) => GunGround(x, z);
+        l.Hot = gunHot.Any(h => h.side == b.Side && now - h.t < AiGuns.HotFor && h.t > l.Moved && Flat(h.at, p) < AiGuns.HotNear); return l;
+    }
+    static bool GunGround(float x, float z)
+    {
+        try
+        {
+            var map = Il2CppBrokenArrow.Client.Ecs.Controllers.GameController.Instance?.MapMetaData; if (map == null) return true; int px = map.WorldToPixelX(x), pz = map.WorldToPixelY(z); if (px < 0 || pz < 0 || px > map._maxX || pz > map._maxY) return false;
+            return (int)Pixel(map, new Vector3(x, 0f, z)).TerrainData is not (3 or 5);   // a building, water
+        }
+        catch { return true; }
+    }
+    // gun_dump 1: the dumps that have no gun of ours at them or on its way; 0, or no such dump: all of them
+    static bool OneGunADump(Bot b, int u) => AiRules.GunsApart.On(b.Group.Plus) && Tune.GunDump.For(b.Uid) >= 0.5f && BigGun(b, u);
+    static List<(Vector3 at, float kg, Il2CppDefaultEcs.Entity e)> FreeDumps(Bot b, int u) => AiGuns.Free(Dumps(b).Where(c => c.kg >= 300f).ToList(), c => (c.at.x, c.at.z), GunSpots(b, u, Time.unscaledTime));
+    static void GunShown(string side, string why, Bot b, float now) { if (artyShown.TryAdd(side, why)) Log($"GUNS {side} t={now - b.BattleAt:0}: the enemy has shown artillery: {why}"); }
+    // nobody we know of is near enough to have done it with a gun or a missile of his own: shells
+    static bool FromFar(Bot b, Vector3 p, float now) => !Known2(b).Any(e => now - e.T < 60f && Flat(e.At, p) < 1250f);
+    static void GunsLook(List<Bot> team, float now)
+    {
+        if (gunBookBroken || team.Count == 0 || now - gunLookAt < 5f && now >= gunLookAt) return; gunLookAt = now;
+        try
+        {
+            gunHot.RemoveAll(h => now - h.t > 60f); if (!artyShown.ContainsKey(team[0].Side) && Known2(team[0]).FirstOrDefault(e => e.Role is AiUnit.MLRS or AiUnit.LAM or AiUnit.Artillery) is { } his) GunShown(team[0].Side, "one was seen", team[0], now);
+            foreach (var b in team) foreach (var u in b.Units.Keys.Where(u => BigGun(b, u)).ToList())
+            {
+                var p = PosOf(u); if (p == Vector3.zero) continue; bool away = b.Retreating.ContainsKey(u), there = away && b.RepairAt.TryGetValue(u, out var d) && Flat(d, p) < 60f; if (away) gunTo.Remove(u);
+                var e = gunBook.Of(u, GunRole(u) is AiUnit.MLRS or AiUnit.LAM); float dt = gunBook.Seen(e, now, p.x, p.z, away, there, Flat(b.Spawn, p), gunFired.GetValueOrDefault(u, -99f)); if (dt > 0f) S(b, $"gun_s_{(e.Launcher ? "launcher" : "howitzer")}_{(away ? "away" : e.Where)}", (int)Math.Round(dt));
+                float hit = hitAt.GetValueOrDefault(u, -99f); if (hit > gunHitSeen.GetValueOrDefault(u, -99f)) { gunHitSeen[u] = hit; if (now - hit < 15f && FromFar(b, p, now)) { gunHot.Add((b.Side, p, now)); GunShown(b.Side, $"gun {u} was hit and no enemy is known within 2,500 m", b, now); } }
+            }
+        }
+        catch (Exception x) { gunBookBroken = true; Log("our guns are not written down in this match: " + (x.InnerException ?? x).Message); }
+    }
+    static void GunLost(Bot b, int u, float now)
+    {
+        if (gunBookBroken || !gunBook.Guns.TryGetValue(u, out var e)) return;
+        try
+        {
+            var killer = gameDb?.Get(lossById.GetValueOrDefault(u)); var at = new Vector3(e.X, 0f, e.Z); bool arty = killer != null ? killer.Role is AiUnit.MLRS or AiUnit.LAM or AiUnit.Artillery or AiUnit.Mortar : FromFar(b, at, now); if (arty) { gunHot.Add((b.Side, at, now)); if (killer == null || killer.Role != AiUnit.Mortar) GunShown(b.Side, $"gun {u} was lost to {killer?.Name.Trim() ?? "shells, as it seems: no enemy is known within 2,500 m"}", b, now); }
+            int n = gunBook.Lost(u, now); S(b, "guns_lost"); S(b, "guns_lost_" + e.Where); if (arty) S(b, killer != null ? "guns_lost_to_artillery" : "guns_lost_from_far"); if (n > 0) S(b, "guns_lost_together", n);
+            if (Few(gunLostLogs++, 80)) Log($"GUN LOST bot {b.Uid} t={now - b.BattleAt:0}: {gameDb?.Get(unitIdOf.GetValueOrDefault(u))?.Name.Trim()} {u} {(e.Where == "place" ? "at its place" : e.Where == "road" ? "on the road" : e.Where == "dump" ? "at a dump" : "at the spawn")}, {(e.First >= 0f ? $"{now - e.First:0} s after its first shot from there, {e.Missions} missions" : "no shot from there")}, {(n > 0 ? "another gun of ours within 600 m and 20 s" : "alone")}, by {killer?.Name.Trim() ?? "nothing named"}");
+        }
+        catch (Exception x) { gunBookBroken = true; Log("our guns are not written down in this match: " + (x.InnerException ?? x).Message); }
+        gunTo.Remove(u);
+    }
+}

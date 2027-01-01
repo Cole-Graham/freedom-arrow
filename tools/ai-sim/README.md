@@ -37,6 +37,7 @@ Not covered offline: the network layer (server money, orders sent to the server)
 - `python3 tools/ai-sim/rules.py`: the behaviours that only the ordinary bots or only the LLM's team have (`mod/source/runtime-qa/AiRules.cs`). A new behaviour gets its line there, for both teams unless there is a reason. `package.py` stops a build when code asks the old switch `Plus` for a behaviour.
 - `ai-sim TABLES SPAAG smoke-range`: how far the smoke shells of the mortars go, seven of them by name (`SmokeReach`, CommanderBarrage.cs).
 - `ai-sim hit-smoke`: when a tank or IFV that an anti-tank missile has hit gets smoke, and what stands in the way (`smoke_hit`, AiHitSmoke.cs).
+- `ai-sim guns`: where the launchers and howitzers stand, when one changes its place, one gun at a dump; with every number 0 two million cases against the rule of before (`gun_apart`, `gun_salvos`, `gun_missions`, `gun_dump`, AiGuns.cs).
 - `ai-sim look`: which scout drives to a zone nobody has looked at, and when its trip is over (`look_zone`, AiLook.cs).
 - `ai-sim regular`: rules of the ordinary bots of 28 Dec 2026 (supply vehicles, two bots that push to a deeper zone, buying in attack and defence).
 - `STANCE=1 ai-sim TABLES SPAAG 20` (-1 = defence): the buying rules while an ordinary bot only attacks or only defends; compare the money split.

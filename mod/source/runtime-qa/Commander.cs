@@ -117,7 +117,7 @@ internal static partial class Commander
                     sc = null; scPtr = IntPtr.Zero; active = false; bots.Clear(); return;
                 }
                 if (s.Pointer == scPtr) return;
-                sc = s; scPtr = s.Pointer; loadedAt = Time.unscaledTime; active = false; bots.Clear(); airPos.Clear(); airHalt.Clear(); letGo.Clear(); homeTurn.Clear(); airReach.Clear(); planeSeenAt.Clear(); pictureBroken = false; depotStill.Clear(); legs.Clear(); press.Clear(); hadAam.Clear(); planeHp.Clear(); homeQuiet.Clear(); homeTrips.Clear(); tripFrom.Clear(); wrongs.Clear(); tripHalt.Clear(); tripDrive.Clear(); homeSeen.Clear(); strikeIdle.Clear(); SamPlaneReset(); FightReset(); LimitsReset(); CapsReset(); LanesReset(); hitAt.Clear(); threatAt.Clear(); raidTold.Clear(); guardSeen.Clear(); guardAt.Clear(); guardHigh.Clear(); helos.Clear(); jets.Clear(); sorties.Clear(); climb.Clear(); heightAt.Clear(); burnAt.Clear(); planeAimed.Clear(); spareAt.Clear(); capCheck.Clear(); pilots.Clear(); bombRuns.Clear(); noPrecision.Clear(); heldZone.Clear(); refusedLog.Clear(); gunFired.Clear(); gunHad.Clear(); shotLogs = ownFireLogs = 0; ownFireAt = 0f; ownFireBroken = false; gunMoved.Clear(); barrages.Clear(); gunChecks.Clear(); aaFlight.Clear(); line.Clear(); saving.Clear(); savedAt.Clear(); zones = null; PlaneGround.Clear(); PlaneAir.Clear(); talls.Clear(); views.Clear(); eyes.Clear(); noDoor.Clear(); parked.Clear(); squadAmmo.Clear(); squadStill.Clear(); fuelTime.Clear(); hpWas.Clear(); minds.Clear(); intents.Clear(); r1At.Clear(); armed.Clear(); onWay.Clear(); leftSince.Clear(); parkSent.Clear(); hunted.Clear(); raidFails.Clear(); shares.Clear(); MarksReset();
+                sc = s; scPtr = s.Pointer; loadedAt = Time.unscaledTime; active = false; bots.Clear(); airPos.Clear(); airHalt.Clear(); letGo.Clear(); homeTurn.Clear(); airReach.Clear(); planeSeenAt.Clear(); pictureBroken = false; depotStill.Clear(); legs.Clear(); press.Clear(); hadAam.Clear(); planeHp.Clear(); homeQuiet.Clear(); homeTrips.Clear(); tripFrom.Clear(); wrongs.Clear(); tripHalt.Clear(); tripDrive.Clear(); homeSeen.Clear(); strikeIdle.Clear(); SamPlaneReset(); FightReset(); LimitsReset(); CapsReset(); LanesReset(); hitAt.Clear(); threatAt.Clear(); raidTold.Clear(); guardSeen.Clear(); guardAt.Clear(); guardHigh.Clear(); helos.Clear(); jets.Clear(); sorties.Clear(); climb.Clear(); heightAt.Clear(); burnAt.Clear(); planeAimed.Clear(); spareAt.Clear(); capCheck.Clear(); pilots.Clear(); bombRuns.Clear(); noPrecision.Clear(); heldZone.Clear(); refusedLog.Clear(); gunFired.Clear(); GunsReset(); gunHad.Clear(); shotLogs = ownFireLogs = 0; ownFireAt = 0f; ownFireBroken = false; gunMoved.Clear(); barrages.Clear(); gunChecks.Clear(); aaFlight.Clear(); line.Clear(); saving.Clear(); savedAt.Clear(); zones = null; PlaneGround.Clear(); PlaneAir.Clear(); talls.Clear(); views.Clear(); eyes.Clear(); noDoor.Clear(); parked.Clear(); squadAmmo.Clear(); squadStill.Clear(); fuelTime.Clear(); hpWas.Clear(); minds.Clear(); intents.Clear(); r1At.Clear(); armed.Clear(); onWay.Clear(); leftSince.Clear(); parkSent.Clear(); hunted.Clear(); raidFails.Clear(); shares.Clear(); MarksReset();
                 string map = sc.ScenarioData?.FileName ?? "";
                 offlineTest = false;
                 try { offlineTest = System.IO.File.Exists(System.IO.Path.Combine(MelonLoader.Utils.MelonEnvironment.UserDataDirectory, "FACommander-offline-test.flag")) && Il2CppBrokenArrow.Client.Ecs.Transports.Systems.SupplySystem._netSupplyService == null; } catch { }
@@ -361,7 +361,7 @@ internal static partial class Commander
                     if (lr != Role.Other && !homePlane)
                     {
                         b.LostBy[lr.ToString()] = b.LostBy.GetValueOrDefault(lr.ToString()) + 1;
-                        float tnow = Time.unscaledTime; if (lr is Role.Armor or Role.Ifv) LostExposed(b, u);
+                        float tnow = Time.unscaledTime; if (lr is Role.Armor or Role.Ifv) LostExposed(b, u); if (lr == Role.Arty) GunLost(b, u, tnow);
                         if (lastRide.TryGetValue(u, out var rt) && tnow - rt < 3f) S(b, "squad_lost_aboard");
                         if (lr == Role.Air) { b.PlanesLost.Add(tnow); FighterLost(b, u); } if (threatAt.TryGetValue(u, out float backed) && tnow - backed < 30f) S(b, "tank_threat_lost_30s");
                         if (lr == Role.Air && letGo.TryGetValue(u, out var gone)) S(b, tnow - gone.at <= 20f ? "plane_lost_within_20s_of_release" : "plane_lost_later_than_20s_after_release"); if (lr == Role.Air) S(b, lastFuel.TryGetValue(u, out var lf) && lf < 0.03f ? "plane_lost_out_of_fuel" : "plane_lost");
@@ -602,9 +602,9 @@ internal static partial class Commander
     }
     // where a unit goes to repair or re-arm: the nearest dump with 300 kg or more, else the nearest one; none: the depot, where the next truck drops
     // need: kg of ammunition the unit is short of (the LLM's team, 0 = repair). Osama 23 Dec 2026, match g29: "AA is not getting rearmed": all three Patriots went to the nearest dump, it had 313 kg, a full load is 1,000-2,000
-    static Vector3 RepairSpot(Bot b, Vector3 from, out string what, out Il2CppDefaultEcs.Entity dump, float need = 0f)
+    static Vector3 RepairSpot(Bot b, Vector3 from, out string what, out Il2CppDefaultEcs.Entity dump, float need = 0f, int gun = 0)
     {
-        dump = default; var l = Dumps(b); var big = l.Where(c => c.kg >= 300f).ToList(); if (big.Count > 0) l = big;
+        dump = default; var l = Dumps(b); var big = l.Where(c => c.kg >= 300f).ToList(); if (big.Count > 0) l = big; if (gun != 0 && FreeDumps(b, gun) is { Count: > 0 } free) l = free;   // gun: one gun at a dump (gun_dump)
         if (need > 0f && l.Count > 0) { var full = l.Where(c => c.kg >= Math.Min(need, 2000f)).ToList(); l = full.Count > 0 ? full : new() { l.OrderByDescending(c => c.kg).First() }; }
         if (l.Count == 0) { what = "the depot (no supply dump yet: waits for the next truck)"; return b.Depot; }
         var best = l.OrderBy(c => Flat(c.at, from == Vector3.zero ? b.Depot : from)).First(); if (OwnLane(b) && Tune.LaneRepair.For(b.Uid) >= 0.5f && from != Vector3.zero) best = LaneDump(b, l, best, from); dump = best.e; what = $"a supply dump {Flat(best.at, from):0} away ({best.kg:0} kg)"; return best.at;
@@ -1257,6 +1257,7 @@ internal static partial class Commander
                     float kg = CachesKnown ? Dumps(b).Sum(c => c.kg) : 0f;
                     if (kg >= 300f)
                     {
+                        if (OneGunADump(b, u) && !AiGuns.Leaves(a.AmmoCostPercents, FreeDumps(b, u).Count > 0)) { S(b, "gun_waits_for_dump"); continue; }   // every dump has a gun: it fires on here
                         tf.Units.Remove(u); b.ArtyDry.Remove(u); SendToDepot(bus, b, u, now, true);
                         S(b, "arty_rearm"); if (Few(artyMoveLogs++, 24)) Log($"bot {b.Uid}: artillery {u} at {a.AmmoCostPercents} % ammo: re-arms at a supply dump ({kg:0} kg on hand)");
                         continue;
@@ -2020,7 +2021,7 @@ internal static partial class Commander
         b.Retreating[u] = now; foreach (var f in b.Forces) f.Units.Remove(u); if (rearm) b.Rearming.Add(u);
         b.RepairArrive.Remove(u); b.RepairBestHp.Remove(u); b.RepairProgressAt.Remove(u); b.Cover.Remove(u); tripFrom.Remove(u);
         Vector3 at = Vector3.zero; try { at = bus.Gameplay.GetUnitListPosition.Invoke(Ints(new List<int> { u }), true); } catch { }
-        var repairAt = RepairSpot(b, at, out string where, out var dump, rearm && AiRules.DepotTrips.On(b.Group.Plus) ? AmmoGap(bus, b, u) : 0f); b.RepairAt[u] = repairAt;
+        var repairAt = RepairSpot(b, at, out string where, out var dump, rearm && AiRules.DepotTrips.On(b.Group.Plus) ? AmmoGap(bus, b, u) : 0f, OneGunADump(b, u) ? u : 0); b.RepairAt[u] = repairAt;
         bool inf = b.Infantry.Contains(u), heli = b.Units.TryGetValue(u, out var r) && r == Role.Heli; var near = Threats(b).Where(g => Flat(g, at) < 1200f).OrderBy(g => Flat(g, at)).ToList(); Vector3 back = Vector3.zero;
         if (!inf && !heli && at != Vector3.zero && near.Count > 0 && !depotGo.Contains(u)) { var away = at - near[0]; away.y = 0f; if (away.sqrMagnitude > 1f) back = BackOut(b, at, away.normalized * BackLeg(b, u)); }
         Vector3 cover = Vector3.zero; bool hides = ThreatBack(b, u) && !depotGo.Contains(u) && dangers.TryGetValue(u, out var aims) && Hide(at, aims, out cover); if (hides) { back = cover; S(b, "tank_repair_through_cover"); }   // out of sight of the one that shoots, then to the dump
