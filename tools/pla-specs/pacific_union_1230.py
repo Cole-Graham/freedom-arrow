@@ -112,7 +112,7 @@ def vehicles(t, g, ok, rec, dev, heli, VEHICLES=VEHICLES):
     huds = {(u.get('HUDName') or '').strip() for i, u in U.items() if u}; card0 = rows('SpecializationAvailabilitiesJson', SpecializationId=MARINES)[0]; out = {}
     ok((VEHICLES is not MAIN or set(KEEP) <= set(VEHICLES)) and not set(VEHICLES) - DEV_ONLY, ('on dev-only-units.json', sorted(set(VEHICLES) - DEV_ONLY)))
     for name, (hud, source, spec, cards) in VEHICLES.items():
-        ok(len(ids.get(source, ())) == 1 and name not in ids and hud not in huds, (name, hud, 'one source, new names', ids.get(source))); p, = ids[source]; huds.add(hud)
+        ok(len(ids.get(source, ())) == 1 and name not in ids and hud not in huds, (name, hud, 'one source, new names', ids.get(source))); p, = ids[source]; huds.add(hud); rec.setdefault('copied_from', {})[name] = source   # model_line_check.py
         u = g.add('Units', {**U[p], 'Name': name, 'HUDName': hud, 'CountryId': COUNTRY, 'DisplayInArmory': True, 'Description': None, 'OriginalName': None, 'OriginalCost': 0, 'ContentMembership': -1})
         ok(U[p]['ContentMembership'] == -1, (source, 'no DLC'))
         kept, gone, keep = [], [], KEEP.get(name, {}); slots = rows('ModificationsJson', UnitId=p)
