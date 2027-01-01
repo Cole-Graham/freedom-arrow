@@ -1,7 +1,8 @@
 """Prototypes and special versions for Korea Marines and the Japanese special forces spec, dev builds only. Osama 31 Dec 2026: 22:17 "we need some more hypothetical weapons from them", 22:25 "There should be a K-2 and a K-2 PIP,
 they're the same model", 22:27 "the armored spec is whatever basic units is fine, but marines and Japan SF they need all the hypotheical shit and cool toys"; choices and prices Virgil V812 to V814.
 Every card is a copy of one finished row (pacific_union_1230.vehicles, so after every section that tunes its source); what differs stands here and nowhere else.
-- K2 PIP: the K2 with one hard-kill system, row 82 (Iron Fist / Trophy / Arena of the base game all have its numbers: 2 shots, 10 s between shots; the real KAPS has four interceptors). 255 + 70, what the Trophy option costs on an Abrams. 1 card.
+- K2 PIP: the K2 with one hard-kill system, row 82 (Iron Fist / Trophy / Arena of the base game all have its numbers: 2 shots, 10 s between shots; the real KAPS has four interceptors). 255 + 70, what the Trophy option costs on an Abrams. 1 card, in the armored spec (Osama 1 Jan 2027 02:11: "K-2 pip obviously is in the korean armored", Virgil V859).
+- F-35A (ROKAF): no card any more (Osama 1 Jan 2027 02:11: "remove the F-35A from Korea marines"); the row stays.
 - KF-21 Block 2: the Marines' "Block 1" card, renamed only; it has the F-16V's ground loads. KF-21 Boramae in the armored spec stays.
 - KF-21EJ: the EA-18G's rows on the KF-21. Hornet and F-16 number their weapon points differently, so its wing tip Sidewinders go to points 7 and 8 and the fuselage missiles to 5 and 6 (outer pylons). The jammer pods are the tank-shaped
   pylon item the EA-18G shows.
@@ -14,7 +15,7 @@ import pacific_union_1230 as PU
 ICONS = Path(__file__).resolve().parents[2] / 'mod/source/runtime-qa/icons'
 M, S = PU.MARINES, PU.SOG
 TOYS = {   # internal name: (card name, the unit it copies, spec, cards)
-    'KR K2 PIP': ('K2 PIP', 'K2 Black Panther', M, 1), 'KR KF-21EJ': ('KF-21EJ', 'FA EA-18G Growler', M, 2), 'JP HMV Chu-MPM': ('Chu-MPM (HMV)', 'BALT Humvee', S, 4),
+    'KR K2 PIP': ('K2 PIP', 'K2 Black Panther', PU.ARMORED, 1), 'KR KF-21EJ': ('KF-21EJ', 'FA EA-18G Growler', M, 2), 'JP HMV Chu-MPM': ('Chu-MPM (HMV)', 'BALT Humvee', S, 4),
 }
 WAITS = {'KR KF-21EX': ('KF-21EX', 'F-35A', M, 2)}   # until the newest native set has its model
 NAMES = {*TOYS, *WAITS}
@@ -61,4 +62,5 @@ def apply(t, g, ok, rec, dev, heli):
     (dry,) = [o for o in fuel if o['UIName'] == 'Custom_Option_Internal_fuel_only']; (tanks,) = [o for o in fuel if o['UIName'] == 'Custom_Option_2xFuel']; ok(src['Cost'] == 130 and (src['Turret9Id'], src['Turret10Id']) == (JASSM, JASSM) and tanks['Turret9Id'] and tanks['Turret10Id'] and not dry['IsDefault'], 'JASSM sits on points 9 and 10, where the tanks hang')
     g.add('OptionsJson', dry, {'Name': 'Fuselage F15J 2xJASSM', 'UIName': src['UIName'], 'Cost': src['Cost'], 'OptionPicture': src.get('OptionPicture'), 'Turret9Id': JASSM, 'Turret10Id': JASSM, 'Order': max(o['Order'] for o in fuel) + 1, 'IsDefault': False})
     link, = rows('TurretUnitsJson', UnitId=e, TurretId=JASSM); g.add('TurretUnitsJson', link, {'UnitId': j}); (r,) = [r for r in rows('WeaponAmmunitionsJson', UnitId=e) if r['WeaponId'] == rows('TurretWeaponsJson', TurretId=JASSM)[0]['WeaponId']]; g.add('WeaponAmmunitionsJson', r, {'UnitId': j})
+    a = unit('KR F-35A'); (c,) = rows('SpecializationAvailabilitiesJson', UnitId=a); ok(c['SpecializationId'] == M, 'F-35A (ROKAF): in the Marines only'); g.remove('SpecializationAvailabilitiesJson', c['Id']); g.put('Units', a, {'DisplayInArmory': False})
     rec['pacific_toys_1231'] = out; return out
