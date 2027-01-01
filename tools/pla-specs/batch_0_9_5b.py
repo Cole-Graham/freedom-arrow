@@ -1755,7 +1755,8 @@ with g.scope('roc'):print('ROCLT 1230',json.dumps(osama_roclt_1230.apply(t,g,ok,
 import osama_skybow_1230
 with g.scope('roc'):print('SKY BOW 1230',json.dumps(osama_skybow_1230.apply(t,g,ok,rec,roc_hook.dev_version(V))))
 import osama_m60a3_name_1230
-with g.scope('roc'):print('M60A3 NAME 1230',json.dumps(osama_m60a3_name_1230.apply(t,g,ok,rec)))
+if roc_hook.dev_version(V):
+    with g.scope('roc'):print('M60A3 NAME 1230',json.dumps(osama_m60a3_name_1230.apply(t,g,ok,rec)))
 # Canister effect of the Cheetah 105 and the M60A3 TTS, a trial of two looks (Osama 30 Dec 2026 20:5x). See osama_canister_fx_1230.py.
 import osama_canister_fx_1230
 if roc_hook.dev_version(V):
@@ -1903,10 +1904,11 @@ with g.scope('pacific'):print('TESTING NATION 1230',json.dumps(testing_nation_12
 # Loadouts with a model of their own become unit rows, as the base game does it (Osama 30 Dec 2026 19:48, Virgil V553, V557): after every section that finds these cards by name or changes a value. Waits, card by card, for the native models. See osama_looks_1230.py.
 import osama_looks_1230
 _looks={**osama_looks_1230.read(SRC/'UserData/FreedomArrow'),'helicopter-range.json':_heli}
-with g.scope('looks'):print('LOOKS 1230',json.dumps(osama_looks_1230.apply(t,g,ok,rec,_looks),ensure_ascii=False));print('LOOKS 1230: parts',json.dumps(osama_looks_1230.parts(t,g,ok,rec),ensure_ascii=False))
+with g.scope('looks'):print('LOOKS 1230',json.dumps(osama_looks_1230.apply(t,g,ok,rec,_looks),ensure_ascii=False));print('LOOKS 1230: parts',json.dumps(osama_looks_1230.parts(t,g,ok,rec) if roc_hook.dev_version(V) else 'ROC is dev only',ensure_ascii=False))
 # CM-11, M60A3 TTS and CM-21: turret rows that name our turret files, so that the turret turns with its loadout look (Osama 30 Dec 2026 21:58). See roc_turrets_1230.py.
 import roc_turrets_1230
-with g.scope('looks'):print('ROC TURRETS 1230',json.dumps(roc_turrets_1230.apply(t,g,ok,rec),ensure_ascii=False))
+if roc_hook.dev_version(V):
+    with g.scope('looks'):print('ROC TURRETS 1230',json.dumps(roc_turrets_1230.apply(t,g,ok,rec),ensure_ascii=False))
 # Ajax v2 made the vanilla way, two test rows for the test map, dev builds only (Osama 31 Dec 2026 07:43). See own_rig_test_1231.py.
 import own_rig_test_1231
 with g.scope('ownrig'):print('OWN RIG TEST 1231',json.dumps(own_rig_test_1231.apply(t,g,ok,rec,roc_hook.dev_version(V)),ensure_ascii=False))
