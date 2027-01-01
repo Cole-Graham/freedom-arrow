@@ -120,8 +120,8 @@ internal static class Tune
         // the attack goes by the shells (AiAdvance.cs, CommanderAdvance.cs). 1: the staff orders shells on the known enemy of a zone while a group of his drives to it, and a wave that is not out yet waits in cover for the impact, advance_wait seconds at
         // most, only when a gun can really fire in that time; 0: counted and logged, no order and no wait. advance_smoke 1: a mortar with smoke shells covers the last stretch, after the shells. advance_sight: so near to a known enemy counts as in sight
         AdvanceFire = N("advance_fire", 0f, 0f, 1f), AdvanceSmoke = N("advance_smoke", 0f, 0f, 1f), AdvanceWait = N("advance_wait", 90f, 0f, 180f), AdvanceSight = N("advance_sight", 500f, 100f, 1500f),
-        // the smoke jobs of the mortars (CommanderSmoke.cs); both 0: only counted. smoke_most: so many missions a minute for a bot on anti-tank teams
-        RetreatMortarSmoke = N("retreat_mortar_smoke", 0f, 0f, 1f), AtgmSmoke = N("atgm_smoke", 0f, 0f, 1f), SmokeMost = N("smoke_most", 3f, 0f, 20f),
+        // the smoke jobs of the mortars (CommanderSmoke.cs); both 0: only counted. little smoke: smoke_rounds shells for a cloud, smoke_most clouds a minute for a bot (smoke before an attack too), the last smoke_keep shells of a mortar only for vehicles that go back
+        RetreatMortarSmoke = N("retreat_mortar_smoke", 0f, 0f, 1f), AtgmSmoke = N("atgm_smoke", 0f, 0f, 1f), SmokeMost = N("smoke_most", 1f, 0f, 20f), SmokeRoundsEach = N("smoke_rounds", 1f, 1f, 10f), SmokeKeep = N("smoke_keep", 3f, 0f, 20f),
         StrongRatio = N("ask_strong", 2f, 0.1f, 20f), StuckAfter = N("ask_stuck", 120f, 10f, 3600f),   // he is asked when the enemy at a zone is so many times ours; when a group gathers for so many seconds
         OpenGroup = N("open_group", 0f, 0f, 5000f),        // until open_until a bot may have two to four groups of so many points each, also from the first answer on, before anything is bought; 0 = one group, and later ones by group_worth
         OpenUntil = N("open_until", 300f, 0f, 3600f),

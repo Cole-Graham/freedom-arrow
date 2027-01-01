@@ -47,7 +47,8 @@ internal static partial class Commander
                 {
                     var tube = GunFor(bus, a, foe.At, now, true); bool clear = !team.Any(o => o.Units.Keys.Any(u => !Aboard(u) && o.Units[u] is not (Role.Air or Role.Heli) && PosOf(u) is var p && p != Vector3.zero && Flat(p, foe.At) < sight));
                     var s = AiAdvance.Smoke(new AiAdvance.Look { Eta = eta, Ready = tube.ready, Land = tube.land, Falls = float.NaN, Held = x.Held, Most = look.Most, Out = gone, NoWait = noWait }, x.Shells < 0f ? gun.ready < 0f : now >= x.Down, clear);
-                    if (s.order && !UnderCloud(a.Side, foe.At, now) && SmokeShells(bus, tube.bot, tube.gun, foe.At, now)) { x.Smoke = now; x.Stands = now + tube.land; clouds.Add((foe.At, x.Stands, a.Side, tube.bot.Uid, false)); } hold |= s.hold && (x.Shells >= 0f || gun.ready < 0f);
+                    bool may = !SmokeMany(a, now) && SmokeRounds(bus, tube.gun) > Tune.SmokeKeep.For((tube.bot ?? a).Uid);
+                    if (s.order && may && !UnderCloud(a.Side, foe.At, now) && SmokeShells(bus, tube.bot, tube.gun, foe.At, now)) { x.Smoke = now; x.Stands = now + tube.land; clouds.Add((foe.At, x.Stands, a.Side, a.Uid, now)); } hold |= s.hold && may && (x.Shells >= 0f || gun.ready < 0f);
                 }
                 else if (x.Smoke >= 0f && !gone && !noWait && x.Held < look.Most && x.Stands - now > eta) hold = true;
                 if (hold && g.Ready > 0f) { if (x.Held == 0f) S(a, "advance_waited"); x.Held += 3f; S(a, "advance_wait_s", 3); } if (hold) g.WaitFire = true;
@@ -77,7 +78,7 @@ internal static partial class Commander
     static int SmokeRounds(EcsEventBus bus, int u) { try { var q = bus.Gameplay.GetUnitsAmmo.Invoke(Ints(new List<int> { u }), new AmmoFilterData { Type = NodeAmmoType.Smoke, SpecificAmmoNameFilter = "" }); return q.AmmoCount; } catch { return 0; } }
     static bool SmokeShells(EcsEventBus bus, Bot b, int u, Vector3 at, float now)
     {
-        CmdFire(bus, new FireMissionPointData { UnitsList = Ints(new List<int> { u }).Cast<Il2CppSystem.Collections.Generic.IReadOnlyList<int>>(), GroupName = "", TargetGroupName = "", TargetVector = at, AmmoType = AmmoTypeEnum.Smoke, Duration = DurationEnum.Short, Dispersion = 30f, ErrorRadius = 0f, Blocking = false, Queue = false });
-        gunFired[u] = now; S(b, "advance_smoke"); if (Few(shotLogs++, 90)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: mortar {u} lays smoke at ({at.x:0}, {at.z:0}), {Flat(PosOf(u), at):0} away"); return true;
+        int had = SmokeRounds(bus, u); CmdFire(bus, new FireMissionPointData { UnitsList = Ints(new List<int> { u }).Cast<Il2CppSystem.Collections.Generic.IReadOnlyList<int>>(), GroupName = "", TargetGroupName = "", TargetVector = at, AmmoType = AmmoTypeEnum.Smoke, Duration = DurationEnum.Short, Dispersion = 5f, ErrorRadius = 0f, Blocking = false, Queue = false });
+        gunFired[u] = now; smokeShots[u] = (now, had, b.Uid, false); S(b, "smoke_mission"); if (Few(shotLogs++, 90)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: mortar {u} lays smoke at ({at.x:0}, {at.z:0}), {Flat(PosOf(u), at):0} away"); return true;
     }
 }
