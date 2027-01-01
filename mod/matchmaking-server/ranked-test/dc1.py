@@ -20,5 +20,5 @@ r=sync(8,[g],listed=True);ok('the guest takes it over at once, x is still on his
 bye(g);time.sleep(11);ok('nobody takes it over: gone 10 s later',x.call('DeepSeekSync',{'lobby':'8'})=={'known':False})
 # a host who moves on is no closed lobby for those he goes to; a guest who says good-bye closes nothing
 m,n,o=P('m'),P('n'),P('o');sync(9,[m,n],listed=True);bye(n);ok('a guest who leaves closes nothing',o.call('DeepSeekOpen')['lobbies']==1);sync(10,[m],listed=True);ok('the host is in another lobby: the old one is gone, the new one is offered',o.call('DeepSeekOpen')['lobbies']==1 and move(o.call('DeepSeekJoin',{}))==10)
-import urllib.request,json;ok('/health counts DeepSeek lobbies',json.load(urllib.request.urlopen(B.rsplit('/hubs',1)[0]+'/health')).get('deepseek')==1 if B.endswith(':'+B.rsplit(':',1)[1]) and '/test/' not in B else True)
+import urllib.request,json;ok('/health counts DeepSeek lobbies',json.load(urllib.request.urlopen(B.rsplit('/hubs',1)[0]+'/health')).get('deepseek')==1 if '/test/' not in B else True)
 print('ALL OK' if not bad else f'{len(bad)} FAILED: {bad}')
