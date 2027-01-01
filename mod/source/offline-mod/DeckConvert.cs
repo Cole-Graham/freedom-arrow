@@ -35,6 +35,17 @@ namespace BALocalSkirmish
             }
             catch (Exception e) { _off = true; MelonLogger.Error("FREEDOM_ARROW_DECK_CONVERT_FAILED, off for this session: " + e.Message); }
         }
+        // A unit that changed its row (GJ-11 and S-70: RECON -> AIR) leaves the decks that have it in the old one (Lateralus 1 Jan 2027: "Any units that are changed category should just be removed from the deck I think?"). The game itself takes out a card that
+        // the deck's specializations no longer have (TryFixDeck), but never looks at the row: the card stayed, counted for the points of the old row, and the deck editor showed it with the standard loadout and its price (10495 points instead of 10485).
+        internal static void DropOldRows(DataBaseService db, DeckDataModel deck)
+        {
+            foreach (var row in Rows(deck)) foreach (var s in row.slots)
+            {
+                var u = db.GetUnitById(s.UnitID, false); if (u == null || u.CategoryType == row.category) continue;
+                if (_logged++ < 60) MelonLogger.Msg($"FREEDOM_ARROW_DECK_CONVERT deck '{deck.Name}': card {u.Id} '{u.HUDName}' x{s.Count} removed from row {row.category}, it is in {u.CategoryType} now");
+                DeckChanges.Add(deck.Name, u.Id + "-row", u.HUDName, "row:" + (int)row.category + ":" + (int)u.CategoryType, 0, 0); s.ResetUnit();
+            }
+        }
         static List<(UnitCategoryType category, List<DeckSlotModel> slots)> Rows(DeckDataModel deck)
         {
             var rows = new List<(UnitCategoryType, List<DeckSlotModel>)>();

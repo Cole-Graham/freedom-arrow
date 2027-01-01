@@ -1266,6 +1266,7 @@ namespace BALocalSkirmish
                 var db = __instance?._dbService;
                 var slots = deckModel?._slots;
                 if (db == null || slots == null || !db.IsLoaded) return;
+                DeckConvert.DropOldRows(db, deckModel);
                 DeckConvert.Run(db, deckModel, Moved());   // before the options are taken off: the moved option names the new unit
                 foreach (UnitCategoryType category in Enum.GetValues(typeof(UnitCategoryType)))
                 {
