@@ -51,7 +51,9 @@ WEAP = {
     # 40 mm cased telescoped gun of Jaguar and Ajax. Osama 29 Dec 2026 13:17: "EBRC Jaguar should be the same gun as the Chinese Type 100 CSV": the CSV's 40 mm CT row and its two
     # rounds in every number (magazine 80, 100 and 234 rounds as on the CSV and the KF41). Until then the 35 mm Bushmaster III's numbers. The Ajax fires the same gun under the same
     # name, so it follows (Virgil's decision: one gun name, one set of numbers). The picture of the gun stays.
-    'CT40': (2019882, 'CT40 40mm', {'HUDIcon': 'VEH_BUSHMASTER3'}),
+    # Osama 1 Jan 2027 02:57: "EBRC should perform like the CV90's 35mm but slightly better stat wise, the penetration should be almost like the russian 57mm. these 40mm CTA should be very deadly" (Virgil V887, whose numbers these are): it fires as the
+    # Bushmaster III (702) in every time and the magazine; the rounds below stand on the game's own line by calibre. The Chinese and the Wotan rows keep theirs
+    'CT40': (2019882, 'CT40 40mm', {'HUDIcon': 'VEH_BUSHMASTER3', 'TimeBetweenShotsInBurst': 0.6, 'TimeBetweenBurstsMin': 1.0, 'TimeBetweenBurstsMax': 2.0, 'MagazineSize': 105, 'MagazineReloadTimeMin': 0.0, 'MagazineReloadTimeMax': 0.0}),
     'AKERON': (714, 'Akeron MP', {}),               # the Vilkas's twin launcher with the round of the French Akeron team
     'HOT': (25, 'HOT 3', {}),
     'MILAN': (770, 'Milan', {}),                    # the base game's Milan ER launcher and round under the older missile's name
@@ -83,7 +85,7 @@ AMMO = {
     'CL3143': (256, 'CL3143 APFSDS', {}),
     'CL3105': (253, 'CL3105 HEAT', {}),
     '20AP': (25, '20x139mm APDS-T', {}), '20HE': (26, '20x139mm HEIT', {}),
-    '40AP': (2019883, '40x255mm APFSDS-T', {}), '40HE': (2019884, '40x255mm GPR-AB-T', {}),   # the Type 100 CSV's two rounds (see CT40)
+    '40AP': (2019883, '40x255mm APFSDS-T', {'Damage': 2.0, 'PenetrationAtGroundRange': 115.0}), '40HE': (2019884, '40x255mm GPR-AB-T', {'Damage': 4.0, 'PenetrationAtMinRange': 40.0, 'PenetrationAtGroundRange': 40.0}),   # the Type 100 CSV's two rounds, stronger since V887 (see CT40); the 57 mm has 120 far out
     'HOT3': (5, 'HOT 3', {}), 'HOT2MP': (2000185, 'HOT 2MP', {}),
     'MILAN2': (2000181, 'Milan 2', {}),
     'SWING_R': (5, 'Swingfire', {}),
@@ -150,7 +152,7 @@ UNITS = {
     'FR BvS10 VHM': {'keep': {'Weapons M113A3': (M2O,)}},
     'TEST FR VBCI': {'swap': {367: 'M811', 27: 'AANF1'}},
     'TEST FR EBRC Jaguar': {'keep': {'Weapons StrykerMGS': (M2O,)}, 'swap': {24: 'CT40', 27: FNMAG, 18: 'AKERON'},
-                            'ammo': {'CT40': [('40AP', 100), ('40HE', 234)], FNMAG: [(27, 400)], 'AKERON': [(AKERON_R, 4)]}, 'optfields': {M2O: {'UIName': 'Akeron MP'}},
+                            'ammo': {'CT40': [('40AP', 100), ('40HE', 234)], FNMAG: [(27, 400)], 'AKERON': [(AKERON_R, 4)]}, 'optfields': {M2O: {'UIName': 'Akeron MP'}}, 'tab': 0, 'sensor': 3, 'cost': 95,   # Osama 1 Jan 2027: "also EBRC has vg optiocs", "its a recon vehicle" (V887): recon tab, Very Good Optics, 85 -> 95
                             'speed': (None, None, 40.0)},   # Osama 29 Dec 2026 13:17: "40 reverse speed" (it had the Stryker's 25); road and cross-country stay
     'TEST FR CAESAR': {'keep': {'Weapons StrykerSPH': ('Custom_Option_HE_rounds',)}, 'swap': {656: 'CAESAR'}, 'ammo': {'CAESAR': [(4, 14), (152, 4)]}},
     'TEST FR AMX-10P HOT': {'keep': {'Weapons Stryker ATGM': ('Custom_Option_TOW2A_ATGM',)}, 'swap': {25: 'HOT', 27: 'AANF1'},
@@ -404,6 +406,7 @@ def apply(t, g, ok, rec):
         if 'sensor' in d:
             (s,) = rows('SensorUnitsJson', UnitId=uid); g.put('SensorUnitsJson', s['Id'], {'SensorId': d['sensor']})
         if 'cost' in d: g.put('Units', uid, {'Cost': d['cost']})
+        if 'tab' in d: g.put('Units', uid, {'CategoryType': d['tab']})
         # the card afterwards
         dflt = [o for o in opts_now if o.get('ArmorId')]
         arm = AR[(dflt[0]['ArmorId'] if dflt else rows('UnitArmorsJson', UnitId=uid)[0]['ArmorId'])]
