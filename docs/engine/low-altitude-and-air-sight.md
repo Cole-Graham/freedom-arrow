@@ -116,6 +116,7 @@ Read from `FogOfWarUnit.CalculateVisionRangeForTarget` (1.2.2.1 RVA `0x69FE20`, 
 - At the 2.2 cap: 8800 raw from the formula, but the 8000 scan bound limits it to 16,000 m. So for a 0.5-stealth plane at high altitude, more flash than 2.0 changes nothing.
 - F-22 low: quiet 1000 raw = 2,000 m; at 2.2, 2200 raw = 4,400 m.
 - **From 0.9.8 (27 Nov, 1c160bc4):** sensor 6 high-altitude optics 8000 → 7250 raw. F-22 high: quiet 7,250 m; flash 2.0 or spotted 14,500 m (the bound).
+- **From 1.0.1 (Lateralus, 1 Jan 2027):** planes have low-altitude optics of 2500 raw (5,000 m), before 2000 (4,000 m): sensors 6, 9 and 24, which only planes use. Against helicopters they keep 2000 raw: `helicopterOptics` in `helicopter-range.json` (`heli_range.HELI_OPTICS`), put in by `HeliRange.OpticsBefore`. F-22 low, quiet: 1250 raw = 2,500 m (calculated). Recon drones and helicopters as observers are unchanged. Not seen in a match.
 
 ## 3. How the sight line is checked
 
@@ -374,6 +375,7 @@ Ways to make AA placement easier (not implemented, not tested):
 - **FA (`SpottingCap.CardAfter`).** It rewrites the number with the spotting cap on the ground value. From 0.4 dev.19 (`c10711a7`) it used the low-altitude value for `CategoryType == Helicopters (5)`. The comment there assumed that vanilla did the same; the code above shows that it does not. Recon helicopters are `CategoryType` Recon (0), so they always showed ground.
 - **The tooltip was right before and after:** ground (capped), helicopter, low altitude and high altitude.
 - **Planes (fixed the same day, Lateralus).** `CardAfter` also wrote the ground value on plane cards, so a plane with ground optics 0 showed "0 m" (for example the Mirage 2000D in the 23 Nov log). Plane cards (`CategoryType` Aircrafts) now show high-altitude optics, uncapped, as vanilla does. Example: the Mirage 2000D raw high 8000 shows 16000 m.
+- **Plane tooltip (Lateralus, 1 Jan 2027):** the ground line is the game's own again, "Ground range: 0 m". Before, it had the ground tier name and the three stealth distances ("None: 0 m / 0 m / 0 m").
 - **Drones (data, 0.9.6-dev.8).** 15 drones are `CategoryType` Recon (0), for example the MQ-9, RQ-4, Orion, Wing Loong, GJ-11, X-47B and Z-6B. They show ground optics like vanilla. FA raised their raw ground optics, and the spotting cap brings the card number back to the vanilla value: the MQ-9 has raw 5250, cap 2250, and shows 4500 m, the same as vanilla's 2250 × 2. 4 drones are `CategoryType` Aircrafts: the J-5 Drone, J-6W Drone, FH-97A and XQ-58A. They show high altitude, like planes.
 
 ## 6. Not verified
@@ -423,3 +425,4 @@ Ways to make AA placement easier (not implemented, not tested):
 - 2026-12-28 15:35 PST (America/Los_Angeles) — LoS tool target picker: a release leaves out DEV and TEST units (Lateralus).
 - 2026-12-28 15:43 PST (America/Los_Angeles) — 5f: marker on the unit label (Lateralus).
 - 2026-12-28 22:05 PST (America/Los_Angeles) — LOW ALT tooltip: what is not affected stands in grey, shorter (Lateralus).
+- 2027-01-01 13:35 PST (America/Los_Angeles) — Planes: low-altitude optics 5,000 m, 4,000 m against helicopters; plain ground line in the plane tooltip (Lateralus).

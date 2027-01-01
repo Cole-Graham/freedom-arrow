@@ -261,7 +261,7 @@ static class SpottingCap
                 var icon=item.Icon;
                 if(icon==null||icon.sprite==null||icon.sprite.Pointer!=sprite.Pointer)continue;
                 float scale=CardScale(item.Text.text,plane?high:ground);
-                string name=groundNames.Length==0?null:Name(ground);
+                string name=plane||groundNames.Length==0?null:Name(ground);   // a plane's tooltip is the game's own, "Ground range: 0 m" (Lateralus 1 Jan 2027)
                 string seen=$"{Seen(ground,cap,1f,scale)} / {Seen(ground,cap,0.5f,scale)} / {Seen(ground,cap,1f/3f,scale)} (stealth 1 / 2 / 3, quiet, open ground)";
                 string main=plane?M(high,scale):name??M(groundShown,scale);
                 string[] lines={name==null?M(groundShown,scale):$"{name}: {seen}",M(low,scale),M(high,scale)};
@@ -281,7 +281,7 @@ static class SpottingCap
                             parts.Append(text,at,m.Index-at).Append(lines[i++]);at=m.Index+m.Length;
                         }
                         string replaced=parts.Append(text,at,text.Length-at).ToString();
-                        data.TextLocKey=plane||name==null?replaced:Bars(replaced,ground,low,high,cap,scale,item.Text)??replaced;
+                        data.TextLocKey=name==null?replaced:Bars(replaced,ground,low,high,cap,scale,item.Text)??replaced;
                         TipText.Put(tooltip,data);
                     }
                 }

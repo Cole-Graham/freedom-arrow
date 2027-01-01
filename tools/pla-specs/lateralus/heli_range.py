@@ -18,6 +18,7 @@ FIX={59:(1.0,2.0)}  # ability row: (old, new) RadarLowAltOpticsModifier
 # is already at vanilla low and is not changed.
 LR_LOW=(2650.0,2000.0)
 FILE='UserData/FreedomArrow/helicopter-range.json'
+HELI_OPTICS={6:2000.0,9:2000.0,24:2000.0}  # sensor: optics against helicopters (raw) where it is not the low-altitude value: planes (plane_low_optics_0101.py)
 AMMO={}  # ammo id: helicopter range (game units) that differs from its LowAltRange; others start at LowAltRange
 # ability row: {'helicopterRangeMultiplier': x, 'helicopterOpticsMultiplier': y}; rows not listed start at today's low-altitude values.
 # Lateralus 21 Nov 2026 13:2x PST: "set Helicopter Range multipliers on long range SAM's to 1.25". Long-range radar rows 59 "Radar LongRange Static"
@@ -87,7 +88,8 @@ def contract(t):
         if not r:continue
         k=(float(r['OpticsGround']),float(r['OpticsLowAltitude']),float(r['OpticsHighAltitude']))
         trip.setdefault(k,[]).append(i)
-    sensors=[{'sensors':ids,'ground':k[0],'low':k[1],'high':k[2],'helicopterOptics':k[1]} for k,ids in trip.items()]
+    for k,ids in trip.items():assert len({HELI_OPTICS.get(i,k[1]) for i in ids})==1,(ids,'sensors with the same values need the same helicopter optics')
+    sensors=[{'sensors':ids,'ground':k[0],'low':k[1],'high':k[2],'helicopterOptics':HELI_OPTICS.get(ids[0],k[1])} for k,ids in trip.items()]
     return {'note':'Helicopter range and optics (Lateralus 21 Nov 2026). Radar entries are matched by the values in RadarAbilityComponent. '
                    'Multipliers replace the low-altitude ones only when the target is a helicopter at Low altitude and the radar is on.',
             'ammo':ammo,'radar':radar,'sensors':sensors,'heliUnits':heli_units,'perfLogSeconds':60}

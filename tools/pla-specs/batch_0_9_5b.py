@@ -1193,6 +1193,8 @@ osama_ztz99_split_1127.finish(t,g,ok,rec)
 import osama_hide_1127;osama_hide_1127.apply(t,g,ok,rec)
 # ---------- Plane high-altitude optics 16,000 -> 14,500 m (sensor 6, 8000 -> 7250 raw) (Lateralus 27 Nov 2026 10:0x). See lateralus/plane_high_optics_1127.py.
 import plane_high_optics_1127;plane_high_optics_1127.apply(t,g,ok,rec)
+# ---------- Plane low-altitude optics 4,000 -> 5,000 m, against helicopters still 4,000 m (Lateralus 1 Jan 2027). See lateralus/plane_low_optics_0101.py.
+import plane_low_optics_0101;plane_low_optics_0101.apply(t,g,ok,rec)
 # ---------- Airborne Tracked Carrier -> ZSD-251, 45 -> 35 pts, HJ-8H stays +10; no-missile model by default (Osama 27 Nov 15:5x). See zsd251_1127.py.
 import zsd251_1127;zsd251_1127.apply(t,g,ok,rec)
 # ---------- ZTZ-99G 180 -> 165 pts (Osama 27 Nov 17:2x). See osama_ztz99g_price_1127.py.
@@ -1970,7 +1972,7 @@ with g.scope('ukone'):print('JACKAL 0101',json.dumps(uk_one_card_0101.jackal(t,g
 # Ajax v2 made the vanilla way, two test rows for the test map, dev builds only (Osama 31 Dec 2026 07:43). See own_rig_test_1231.py.
 import own_rig_test_1231
 with g.scope('ownrig'):print('OWN RIG TEST 1231',json.dumps(own_rig_test_1231.apply(t,g,ok,rec,roc_hook.dev_version(V)),ensure_ascii=False))
-_heli['heliUnits']=sorted(set(_heli['heliUnits'])|set(_HR.contract(t)['heliUnits']));print('OLD DECK CARDS after the looks',old_deck_cards.check(t,a.vanilla,ok))
+plane_low_optics_0101.check(t,ok);_heli['heliUnits']=sorted(set(_heli['heliUnits'])|set(_HR.contract(t)['heliUnits']));print('OLD DECK CARDS after the looks',old_deck_cards.check(t,a.vanilla,ok))
 import check_field_types;_ft=check_field_types.off(lambda tab:patches[tab],a.vanilla);ok(not _ft,('field types the game would refuse (package.py stops on it too, ten minutes later)',len(_ft),_ft[:8]));print('FIELD TYPES: as the live tables')
 import weapon_name_width,model_line_check;print('WEAPON NAME WIDTH',weapon_name_width.check(t,ok),'MODEL LINES',model_line_check.check(t,ok,rec))   # Virgil V848 (1 Jan 2027): main gun names fit the card's list; copies of our models have their line
 # A row with IsUnitModification is a loadout of another unit: the game shows no card for it (the base game has 80 such rows and no card for one). The Lynx NLOS was hidden that way in November, the SBS and the Kampfschwimmer until 1 Jan 2027.
