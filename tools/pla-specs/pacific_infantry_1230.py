@@ -71,12 +71,16 @@ S = {
 LATER = {
     # The 707th Special Mission Group, a placeholder: "a placeholder sf unit in the korean marines thats the 707th Group that uses all SCARS" (Osama 31 Dec 2026 22:09), "they all have SCAR-H not L" (22:25): the base game's SCAR-H, its Mk13 launcher and its marksman version Mk.20, no new weapon.
     'KR 707th SMG': ('707th Special Mission Group', MARINES, 150, 80, 2, ELITE, 2, SMOKE4, DROP, DELTA, [(3, 'SCARH', None), (1, 'SCARH', 'FLASH'), (2, 'SCARH', 'MK13'), (2, 'MK20', None)], {}),
-    'JP Type 96': ('Type 96 AGL Team (JGSDF)', MECH, 149, 40, 4, LINE, 2, HEAVY, WALK, ARMY, [(2, 'T89', None), (2, 'T96', None)], {}),
+    'JP Type 96': ('Amphibious Type 96 Team', SOG, 149, 40, 4, SHOCK, 2, HEAVY, SWIM, ARMY, [(2, 'T20', None), (2, 'T96', None)], {}),   # special forces spec, not Mechanized (Osama 31 Dec 2026 22:27: "marines and Japan SF they need all the hypotheical shit and cool toys"; Virgil V813)
+    # Cards of their own for the Korean weapons (Osama 31 Dec 2026 22:17: "I told you to build them into units, do it"; Virgil V810). Names and sizes are Virgil's; prices 75, 60 and 65 are BA Codex's proposals.
+    'KR Marine K11': ('ROKMC K11 Grenadiers', MARINES, 63, 75, 4, SHOCK, 2, SMOKE4, SWIM, ARMY, [(4, 'K2C1', 'K11'), (2, 'K2C1', None)], {}),
+    'KR Marine Breachers': ('ROKMC Breachers', MARINES, 63, 60, 4, SHOCK, 2, SMOKE4, SWIM, ARMY, [(4, 'USAS', 'LAW'), (1, 'K2C1', 'K201'), (1, 'K15', None)], {}),
+    'KR Special Warfare': ('ROK Special Warfare Team', MARINES, 150, 65, 2, ELITE, 2, SMOKE4, DROP, DELTA, [(3, 'K13', None), (2, 'K7', None), (1, 'K16', None)], {}),
 }
 CARD = {MARINES: 'MARINES', ARMORED: 'ARMORED', MECH: 'MECH', SOG: 'SOG'}   # placeholder picture: the prefix FA_EU_INF_ is the one CardIcons.cs loads by itself
 KEY = {'PZF3': 1, 'CG3': 1, 'CG4': 1, 'RAYBOLT': 1, 'LMAT': 1, 'METISM': 1, 'SHINGUNG': 1, 'T91': 1, 'LAW': 2, 'K15': 2, 'K3': 2, 'MK3': 2, 'MINIMI': 2, 'PARA': 2, 'K6': 1, 'K4': 1, 'M2': 1, 'K14': 1, 'M24': 1, 'MK20': 2, 'K16': 2, 'K11': 2, 'T96': 1, 'G28E2': 2, 'T06': 3}   # who falls late, as in eurocorp_infantry_1224.KEY
 OPTICS = {AIRDEF: 41, SCOUT: 3}
-RIDES = {MARINES: ('KR KAAV7A1', 'KR UH-60P', 'KR CH-47D'), ARMORED: ('K200 KIFV', 'K21 KNIFV', 'TEST KR AS21 Redback', 'KR BMP-3'), MECH: ('Type 89 FV', 'JP HMV', 'JP UH-60JA'), SOG: ('JP AAV7A1', 'JP V-22B', 'JP UH-60J', 'JP CH-47JA')}
+RIDES = {MARINES: ('KR KAAV7A1', 'KR UH-60P', 'KR CH-47D', 'TEST KR AS21 Redback'), ARMORED: ('K200 KIFV', 'K21 KNIFV', 'KR BMP-3'), MECH: ('Type 89 FV', 'JP HMV', 'JP UH-60JA'), SOG: ('JP AAV7A1', 'JP V-22B', 'JP UH-60J', 'JP CH-47JA')}
 
 
 MADE = {}   # the weapons of the first call

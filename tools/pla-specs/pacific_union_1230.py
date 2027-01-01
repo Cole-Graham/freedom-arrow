@@ -24,7 +24,7 @@ SPECS = {   # id: (internal name, shown name, icon, description)
 }
 MOVES = {   # internal name: spec, or None = no card for now
     'K263 Vulcan': MARINES, 'M48A5K': MARINES, 'F-35B (ROKN)': MARINES, 'KF-21 Block 1': MARINES,
-    'K2 Black Panther': ARMORED, 'K21 KNIFV': ARMORED, 'TEST KR K21 105': ARMORED, 'TEST KR AS21 Redback': ARMORED, 'K200 KIFV': ARMORED, 'KR K-SAM Chunma': ARMORED, 'T-80U (ROK)': ARMORED,
+    'K2 Black Panther': ARMORED, 'K21 KNIFV': ARMORED, 'TEST KR K21 105': MARINES, 'TEST KR AS21 Redback': MARINES, 'K200 KIFV': ARMORED, 'KR K-SAM Chunma': ARMORED, 'T-80U (ROK)': ARMORED,
     'KF-21 Boramae': ARMORED, 'BD Korean Riflemen': ARMORED,
     'Type 90': MECH, 'Type 16 MCV': MECH, 'Type 89 FV': MECH, 'Type 87 AW': MECH, 'Type 93 Kin-SAM': MECH, 'TEST JP Type 87 RCV': MECH, 'TEST JP RCV (P)': MECH, 'BD Japanese Riflemen': MECH,
     'F-2A': SOG,
