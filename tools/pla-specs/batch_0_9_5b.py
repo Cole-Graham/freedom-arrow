@@ -1876,6 +1876,8 @@ ok(unit_standards.check(t,ok,rec)==squad_reload, 'PLA balance preserves disposab
 balance_150.verify(t,squad_reload,ok,dev=roc_hook.dev_version(V))
 # HJ-73 and HJ-73D: pictures of their own instead of a white box, a Konkurs or a Javelin (Osama 30 Dec 13:48). See osama_hj73_icons_1230.py.
 import osama_hj73_icons_1230;print('HJ-73 ICONS 1230',json.dumps(osama_hj73_icons_1230.apply(t,g,ok,rec)))
+# KQ-200: 125 seats as the Y-20 (Osama 31 Dec 2026 16:52). See osama_kq200_seats_1231.py.
+import osama_kq200_seats_1231;print('KQ-200 SEATS 1231',json.dumps(osama_kq200_seats_1231.apply(t,g,ok,rec)))
 # ---------- Weapon icon rules (Lateralus 10 Dec 16:0x): FA_PLA_ files, solid white fill, fill/outline face opposite ways, 2.6:1. See lateralus/weapon_icons_1210.py.
 import weapon_icons_1210;print('WEAPON ICONS',len(weapon_icons_1210.check(t,ok,a.vanilla)))
 # Aircraft loadout names "Role (main weapon)", no quantities (Osama 24 Dec 21:02 'Clean up all the loadout names'): last, on the final tables.
