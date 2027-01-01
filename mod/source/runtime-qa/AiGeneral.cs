@@ -223,9 +223,11 @@ internal sealed class AiGeneral
         // a zone of ours calls and nobody goes there: the nearest group within 1,800 is asked, once for each call
         foreach (var q in zones)
         {
-            if (!q.Calls || age < 60f) { calls[q.Id] = false; continue; } if (calls.GetValueOrDefault(q.Id) || all.Any(o => (o.g.Command?.Zone ?? o.g.Zone) == q.Id && o.v > 0f)) continue;
-            var near = all.Where(o => o.v > 0f && o.g.Ask == null && o.g.Command != null && D(o.x, o.z, q.X, q.Z) < 1800f).OrderBy(o => D(o.x, o.z, q.X, q.Z)).FirstOrDefault(); if (near.g == null) continue;
-            calls[q.Id] = true; Ask(near.g, $"{name(q.Id)} {(q.Owner == 1 ? "has the enemy in it" : "was lost")}, {Against(es, q, zones):0} known there, {D(near.x, near.z, q.X, q.Z):0} m away, no group goes there; its job: {JobOf(near.g.Command.Stance)} {name(near.g.Command.Zone)}");
+            bool Small((GeneralBot b, BattleGroup g, float v, float x, float z) o) => o.b.Army.Trimmed.Contains(o.g.Part) && o.v <= Tune.GuardWorth.For(o.b.Bot) + 60f; bool There((GeneralBot b, BattleGroup g, float v, float x, float z) o) => (o.g.Command?.Zone ?? o.g.Zone) == q.Id && o.v > 0f;
+            bool small = q.Owner == 1 && all.Any(o => There(o) && Small(o)) && Against(es, q, zones) >= 300f;   // a small guard with the enemy coming: the same call, and the guard does not count as somebody who is there
+            if (!q.Calls && !small || age < 60f) { calls[q.Id] = false; continue; } if (calls.GetValueOrDefault(q.Id) || all.Any(o => There(o) && !Small(o))) continue;
+            var near = all.Where(o => o.v > 0f && o.g.Ask == null && o.g.Command != null && !(There(o) && Small(o)) && D(o.x, o.z, q.X, q.Z) < 1800f).OrderBy(o => D(o.x, o.z, q.X, q.Z)).FirstOrDefault(); if (near.g == null) continue;
+            calls[q.Id] = true; Ask(near.g, $"{name(q.Id)} {(q.Owner == 1 ? small && !q.EnemyIn ? "has only a small guard and the enemy is near" : "has the enemy in it" : "was lost")}, {Against(es, q, zones):0} known there, {D(near.x, near.z, q.X, q.Z):0} m away, no{(small ? " other" : "")} group goes there; its job: {JobOf(near.g.Command.Stance)} {name(near.g.Command.Zone)}");
         }
     }
     readonly HashSet<(string group, int zone)> held = new();

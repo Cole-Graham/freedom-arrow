@@ -137,6 +137,7 @@ internal static partial class Commander
         // a squad that just got out of its vehicle stays in the wave the vehicle was in
         foreach (var u in units) if (b.HomeT.TryGetValue(u.Id, out int ht) && g.Wave.Contains(ht) && b.OutAt.TryGetValue(u.Id, out float o) && now - o < 15f) g.Wave.Add(u.Id);
         var oz = OpsZones(b, zones, rear);
+        if (SmallGuard(b, g, all, oz.FirstOrDefault(z => z.Id == g.Zone), Known(b, now), now)) return;
         var mates = TeamGroups(b).Where(o => o != g).ToList(); int before = g.Zone; string was = g.State; bool guards = AiOps.Guards(g) > 1; if (guards) Guards(b, g, all, riders, units, zone0, now); else g.Sitting.Clear();
         var orders = AiOps.Plan(g, units, Known(b, now), oz, mates, b.Spawn.x, b.Spawn.z, now, now - b.BattleAt, (x, z) => { var q = new Vector3(x, b.Spawn.y, z); return FindCover(q, 150f, new HashSet<long>(), out var s, out _, true, forestFirst: true) ? (s.x, s.z) : (x, z); });
         if (guards) { if (before != g.Zone) GuardsLeft(b, g, zones, before, now); units.RemoveAll(u => g.Post.ContainsKey(u.Id)); }   // the guard is no part of what follows: creeping forward, the wave, the drive

@@ -63,7 +63,7 @@ internal sealed class BotForces
     // while it is small (the opener: its first unit drives to the group's own zone). Returns the pieces that changed group
     // holds (general_first): the group holds a zone of ours by his order; a guard of one team is still his guard (Virgil, NOTE192). Tell: groups he has just named; Said: what they got and why not more, and which group was given up
     // Min (general_first): 1, he may name a guard of two squads; the job "8B hold Golf, units Inf 2" was thrown away 21 times without a word, and after 45 s he read "no answer for 8B" (live match, 28 Dec 2026). Small: groups he made under the usual worth, not dissolved for it
-    internal readonly HashSet<int> Small = new();
+    internal readonly HashSet<int> Small = new(), Trimmed = new();   // Trimmed: what stays of it is a small guard (CommanderGuard.cs)
     internal readonly HashSet<int> Tell = new(); internal readonly List<string> Said = new();
     internal Dictionary<int, int> Assign(List<ForcePiece> pieces, Func<int, (float x, float z)> where, Func<int, bool> coming = null, Func<int, bool> holds = null)
     {

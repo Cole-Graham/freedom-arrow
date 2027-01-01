@@ -23,6 +23,11 @@ static class AdvanceCheck
         Check("two 120 apart: from the one to the other", AiAdvance.Wall(F((0, 0, 100), (120, 0, 80)), 3) is { covered: 2 } w1 && Math.Abs(Len(w1) - 120f) < 1f); Check("two 400 apart: no wall reaches both, a cloud", AiAdvance.Wall(F((0, 0, 100), (400, 0, 80)), 3) == null);
         var w2 = AiAdvance.Wall(F((0, 0, 50), (90, 10, 300), (180, 0, 200), (500, 0, 60)), 3); Check("a wide front: the dearest part, 160 at most", w2 is { covered: >= 2, worth: >= 500 } && Len(w2) <= 160.5f);
         Check("a gun that fires one shell: no wall", AiAdvance.Wall(F((0, 0, 100), (120, 0, 80)), 1) == null);
+        // the small guard (Virgil V792 4)
+        OpsZone Q(int looked = 30, int owner = 1, float share = 0.5f, bool foe = false) => new() { Id = 1, Owner = owner, Share = share, Looked = looked, EnemyIn = foe }; List<OpsEnemy> E(float x, float v) => new() { new() { X = x, Value = v, Age = 5f } };
+        Check("ours, nobody near, looked at: quiet", AiGuard.Calm(Q(), new())); Check("never or long not looked at: not quiet", !AiGuard.Calm(Q(-1), new()) && !AiGuard.Calm(Q(121), new())); Check("one squad known within 750: not quiet, further away: quiet", !AiGuard.Calm(Q(), E(700, 60)) && AiGuard.Calm(Q(), E(800, 600)));
+        Check("not ours, at home or with the enemy in it: never", !AiGuard.Calm(Q(owner: 0), new()) && !AiGuard.Calm(Q(share: 0.2f), new()) && !AiGuard.Calm(Q(foe: true), new()));
+        Check("anti-tank team first, then who fits", AiGuard.Stay(new() { (1, false, true, 90f), (2, true, false, 80f), (3, false, false, 60f) }, 150f).SequenceEqual(new[] { 2, 3 })); Check("one squad stays although it is worth more", AiGuard.Stay(new() { (1, false, false, 220f) }, 150f).SequenceEqual(new[] { 1 })); Check("no squad: nobody", AiGuard.Stay(new(), 150f).Count == 0);
         Console.WriteLine($"advance: {n - bad} of {n} passed"); return bad > 0 ? 1 : 0;
     }
 }

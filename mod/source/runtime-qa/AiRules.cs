@@ -29,6 +29,7 @@ internal static class AiRules
         HoldMiddle = Llm("HoldMiddle", "a middle zone of ours in danger comes before a new one, and the last group on it stays"),
         LeaveGuard = Llm("LeaveGuard", "one unit stays on a middle zone when the group goes on"),
         GuardIsInfantry = Llm("GuardIsInfantry", "that guard is infantry, anti-tank teams first, as many as the server says (leave_infantry), and it does not follow its group across the map (guard_stays); the ordinary bots have no guard at all yet", "LeaveGuard"),
+        SmallGuard = Llm("SmallGuard", "a group on a quiet zone of ours leaves a small guard of squads, the others join the group that attacks; off until the server says guard_worth, before that it only counts; the ordinary bots have no second group"),
         GeneralFirst = Llm("GeneralFirst", "a group is asked about before the code takes it off its order: \"the commander listens to the general\"; off until the server says general_first; without a general there is nobody to ask"),
         HisBuysFirst = Llm("HisBuysFirst", "the general's purchases come before the staff's, as far as the server says (his_buys_first); without a general there is no list"),
         HisBuysAlways = Llm("HisBuysAlways", "what the general names is bought, from all the money and before anything the staff wants, no rule of the staff refuses it; off until the server says his_buys_always 1; without a general there is no list", "HisBuysFirst"),
