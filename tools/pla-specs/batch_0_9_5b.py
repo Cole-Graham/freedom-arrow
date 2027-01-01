@@ -1805,6 +1805,8 @@ with g.scope('uk'):print('KF51 1229',json.dumps(osama_kf51_1229.apply(t,g,ok,rec
 # German Leopard 2A8: Trophy in the armour package's name, +70; M1E3 6-7 s (Osama 29 Dec 02:18-02:20). See osama_armour_1229.py.
 import osama_armour_1229
 with g.scope('uk'):print('ARMOUR 1229',json.dumps(osama_armour_1229.apply(t,g,ok,rec)))
+# Leopard 2A8 of the public version: armour package with Trophy +60, and its name says so (Osama 1 Jan 2027 15:44). See osama_leopard_0101.py.
+import osama_leopard_0101;print('LEOPARD 0101',json.dumps(osama_leopard_0101.apply(t,g,ok,rec)))
 # KF41 Lynx: the Type 100 CSV's numbers under German names, seven seats (Osama 29 Dec 02:23). See osama_kf41_1229.py.
 import osama_kf41_1229
 with g.scope('uk'):print('KF41 1229',json.dumps(osama_kf41_1229.apply(t,g,ok,rec)))
