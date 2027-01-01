@@ -36,6 +36,7 @@ internal static partial class Commander
     internal static float TestIncome(Il2CppNetworkCommon.Enums.TeamSide side, bool bot) => enemyIncome != 1f && offlineTest && bot && side.ToString() == enemyIncomeSide ? enemyIncome : 1f;
     // the income factor of the general's side on a "vs AI ChatGPT" map: the server's number (Tune.IncomeFactor) on the PC that asks the general, in that match only; VsAiLobby.GptIncome on every other PC. The bots buy with the points of the host's PC,
     // points of a bot are never sent (10347271: 0 on the host, 6,640 for each bot on the guests), so the PCs do not have to agree
+    internal static bool Pays(IntPtr session) => llm != null && gptSession != IntPtr.Zero && gptSession == session;   // this PC asks the general and pays his bots
     static IntPtr gptSession; internal static float GptIncome(IntPtr session) => llm != null && gptSession != IntPtr.Zero && gptSession == session ? Tune.IncomeFactor.Value : VsAiLobby.GptIncome;
     static List<EnemyUnit> samsKnown = new();   // the long-range SAMs the general's side knows of, with their last place (CommanderPlanes.SamHolds)
     static AiGeneral llm; static string llmSide = "", llmMatch = ""; static float llmAt; static int llmErrors; static bool llmScored, llmOver; static HttpClient llmHttp;

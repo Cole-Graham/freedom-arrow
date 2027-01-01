@@ -224,7 +224,13 @@ Check(Same(TeamIncomeRule.Average(Inc(3,0),Inc(0,3)),3*6500),"normal bots: as be
 Check(Same(TeamIncomeRule.Average(Inc(3,0),Inc(0,3,start:2,income:2)),29250)&&Same(Math.Round(100*(7500/29250d)*0.10,1),2.6),"3 players, 3 bots at 200 % (start and income): 29,250 and 2.6 points for a lead of 7,500");
 Check(Same(Inc(2,1,start:2,income:2),2*6500+13000),"a bot in the players' team: only the bot has more");
 Check(Same(TeamIncomeRule.Average(Inc(1,0,3),Inc(0,3)),3*6500),"1 against 3: the larger side for both, as before");
-Check(Same(Inc(0,3,start:1.5,income:1.5),3*(2250+7500)),"DeepSeek: 1.5 x start and income");Check(Same(Inc(0,2,1.5,1.5,1.5),2*(1500*2+200*1.5*1.5*25)),"DeepSeek with 2 bots against 3: start adds up, income multiplies, as it is paid");
+Check(Same(Inc(0,3,start:1.5,income:1.5),3*(2250+7500)),"DeepSeek: 1.5 x start and income");Check(Same(Inc(0,2,1.5,1.5,1.5),2*1.5*1.5*(1500+200*25)),"DeepSeek with 2 bots against 3: team size and his factor multiply, start and income, as it is paid (Lateralus 31 Dec 2026)");
+Check(Same(Inc(0,1,3,1.5,1.5),6750+200*4.5*25),"DeepSeek with 1 bot against 3 starts with 6,750");
+// what his side was really paid (PaidIncome.cs): 1.5 for 10 minutes, then 2.0 for 5 minutes
+var pf=new PaidFactor(1.5f);pf.Add(1.5f,0);pf.Add(1.5f,300);pf.Add(2f,600);pf.Add(2f,900);Check(Math.Abs(pf.Average-1.667f)<1e-6,"average 1.667");pf.Add(2f,900);pf.Add(2f,880);Check(Math.Abs(pf.Average-1.667f)<1e-6,"no time passed: no change");Check(new PaidFactor(1.1f).Average==1.1f,"before the first second");
+var rep=new Dictionary<int,(float start,float income)>{[840]=(1.5f,1.6f),[870]=(1.5f,1.62f),[900]=(1.5f,1.65f)};
+Check(TeamIncomeRule.Pick(rep,900,30,out var pk)&&pk.income==1.62f,"the tick at 900 s takes the report of 870 s, also when the one of 900 s is there");
+Check(TeamIncomeRule.Pick(rep,960,30,out pk)&&pk.income==1.65f&&!TeamIncomeRule.Pick(rep,860,30,out _)&&!TeamIncomeRule.Pick(new Dictionary<int,(float,float)>(),900,30,out _),"a missing report: the one before; none: not known");
 Check(TeamIncomeRule.BotFactor(100)==1f&&TeamIncomeRule.BotFactor(175)==1.75f&&TeamIncomeRule.BotFactor(600)==2f&&TeamIncomeRule.BotFactor(0)==1f,"100 to 200 %, nothing else");
 // one of the bot's two human teammates left: x1.5 for the side; a bot at 200 % gets its 400 and the same 100 as the others
 Check(Math.Abs(200*1.5f*TeamIncomeRule.WithLeavers(2f,1.5f)-500)<0.01&&TeamIncomeRule.WithLeavers(1f,1.5f)==1f&&TeamIncomeRule.WithLeavers(2f,1f)==2f,"a bot's extra part does not grow with a leaver's share");

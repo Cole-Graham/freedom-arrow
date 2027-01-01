@@ -19,6 +19,7 @@ namespace FreedomArrow.Conquest;
 // - "vs AI ChatGPT" maps: every bot of ChatGPT's side gets start x (StartNumbers.Start - 1) on top, on the host the server's number, else VsAiLobby.GptStart (1.5), once, on every PC (Osama 23 Dec 2026). At battle load, else at the first economy update or when the
 //   commander takes its bots, whichever first knows the map and the players: before the opening is planned.
 // - Player vs. AI lobbies: ApplyBotStart, the lobby's "Bot income" percent on the start of every bot (28 Dec 2026).
+// - A smaller side of bots: the extra part grows with the team size too, start x factor x bonus, as the income does (Lateralus 31 Dec 2026 18:42; before, 1 bot against 3 got 5,250, now 6,750).
 // Hook: one postfix, once per battle. Logs: install, each raised player, the first error (then off).
 public sealed partial class Prototype
 {
@@ -62,7 +63,7 @@ public sealed partial class Prototype
             foreach (var pair in session._players)
             {
                 var p = pair.Value; if (p == null || p.TeamSide != side || !p.IsBot || !unevenStart.TryGetValue(p.Pointer, out float start) || start <= 0f || !gptStartDone.Add(p.Pointer)) continue;
-                float add = start * (factor - 1f), before = p.Points.Value; p.Points = before + add; p.TotalMatchPoints += add;
+                float add = start * (factor - 1f) * TeamBonus(side.ToString()), before = p.Points.Value; p.Points = before + add; p.TotalMatchPoints += add;
                 MelonLogger.Msg($"FREEDOM_ARROW_CHATGPT_START {why}: bot {p.UID} ({side}): start {start:0} x{factor:0.##}, points {before:0} -> {p.Points.Value:0}");
             }
         }
@@ -79,7 +80,7 @@ public sealed partial class Prototype
             foreach (var pair in session._players)
             {
                 var p = pair.Value; if (p == null || !p.IsBot || p.TeamSide is not (TeamSide.Alpha or TeamSide.Bravo) || !unevenStart.TryGetValue(p.Pointer, out float start) || start <= 0f || !gptStartDone.Add(p.Pointer)) continue;
-                float add = start * (factor - 1f), before = p.Points.Value; p.Points = before + add; p.TotalMatchPoints += add;
+                float add = start * (factor - 1f) * TeamBonus(p.TeamSide.ToString()), before = p.Points.Value; p.Points = before + add; p.TotalMatchPoints += add;
                 MelonLogger.Msg($"FREEDOM_ARROW_BOT_START {why}: bot {p.UID} ({p.TeamSide}): start {start:0} x{factor:0.##}, points {before:0} -> {p.Points.Value:0}");
             }
         }

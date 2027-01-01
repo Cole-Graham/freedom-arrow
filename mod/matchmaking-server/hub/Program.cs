@@ -123,8 +123,11 @@ sealed class DeployRoom
         var (up, down, _) = Sounds.GetValueOrDefault(team); Sounds[team] = ready ? (up + 1, down, true) : (up, down + 1, false);
     }
 }
+// What the general's side of a DeepSeek match was paid, reported by the host's game at each scoring tick, read by every game of the match (PaidIncome.cs, Lateralus 31 Dec 2026)
+sealed class PaidMatch { public string Host = ""; public DateTime Seen; public readonly SortedDictionary<int, (double start, double income)> Reports = new(); }
 static class Store
 {
+    public static readonly Dictionary<string, PaidMatch> Paid = new();
     public static readonly Dictionary<string, DeployRoom> Deploy = new();
     public static readonly object Lock = new();
     public static readonly Dictionary<string, Player> ByConn = new();
@@ -377,6 +380,21 @@ sealed class GameHub : Hub
         pools = Ranked.Formats.ToDictionary(f => f.Key, f => f.Value.pool), recentPlayers = Ranked.RecentPlayers(p.SteamId),
         groupDecks = Ranked.GroupDecks(p), extra = Ranked.Extra(p.SteamId), search = Ranked.SearchInfo(p.SteamId) }; } }
     public object GetRankedLeaderboard(string ladder) { lock (Store.Lock) return ladder is "1v1" or "team" ? Ranked.Board(ladder) : throw new HubException("bad_ladder"); }
+
+    // tick 0 = read only. The first player who reports for a match is its host; a report of anybody else changes nothing. A report that is there stays as it is, so that all games count with the same one
+    public object GeneralPaid(string match, int tick, double start, double income)
+    {
+        lock (Store.Lock)
+        {
+            var me = Me(); var key = Clip(match ?? "", 40); var now = DateTime.UtcNow;
+            foreach (var old in Store.Paid.Where(kv => now - kv.Value.Seen > TimeSpan.FromMinutes(30)).Select(kv => kv.Key).ToList()) Store.Paid.Remove(old);
+            Store.Paid.TryGetValue(key, out var m); bool good = tick is > 0 and <= 7200 && start is >= 0.5 and <= 3 && income is >= 0.5 and <= 3;
+            if (m == null && good && key.Length > 0) Store.Paid[key] = m = new PaidMatch { Host = me.SteamId };
+            if (m == null) return new { reports = Array.Empty<double[]>() };
+            m.Seen = now; if (good && m.Host == me.SteamId) m.Reports.TryAdd(tick, (start, income));
+            return new { reports = m.Reports.Reverse().Take(6).Select(r => new[] { r.Key, r.Value.start, r.Value.income }).ToArray() };
+        }
+    }
 
     // DeepSeek lobbies (DeepSeek.cs, Osama 24 Dec 2026)
     public object DeepSeekSync(JsonElement report) { lock (Store.Lock) { DeepSeek.Log ??= _log; return DeepSeek.Sync(Me(), report, DateTime.UtcNow); } }

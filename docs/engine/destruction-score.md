@@ -77,8 +77,16 @@ Lateralus, thread Lateralus UI: "We need more tooltips on the UI elements for ou
 - The slider is an option of the "vs AI" maps (`make_scenario.py bot_income`), in place of the game's Income slider, which our flat income overrides. The game sends it to every PC and keeps it in the match. `BotIncome.cs` reads it by its name.
 - Starting points grow by the same percent (`UnevenStart.cs ApplyBotStart`; 1,500 to 3,000 at 200 %). K/D income stays. When a teammate leaves, his share is a share of the normal income, so a bot's extra part does not grow.
 - Example, 3 players against 3 bots at 200 %, 25 minutes of combat: average income 29,250, not 19,500. A lead of 7,500 at an average conquest score of 100 pays 2.6 a tick, not 3.8.
-- "vs AI DeepSeek" maps ("vs AI ChatGPT" until 1.0.0-dev.11): the score counts 1.5 x starting points and income for the general's side. It uses the numbers of the build, also when the server set others, because only the host knows those.
+- "vs AI DeepSeek" maps ("vs AI ChatGPT" until 1.0.0-dev.11): the score counts 1.5 x starting points and income for the general's side. Since 31 Dec 2026 it uses what that side was really paid (next section).
 - Rule: `TeamIncomeRule.cs`, tested in `mod/economy-tests`. Log: `FREEDOM_ARROW_BOT_INCOME`, `FREEDOM_ARROW_BOT_START`, `destruction_inputs` (teams, botIncome). Not seen in a match yet.
+
+## DeepSeek's real income in the score (Lateralus, 31 December 2026)
+**The server moves the income of DeepSeek's side during the match (1.1 to 2.0). The destruction score now divides by what that side was really paid, not by a fixed 1.5.**
+- Why: in 31 logged matches that reached round 3 the real average was 1.18 to 1.92. With the fixed 1.5 a payout was up to 15 % too large or 11 % too small (calculated from the logs).
+- Only the host's PC knows the factor, and every PC must compute the same score. So the host reports the average since the battle start, and the starting factor, at each scoring tick to our server (hub `GeneralPaid`). The first player who reports owns the match; a report never changes.
+- Every PC reads the reports every 10 s and takes the newest one that is at least one tick (30 s) old. No report (an old hub, no connection): 1.5, as before. A PC that cannot reach the hub while the others can would count slightly differently.
+- Starting points: a smaller side of bots now gets start x factor x team-size bonus, as its income does. Before, the two were added: 1 DeepSeek bot against 3 players got 5,250, now 6,750. Equal teams: no change. The same holds for "Bot income".
+- Code: `PaidIncome.cs`, `TeamIncomeRule.cs` (`PaidFactor`, `Pick`), `UnevenStart.cs`; hub `Program.cs GeneralPaid`. Tests: `mod/economy-tests`, `ranked-test/gp1.py`. Log: `FREEDOM_ARROW_PAID_INCOME`. Not built into a package, not seen in a match.
 
 ## Document change log
 - 2026-12-11 18:1x PST (America/Los_Angeles) — New page: destruction score rule, tick order, online ending, replays, score box.
@@ -92,3 +100,4 @@ Lateralus, thread Lateralus UI: "We need more tooltips on the UI elements for ou
 - 2026-12-28 20:16 PST (America/Los_Angeles) — Destruction rate 0.10 instead of 0.15 (Lateralus).
 - 2026-12-28 21:19 PST (America/Los_Angeles) — Bot income and the real average team income.
 - 2026-12-28 22:3x PST (America/Los_Angeles) — Bot income sets the starting points too; the slider is in the lobby itself (Lateralus).
+- 2026-12-31 18:5x PST (America/Los_Angeles) — DeepSeek's real income in the score; starting points of a smaller bot side multiplied (Lateralus).

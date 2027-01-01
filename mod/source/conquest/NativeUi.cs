@@ -502,6 +502,7 @@ public sealed partial class Prototype
         EconomyFrame();
         HostLeftFrame();
         FinalPhaseFrame();
+        PaidFrame();
         DispatchPendingEnding();
         if(uiSnapshot!=null&&uiSnapshot.Panel==null){uiEnabled=false;RestoreNativeUi();}
         bool retainContinuousUi=view!=null&&continuousModePointer==view.Pointer;

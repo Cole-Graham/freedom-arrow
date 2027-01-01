@@ -12,7 +12,7 @@ namespace FreedomArrow.Conquest;
 // - The tick uses the losses read at the PREVIOUS tick: ShortStatistic reaches each PC at a slightly different moment, and a 30 s old snapshot
 //   is the same everywhere, so every PC (each one sends the result online) computes the same award.
 // - Team income = the average of what the two teams were paid (TeamIncomeRule.cs): start points + flat income per minute x combat minutes at the tick for each player and bot, with the team-size
-//   bonus, the lobby's "Bot income" (BotIncome.cs) and the 1.5 x of the DeepSeek general's side (Lateralus 28 Dec 2026). Comeback and leaver bonuses are left out on purpose:
+//   bonus, the lobby's "Bot income" (BotIncome.cs) and the real income of the DeepSeek general's side (PaidIncome.cs; Lateralus 28 and 31 Dec 2026). Comeback and leaver bonuses are left out on purpose:
 //   they differ between PCs. Start points: the recorded start of the first player (UnevenStart), else 1500 (maps/scenarios/common.py).
 // - Replays: the live PC writes each window tick's award (tenths) into the match record (MatchRecord.Destruction); a replay with that record
 //   replays it exactly. Without a record it computes from the replay's own statistics.
@@ -120,8 +120,8 @@ public sealed partial class Prototype
         foreach (var pair in session._players) { var p = pair.Value; if (p == null) continue; if (p.TeamSide == TeamSide.Alpha) { if (p.IsBot) ba++; else ha++; } else if (p.TeamSide == TeamSide.Bravo) { if (p.IsBot) bb++; else hb++; } }
         return (ha, ba, hb, bb);   // offline and replays: not cached, the session fills while it loads
     }
-    // The average of what the two teams were paid (TeamIncomeRule.cs; Lateralus 28 Dec 2026, thread 1568104480459722894), with "Bot income" and the 1.5 x of the general's side. On the "vs AI ChatGPT" maps the numbers of the build,
-    // also when the server set others (StartNumbers.cs): only the host has those, and every PC must get the same score.
+    // The average of what the two teams were paid (TeamIncomeRule.cs; Lateralus 28 Dec 2026, thread 1568104480459722894), with "Bot income" and what the general's side was really paid: the server moves its income during
+    // the match, only the host knows it, and every PC must get the same score, so the host reports it and all take the same report (PaidIncome.cs, Lateralus 31 Dec 2026). No report: the 1.5 x of the build.
     static double TeamIncome(double combatSeconds)
     {
         if (destructionStart <= 0) foreach (var v in unevenStart.Values) if (v > 0) { destructionStart = v; break; }
@@ -129,8 +129,9 @@ public sealed partial class Prototype
         if (DestructionTeams() is not var (ha, ba, hb, bb)) return 0;
         var session = Il2CppBrokenArrow.Client.Ecs.Controllers.GameController.Instance?.GameSession; float bots = BotIncomeFactor(session);
         var gpt = FreedomArrow.VsAiLobby.GptSide(session, ScenariosService.ActiveScenario?.Name ?? "");
+        var paid = gpt == null ? default : PaidFor(combatSeconds);
         double Side(int humans, int bot, int enemy, TeamSide side) => TeamIncomeRule.Side(humans, bot, start, Math.Max(0f, config.FixedIncomePerMinute), combatSeconds / 60.0, TeamSizeRule.Bonus(humans + bot, enemy),
-            gpt == side ? FreedomArrow.VsAiLobby.GptStart : bots, gpt == side ? FreedomArrow.VsAiLobby.GptIncome : bots);
+            gpt == side ? paid.start : bots, gpt == side ? paid.income : bots);
         double a = Side(ha, ba, hb + bb, TeamSide.Alpha), b = Side(hb, bb, ha + ba, TeamSide.Bravo);
         return a <= 0 ? b : b <= 0 ? a : TeamIncomeRule.Average(a, b);
     }

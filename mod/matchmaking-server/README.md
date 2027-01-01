@@ -53,3 +53,7 @@ Test: start a private hub (`FAQUEUE_URL=http://127.0.0.1:8653 FAQUEUE_PREFIX=/hu
 systemctl --user disable --now faqueue && rm ~/.config/systemd/user/faqueue.service && systemctl --user daemon-reload
 sudo tailscale funnel --https=443 --set-path /hubs off
 ```
+
+## Income of the DeepSeek side
+
+`GeneralPaid(match, tick, start, income)`: the host reports at each scoring tick, tick 0 only reads. Details: `docs/engine/destruction-score.md`. Test: `python ranked-test/gp1.py`, expect `ALL OK` (8 checks).

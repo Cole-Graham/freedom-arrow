@@ -195,6 +195,7 @@ public sealed partial class Prototype
                 MelonLoader.MelonLogger.Msg(FormattableString.Invariant($"FREEDOM_ARROW_ECONOMY income of the general's side ({gpt}): x {was}{gptIncome}, {config.FixedIncomePerMinute * gptIncome:0} a minute for each bot, K/D income not counted"));
                 Log("economy_chatgpt", new { side = gpt.ToString(), factor = gptIncome, flatPerMinute = config.FixedIncomePerMinute });
             }
+            if (gpt != null && ledger != null && FreedomArrow.Commander.Pays(__instance._session.Pointer)) PaidAdd(gptIncome, ledger.Elapsed);   // PaidIncome.cs: for the destruction score
             float botIncomeNow = BotIncomeFactor(__instance._session);   // the lobby's "Bot income" (BotIncome.cs): bots on both teams, never a player
             foreach (var entry in economyRates)
             {
