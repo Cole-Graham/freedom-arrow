@@ -15,5 +15,6 @@
  "Oil refinery": [{"key": "Morning", "word": "morning"}, {"key": "Day (Default)", "word": "day", "default": true}, {"key": "Evening", "word": "evening"}, {"key": "Night", "word": "night"}],
  "Parnu": [{"key": "Morning", "word": "morning"}, {"key": "Day", "word": "day"}, {"key": "Evening  (Default) (Default)", "word": "evening", "default": true}, {"key": "Night", "word": "night"}],
  "Ruda": [{"key": "Day (default)", "word": "day", "default": true}, {"key": "Day_Overcast_3", "word": "day_overcast"}, {"key": "Evening", "word": "evening"}, {"key": "Night", "word": "night"}],
- "Tallinn Harbour": [{"key": "Morning", "word": "morning"}, {"key": "Day overcast", "word": "day_overcast"}, {"key": "Evening_Generic_3", "word": "evening"}, {"key": "Night", "word": "night", "default": true}]
+ "Tallinn Harbour": [{"key": "Morning", "word": "morning"}, {"key": "Day overcast", "word": "day_overcast"}, {"key": "Evening_Generic_3", "word": "evening"}, {"key": "Night", "word": "night", "default": true}],
+ "River": [{"key": "Morning", "word": "morning"}, {"key": "Day (default)", "word": "day", "default": true}, {"key": "Evening", "word": "evening"}, {"key": "Night", "word": "night"}]
 }

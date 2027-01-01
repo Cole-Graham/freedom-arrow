@@ -8,6 +8,7 @@
     "chernyakhovsky_1v1": {"size": "1v1", "base": "Chernyakhovsky",    "ranked": true, "deepseek": true, "rev": "b"},
     "below_the_mountain_1v1": {"size": "1v1", "base": "Below the Mountain", "ranked": false, "rev": "b"},
     "mountain_1v1":       {"size": "1v1", "base": "Mountain",          "ranked": false, "rev": "b"},
+    "meandering_river_1v1": {"size": "1v1", "base": "Meandering River", "ranked": false},
     "dead_center_2v2":    {"size": "2v2", "base": "Dead Center",       "ranked": true, "deepseek": true, "rev": "b"},
     "chkalovsk_2v2":      {"size": "2v2", "base": "Chkalovsk Airbase", "ranked": true, "deepseek": true, "rev": "b"},
     "highway_2v2":        {"size": "2v2", "base": "Highway of Death",  "ranked": true, "deepseek": true, "rev": "b"},
