@@ -100,6 +100,7 @@ internal static class AiRules
         SquadMinds = Llm("SquadMinds", "every move of a squad is decided in one place, from cover to cover (AiSquad.cs)", "RealCover", "LeaveGroupDrive"),
         RealCover = Llm("RealCover", "only buildings with room and real woods count as cover"),
         LeaveGroupDrive = Llm("LeaveGroupDrive", "a unit with a new order leaves the group drive it was in"),
+        SquadWays = Llm("SquadWays", "a squad does not run to and fro before a zone: no way twice, cover nearer to the goal, it stays in its house in an attack; off until the server says squad_watch_way, squad_forward, squad_other_way, squad_keep_house", "SquadMinds"),
         CreepForward = Llm("CreepForward", "squads go ahead of the gathering group and look, squads left behind move up", "SquadMinds"),
         WatchPosts = Llm("WatchPosts", "anti-tank teams choose the building by what they see from it", "SquadMinds"),
         ReconWithGroup = Llm("ReconWithGroup", "one or two recon squads of each group stay close behind its first line and move with it; how many is a number, recon_with_group, 0 at first (Virgil V458); recon squads of the ordinary bots go to a post on watch", "SquadMinds"),

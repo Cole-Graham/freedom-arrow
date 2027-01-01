@@ -94,7 +94,7 @@ internal static partial class Commander
         foreach (var h in houseList)
         {
             float far = Flat(h.At, p); if (far > AnchorFar || Flat(h.At, side) > range && !foes.Any(f => Flat(f, h.At) <= range) || foes.Any(f => Flat(f, h.At) < 150f) || noDoor.Contains(Cell(h.At)) || !Stands(h)) continue;
-            if (h.Room - MenIn(b, Cell(h.At), u) < men || m != null && !float.IsNaN(m.OutOfX) && now - m.FledAt < 180f && Flat(h.At, new Vector3(m.OutOfX, 0f, m.OutOfZ)) < 45f || far > 45f && taken.Any(q => Flat(q, h.At) < 40f)) continue;   // one team to a house
+            if (h.Room - MenIn(b, Cell(h.At), u) < men || m != null && !float.IsNaN(m.OutOfX) && now - m.FledAt < 180f && Flat(h.At, new Vector3(m.OutOfX, 0f, m.OutOfZ)) < 45f || m != null && Tune.SquadWatchWay.For(b.Uid) >= 0.5f && m.Avoid.TryGetValue(Cell(h.At), out float no) && now < no || far > 45f && taken.Any(q => Flat(q, h.At) < 40f)) continue;   // one team to a house
             float sees = View(h.At, face, range); int n = 0; foreach (var f in foes) if (n < 4 && Flat(f, h.At) <= range && SeesFrom(map, h.At, f)) n++; l.Add((h, sees, n, 0.5f * sees + n / 8f - far / 1500f, far));
         }
         l.Sort((x, y) => y.worth.CompareTo(x.worth)); S(b, "posts_looked"); S(b, "posts_us", (int)((System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000000.0 / System.Diagnostics.Stopwatch.Frequency)); return l;

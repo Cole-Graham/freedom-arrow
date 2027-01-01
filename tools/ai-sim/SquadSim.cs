@@ -118,13 +118,47 @@ internal static class SquadSim
         {
             var g = Village(); var w = new Walker(g, 205, 505); w.Want(SquadPurpose.Advance, 805, 505); var f = new List<Foe> { new() { X = 330, Z = 700, Foot = true, Shoots = true, From = 8, Until = 40 } }; for (float t = 0; t < 500; t++) { w.Tick(f, t); if (AiSquad.D(w.F.X, w.F.Z, 805, 505) < 70f) return null; } return $"at {w.F.X:0}, {w.Act.Why}";
         });
+        // the numbers of Virgil V839 (SquadNumbers): each with 0, as before, and on
+        Case("watch loop: an enemy in range beside the way to its post: 0 sets off for the same house again and again, squad_watch_way 1 once", () =>
+        {
+            (int same, int all) Post(float on)
+            {
+                var g = new Ground(200); g.Box(20, 50, 2, 2, 3); g.Box(33, 50, 2, 2, 3); g.Box(20, 46, 2, 2, 3); g.Done(); long post = g.IdAt(335, 505); var w = new Walker(g, 205, 505) { AtR = 500f }; w.F.Kind = SquadKind.Missile; w.F.N.WatchWay = on; w.Want(SquadPurpose.Anchor, 335, 505, true); var f = new List<Foe>();
+                float came = -99f; for (float t = 0; t < 600; t++) { if (w.M.State == SquadState.Moves && t - w.M.Since >= 4f && t - came > 15f) { came = t; f.Clear(); f.Add(new() { X = 335, Z = 900, From = t, Until = t + 8f }); } w.Tick(f, t); } /* a vehicle shows up each time it is on its way */ return (w.Orders.Count(o => o.a.Rule == 5 && g.IdAt(o.a.X, o.a.Z) == post), w.Orders.Count);
+            }
+            var a = Post(0f); var b = Post(1f); Say($"     for the same house: {a.same} times with 0, {b.same} with 1; orders {a.all} and {b.all}"); return a.same < 3 ? $"the old fault is not shown: {a.same}" : b.same > 1 ? $"{b.same} times with 1" : null;
+        });
+        Case("squad_forward 30: in an attack under fire the house ahead 25 further away, not one 35 further, and not back into the one it left", () =>
+        {
+            long To(float n, int ahead, SquadPurpose p, out long near, out long front)
+            {
+                var g = new Ground(200); g.Box(46, 50, 2, 2, 3); g.Box(ahead, 50, 2, 2, 3); g.Done(); near = g.IdAt(465, 505); front = g.IdAt(ahead * 10 + 5, 505); var w = new Walker(g, 505, 505); w.F.N.Forward = n; w.Want(p, 905, 505); w.Tick(new() { new() { X = 505, Z = 905, Shoots = true } }, 0); return g.IdAt(w.Act.X, w.Act.Z);
+            }
+            long x; return (x = To(0f, 56, SquadPurpose.Advance, out var n, out var f)) != n ? "0 is not as before" : (x = To(30f, 56, SquadPurpose.Advance, out n, out f)) != f ? "not the one ahead" : (x = To(30f, 58, SquadPurpose.Advance, out n, out f)) != n ? "one too far ahead" : (x = To(30f, 56, SquadPurpose.Hold, out n, out f)) != n ? "also when it holds" : null;
+        });
+        Case("squad_other_way 60: a leg that was called back: the next one more than 30 degrees aside, or none", () =>
+        {
+            List<double> Turn(float n, bool side)
+            {
+                var g = new Ground(200); g.Box(20, 50, 2, 2, 3); for (int i = 0; i < 12; i++) g.Box(32 + i * 5, 50 + i % 2, 2, 2, 3); if (side) for (int i = 0; i < 6; i++) g.Box(28 + i * 9, 64, 2, 2, 3); g.Done(); var w = new Walker(g, 205, 505); w.F.N.OtherWay = n; w.Want(SquadPurpose.Advance, 805, 505); var f = new List<Foe> { new() { X = 290, Z = 100, Shoots = true, From = 14, Until = 20 } }; var l = new List<double>(); float x = 0, z = 0;
+                for (float t = 0; t < 140; t++) { x = w.F.X; z = w.F.Z; w.Tick(f, t); if (w.Act.Send && w.Act.Do == SquadDo.Leg) l.Add(Math.Abs(Math.Atan2(w.Act.Z - z, w.Act.X - x) * 180 / Math.PI)); } return l;
+            }
+            var a = Turn(0f, true); var b = Turn(60f, true); var c = Turn(60f, false); string S(List<double> l) => string.Join(" ", l.Take(4).Select(v => $"{v:0}")); Say($"     degrees of the legs to the goal: {S(a)} with 0 | {S(b)} with 60 | {S(c)} with 60 and no house at the side"); return a.Count < 2 || a[1] > 30 ? "the same way is not shown with 0" : b.Count < 2 || b[1] <= 30 ? "the same way again" : null;
+        });
+        Case("squad_keep_house 0.15: in an attack it stays in its house under fire from afar until it lost 15 %", () =>
+        {
+            float Out(float n, float loss, SquadPurpose p) { var g = new Ground(200); g.Box(50, 50, 2, 2, 3); g.Box(57, 56, 2, 2, 3); g.Box(50, 42, 3, 2, 3); g.Done(); var w = new Walker(g, 505, 505); w.F.N.KeepHouse = n; w.Want(p, 505, 905); var f = new List<Foe> { new() { X = 505, Z = 1005, Shoots = true } }; for (float t = 0; t < 60; t++) { w.F.Health = 1f - loss * t; w.Tick(f, t); if (w.Orders.Any(o => o.a.Rule == 3)) return t; } return 99f; }
+            float a = Out(0f, 0f, SquadPurpose.Advance), b = Out(0.15f, 0f, SquadPurpose.Advance), c = Out(0.15f, 0.01f, SquadPurpose.Advance), d = Out(0.15f, 0f, SquadPurpose.Hold); Say($"     out after {a:0} s with 0, {c:0} s with 0.15 and 1 % lost a second, {d:0} s when it holds a zone"); return a > 2 ? "0 is not as before" : b < 99 ? "left without a loss" : c is < 14 or > 17 ? $"left after {c}" : d > 2 ? "also when it holds" : null;
+        });
         Case("heals: goes although an enemy is in range, not while it is shot at", () =>
         {
             var g = Village(); var w = new Walker(g, 505, 505); w.F.House = g.IdAt(505, 505); w.F.Place = w.F.House != 0 ? SquadPlace.Building : SquadPlace.Open; w.Want(SquadPurpose.Heal, 205, 505); var f = new List<Foe> { new() { X = 505, Z = 700, Foot = true, Shoots = true, Until = 20 } }; for (float t = 0; t < 20; t++) { w.Tick(f, t); if (w.Act.Do == SquadDo.Leg) return $"left at {t} under fire"; } for (float t = 20; t < 45; t++) w.Tick(f, t); return w.Orders.Any(o => o.a.Do == SquadDo.Leg) ? null : w.Act.Why;
         });
         Case("soak: 20 squads, 10 minutes, 12 seeds, enemies come into view from 220 on", () => Soak(verbose, true)); Case("soak, enemies appear anywhere, also beside a squad", () => Soak(verbose, false));
+        foreach (var (n, what) in new[] { (new SquadNumbers { WatchWay = 1f }, "squad_watch_way 1"), (new SquadNumbers { Forward = 30f }, "squad_forward 30"), (new SquadNumbers { OtherWay = 60f }, "squad_other_way 60"), (new SquadNumbers { Forward = 30f, OtherWay = 60f }, "both"), (new SquadNumbers { WatchWay = 1f, Forward = 30f, OtherWay = 60f, KeepHouse = 0.15f }, "all four") }) { numbers = n; Case("soak with " + what, () => Soak(verbose, true)); }
         Console.WriteLine($"{fails} failed"); return fails == 0 ? 0 : 1;
     }
+    static SquadNumbers numbers;
     static string Say(string s) { Console.WriteLine(s); return null; }
     static string Soak(bool verbose, bool far)
     {
@@ -134,7 +168,7 @@ internal static class SquadSim
             var rng = new Random(seed); var g = new Ground(200); for (int v = 0; v < 9; v++) { int cx = rng.Next(200), cz = rng.Next(200); for (int h = 0; h < 14; h++) g.Box(cx + rng.Next(-22, 22), cz + rng.Next(-22, 22), rng.Next(1, 4), rng.Next(1, 4), 3); }
             for (int i = 0; i < 25; i++) { bool along = rng.Next(2) == 0; g.Box(rng.Next(200), rng.Next(200), along ? rng.Next(6, 20) : 3, along ? 3 : rng.Next(6, 20), 2); } for (int i = 0; i < 60; i++) g.Box(rng.Next(200), rng.Next(200), 2, 2, 3); g.Done();
             var foes = new List<Foe>(); for (float t = 0; t < 600; t += 6f) { bool foot = rng.Next(3) > 0, tank = !foot; foes.Add(new Foe { X = rng.Next(300, 1900), Z = rng.Next(200, 1800), Foot = foot, Shoots = rng.Next(3) > 0, Range = tank ? 600f : 280f, From = t, Until = t + rng.Next(10, 70) }); }
-            var men = Enumerable.Range(0, 20).Select(_ => { var w = new Walker(g, rng.Next(100, 500), rng.Next(200, 1800)) { AtR = rng.Next(3) == 0 ? 600f : 300f }; w.Want(SquadPurpose.Advance, 1500, rng.Next(300, 1700)); return w; }).ToList(); var start = men.Select(w => AiSquad.D(w.F.X, w.F.Z, w.F.Intent.X, w.F.Intent.Z)).ToList(); var since = new float[20]; Array.Fill(since, -1f); var ok = new bool[20]; var clock = new float[20];
+            var men = Enumerable.Range(0, 20).Select(_ => { var w = new Walker(g, rng.Next(100, 500), rng.Next(200, 1800)) { AtR = rng.Next(3) == 0 ? 600f : 300f }; w.F.N = numbers; w.Want(SquadPurpose.Advance, 1500, rng.Next(300, 1700)); return w; }).ToList(); var start = men.Select(w => AiSquad.D(w.F.X, w.F.Z, w.F.Intent.X, w.F.Intent.Z)).ToList(); var since = new float[20]; Array.Fill(since, -1f); var ok = new bool[20]; var clock = new float[20];
             var gone = new HashSet<Foe>(); for (float t = 0; t < 600; t++) for (int i = 0; i < 20; i++)
             {   // an enemy comes into view at some distance, not on top of a squad
                 if (i == 0 && far) foreach (var e in foes) if (t >= e.From && t < e.From + 1f && men.Any(q => AiSquad.D(q.F.X, q.F.Z, e.X, e.Z) < 220f)) gone.Add(e);
