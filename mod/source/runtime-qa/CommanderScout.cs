@@ -30,6 +30,7 @@ internal static partial class Commander
     static void Scouts(EcsEventBus bus, Bot b, ObjectiveZoneScript[] zones, float now)
     {
         foreach (var u in b.Scouts.Keys.ToList()) if (!b.Units.ContainsKey(u)) b.Scouts.Remove(u);
+        int away = AiRules.LookZone.On(b.Group.Plus) ? LookTrip(bus, b, zones, now) : -1;
         // the scouts go ahead of different groups, the strongest first
         // first where a group goes and nobody has looked for 30 s, and not where a scout of another bot already is
         bool Dark(int id) => !looked.TryGetValue((b.Side, id), out float t) || now - t > 30f;
@@ -37,15 +38,51 @@ internal static partial class Commander
         var es = Known2(b).Where(e => now - e.T < 40f).ToList(); int n = 0;
         foreach (var u in b.Scouts.Keys.ToList())
         {
-            var zone = goals[n % goals.Count]; var goal = zone.transform.position; bool ours = zone.CapturedBy != null && zone.CapturedBy.UID == b.TeamUid; var ahead = b.EnemySpawn - goal; ahead.y = 0f; ahead = ahead.normalized; var side = new Vector3(-ahead.z, 0f, ahead.x);
-            var (last, at) = b.Scouts[u]; bool heli = b.Units[u] == Role.Heli; float keep = (heli ? Tune.ScoutHeliKeep : Tune.ScoutKeep).For(b.Uid); n++; if (b.Retreating.ContainsKey(u) || Locked(u) || Aside("scout_lead", b, u, "sent it ahead of the groups")) continue;
-            // past an open zone, further past one of ours; back along the way to our spawn until no known enemy is near
-            var want = goal + ahead * (ours ? 800f : 300f) + side * ((n % 2 == 0 ? -1 : 1) * 200f); var back = (b.Spawn - want); back.y = 0f; float len = back.magnitude; back = back.normalized;
-            for (float d = 0f; d < len - 200f && es.Any(e => Flat(e.At, want) < keep); d += 100f) want += back * 100f;
-            var p = PosOf(u); bool tooNear = p != Vector3.zero && es.Any(e => Flat(e.At, p) < keep * 0.75f); if (now - last < (tooNear ? 5f : 18f) || (!tooNear && Flat(want, at) < 200f && now - last < 90f)) continue;
-            b.Scouts[u] = (now, want); if (!heli && FindCover(want, 120f, new HashSet<long>(), out var c, out _, true, forestFirst: true) && Terrain(c) != 3) want = c;
-            Go(bus, new List<int> { u }, want, 20f, -9140); Note(b, u, "Scout"); S(b, "scout_order"); if (Few(scoutLogs++, 24)) Log($"bot {b.Uid}: scout {u} t={now - b.BattleAt:0} to {Flat(want, goal):0} from {zone.Data.HUDText}{(tooNear ? ", enemy near" : "")}");
+            if (u == away) continue; Drive(bus, b, u, goals[n % goals.Count], ++n, es, now);
         }
+    }
+
+    // one scout on its way: ahead of a group, or to a zone nobody has looked at. n: which one, for the side of the zone it goes to
+    static void Drive(EcsEventBus bus, Bot b, int u, ObjectiveZoneScript zone, int n, List<Seen> es, float now)
+    {
+        var goal = zone.transform.position; bool ours = zone.CapturedBy != null && zone.CapturedBy.UID == b.TeamUid; var ahead = b.EnemySpawn - goal; ahead.y = 0f; ahead = ahead.normalized; var side = new Vector3(-ahead.z, 0f, ahead.x);
+        var (last, at) = b.Scouts[u]; bool heli = b.Units[u] == Role.Heli; float keep = (heli ? Tune.ScoutHeliKeep : Tune.ScoutKeep).For(b.Uid); if (b.Retreating.ContainsKey(u) || Locked(u) || Aside("scout_lead", b, u, "sent it ahead of the groups")) return;
+        // past an open zone, further past one of ours; back along the way to our spawn until no known enemy is near
+        var want = goal + ahead * (ours ? 800f : 300f) + side * ((n % 2 == 0 ? -1 : 1) * 200f); var back = (b.Spawn - want); back.y = 0f; float len = back.magnitude; back = back.normalized;
+        for (float d = 0f; d < len - 200f && es.Any(e => Flat(e.At, want) < keep); d += 100f) want += back * 100f;
+        var p = PosOf(u); bool tooNear = p != Vector3.zero && es.Any(e => Flat(e.At, p) < keep * 0.75f); if (now - last < (tooNear ? 5f : 18f) || (!tooNear && Flat(want, at) < 200f && now - last < 90f)) return;
+        b.Scouts[u] = (now, want); if (!heli && FindCover(want, 120f, new HashSet<long>(), out var c, out _, true, forestFirst: true) && Terrain(c) != 3) want = c;
+        Go(bus, new List<int> { u }, want, 20f, -9140); Note(b, u, "Scout"); S(b, "scout_order"); if (Few(scoutLogs++, 24)) Log($"bot {b.Uid}: scout {u} t={now - b.BattleAt:0} to {Flat(want, goal):0} from {zone.Data.HUDText}{(tooNear ? ", enemy near" : "")}");
+    }
+
+    // a zone nobody has looked at gets one scout of the team, look_zone 1 (Virgil V920; AiLook.cs has the why and the choice). One trip at a time for each side, no helicopter: it would go alone over his air defence. Each bot calls this for itself, the one whose
+    // scout it is drives and ends it. Gives back the scout of this bot that is away, -1: none
+    static readonly Dictionary<string, (float battle, AiLook look)> lookTrips = new(); static int lookTripLogs;
+    static int LookTrip(EcsEventBus bus, Bot b, ObjectiveZoneScript[] zones, float now)
+    {
+        bool on = Tune.LookZone.For(b.Uid) > 0f; if (!on && !lookTrips.ContainsKey(b.Side)) return -1; var team = bots.Where(o => o.TeamUid == b.TeamUid).ToList(); float began = team.Min(o => o.BattleAt);
+        if (!lookTrips.TryGetValue(b.Side, out var x) || x.battle != began) lookTrips[b.Side] = x = (began, new AiLook()); var l = x.look; float age = now - began; if (!on) { if (l.On && l.Bot == b.Uid) { Log($"bot {b.Uid}: scout {l.Unit} t={age:0} called off its trip, look_zone is 0"); l.Stop(); } return -1; }
+        if (l.On && l.Bot != b.Uid && bots.Any(o => o.Uid == l.Bot)) return -1;
+        var open = zones.Where(z => z != null && z.Data != null).ToList();
+        var places = open.Select(z => new AiLook.Place { Id = z.Data.UID, Points = ZoneValue(z), Owner = z.CapturedBy == null ? 0 : z.CapturedBy.UID == b.TeamUid ? 1 : -1, X = z.transform.position.x, Z = z.transform.position.z,
+            Looked = looked.TryGetValue((b.Side, z.Data.UID), out float t) && t >= b.BattleAt ? (int)(now - t) : -1, Going = team.Any(o => o.Army.Groups().Any(g => g.Zone == z.Data.UID)) }).ToList();
+        string name(int id) => open.FirstOrDefault(z => z.Data.UID == id)?.Data.HUDText ?? id.ToString();
+        if (l.On)
+        {
+            int u = l.Unit, z = l.Zone; bool lives = b.Scouts.ContainsKey(u); var at = lives ? PosOf(u) : Vector3.zero; string how = l.End(age, places, lives, at == Vector3.zero ? null : (at.x, at.z));
+            if (how != "")
+            {
+                S(b, how == "looked at" ? "look_trip_seen" : how == "lost" ? "look_trip_lost" : "look_trip_time_over"); if (how == "lost") S(b, "look_trip_lost_points", (int)l.Cost);
+                if (Few(lookTripLogs++, 80)) Log($"bot {b.Uid}: scout {u} ({l.Cost:0} points) t={age:0} trip to {name(z)}, {how}: left at {l.Left:0}, {age - l.Left:0} s, {l.Way:0} to go at the start, nearest {l.Nearest:0}{(b.Retreating.ContainsKey(u) ? ", in repair" : "")}");
+            }
+        }
+        else if (l.Start(age, places, team.Where(o => AiRules.LookZone.On(o.Group.Plus)).SelectMany(o => o.Scouts.Keys.Where(o.Units.ContainsKey).Select(u => (o, u, p: PosOf(u)))).Where(s => s.p != Vector3.zero)
+            .Select(s => new AiLook.Scout { Unit = s.u, Bot = s.o.Uid, X = s.p.x, Z = s.p.z, Cost = s.o.Value.GetValueOrDefault(s.u), Drives = s.o.Units[s.u] != Role.Heli, Free = !s.o.Retreating.ContainsKey(s.u) && !Locked(s.u) }).ToList()))
+        {
+            var o = team.First(o => o.Uid == l.Bot); o.Scouts[l.Unit] = (-99f, Vector3.zero); S(o, "look_trip"); if (Few(lookTripLogs++, 80)) Log($"bot {o.Uid}: scout {l.Unit} ({l.Cost:0} points) t={age:0} leaves for {name(l.Zone)}, nobody has looked at it, {l.Way:0} to go");
+        }
+        if (!l.On || l.Bot != b.Uid) return -1;
+        Drive(bus, b, l.Unit, open.First(z => z.Data.UID == l.Zone), 1, Known2(b).Where(e => now - e.T < 40f).ToList(), now); return l.Unit;
     }
 
     static List<Seen> Helos(Bot b) => helos.TryGetValue(b.Side, out var d) ? d.Values.ToList() : new List<Seen>();

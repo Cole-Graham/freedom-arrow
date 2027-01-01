@@ -60,6 +60,7 @@ internal static class AiRules
         CannonRides = Llm("CannonRides", "squads ride vehicles with an autocannon"),
         AtTeamPerZone = Llm("AtTeamPerZone", "an anti-tank team for each zone a group goes to", "BuyingPicture"),
         ScoutsAhead = Llm("ScoutsAhead", "a recon vehicle and a recon helicopter are bought and drive ahead", "BuyingPicture"),
+        LookZone = Llm("LookZone", "one recon vehicle of the team drives to a zone nobody has looked at for 10 minutes and no group goes to, when another scout stays with the groups (AiLook.cs); off until the server says look_zone 1. For the ordinary bots Lateralus decides", "ScoutsAhead"),
         AaHelis = Llm("AaHelis", "a helicopter with air-to-air missiles from the start"),
         FrontAa = Llm("FrontAa", "short-range AA and MANPADS go with the groups"),
         SamGuard = Llm("SamGuard", "every long-range SAM gets a guard, also in a deck without AA that stops missiles"),
