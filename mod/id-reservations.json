@@ -242,6 +242,27 @@
      3639999
     ]
    }
+  },
+  {
+   "owner": "koreamortar",
+   "what": "K200 mortar carrier of the Korean specs, dev builds only (Osama, 1 Jan 2027)",
+   "branch": "codex/development",
+   "requested": "https://discord.com/channels/1566969627743879208/1567745029781454889",
+   "reserved": "2027-01-01",
+   "tables": {
+    "Units": [
+     7560,
+     7569
+    ],
+    "OptionsJson": [
+     32850,
+     32899
+    ],
+    "*": [
+     3640000,
+     3649999
+    ]
+   }
   }
  ]
 }

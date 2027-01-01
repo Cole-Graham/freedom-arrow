@@ -186,6 +186,7 @@ MODEL_OF = {'UK Typhoon FGR4': 'DE Eurofighter Typhoon', 'UK Wildcat HMA2': 'TES
             # Singapore's placeholder cards (Osama 31 Dec 2026 22:49 "give it all"; tools/pla-specs/singapore_1231.py): they show our vehicle named here until their own model comes
             'SG Hunter': 'TEST KR AS21 Redback', 'SG Hunter 105': 'TEST KR K21 105', 'SG Hunter AD': 'DE Skyranger 30', 'SG Bionix II': 'K21 KNIFV', 'SG Bionix 40/50': 'K200 KIFV', 'SG Terrex s5 HED': 'DE Boxer CRV', 'SG Leopard 2SG': 'DE Leopard 2A6',
             'SG Bronco 3': 'FR BvS10 VHM', 'SG Bronco 3 Mortar': 'ROC CM-22', 'SG Primus 52': 'DE PzH 2000', 'SG SLWH Pegasus': 'PLA Lynx 66 120 mm Mortar-Howitzer', 'SG SIGMA 155': 'TEST UK Archer', 'SG Jaeger 6': 'TEST CN Robot Wolf',
+            'KR K200 Mortar Marines': 'KR K200 Mortar',   # one vehicle, a card in each Korean spec (tools/pla-specs/k200_mortar_0101.py)
             # Korea's toys (tools/pla-specs/pacific_toys_1231.py): without a line here they stood in 1.0.1-dev.10 as an Abrams and an F-16
             'KR K2 PIP': 'K2 Black Panther', 'KR KF-21EJ': 'KF-21 Block 1',
             'NL AS532U2 Cougar': 'ROC EC225', 'IT Pegaso': 'FR CAESAR v2',
@@ -230,7 +231,7 @@ def data_step(override, z, assets, release=False):
     guns = json.loads(_bytes(override, z, TURRETS)); own = 0
     for r in guns.values():
         n = (r.get('Name') or '') if isinstance(r, dict) else ''
-        at = next((x for x in (f'FA/{s}/t_{n[4:].strip()}' for s in ('USRU2', 'USRU', 'UKV')) if x in have), None) if n.startswith('UKP ') else None
+        at = next((x for x in (f'FA/{s}/t_{n[4:].strip()}' for s in ('USRU2', 'USRU', 'UKV', 'KRV')) if x in have), None) if n.startswith('UKP ') else None
         if at: r['ModelFileName'] = at; own += 1
     override[TURRETS] = json.dumps(guns, ensure_ascii=False, separators=(',', ':')).encode()
     override[UNITS] = json.dumps(units, ensure_ascii=False, separators=(',', ':')).encode()
