@@ -465,6 +465,7 @@ public class Runtime : MelonMod
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_WEBSITE_BUTTON_FAILED: no website button. "+e.Message); }
         try { RankedMenu.Install(HarmonyInstance); }   // Lateralus 22 Nov 2026: Ranked card, ranked menu and leaderboard
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_RANKED_FAILED: no ranked menu. "+e.Message); }
+        try { RankedMenu.InstallNotice(HarmonyInstance); } catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_RANKED_NOTICE not installed: "+e.Message); }   // Lateralus 31 Dec 2026: notice while somebody searches ranked
         try { PartySizeWarning.Install(HarmonyInstance); }   // Osama 22 Nov 2026: warning over Ready when a team is larger than the [NvN] map (0.9.5)
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_PARTY_SIZE_FAILED: not installed; no oversized-party warning. "+e.Message); }
         try { BotWarningOff.Install(HarmonyInstance); }   // Osama 27 Nov 2026: no ArrowQueue "AI bot = ban risk" lobby warning

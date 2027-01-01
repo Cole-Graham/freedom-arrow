@@ -128,7 +128,7 @@ static class PreviewDots
         var canvas=t.GetComponentInParent<Canvas>();if(canvas==null||t.parent==null)return;
         float have=t.parent.lossyScale.x,want=canvas.rootCanvas.transform.lossyScale.x;if(have>1e-6f&&want>1e-6f&&Mathf.Abs(t.localScale.x-want/have)>1e-3f)t.localScale=Vector3.one*(want/have);
     }
-    static Sprite Picture()
+    internal static Sprite Picture()
     {
         if(FaUi.Alive(dot))return dot;
         const int n=64;const float edge=31.5f,ring=9f;   // black outline 2 of 13 units

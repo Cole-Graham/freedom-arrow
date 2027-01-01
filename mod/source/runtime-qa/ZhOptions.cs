@@ -315,6 +315,8 @@ static class ZhOptions
         ["Play a match, then open the settings from the in-game menu - your HUD shows up here and you can move its panels."]="先进行一场比赛，然后从游戏内菜单打开设置——你的界面会显示在这里，可以移动其中的面板。",
         ["Open the settings during a match to see your HUD here."]="在比赛中打开设置，即可在这里看到你的界面。",
         ["Drag a panel to move it  -  right-click a panel to put it back"]="拖动面板即可移动  -  右键面板将其复位",
+        ["Ranked search notice"]="排位搜索提示",
+        ["A small notice above the menu tabs while somebody is searching for a ranked match. No sound."]="有人正在搜索排位赛时，在菜单标签上方显示小提示。无声音。",
         ["Camera follows units"]="镜头跟随单位",
         ["Zooming in with the mouse wheel over a unit makes the camera follow it (the game's own behaviour). Off: the wheel only zooms. Double-clicking a unit follows it either way."]="在单位上用滚轮拉近时，镜头会跟随该单位（游戏原版行为）。关：滚轮只缩放。无论开关，双击单位都会跟随。",
         ["Fire mission key changes ammo"]="火力任务键切换弹药",

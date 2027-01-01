@@ -121,6 +121,15 @@ Lateralus: "Yes if its an easy fix".
 - **Fix:** `RankedMenu.Centre` compares the width each frame (`MenuWidth`). Log: `menu width 2560 -> 1920: row placed again`.
 - Never keep a position that was calculated once from the canvas width: use anchors, or watch the width.
 
+## Notice while somebody searches ranked (31 Dec 2026)
+
+- `RankedNotice.cs` (Lateralus): `RANKED · 1v1 1 · TEAM 2` at the top edge of the screen, above the menu tabs, in every menu that shows the tabs. No sound, no names, no search of its own.
+- The numbers are `searching` of the hub's `GetRanked`, asked every 10 s while the tabs are on screen. A queue that goes from 0 to 1 is asked again after 5 s and then shown, so the notice comes 5 to 15 s after the search starts. It goes when nobody searches.
+- A click opens the Ranked page with that queue. From Home, Arsenal or Editor the Play tab is clicked first; if the game asks something then, the page does not open. In a lobby the notice has no click. A player who searches himself does not see it.
+- Option "Ranked search notice" in the matchmaking part of the Freedom Arrow settings, on by default (`Options.cfg` `RankedSearchNotice`).
+- Log: `FREEDOM_ARROW_RANKED_NOTICE`. Hook: `TeamVoice.SettingsPage.Matchmaking` (postfix, settings row). The hub is unchanged.
+- Not seen in the game yet.
+
 ## Document change log
 
 - 2026-12-20 16:19 PST (America/Los_Angeles) — Added the Play tab's four cards (Player vs. AI card, offline Skirmish text, Skirmish redirect removed) and corrected the "Show in Mod Lobbies list" exception.
@@ -134,3 +143,4 @@ Lateralus: "Yes if its an easy fix".
 - 2026-12-27 00:4x PST (America/Los_Angeles) — The FIND MATCH panel and the map box are inside the lobby screen, no longer on a layer over the whole menu (Osama).
 - 2026-12-29 16:34 PST (America/Los_Angeles) — Final score after a match in full (Lateralus).
 - 2026-12-29 16:55 PST (America/Los_Angeles) — Play tab row off the right side: cause and fix (Lateralus).
+- 2026-12-31 16:52 PST (America/Los_Angeles) — Notice while somebody searches ranked (Lateralus).
