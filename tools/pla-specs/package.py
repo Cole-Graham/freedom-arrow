@@ -39,7 +39,9 @@ base=Path(a.base);out=Path(a.outdir);out.mkdir(parents=True,exist_ok=True);V=a.v
 # out/0.8 plus the receipts left in out/local-* (which let eleven different models files be called Assets 0.2.52). Every build reads and
 # writes its receipt only there.
 RCPT=REL/'out/receipts'
-prev=json.loads((RCPT/f'FreedomArrow-{a.prev}.json').read_text());_bd=digest(base)
+# A second packing of a version that is on no list (1.0.1-dev.10: 628, then 629; Virgil V848 A) stands on the first one: BA_FIRST_PACKING=<its receipt, put away>, --prev the same version.
+_first=os.environ.get('BA_FIRST_PACKING');assert bool(_first)==(a.prev==a.version) and not (_first and (RCPT/f'FreedomArrow-{a.version}.json').exists()),'a version is built on itself only with BA_FIRST_PACKING, and its receipt must be put away'
+prev=json.loads((Path(_first) if _first else RCPT/f'FreedomArrow-{a.prev}.json').read_text());_bd=digest(base)
 MODEL_BUILD=bool(a.famodels or a.asset or a.drop_assets)
 # Lateralus 3 Dec 2026 ("are complete mod packages even necessary anymore?", "Just tell me if its necessary", "go"): no complete package,
 # not for gameplay builds (24 Nov) and not for model builds. A model build writes the gameplay package and, when model or music files
