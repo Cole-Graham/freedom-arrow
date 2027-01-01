@@ -17,7 +17,7 @@ How it works:
 - Every model build first undoes the previous add-on (models.json names and moved originals back), then applies it again,
   so a build over Assets that already had it gives the same result.
 """
-import hashlib, json, os, re, shutil, sys, tempfile, zipfile
+import hashlib, json, os, re, shutil, sys, tempfile, zipfile, atexit
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -280,6 +280,7 @@ def apply(override, z, drops, dev, scratch, store=STORE):
     if dev:
         rigs = zipfile.ZipFile(HERE / 'animation.rigs'); cat = json.loads(rigs.read('catalog.json'))
         out = Path(tempfile.mkdtemp(prefix='unit-anim-', dir=scratch))
+        atexit.register(shutil.rmtree, out, True)   # 3 GB; until 31 Dec 2026 every dev model build left one behind
         store.mkdir(parents=True, exist_ok=True)
         made, align, src = set(), {}, {}
         def recipe(h, f, turn=False):
