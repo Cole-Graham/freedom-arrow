@@ -234,6 +234,11 @@ if any(float(x) > 0 for x in re.findall(r'gun_apart=([\d.]+)', log)):
         say('launchers that fired and stayed', sum(stay) if stay else None, lambda v: v == 0, f'0 of {len(stay)} missions, 90 s after each')
     print('guns: moved because ' + (', '.join(f"{k[11:].replace('_', ' ')} {v}" for k, v in sorted(stats.items()) if k.startswith('guns_moved_')) or 'never by the new rule') + ' | seconds ' + (', '.join(f'{k[6:].replace("_", " ")} {v}' for k, v in sorted(stats.items()) if k.startswith('gun_s_')) or 'none') + ' | lost ' + (', '.join(f"{k[10:].replace('_', ' ') or 'all'} {v}" for k, v in sorted(stats.items()) if k.startswith('guns_lost')) or 'none'))
     for l in re.findall(r'GUN LOST [^\r\n]*', log)[:12]: print('  ' + l)
+# trips to the supply (Virgil V970, V976): a reverse left out, a watch that waited, a minute at a dump that brought nothing
+trip = {k: stats[k] for k in ('gun_reverse_left_out', 'watch_waited') if k in stats} | {k: v for k, v in stats.items() if k.startswith('nothing_loaded_')}; empty = re.findall(r'NOTHING LOADED [^\r\n]*', log)
+if trip or empty or re.search(r'gun_back=-?[\d.]+|watch_stands=1', log):
+    print('trips to the supply: ' + (', '.join(f"{k.replace('_', ' ')} {v}" for k, v in sorted(trip.items())) or 'none of the counters moved'))
+    for l in empty: print('  ' + l)
 air = stats['plane_low_seconds'] + stats['plane_high_seconds']
 say('planes flying low', 100 * stats['plane_low_seconds'] / air if air > 60 else None, lambda v: v >= 50, '50 % of the time or more', ' %')
 flown = stats['fighter_seconds'] + stats['sead_seconds']

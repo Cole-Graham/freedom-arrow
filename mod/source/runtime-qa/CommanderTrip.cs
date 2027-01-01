@@ -33,14 +33,23 @@ internal static partial class Commander
     static float GunBack(Bot b, int u) => AiRules.GunsApart.On(b.Group.Plus) && Tune.GunBack.For(b.Uid) != 0f && BigGun(b, u) ? AiGuns.BackWithin(Tune.GunBack.For(b.Uid)) : 1200f;
     // log only: a minute at a dump that has supply, and nothing came. The game gives nothing to a unit that aims, drives or is under stress (SupplySystem.InternalUpdate). In match 10378966 two M270 stood at one dump for 20 minutes and more that way,
     // with 33 % of their rockets; the log could not say why (Virgil V970 d)
+    // Only for the general's team: the ordinary bots run nothing of this. What the game itself says of the dump it was sent to (is it still there, its supply, its reach), not our list of dumps, and the order the unit carries
+    static readonly Dictionary<int, Il2CppDefaultEcs.Entity> tripDump = new();
     static void NothingLoaded(Bot b, int u, Role role, Vector3 pos, Vector3 rat, float moved, float ammo, float health, float now)
     {
-        S(b, "nothing_loaded_" + role.ToString().ToLowerInvariant()); if (!Few(nothingLogs++, 60)) return; string state = "";
-        try { if (entByUid.TryGetValue(u, out var e) && e.IsAlive) state = $"aims {(Il2CppBrokenArrow.Client.Ecs.Transports.Systems.SupplySystem.IsAiming(ref e) ? "yes" : "no")}, under stress {(Il2CppBrokenArrow.Client.Ecs.Transports.Systems.SupplySystem.IsStressed(ref e) ? "yes" : "no")}"; } catch (Exception x) { state = "aiming not readable: " + (x.InnerException ?? x).Message; }
-        var d = caches.Where(c => Flat(c.at, pos) < 300f).OrderBy(c => Flat(c.at, pos)).Take(3).Select(c => $"{c.kg:0} kg {2f * Flat(c.at, pos):0} m away");
-        Log($"NOTHING LOADED bot {b.Uid} t={now - b.BattleAt:0}: {role} {u} ({health:P0} health{(ammo is >= 0f and < 100f ? $", {ammo:0} % ammunition" : "")}), {2f * Flat(pos, rat):0} m from its dump, {(moved < 0f ? "movement not known" : moved < AiGuns.Still ? "stands" : "on the move")}, {state}, supply near it: {string.Join("; ", d.DefaultIfEmpty("none"))}");
+        if (!AiRules.WatchStands.On(b.Group.Plus)) return; S(b, "nothing_loaded_" + role.ToString().ToLowerInvariant()); if (!Few(nothingLogs++, 60)) return;
+        static string Try(Func<string> f) { try { return f(); } catch (Exception x) { return "not readable (" + (x.InnerException ?? x).Message + ")"; } }
+        string state = Try(() => entByUid.TryGetValue(u, out var e) && e.IsAlive ? $"aims {(Il2CppBrokenArrow.Client.Ecs.Transports.Systems.SupplySystem.IsAiming(ref e) ? "yes" : "no")}, under stress {(Il2CppBrokenArrow.Client.Ecs.Transports.Systems.SupplySystem.IsStressed(ref e) ? "yes" : "no")}" : "the unit is not found");
+        string dump = Try(() =>
+        {
+            if (!tripDump.TryGetValue(u, out var d)) return "it was sent to no dump, only to a place"; if (!d.IsAlive) return "the dump it was sent to is GONE"; if (!d.Has<Il2CppBrokenArrow.Client.Ecs.Transports.Components.SupplyDataComponent>()) return "the dump it was sent to has no supply any more";
+            float R(string n) => NativeEcs.Field<Il2CppBrokenArrow.Client.Ecs.Transports.Components.SupplyDataComponent, float>(d, n); bool Y(string n) => NativeEcs.Field<Il2CppBrokenArrow.Client.Ecs.Transports.Components.SupplyDataComponent, bool>(d, n); var at = NativeEcs.Property<Il2CppBrokenArrow.Shared.Ecs.Components.TransformComponent, Vector3>(d, "Position");
+            return $"its dump in the game: {R("_currentPoints"):0} kg, {2f * Flat(at, pos):0} m away, reach {2f * R("SupplyRadius"):0} m, {(Y("CanResupply") ? "gives ammunition" : "gives NO ammunition")}, helps allies {(Y("CanHelpAllies") ? "yes" : "no")}";
+        });
+        var near = caches.Where(c => Flat(c.at, pos) < 300f).OrderBy(c => Flat(c.at, pos)).Take(3).Select(c => $"{c.kg:0} kg {2f * Flat(c.at, pos):0} m away");
+        Log($"NOTHING LOADED bot {b.Uid} t={now - b.BattleAt:0}: {role} {u} ({health:P0} health{(ammo is >= 0f and < 100f ? $", {ammo:0} % ammunition" : "")}), {2f * Flat(pos, rat):0} m from the place it was sent to, {(moved < 0f ? "movement not known" : moved < AiGuns.Still ? "stands" : "on the move")}, {state}; {dump}; it carries out {OrderOf(u)}; on our list near it: {string.Join(", ", near.DefaultIfEmpty("none"))}");
     }
-    static void TripOver(int u) { tripSeen.Remove(u); tripFrom.Remove(u); wrongs.Remove(u); tripHalt.Remove(u); tripDrive.Remove(u); }
+    static void TripOver(int u) { tripSeen.Remove(u); tripDump.Remove(u); tripFrom.Remove(u); wrongs.Remove(u); tripHalt.Remove(u); tripDrive.Remove(u); }
     // living ground enemies the side saw in the last 45 s
     static float NearestFoe(Bot b, Vector3 p, float now) => Known2(b).Where(e => now - e.T < 45f && e.Type is not (8 or 16)).Select(e => Flat(e.At, p)).DefaultIfEmpty(9999f).Min();
     // true: it was going wrong and has a new order. pos: where it is, rat: its dump
