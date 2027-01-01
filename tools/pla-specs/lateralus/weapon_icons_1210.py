@@ -53,7 +53,7 @@ FA_PLA_WP_LSDW_DAZZLER
 
 OLD_UNIT = {'FA_PLA_INF_WPN_QTS11'}   # cropped picture from before the rule; no unit uses it
 # Tripod weapons may be higher (Lateralus 28 Dec 2026); TallIcons.cs gives them the room in the weapon list.
-TALL = {'FA_PLA_WP_PU_CHUMAT', 'FA_PLA_WP_PU_STK40', 'FA_PLA_WP_PU_CIS50', 'FA_PLA_WP_PF98T', 'FA_PLA_WP_FHJ02', 'FA_PLA_WP_HJ8E', 'FA_PLA_WP_HJ8H', 'FA_PLA_WP_HJ73D',
+TALL = {'FA_PLA_WP_PU_BIGUNG', 'FA_PLA_WP_PU_M40A1', 'FA_PLA_WP_PU_STK40B', 'FA_PLA_WP_PU_SLAP', 'FA_PLA_WP_PU_CHUMAT', 'FA_PLA_WP_PU_STK40', 'FA_PLA_WP_PU_CIS50', 'FA_PLA_WP_PF98T', 'FA_PLA_WP_FHJ02', 'FA_PLA_WP_HJ8E', 'FA_PLA_WP_HJ8H', 'FA_PLA_WP_HJ73D',
         'FA_PLA_WP_EU_GMW', 'FA_PLA_WP_EU_MG3L', 'FA_PLA_WP_EU_AKERON', 'FA_PLA_WP_EU_MISTRAL', 'FA_PLA_WP_EU_LGI'}
 
 def _mask(im, solid=200):

@@ -31,6 +31,14 @@ The pictures on IMFDB, of the maker ST Engineering and on gunsweek.com have no f
 - **SAR 21 MMS, SAR 21 M203, STK 40 AGL, Colt IAR6940**: pictures found by search, the page was not written down; take them as not free
 - **MATADOR, MATADOR-AS**: no drawing of their own, they show the RGW 90 (Osama, 31 December 2026)
 
+## The marines' and Singapore's new weapons (1 January 2027)
+Most of these weapons have no free side view of their own, so the picture shows the real weapon that is closest. Not free: every IMFDB picture; check before a public release.
+- **SNT 6.8 mm**: Wikimedia Commons, "SIG Sauer XM5.png", public domain. **STSR23**: "M110 ECP Left.jpg", CC BY-SA 3.0. **AME-A520SS**: "SR-25 pic02.jpg", CC BY 2.0. **AW50**: "AW50.png", CC BY-SA 3.0. **CPW**: "ST Kinetics CPW at IDEX 2023.jpg", CC BY-SA 4.0. **Milkor MGL**: "40 mm granatrevolver Armscor MGL (1).jpg", CC BY 4.0. **M2A1-7**: "M2A1-7ArmyFlamethrowerUSA.png"
+- **K17** (Q Honey Badger SD), **STSM21** (B&T APC9 SD), **DAR-21** (HK416 A7), **AME-A514 and A510** (HK416), **AME-A516L** (HK416 A5), **Bunkerfaust** (Panzerfaust 3-IT600, the warhead redrawn): <https://www.imfdb.org/>, "Q Honey Badger SD.jpg", "APC9 SD.jpg", "HK416 A7.jpg", "HK416 current.jpg", "HK416 A5.jpg", "Panzerfaust 3-IT600.jpg"
+- **K4 air-burst, K16 .338, CIS 50MG SLAP, STK 40 Mk 2, SAR 21 SMASH, SAR 21 RCF**: our pictures of the Type 96, K16, CIS 50MG, STK 40 AGL and SAR 21 MMS with the sight, the suppressor or the camera that sets them apart
+- **Bigung 70 mm, M40A1, STK 40 ABMS**, the launcher under the **A514GL**: drawn by hand
+
 ## Document change log
 - 2026-12-31 22:24 PST (America/Los_Angeles): first version, eighteen icons.
 - 2027-01-01 00:15 PST (America/Los_Angeles): redrawn Korean and Japanese icons and eleven Singapore icons, with their sources.
+- 2027-01-01 03:50 PST (America/Los_Angeles): twenty-four icons for Korea's marines and Singapore.
