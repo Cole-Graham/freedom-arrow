@@ -145,7 +145,7 @@ static class ModLobbiesPage
         bool inLobby=LobbyId()!=0;
         FaUi.Txt(0,80,LeftW,24,T("CREATE A LOBBY","创建大厅"),15,FaUi.Dim,true);
         CreateButton(108,Pvp,()=>Create(false),true);
-        CreateButton(164,Llm,()=>{MenuNav.State("Multiplayer page: CREATE LLM AI LOBBY");DeepSeekLobby.Open();},!inLobby);
+        CreateButton(164,Llm,()=>{MenuNav.State("Multiplayer page: CREATE LLM AI LOBBY");DeepSeekLobby.Create();},!inLobby);
         CreateButton(220,FaAi,()=>Create(true),true);
         var ol=Online();
         FaUi.Txt(0,294,LeftW,26,T("ONLINE WITH THE MOD","在线模组玩家"),18,FaUi.Main,true);
@@ -302,7 +302,7 @@ static class ModLobbiesPage
             if(!same)sub+=T(" · another build"," · 其他版本");
             FaUi.Txt(RX+78,y+26,RW-78-300,20,sub,13,FaUi.Dim);
             var row=r;
-            FaUi.TextButton(RX+RW-280,y+10,130,30,T("PLAY","加入"),14,FaUi.Green,same&&!full&&!inGroup,()=>{MenuNav.State($"Mod Lobbies: PLAY {S(row,"hostName")} {S(row,"lobbyId")}");mJoin.Invoke(null,new[]{row});},"play");
+            FaUi.TextButton(RX+RW-280,y+10,130,30,T("PLAY","加入"),14,FaUi.Green,same&&!full&&!inGroup,()=>{MenuNav.State($"Mod Lobbies: PLAY {S(row,"hostName")} {S(row,"lobbyId")}");if(ds)DeepSeekLobby.Join("list",S(row,"lobbyId"));else mJoin.Invoke(null,new[]{row});},"play");
             FaUi.TextButton(RX+RW-140,y+10,130,30,T("SPECTATE","观战"),14,FaUi.Main,same&&B(r,"watchable")&&!following&&!ds,()=>{MenuNav.State($"Mod Lobbies: SPECTATE {S(row,"hostName")} {S(row,"lobbyId")}");mWatch.Invoke(null,new[]{row});},"spectate");
         }
         Pager(rows.Length,zh);

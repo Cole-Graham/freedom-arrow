@@ -133,7 +133,7 @@ static partial class RankedMenu
                 float w=FaUi.Tag(88,68,g.Kind,18);
                 var size=System.Text.RegularExpressions.Regex.Match(g.Scenario,@"\[(\dv\d)\]").Groups[1].Value;
                 string map=g.Kind==1?FaUi.T("random map","随机地图"):ModLobbiesPage.Map(g.Scenario);
-                FaUi.Txt(88+w+10,57,340-w-10,22,string.Join(" · ",new[]{g.Kind==1?"3v3":size,map}.Where(x=>x.Length>0)),14,FaUi.Main);
+                FaUi.Txt(88+w+10,57,340-w-10,22,string.Join(" · ",new[]{size,map}.Where(x=>x.Length>0)),14,FaUi.Main);
                 FaUi.TextButton(W-152,12,140,30,FaUi.T("JOIN","加入"),14,FaUi.Green,true,()=>{shown=null;Join(g);},"lobby invite join");
                 FaUi.TextButton(W-152,46,140,28,FaUi.T("DECLINE","拒绝"),13,FaUi.Main,true,()=>{shown=null;Log("declined: "+g.Name);},"lobby invite decline");
             }
@@ -149,6 +149,7 @@ static partial class RankedMenu
         static bool moving,joined;static float moveAt,nextMove;static long moveFrom;static object ticket;static string host="";
         static void Join(Got g)
         {
+            if(g.Kind==1){if(ModLobbiesPage.Page.Shown)ModLobbiesPage.Page.Hide("lobby invite");if(pageShown)HidePage("lobby invite",false);MenuNav.SelectPlay("lobby invite");DeepSeekLobby.Join("with",g.From);return;}   // few slots: the hub keeps one for him first
             var t=AccessTools.TypeByName("ArrowQueue.Invite")??throw new InvalidOperationException("ArrowQueue.Invite not found");
             ticket=Activator.CreateInstance(t,true);
             foreach(var f in t.GetFields(BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic))

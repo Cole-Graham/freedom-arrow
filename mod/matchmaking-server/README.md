@@ -27,6 +27,10 @@ Expect `ALL PASS` (21 checks).
 
 Test: start a private hub (`FAQUEUE_URL=http://127.0.0.1:8653 FAQUEUE_PREFIX=/hubs/test/hubs`), then `python ranked-test/ds1.py`. Expect `ALL OK` (18 checks).
 
+## Join an open DeepSeek lobby (31 Dec 2026, Lateralus)
+
+`hub/DeepSeek.cs`: `DeepSeekOpen()` counts the public lobbies with a free slot, `DeepSeekJoin({at, list | with})` reserves a slot and returns the host's invite. Details: `docs/engine/menus.md`. Test: `python ranked-test/dj1.py`, expect `ALL OK` (26 checks; on a hub that was just started).
+
 ## Invite to a lobby (31 Dec 2026, Lateralus)
 
 `hub/LobbyInvites.cs`, one call: `InviteToLobby(steamId, {kind, scenario, invite})`. The hub sends `LobbyInvite` to that player. Details: `docs/engine/menus.md`. Test on a private hub as above: `python ranked-test/li1.py`, expect `ALL OK` (9 checks).

@@ -13,7 +13,7 @@ Lateralus asked on 2 Dec 2026 to overhaul how FA menus work after the Skirmish l
 3. **One way to draw: uGUI from the game's font.**
    - **Full pages:** `FaPage` puts a page beside the main menu tabs' content, as the Ranked page does. It deselects the game's tabs, and a game tab click hides it. Only one full page is shown at a time; the Ranked page counts.
    - **Popups:** `FaUi.Overlay` gives a screen-space canvas at the game's 1920x1080 reference, used for the party-size warning.
-   - **Small controls:** made beside the game's own controls. The "Show in Mod Lobbies list" box sits next to the hidden Private button. It starts ticked, except for a lobby made from the Play tab's Player vs. AI card (`ModLobbyNoGroup.NextLobbyUnlisted`, set by `ModLobbiesPage.Create` at every create click; Lateralus 3 Dec and 20 Dec 2026). Until 20 Dec the exception was the lobby the Skirmish button made.
+   - **Small controls:** made beside the game's own controls. The "Show in lobby list" box sits next to the hidden Private button. It starts ticked, except for a lobby made from the Play tab's Player vs. AI card (`ModLobbyNoGroup.NextLobbyUnlisted`, set by `ModLobbiesPage.Create` at every create click; Lateralus 3 Dec and 20 Dec 2026). Until 20 Dec the exception was the lobby the Skirmish button made.
    - **IMGUI:** only the Ranked overlay fallback and in-battle overlays still use it.
 4. **ArrowQueue is the data and network layer only.** The FA Mod Lobbies page uses these:
    - **Lobby list:** `Api.Lobbies`
@@ -67,6 +67,16 @@ Lateralus: "add "invite to lobby" button to WHO IS ONLINE page, for the multipla
 - **Needs:** a hub with `InviteToLobby`. With an older hub the sender sees "The invite was not sent".
 - Log: `FREEDOM_ARROW_LOBBY_INVITE`. No Harmony hook: our handler goes into ArrowQueue's connection (`HubLink._on`). Not seen in the game yet. Open: whether the game gives its invite to a player who is not the host.
 
+## DeepSeek card: create or join (31 Dec 2026)
+
+Lateralus: "when a player clicks on the DeepSeek button in play menu, it should pop up with an option to create new lobby or join existing lobby. If there are no existing public deepseek lobbies, the join existing lobby button should be greyed out ... Make sure it handles race conditions between multiple users trying to join the same existing lobby".
+
+- **Pop-up:** `DeepSeekJoin.cs`. CREATE NEW LOBBY makes a lobby as the card did before. JOIN EXISTING LOBBY shows the number of open lobbies and free slots, asked from the hub every 2 s (`DeepSeekOpen`), and is grey without one. Open = the box "Show in lobby list" is on, same build, a slot free that nobody is on his way to. The Multiplayer page's LLM AI create button makes a lobby at once.
+- **One slot, one player:** JOIN asks the hub (`DeepSeekJoin`). In one step under the hub's lock it picks the fullest lobby and reserves a slot, in the same list of players on their way (`Coming`) that the matchmaker uses. Only then the game moves. PLAY in the lobby list and a lobby invite into a DeepSeek lobby go through the same call. Who is too late sees why, with the next open lobby to join.
+- **A reservation ends** when the player sits in the lobby, after 60 s, when his game gives up, or when he goes offline. If the host closes the lobby, the joiner is told (after at most about 20 s).
+- **Not covered by the hub:** Steam invites and join links go straight to the game. If such a player takes the slot, the host's game removes the one without a slot after 4 s, and the pop-up comes back with the reason.
+- Test: `ranked-test/dj1.py`, 26 checks, with 12 players asking at once. Not seen in the game yet. Needs the new hub, as the invite does.
+
 ## Replays (FreedomArrowReplay)
 
 The replay mod was renamed from Aurka's ArrowReplay to our fork `FreedomArrowReplay` in 8f8c98cb (`mod/source/freedom-arrow-replay`). The menu router doesn't depend on that name, and the two don't touch the same screens:
@@ -83,7 +93,7 @@ Osama: "so it's Multiplayer PVP, then ranked, then Deepseek (new button), then P
 **Short answer:** the row is Multiplayer (until 31 Dec 2026 "Multiplayer PvP"; now with the three coloured kinds under the title, `KindRow`), Ranked, DeepSeek, PvE, Skirmish. The DeepSeek card opens a private game lobby with three slots, on a random 3v3 map with an LLM general. FIND MATCH fills the open slots. It is always three players against three bots: no slot can be locked and nothing else starts (Osama, 26 December 2026: "I should never be able to play anything other than a 3v3").
 
 - **The row:** one list in that order (`RankedMenu.row`, `RankedPlayTab.cs`). The DeepSeek card and its maps are in every build since 0.9.16-rc.2 (before: dev builds only). "Player vs. AI" is "PvE" on the screen; the code keeps the old names.
-- **The lobby:** `DeepSeekLobby.cs`. It has the box "Show in Mod Lobbies list", on by default as in a PvP lobby: it stands in the list with the LLM AI rectangle, without SPECTATE, and is out of the list while players are on their way or the match starts. It has no map choice and no settings (a plain box stands over the map card: "RANDOM 3v3 MAP", and the picture and name of the map once three players are in), and the enemy team has three bots. The PvE map list does not have the maps with the general, so this lobby is the only way to them. Its name is "<host>'s Deepseek Lobby". The panel with FIND MATCH is a child of the game's lobby screen, so it shows only while that is open; on another page it comes back only for a match that is about to start.
+- **The lobby:** `DeepSeekLobby.cs`. It has the box "Show in lobby list", on by default as in a PvP lobby: it stands in the list with the LLM AI rectangle, without SPECTATE, and is out of the list while players are on their way or the match starts. It has no map choice and no settings (a plain box stands over the map card: "RANDOM 3v3 MAP", and the picture and name of the map once three players are in), and the enemy team has three bots. The PvE map list does not have the maps with the general, so this lobby is the only way to them. Its name is "<host>'s Deepseek Lobby". The panel with FIND MATCH is a child of the game's lobby screen, so it shows only while that is open; on another page it comes back only for a match that is about to start.
 - **The matchmaker:** each PC in the lobby calls the hub's `DeepSeekSync` once a second (`mod/matchmaking-server/hub/DeepSeek.cs`). Two searching lobbies of the same build and the same team size are put together when the players of the one fit in the open slots of the other. The smaller party gets the invite of the other lobby, leaves its own and joins; its guests go before its host.
 - **The start:** a full team that the matchmaker made starts after 45 s, a team that came complete after 5 s. Two players or fewer never start.
 - **Test of the hub:** `mod/matchmaking-server/ranked-test/ds1.py`, 18 checks.
@@ -97,7 +107,7 @@ Lateralus, thread Lateralus UI: "I want to make it clear to players there is a d
 **Details**
 
 - **Player vs. AI card:** a second copy of the Skirmish card (`RankedMenu.MakeCopy` in `RankedPlayTab.cs`, as the Ranked card), placed before Skirmish. Art `UserData/FreedomArrow/ranked/menu/playervsai.png` (loading screen FA_US_LOADING_38 with the FA badge and a FREEDOM ARROW AI tag). Texts: "Player vs. AI", "Fight the Freedom Arrow AI, solo or co-op" (Chinese when the game is in Chinese).
-- **Its click:** `ModLobbiesPage.OpenVsAi` opens the Mod Lobbies page on the PLAYER vs. AI LOBBIES tab and starts the same create flow as CREATE PLAYER vs. AI LOBBY (map picker, then the lobby on the map's vs AI twin). The lobby starts out of the Mod Lobbies list; the host ticks "Show in Mod Lobbies list" for co-op with strangers.
+- **Its click:** `ModLobbiesPage.OpenVsAi` opens the Mod Lobbies page on the PLAYER vs. AI LOBBIES tab and starts the same create flow as CREATE PLAYER vs. AI LOBBY (map picker, then the lobby on the map's vs AI twin). The lobby starts out of the Mod Lobbies list; the host ticks "Show in lobby list" for co-op with strangers.
 - **Skirmish card:** description "Offline battles against the vanilla AI". The game's own localization component writes its text at start and at a language change, so `CardTexts` checks the texts at every opening, each frame of the first second and twice a second after that, and writes only a text that differs.
 - **Skirmish click:** always the offline setup panel (BA Local Skirmish). Osama's 27 Nov redirect to a private online lobby on the old vs AI map is removed from `LocalSkirmish.cs`; it looked for the 0.1 map name, and the maps are 0.2 since 11 Dec, so the click was already offline (log 20 Dec: "vs AI map '[FA] PvE AI Easy CN Dead Center 0.1' not installed; local setup instead").
 - **Layout:** `Place`, `Centre` and `Guard` count four cards. The row is centred from the layout values as before.
@@ -147,7 +157,7 @@ Lateralus: "Yes if its an easy fix".
 
 ## Document change log
 
-- 2026-12-20 16:19 PST (America/Los_Angeles) — Added the Play tab's four cards (Player vs. AI card, offline Skirmish text, Skirmish redirect removed) and corrected the "Show in Mod Lobbies list" exception.
+- 2026-12-20 16:19 PST (America/Los_Angeles) — Added the Play tab's four cards (Player vs. AI card, offline Skirmish text, Skirmish redirect removed) and corrected the "Show in lobby list" exception.
 - 2026-12-20 18:21 PST (America/Los_Angeles) — Added the hover reset for a clicked Play tab card.
 - 2026-12-24 00:35 PST (America/Los_Angeles) — Added the five-card Play tab, the DeepSeek lobby and its matchmaker.
 - 2026-12-26 22:3x PST (America/Los_Angeles) — The DeepSeek card, lobby and maps are in every build, release and rc included (Osama: "That's the main point of the patch").
@@ -160,3 +170,4 @@ Lateralus: "Yes if its an easy fix".
 - 2026-12-29 16:55 PST (America/Los_Angeles) — Play tab row off the right side: cause and fix (Lateralus).
 - 2026-12-31 16:52 PST (America/Los_Angeles) — Notice while somebody searches ranked (Lateralus).
 - 2027-01-01 01:25 PST (America/Los_Angeles) — Mod Lobbies is the Multiplayer page: one list with filters, coloured kinds; invite to lobby (Lateralus).
+- 2027-01-01 01:34 PST (America/Los_Angeles) — DeepSeek card opens a pop-up to create or join a lobby; the box is called "Show in lobby list" (Lateralus).

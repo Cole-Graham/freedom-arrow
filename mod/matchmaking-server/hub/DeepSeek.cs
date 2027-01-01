@@ -10,7 +10,7 @@ sealed class DsLobby
 {
     public string Id = "", Host = "", HostName = "", Build = "";
     public List<string> Players = new();
-    public int Free; public bool Search, Play, Matched, Plays = true; public JsonElement? Invite;
+    public int Free; public bool Search, Play, Matched, Plays = true, Listed; public JsonElement? Invite;
     public DateTime Seen, Since; public DateTime? StartAt;
     public readonly Dictionary<string, DateTime> Coming = new();   // players sent here who are not in yet
     public int Count => Players.Count + Coming.Count;
@@ -23,7 +23,7 @@ static class DeepSeek
     public const int Max = 3;
     public const double GoneSec = 15, ComeSec = 60, DeckSec = 45, PlaySec = 5;
     public static readonly Dictionary<string, DsLobby> Lobbies = new();
-    static readonly Dictionary<string, (JsonElement invite, string host, string from, DateTime until)> Moves = new();
+    static readonly Dictionary<string, (JsonElement invite, string host, string from, DateTime until, string to)> Moves = new();
     public static ILogger? Log;
 
     static string S(JsonElement r, string k, int n) => r.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.String ? (v.GetString()!.Length > n ? v.GetString()![..n] : v.GetString()!) : "";
@@ -32,11 +32,12 @@ static class DeepSeek
     // under Store.Lock
     public static object Sync(Player p, JsonElement r, DateTime now)
     {
-        foreach (var k in Lobbies.Values.Where(l => (now - l.Seen).TotalSeconds > GoneSec).Select(l => l.Id).ToList()) Lobbies.Remove(k);
-        foreach (var k in Moves.Where(m => m.Value.until < now).Select(m => m.Key).ToList()) Moves.Remove(k);
+        Purge(now);
         if (r.ValueKind != JsonValueKind.Object) return Nothing;
         string id = S(r, "lobby", 40);
+        if (B(r, "giveUp")) { Drop(p.SteamId); return Nothing; }   // his game could not get into the lobby: the slot is free again
         if (B(r, "host") && id.Length > 0) Report(p, id, r, now);
+        if (Moves.TryGetValue(p.SteamId, out var away) && !Lobbies.ContainsKey(away.to)) { Moves.Remove(p.SteamId); return new { known = false, gone = true }; }   // the lobby he is on his way to is closed
         // a move is offered until the player reports the new lobby, so one lost answer does not leave him behind
         if (Moves.TryGetValue(p.SteamId, out var mv)) { if (id == mv.from || id.Length == 0) return new { known = true, move = (object)mv.invite, moveHost = mv.host }; Moves.Remove(p.SteamId); }
         if (!Lobbies.TryGetValue(id, out var l)) return Nothing;
@@ -49,11 +50,46 @@ static class DeepSeek
     }
     static readonly object Nothing = new { known = false };
 
+    // ---------- "Join existing lobby" (Lateralus 31 Dec 2026, thread Lateralus2: "pop up with an option to create new lobby or join existing lobby", "Make sure it handles race conditions between multiple users trying
+    // to join the same existing lobby") ----------
+    // Every way into an existing DeepSeek lobby that we control asks here first: the pop-up, PLAY in the lobby list and a lobby invite. The answer reserves a slot (Coming, as for a team the matchmaker sends), all
+    // under Store.Lock, so the last slot goes to one player; the next one gets another lobby or a no. The matchmaker counts the same reservations. A reservation ends when the player sits in the lobby, after 60 s,
+    // when he gives up or when he goes offline.
+    static void Purge(DateTime now)
+    {
+        foreach (var k in Lobbies.Values.Where(l => (now - l.Seen).TotalSeconds > GoneSec).Select(l => l.Id).ToList()) Lobbies.Remove(k);
+        foreach (var k in Moves.Where(m => m.Value.until < now).Select(m => m.Key).ToList()) Moves.Remove(k);
+        foreach (var l in Lobbies.Values) foreach (var k in l.Coming.Where(c => c.Value < now || !Store.BySteam.ContainsKey(c.Key)).Select(c => c.Key).ToList()) l.Coming.Remove(k);
+    }
+    static void Drop(string steamId) { Moves.Remove(steamId); foreach (var l in Lobbies.Values) l.Coming.Remove(steamId); }
+    static bool Fits(DsLobby l, Player p, DateTime now) => l.Build == p.Build && l.Invite != null && l.Plays && l.StartAt == null && l.Open > 0 && (now - l.Seen).TotalSeconds < 5
+        && l.Host != p.SteamId && !l.Players.Contains(p.SteamId) && !Moves.Any(m => m.Value.from == l.Id) && !Store.Lobbies.Values.Any(s => s.HostId == l.Host && s.Banned.Contains(p.SteamId));
+    // the lobbies with "Show in lobby list" on and a slot free; the fullest first, then the oldest
+    static List<DsLobby> Public(Player p, DateTime now) => Lobbies.Values.Where(l => l.Listed && Fits(l, p, now)).OrderByDescending(l => l.Count).ThenBy(l => l.Since).ToList();
+    public static object Open(Player p, DateTime now) { Purge(now); var ls = Public(p, now); return new { lobbies = ls.Count, slots = ls.Sum(l => l.Open) }; }
+    // at = the lobby he is in now; list = a row of the lobby list; with = who invited him; neither: the best public one
+    public static object Join(Player p, JsonElement r, DateTime now)
+    {
+        object No(string why) => new { ok = false, why };
+        if (r.ValueKind != JsonValueKind.Object) return No("none");
+        Purge(now); Drop(p.SteamId);
+        string at = S(r, "at", 40), list = S(r, "list", 40), with = S(r, "with", 40); DsLobby? l;
+        if (list.Length > 0) { l = Store.Lobbies.TryGetValue(list, out var row) ? Lobbies.Values.FirstOrDefault(x => x.Host == row.HostId) : null; if (l is { Listed: false }) l = null; }
+        else if (with.Length > 0) l = LobbyInvites.Has(with, p.SteamId, now) ? Lobbies.Values.FirstOrDefault(x => x.Host == with || x.Players.Contains(with)) : null;
+        else { l = Public(p, now).FirstOrDefault(); if (l == null) return No("none"); }
+        if (l == null) return No("gone");
+        if (!Fits(l, p, now)) return No("full");
+        l.Coming[p.SteamId] = now.AddSeconds(ComeSec); Moves[p.SteamId] = (l.Invite!.Value, l.HostName, at, now.AddSeconds(ComeSec), l.Id);
+        if (l.Search) l.Matched = true;   // the host is searching: a full team gets the 45 s to pick decks, not the 5 s of a team that came together
+        Log?.LogInformation("deepseek join: {name} -> {host} ({how}), {n} of {size}", p.Name, l.HostName, list.Length > 0 ? "list" : with.Length > 0 ? "invite" : "pop-up", l.Count, l.Size);
+        return new { ok = true, why = "", move = (object)l.Invite!.Value, moveHost = l.HostName };
+    }
+
     static void Report(Player p, string id, JsonElement r, DateTime now)
     {
         if (Lobbies.TryGetValue(id, out var l) && l.Host != p.SteamId) { if ((now - l.Seen).TotalSeconds < 5) return; l.Host = p.SteamId; }   // the game made another player host once the old one is gone
         if (l == null) { foreach (var k in Lobbies.Values.Where(x => x.Host == p.SteamId).Select(x => x.Id).ToList()) Lobbies.Remove(k); Lobbies[id] = l = new DsLobby { Id = id, Host = p.SteamId, Since = now }; Log?.LogInformation("deepseek lobby {id} by {name}", id, p.Name); }
-        l.Seen = now; l.HostName = p.Name; l.Build = p.Build;
+        l.Seen = now; l.HostName = p.Name; l.Build = p.Build; l.Listed = B(r, "listed");
         l.Players = r.TryGetProperty("players", out var a) && a.ValueKind == JsonValueKind.Array ? a.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.String).Select(x => x.GetString()!).Distinct().Take(Max).ToList() : new();
         // The host must play: his PC runs the bots, and until the build after 0.9.16c it paid them nothing while he watched (fight 10347271, 28 Dec 2026). "players" are those with a slot; "client..." stands for one whose
         // Steam id the host's game does not know yet, which can be the host himself
@@ -81,7 +117,7 @@ static class DeepSeek
             .OrderByDescending(x => x.Count + me.Count).ThenBy(x => x.Since).FirstOrDefault();   // the fullest team first, then who waits longest
         if (best == null) return;
         var (stay, go) = best.Count > me.Count || (best.Count == me.Count && best.Since <= me.Since) ? (best, me) : (me, best);
-        foreach (var id in go.Players) { stay.Coming[id] = now.AddSeconds(ComeSec); Moves[id] = (stay.Invite!.Value, stay.HostName, go.Id, now.AddSeconds(ComeSec)); }
+        foreach (var id in go.Players) { stay.Coming[id] = now.AddSeconds(ComeSec); Moves[id] = (stay.Invite!.Value, stay.HostName, go.Id, now.AddSeconds(ComeSec), stay.Id); }
         go.Search = false; go.StartAt = null; stay.Matched = true;
         Log?.LogInformation("deepseek match: {n} players of {a} go to {b} ({c}/{size})", go.Players.Count, go.HostName, stay.HostName, stay.Count, stay.Size);
     }

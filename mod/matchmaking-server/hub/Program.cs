@@ -393,6 +393,9 @@ sealed class GameHub : Hub
         await Flush(); return new { sent = why == "", why };
     }
 
+    public object DeepSeekOpen() { lock (Store.Lock) return DeepSeek.Open(Me(), DateTime.UtcNow); }
+    public object DeepSeekJoin(JsonElement what) { lock (Store.Lock) { DeepSeek.Log ??= _log; return DeepSeek.Join(Me(), what, DateTime.UtcNow); } }
+
     public object GetOnlinePlayers() { lock (Store.Lock) return Store.BySteam.Values.Select(p => p.Online()).ToArray(); }
 
     public object GetLobbyList(string compat)

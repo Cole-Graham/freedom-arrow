@@ -20,6 +20,7 @@ static class ModLobbyNoGroup
     static bool B(MethodInfo m)=>m.Invoke(null,null) is true;
     static bool Ranked()=>(fMode.GetValue(null) as string)?.StartsWith("r",StringComparison.Ordinal)==true;
     static bool hidden,showBox;static long boxLobby;static RectTransform privateButton;static GUIStyle boxStyle;
+    internal static bool Listed=>!hidden;   // the box "Show in lobby list"
     static bool PrivateLobby()=>hidden||DeepSeekLobby.Hold;   // a DeepSeek lobby is out of the list while players are on their way or the match starts
     static FieldInfo fSearchText;static bool rankedLabelOff;static int rankedLabelLogs;
     static void RankedLabel()
@@ -88,7 +89,7 @@ static class ModLobbyNoGroup
             if(!FaUi.Alive(boxRt)||boxRt.parent!=privateButton.parent)Make();
             if(!boxRt.gameObject.activeSelf)boxRt.gameObject.SetActive(true);
             if(tick.enabled==hidden)tick.enabled=!hidden;
-            string lang=Zh()?"zh":"en";if(lang!=boxLang){boxLang=lang;boxLabel.text=Zh()?"在模组大厅列表中显示":"Show in Mod Lobbies list";Size();}
+            string lang=Zh()?"zh":"en";if(lang!=boxLang){boxLang=lang;boxLabel.text=Zh()?"在大厅列表中显示":"Show in lobby list";Size();}
         }
         catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_MOD_LOBBY_LIST box: "+e.Message);}
     }

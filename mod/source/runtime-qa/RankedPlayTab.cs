@@ -147,7 +147,7 @@ static partial class RankedMenu
                 void Add(string label,string file,Transform t){if(!art.ContainsKey(file))art[file]=ArtSprite(file);t.SetSiblingIndex(first+row.Count);row.Add(new PlayCard{Label=label,File=file,T=t,Art=art[file]});}
                 Add("Multiplayer","multiplayer.png",mp);
                 Add("Ranked","ranked.png",MakeCopy(sk,RankedCardName,"Ranked",Open));
-                Add("DeepSeek","deepseek.png",MakeCopy(sk,DsCardName,"DeepSeek",DeepSeekLobby.Open));
+                Add("DeepSeek","deepseek.png",MakeCopy(sk,DsCardName,"DeepSeek",()=>DeepSeekLobby.Popup("")));
                 Add("PvE","playervsai.png",MakeCopy(sk,AiCardName,"PvE",ModLobbiesPage.OpenVsAi));
                 Add("Skirmish","skirmish.png",sk);
                 cContent=content;cHlg=hlg;origPad=hlg.padding.left;padL=float.NaN;placed=false;wasOpen=false;fixes=0;
