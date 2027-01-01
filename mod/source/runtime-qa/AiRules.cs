@@ -121,6 +121,7 @@ internal static class AiRules
         SpawnNearGroup = Llm("SpawnNearGroup", "a unit spawns near the zone of the group it is bought for"),
         SquadsKnown = Llm("SquadsKnown", "a purchase is taken over when the vehicle and all its squads are there, a squad that was missed is taken in"),
         TankThreatBack = Llm("TankThreatBack", "a hurt tank or IFV backs into cover, with smoke, when a weapon that can kill it aims at it; off until the server says tank_threat_back 1. For the ordinary bots Lateralus decides", "SaveVehicles"),
+        MortarSmoke = Llm("MortarSmoke", "a mortar lays smoke on the enemy that can hurt a vehicle going back, or on that vehicle, and on known anti-tank teams; off until the server says retreat_mortar_smoke 1 and atgm_smoke 1, before that it only counts. For the ordinary bots Lateralus decides", "Artillery"),
         ShellsFirst = Llm("ShellsFirst", "an attack is prepared: shells while the group drives, smoke on the last stretch, the wave waits for the impact only; off until the server says advance_fire 1, before that it only counts. For the ordinary bots Lateralus decides", "Artillery"),
         OwnLane = Llm("OwnLane", "new and repaired tanks and IFVs join the group in their own lane, and units repair in it, as far as the server says (lane_join, lane_repair); an order of the general always wins"),
         TowBroken = Llm("TowBroken", "a tank tows a vehicle with a red engine to the supply, always on, dev builds only. For the ordinary bots Lateralus decides"),
