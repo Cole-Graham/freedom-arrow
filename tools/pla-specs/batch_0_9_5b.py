@@ -1891,8 +1891,9 @@ import osama_pll09_salvo_1231;print('PLL-09 SALVO 1231',osama_pll09_salvo_1231.a
 import osama_euro_icons_1231;print('EURO ICONS 1231',json.dumps(osama_euro_icons_1231.apply(t,g,ok,rec,roc_hook.dev_version(V))),'| cards checked',osama_euro_icons_1231.check(t,ok,a.vanilla))
 # The same for Taiwan (TARS #891). See osama_roc_icons_1231.py.
 import osama_roc_icons_1231;print('ROC ICONS 1231',json.dumps(osama_roc_icons_1231.apply(t,g,ok,rec,a.vanilla)))
-# SHORAD aims in 0.8 to 1.2 s instead of 1 to 2 s (Lateralus 31 Dec 2026 22:28). See lateralus/shorad_aim_1231.py.
-import shorad_aim_1231;print('SHORAD AIM 1231',json.dumps(shorad_aim_1231.apply(t,g,ok,rec)))
+# SHORAD and MANPADS aim in 0.8 to 1.2 s instead of 1 to 2 s (Lateralus 31 Dec 2026 22:28, 22:39). See lateralus/shorad_aim_1231.py.
+import shorad_aim_1231
+with g.scope('plb'):print('SHORAD AIM 1231',json.dumps(shorad_aim_1231.apply(t,g,ok,rec,_heli)))
 # ---------- Weapon icon rules (Lateralus 10 Dec 16:0x): FA_PLA_ files, solid white fill, fill/outline face opposite ways, 2.6:1. See lateralus/weapon_icons_1210.py.
 import weapon_icons_1210;print('WEAPON ICONS',len(weapon_icons_1210.check(t,ok,a.vanilla)))
 # Aircraft loadout names "Role (main weapon)", no quantities (Osama 24 Dec 21:02 'Clean up all the loadout names'): last, on the final tables.
