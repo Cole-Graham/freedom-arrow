@@ -93,6 +93,9 @@ AMMO = {
     'OFL105': (2009669, 'OFL 105 F3 APFSDS', {}), 'OE105': (2009671, 'OE 105 F3 HE', {}),
     '105AP': (2009669, '105mm APFSDS', {}), '105HE': (2009671, '105mm HE', {}),
     '76PF': (2009953, '76mm HE-PF', {}),
+    # Osama 1 Jan 2027 02:48: "Otomatic gets a sabot dart", 02:49 "maybe 300mm ke penetration?" (Virgil V882): the 57 mm AP of the Derivatsiya, the base game's AA gun with two rounds. 300 is his; 200 far out the donor's ratio; reach, supply as the HE
+    # round beside it, as the donor does; damage 8.0 and picture as our other 76 mm sabot (the M41D's, between 2.9 of 57 mm and 8.5 of 100 mm). Another name than that one, because the numbers differ
+    '76AP': (266, '76/62 APFSDS', {'PenetrationAtMinRange': 300.0, 'PenetrationAtGroundRange': 200.0, 'GroundRange': 700.0, 'Damage': 8.0, 'SupplyCost': 20.0, 'ResupplyTime': 6.0, 'HUDIcon': 'AMMO_US_TANK_120_AP'}),
     '76HESH': (223, '76mm HESH', {}),
     '30CAL': (27, '7.62x63mm', {}),
 }
@@ -196,7 +199,7 @@ UNITS = {
     'IT Centauro II': {'cost': 95, 'swap': {2009665: 'OTO120', 2009673: MG4259, 2009679: M2}, 'ammo': {'OTO120': [('CL3143', 16), ('CL3105', 15)], MG4259: [(27, 400)], M2: [(19, 100)]}},
     'IT Freccia': {'swap': {23: 'KBA', 708: MG4259}, 'ammo': {'KBA': [(25, 100), (26, 200)], MG4259: [(27, 400)]}},
     'IT Freccia AMC': {'swap': {**{i: f'2R2M_{i}' for i in (5, 564, 565, 566)}, 27: MG4259}},
-    'IT OTOMATIC': {'swap': {2009947: 'OTO76'}, 'ammo': {'OTO76': [('76PF', 90)]}},
+    'IT OTOMATIC': {'swap': {2009947: 'OTO76'}, 'ammo': {'OTO76': [('76AP', 20), ('76PF', 70)]}},
     'NL CV9035NL': {'swap': {713: FNMAG}},   # since 29 Dec 02:49 the exact copy of the shipped CV-9035 (osama_nl_orders_1229): the Ksp 58B is the Swedish name of the FN MAG
 }
 

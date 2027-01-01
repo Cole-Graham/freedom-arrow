@@ -43,7 +43,7 @@ NEWW = {
 M2, MK19, DEFAULT = 'Custom_Option_M2_HMG', 'Custom_Option_Mk19_AGL', 'Custom_Option_Default'
 UNITS = {
     'NL Leopard 2A6MA2': ('Leopard 2A6MA2', 1302, 'DE Leopard 2A6', 260, 1, {}, {}, {}, {}, {}),
-    'DE Schakal': ('Schakal RCT30', 444, 'BALT Vilkas', 75, 4, {23: 'MK30', 708: 'MG5V'}, {}, {}, {}, {'InfantrySlots': 6}),
+    'DE Schakal': ('Schakal RCT30', 444, 'BALT Vilkas', 75, 4, {23: 'MK30', 708: 'MG5V'}, {}, {}, {}, {'InfantrySlots': 8}),   # 6 until 1 Jan 2027 02:46: "make Schakal RCT 8 passengers" (V881)
     'DE GTK Boxer': ('GTK Boxer A2', 7005, 'TEST UK Boxer MIV', 40, 4, {21: 'GMWV'}, {'Weapons': (M2, MK19), 'Armor': (DEFAULT,)}, {MK19: 'GMW 40 mm'}, {}, {'InfantrySlots': 8}),
     'NL CV9035NL': ('CV9035NL', 443, 'BALT CV-9035', 70, 3, {713: 'FNMAGV'}, {}, {}, {}, {}),
     'NL Fennek LVB': ('Fennek LVB', 7012, 'TEST DE Fennek MG3', 50, 3, {}, {'Weapons': (M2,), 'Armor': (DEFAULT,)}, {}, {M2: 0}, {}),
@@ -167,7 +167,7 @@ def apply(t, g, ok, rec, dev):
     # the squads ride what seats them
     ride = rows('TransportAvailabilitiesJson')[0]
     seats = {n: U[byname[n]]['InfantrySlots'] for n in RIDES}
-    ok(seats == {'DE GTK Boxer': 8, 'NL CV9035NL': 7, 'DE Schakal': 6, 'NL Caracal': 4, 'NL Kaaiman DXPV': 4}, ('seats', seats))
+    ok(seats == {'DE GTK Boxer': 8, 'NL CV9035NL': 7, 'DE Schakal': 8, 'NL Caracal': 4, 'NL Kaaiman DXPV': 4}, ('seats', seats))
     squads = {}
     for c in rows('SpecializationAvailabilitiesJson', SpecializationId=SPEC):
         if U[c['UnitId']]['Type'] != 2: continue
