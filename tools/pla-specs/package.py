@@ -155,8 +155,8 @@ with (pkgview.Union([base,PREV_ASSETS]) if MODEL_BUILD else zipfile.ZipFile(base
         print('UNIT TAGS',{k:len(v) if isinstance(v,dict) else v for k,v in json.loads(_ul).items()})
     # Osama 31 Dec 2026, 19:38: a scenario to look at the aircraft models in flight, dev builds only (maps/scenarios/test_aircraft.py); made from the tables of this build.
     if roc_hook.dev_version(V):
-        sys.path.append(str(ROOT/'maps/scenarios'));import test_aircraft,unit_labels
-        _air=test_aircraft.files(unit_labels.tables(lambda n:override[n] if n in override else z.read(n) if n in z.namelist() else None,VANILLA_DIR),V);built.update(_air)
+        sys.path.append(str(ROOT/'maps/scenarios'));import test_aircraft,test_turrets,unit_labels
+        _tab=unit_labels.tables(lambda n:override[n] if n in override else z.read(n) if n in z.namelist() else None,VANILLA_DIR);_air={**test_aircraft.files(_tab,V),**test_turrets.files(_tab,V)};built.update(_air)   # test_turrets.py: Osama 31 Dec 2026, 20:33
         for k,b in _air.items():
             if k not in z.namelist() or z.read(k)!=b:override[k]=b
     retired_scenarios=[n for n in z.namelist() if n.startswith('UserData/FreedomArrow/scenarios/') and not n.endswith('/') and n not in built]
