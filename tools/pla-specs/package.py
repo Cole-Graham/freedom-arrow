@@ -84,8 +84,8 @@ if subprocess.run([sys.executable,str(ROOT/'tools/pla-specs/hotfix_gate.py'),V])
 # Lateralus 28 Dec 2026: the ordinary bots and the LLM's team share their unit behaviours; each difference has its line in AiRules.cs.
 if subprocess.run([sys.executable,str(ROOT/'tools/ai-sim/rules.py'),'-q']).returncode:raise SystemExit('A behaviour of only one AI team is not in mod/source/runtime-qa/AiRules.cs (above)')
 # The general's code is on this branch since 25 Dec 2026 (Osama: "keep everything on one branch", "On the dev branch"), and its live bridge is a copy of its own: with an old one ChatGPT is silent on every "vs AI ChatGPT" map. Every build has those maps since 0.9.16-rc.2 (Osama 26 Dec 2026: "That's the main point of the patch"), so every build is checked.
-if not os.environ.get('BA_OLD_BRIDGE_OK'):
-    if subprocess.run([sys.executable,str(ROOT/'tools/ai-general/live_gate.py')]).returncode:raise SystemExit('The live ChatGPT bridge is older than the general in this build (above). Update it with the build; BA_OLD_BRIDGE_OK=<why> builds all the same')
+if not os.environ.get('BA_OLD_BRIDGE_OK'):   # with the python the live bridge runs on (fa-ai-public.service): since v914 its code needs 3.12 or later, and the packer's own 3.11 cannot read it
+    if subprocess.run(['/run/current-system/sw/bin/python3','-I',str(ROOT/'tools/ai-general/live_gate.py')]).returncode:raise SystemExit('The live ChatGPT bridge is older than the general in this build (above). Update it with the build; BA_OLD_BRIDGE_OK=<why> builds all the same')
 gameplay=out/f'FreedomArrow-{V}.bamod'
 import pkgview, unit_status
 # A model build reads the previous gameplay and Models & music together (every file); a gameplay build reads the gameplay package only.
