@@ -25,7 +25,7 @@ Expect `ALL PASS` (21 checks).
 
 `hub/DeepSeek.cs`, one call: `DeepSeekSync`. Every player in a DeepSeek lobby sends it once a second. The hub puts searching parties together until a team is full and gives the start time. What the player sees: `docs/engine/menus.md`.
 
-Test: start a private hub (`FAQUEUE_URL=http://127.0.0.1:8653 FAQUEUE_PREFIX=/hubs/test/hubs`), then `python ranked-test/ds1.py`. Expect `ALL OK` (18 checks).
+Test: start a private hub (`FAQUEUE_URL=http://127.0.0.1:8653 FAQUEUE_PREFIX=/hubs/test/hubs`), then `python ranked-test/ds1.py`. Expect `ALL OK` (18 checks). `ds2.py`: team sizes 1 to 4 and LAUNCH, and older games beside them.
 
 ## Join an open DeepSeek lobby (31 Dec 2026, Lateralus)
 

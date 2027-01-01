@@ -4,13 +4,16 @@
 // Every FA client in such a lobby calls DeepSeekSync about once a second. The host's call carries the players, the open slots, whether he searches and the game's own invite; the
 // answer says what the lobby shows. Two searching lobbies of the same build and the same size (players + open slots) are put together when the players of the one fit into the open
 // slots of the other: the smaller (then the newer) one gets the invite of the other as "move", and its players leave and join. A full lobby gets a start time.
+// Team sizes and LAUNCH (Osama 31 Dec 2026, 17:29: "I want to allow people to play with deepseek with 2v2 and 4v4", "the game shouldn't start on its own, it should change the button to launch when the lobby is full"; Virgil V726,
+// V736). A host from that build on sends "size" (1 to 4) and "manual": only lobbies of one size meet, and a full team gets no start time until he presses LAUNCH ("play"), then the 5 s with CANCEL. "search" stays on while the team is
+// full, so when somebody leaves the search goes on by itself. Size 1 (1v1, Osama 31 Dec 2026, 18:16; Virgil V743) has no open slot, so nobody is sent there and no list shows it. A call without the two is an older game: 3v3 with the old clock, the answers as they were.
 using System.Text.Json;
 
 sealed class DsLobby
 {
     public string Id = "", Host = "", HostName = "", Build = "";
     public List<string> Players = new();
-    public int Free; public bool Search, Play, Matched, Plays = true, Listed; public JsonElement? Invite;
+    public int Free, Team = DeepSeek.Old; public bool Manual, Search, Play, Matched, Plays = true, Listed; public JsonElement? Invite;
     public DateTime Seen, Since; public DateTime? StartAt;
     public readonly Dictionary<string, DateTime> Coming = new();   // players sent here who are not in yet
     public int Count => Players.Count + Coming.Count;
@@ -20,7 +23,7 @@ sealed class DsLobby
 
 static class DeepSeek
 {
-    public const int Max = 3;
+    public const int Old = 3, Least = 1, Most = 4;   // players in a team: of a game that sends no size, and what a host may choose
     public const double GoneSec = 15, ComeSec = 60, DeckSec = 45, PlaySec = 5;
     public static readonly Dictionary<string, DsLobby> Lobbies = new();
     static readonly Dictionary<string, (JsonElement invite, string host, string from, DateTime until, string to)> Moves = new();
@@ -43,7 +46,7 @@ static class DeepSeek
         if (!Lobbies.TryGetValue(id, out var l)) return Nothing;
         return new
         {
-            known = true, host = l.HostName, players = l.Count, coming = l.Coming.Count, open = Math.Max(0, l.Open), size = Math.Min(Max, l.Size), searching = l.Search, matched = l.Matched,
+            known = true, host = l.HostName, players = l.Count, coming = l.Coming.Count, open = Math.Max(0, l.Open), size = l.Manual ? l.Team : Math.Min(Old, l.Size), searching = l.Search, matched = l.Matched,
             waitSec = l.Search ? (int)(now - l.Since).TotalSeconds : 0, others = Lobbies.Values.Where(x => x != l && x.Search && x.Open > 0 && x.Build == l.Build).Sum(x => x.Count),
             startMs = l.StartAt is DateTime t ? Math.Max(0, (int)(t - now).TotalMilliseconds) : -1,
         };
@@ -90,13 +93,14 @@ static class DeepSeek
     {
         if (Lobbies.TryGetValue(id, out var l) && l.Host != p.SteamId) { if ((now - l.Seen).TotalSeconds < 5) return; l.Host = p.SteamId; }   // the game made another player host once the old one is gone
         if (l == null) { foreach (var k in Lobbies.Values.Where(x => x.Host == p.SteamId).Select(x => x.Id).ToList()) Lobbies.Remove(k); Lobbies[id] = l = new DsLobby { Id = id, Host = p.SteamId, Since = now }; Log?.LogInformation("deepseek lobby {id} by {name}", id, p.Name); }
-        l.Seen = now; l.HostName = p.Name; l.Build = p.Build; l.Listed = B(r, "listed");
-        l.Players = r.TryGetProperty("players", out var a) && a.ValueKind == JsonValueKind.Array ? a.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.String).Select(x => x.GetString()!).Distinct().Take(Max).ToList() : new();
+        l.Seen = now; l.HostName = p.Name; l.Build = p.Build; l.Listed = B(r, "listed"); l.Manual = B(r, "manual");
+        l.Team = l.Manual && r.TryGetProperty("size", out var z) && z.ValueKind == JsonValueKind.Number && z.TryGetInt32(out var team) && team is >= Least and <= Most ? team : Old;
+        l.Players = r.TryGetProperty("players", out var a) && a.ValueKind == JsonValueKind.Array ? a.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.String).Select(x => x.GetString()!).Distinct().Take(l.Team).ToList() : new();
         // The host must play: his PC runs the bots, and until the build after 0.9.16c it paid them nothing while he watched (fight 10347271, 28 Dec 2026). "players" are those with a slot; "client..." stands for one whose
         // Steam id the host's game does not know yet, which can be the host himself
         bool plays = l.Players.Contains(p.SteamId) || l.Players.Count == 0 || l.Players.Any(x => x.StartsWith("client"));
         if (plays && !l.Players.Contains(p.SteamId)) l.Players.Insert(0, p.SteamId);
-        l.Free = Math.Clamp(r.TryGetProperty("free", out var f) && f.TryGetInt32(out var n) ? n : 0, 0, Math.Max(0, Max - l.Players.Count));
+        l.Free = Math.Clamp(r.TryGetProperty("free", out var f) && f.TryGetInt32(out var n) ? n : 0, 0, Math.Max(0, l.Team - l.Players.Count));
         if (r.TryGetProperty("invite", out var inv) && inv.ValueKind == JsonValueKind.Object) l.Invite = inv.Clone();
         foreach (var k in l.Coming.Where(c => l.Players.Contains(c.Key) || c.Value < now).Select(c => c.Key).ToList()) l.Coming.Remove(k);
         bool search = plays && B(r, "search") && !Moves.Any(m => m.Value.from == id), play = plays && B(r, "play");
@@ -105,16 +109,16 @@ static class DeepSeek
         if (!search && !play) l.Matched = false;
         l.Search = search; l.Play = play;
         if (l.Search && l.Open > 0) Match(l, now);
-        bool ready = (l.Search || l.Play) && l.Free == 0 && l.Coming.Count == 0;
+        bool ready = (l.Manual ? l.Play : l.Search || l.Play) && l.Free == 0 && l.Coming.Count == 0; double wait = l.Matched && !l.Manual ? DeckSec : PlaySec;
         if (!ready) l.StartAt = null;
-        else if (l.StartAt == null) { l.StartAt = now.AddSeconds(l.Matched ? DeckSec : PlaySec); Log?.LogInformation("deepseek lobby {id} complete: {n} players, starts in {s} s", id, l.Players.Count, l.Matched ? DeckSec : PlaySec); }
+        else if (l.StartAt == null) { l.StartAt = now.AddSeconds(wait); Log?.LogInformation("deepseek lobby {id} complete: {n} players, starts in {s} s", id, l.Players.Count, wait); }
     }
 
     static void Match(DsLobby me, DateTime now)
     {
         bool Can(DsLobby x) => x.Search && x.Invite != null && x.Open > 0 && x.Coming.Count == 0 && x.StartAt == null;
         if (!Can(me)) return;
-        var best = Lobbies.Values.Where(x => x != me && Can(x) && x.Build == me.Build && x.Size == me.Size && Math.Min(x.Count, me.Count) <= (x.Count >= me.Count ? x.Open : me.Open))
+        var best = Lobbies.Values.Where(x => x != me && Can(x) && x.Build == me.Build && x.Team == me.Team && x.Size == me.Size && Math.Min(x.Count, me.Count) <= (x.Count >= me.Count ? x.Open : me.Open))
             .OrderByDescending(x => x.Count + me.Count).ThenBy(x => x.Since).FirstOrDefault();   // the fullest team first, then who waits longest
         if (best == null) return;
         var (stay, go) = best.Count > me.Count || (best.Count == me.Count && best.Since <= me.Since) ? (best, me) : (me, best);
