@@ -430,7 +430,7 @@ internal static class AiOps
             foreach (var u in ready) g.Wave.Add(u.Id); g.WaveValue += g.Ready; g.Peak = wave.Count > 0 ? area > 0f ? Math.Max(g.Peak, g.WaveValue) : g.Peak + g.Ready : g.WaveValue; if (wave.Count == 0) g.FirstAt = now; g.LaunchedAt = now; g.WaitSince = -1f; g.Launches++;
             g.State = $"wave of {g.Wave.Count} worth {g.WaveValue:0} goes in against {expect:0}{(friends > 0 ? $", friends {friends:0}" : "")}{(cmd is { Firm: true } ? ", by your word" : "")}"; g.Ready = 0f;
         }
-        else if (waited > 150f) { g.Avoid[cur.Id] = now + 150f; g.WaitSince = -1f; g.ZoneSince = -999f; }   // too strong for us: look for another objective
+        else if (waited > 150f) { g.Avoid[cur.Id] = now + 150f; g.WaitSince = -1f; }   // too strong for us: look for another objective (who waited 150 s has been sent here more than 30 s ago, so the pick above is open). ZoneSince stays true: it was set to -999 here and the general read "has been at Bravo for 8917 s" (Virgil V907 3)
         if (!go) g.State = g.Wave.Count > 0 ? (ours ? "holds" : "fights") : $"gathers {g.Ready:0} of {g.Value:0} against {expect:0}{((told || word != "") && why0 != "" ? ", " + why0 : g.WaitFoot ? ", waits for its squads" : "")}";
 
         bool hold = ours && !cur.EnemyIn;

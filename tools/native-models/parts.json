@@ -325,6 +325,32 @@
    ],
    "still": true,
    "whole": true
+  },
+  "TEST UK Jackal 2 MWMIK": {
+   "slug": "jackal",
+   "mounts": "",
+   "parts": "",
+   "turrets": [
+    {
+     "tag": "jackal_us_hmmwv_gmv_m240",
+     "template": "Assets/Rip/Resources_moved/ModelPrefabs/US/Turrets/US_HMMWV_New/US_HMMWV_GMV_M240.prefab",
+     "mounts": "turret_0=0,2.17,0.27;weapon_0=0,2.6,0.84;shell_spawn_0=0,2.65,1.55",
+     "parts": "turret_0=m_jackal_x_T.fam,m_jackal_x_T_l1.fam,m_jackal_x_T_l2.fam;weapon_0=m_jackal_x_G_l7.fam,m_jackal_x_G_l7_l1.fam,m_jackal_x_G_l7_l2.fam"
+    },
+    {
+     "tag": "jackal_us_hmmwv_gmv_m2",
+     "template": "Assets/Rip/Resources_moved/ModelPrefabs/US/Turrets/US_HMMWV_New/US_HMMWV_GMV_M2.prefab",
+     "mounts": "turret_0=0,2.17,0.27;weapon_0=0,2.6,0.84;shell_spawn_0=-0.01,2.655,2.04",
+     "parts": "turret_0=m_jackal_x_T.fam,m_jackal_x_T_l1.fam,m_jackal_x_T_l2.fam;weapon_0=m_jackal_x_G_m2.fam,m_jackal_x_G_m2_l1.fam,m_jackal_x_G_m2_l2.fam"
+    },
+    {
+     "tag": "jackal_us_hmmwv_gmv_mk19",
+     "template": "Assets/Rip/Resources_moved/ModelPrefabs/US/Turrets/US_HMMWV_New/US_HMMWV_GMV_MK19.prefab",
+     "mounts": "turret_0=0,2.17,0.27;weapon_0=0,2.6,0.84;shell_spawn_0=0,2.72,1.58",
+     "parts": "turret_0=m_jackal_x_T.fam,m_jackal_x_T_l1.fam,m_jackal_x_T_l2.fam;weapon_0=m_jackal_x_G_gmg.fam,m_jackal_x_G_gmg_l1.fam,m_jackal_x_G_gmg_l2.fam"
+    }
+   ],
+   "still": true
   }
  }
 }

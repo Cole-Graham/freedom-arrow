@@ -1963,6 +1963,7 @@ if roc_hook.dev_version(V):
 # Bulldog, Ajax and Stormer: one card each, with the newer model (Osama 1 Jan 2027 02:37 to 02:42). See uk_one_card_0101.py.
 import uk_one_card_0101
 with g.scope('ukone'):print('UK ONE CARD 0101',json.dumps(uk_one_card_0101.apply(t,g,ok,rec,roc_hook.dev_version(V)),ensure_ascii=False))
+with g.scope('ukone'):print('JACKAL 0101',json.dumps(uk_one_card_0101.jackal(t,g,ok,rec,roc_hook.dev_version(V)),ensure_ascii=False))
 # Ajax v2 made the vanilla way, two test rows for the test map, dev builds only (Osama 31 Dec 2026 07:43). See own_rig_test_1231.py.
 import own_rig_test_1231
 with g.scope('ownrig'):print('OWN RIG TEST 1231',json.dumps(own_rig_test_1231.apply(t,g,ok,rec,roc_hook.dev_version(V)),ensure_ascii=False))

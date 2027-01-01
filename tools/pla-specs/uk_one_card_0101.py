@@ -4,7 +4,9 @@ v2 row leaves. Dev builds only: the v2 models bring turrets that turn, and no ne
 - Bulldog: 50 points. The v2 card was 25 with the M113A3's plain armour and sold the old card's armour as "Iraq 2007" for 25. The old card had that armour as its standard: so the vehicle stands in the Iraq 2007 kit, bar armour +10 with the old
   card's numbers; the plain 25-point look leaves (told to Virgil in C810). Weapons are the v2's: L111A1 on the cupola, GMG, L111A1 on the remote station.
 - Ajax: plain, bar armour +10, Iron Fist, engine, L111A1 on the remote station +10. BUSK and BUSK III leave, as on the v2. Stormer and GTK Boxer: same choices on both.
-Runs after every section that finds these cards by name. New rows come from a number block of its own (ukone). The models: native_hook.DEV_MODEL_OF."""
+Runs after every section that finds these cards by name. New rows come from a number block of its own (ukone). The models: native_hook.DEV_MODEL_OF.
+- Jackal 2 (Virgil V904 5, 1 Jan 2027): one card on the body of November, 40 points, the gun on the ring by choice: L7A2, M2 +10, GMG +10, as its prices stand. The bought HMG card (7209) leaves: the same vehicle, a coarser body, M2 only. The
+  three guns are turret models of our own on that body (tools/native-models/parts.json), so each gets a turret row named 'UKP <tag>' with the same gun and numbers; the model comes from native_hook."""
 from uk_packs_1229 import SLOTS, _tools
 LINKS = ('TurretUnitsJson', 'WeaponAmmunitionsJson', 'UnitArmorsJson')
 CARDS = {'UK Bulldog': 'UK Bulldog v2', 'TEST UK Ajax': 'UK Ajax v2', 'TEST UK Stormer HVM': 'UK Stormer HVM v2', 'DE GTK Boxer': 'DE GTK Boxer v2'}   # also native_hook.DEV_MODEL_OF
@@ -46,3 +48,24 @@ def apply(t, g, ok, rec, dev):
         on = {r['TurretId'] for r in rows('TurretUnitsJson', UnitId=a)}; used = {o[k] for m in rows('ModificationsJson', UnitId=a) for o in opts(m['Id']) for k in SLOTS if o.get(k)}; ok(used <= on and (keep in ('TEST UK Stormer HVM', 'DE GTK Boxer') or {o['ArmorId'] for m in rows('ModificationsJson', UnitId=a) for o in opts(m['Id']) if o.get('ArmorId')} == {r['ArmorId'] for r in rows('UnitArmorsJson', UnitId=a)}), (keep, 'every choice has its turret and armour'))   # the choices of these two name the Linebacker's and the Stryker's armour rows, the card its own copies of them, as before
         ok(' v2' not in U[a]['HUDName'], U[a]['HUDName']); out[U[a]['HUDName']] = {'unit': a, 'cost': cost, 'gone': b, 'choices': {m['UIName']: [(o['UIName'], o['Cost']) for o in opts(m['Id'])] for m in rows('ModificationsJson', UnitId=a)}}
     rec['uk_one_card_0101'] = out; return out
+
+
+JACKAL, HMG = 'TEST UK Jackal 2 MWMIK', 'UK Jackal 2 HMG'
+
+
+def jackal(t, g, ok, rec, dev):
+    if not dev: return 'dev builds only'
+    U, T = t['Units'], t['TurretsJson']; rows, one = _tools(t, ok); a, b = one('Units', JACKAL), one('Units', HMG); m, = rows('ModificationsJson', UnitId=a); opts = sorted(rows('OptionsJson', ModificationId=m['Id']), key=lambda o: o['Order'] or 0)
+    ok([(o['UIName'], o['Cost']) for o in opts] == [('L7A2 GPMG', 0), ('Custom_Option_M2_HMG', 10), ('GMG', 10)] and U[a]['Cost'] == 40, (JACKAL, 'three guns, 40 points', [(o['UIName'], o['Cost']) for o in opts]))
+    cards = lambda u: [(r['SpecializationId'], r['MaxAvailabilityXp0']) for r in rows('SpecializationAvailabilitiesJson', UnitId=u)]; rides = lambda u: {r['SpecializationAvailabilityId'] for r in rows('TransportAvailabilitiesJson', UnitId=u)}
+    ok(cards(a) == cards(b) and rides(b) <= rides(a), (JACKAL, 'same spec and cards, every squad of the second card rides in it')); own = {}
+    for r in rows('TurretUnitsJson', UnitId=a):
+        x = T[r['TurretId']]; tag = 'jackal_' + x['ModelFileName'].split('/')[-1].lower(); own[r['TurretId']] = n = g.add('TurretsJson', x, {'Name': f'UKP {tag}'}); g.put('TurretUnitsJson', r['Id'], {'TurretId': n})
+        for w in rows('TurretWeaponsJson', TurretId=x['Id']): g.add('TurretWeaponsJson', w, {'TurretId': n})
+    for o in opts: g.put('OptionsJson', o['Id'], {'Turret0Id': own[o['Turret0Id']]})
+    for o in rows('OptionsJson', ModificationId=rows('ModificationsJson', UnitId=b)[0]['Id']): g.remove('OptionsJson', o['Id'])
+    for tab in t:
+        if tab != 'Units':
+            for i in [i for i, r in t[tab].items() if isinstance(r, dict) and r.get('UnitId') == b]: g.remove(tab, i)
+    ok(not any(r and b in (r.get('UnitId'), r.get('ReplaceUnitId')) for tab in t for r in t[tab].values() if isinstance(r, dict)), (HMG, 'nothing names it any more')); g.remove('Units', b); g.put('Units', a, {'HUDName': 'Jackal 2'})
+    rec['jackal_0101'] = {'unit': a, 'gone': b, 'guns': {o['UIName']: (o['Cost'], T[own_id]['Name']) for o in opts for own_id in [t['OptionsJson'][o['Id']]['Turret0Id']]}}; return rec['jackal_0101']
