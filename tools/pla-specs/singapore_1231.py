@@ -40,8 +40,9 @@ KEEP = {
     'SG A-4SU': {'Custom_Slot_Outer_pylons': ('Custom_Option_Empty', '2x AIM-9 Sidewinder'), 'Custom_Slot_Middle_pylons': ('2x AIM-9 Sidewinder', '2x AGM-65 Maverick', '2x GBU-54 LJDAM 500lb'),
                  'Custom_Slot_Inner_pylons': ('2x AGM-65 Maverick', '4x GBU-54 LJDAM 500lb', 'Custom_Option_24xZuni', 'Custom_Option_2xFuel'), 'Custom_Slot_Centerline': ('Custom_Option_Empty', 'Custom_Option_Designation_pod')},
 }
+RGW = {'HUDIcon': 'FA_PLA_WP_EU_RGW90'}   # Osama 31 Dec 2026, 23:57: "matador you can just use the german one": the same launcher, one picture
 WEAPONS = {   # as in pacific_infantry_1230.WEAPONS
-    'M16S1': (362, 'M16A4', 'M16S1', {}, [(16, None)], 160), 'ULTIMAX': (60, 'M249E3', 'Ultimax 100 Mk 8', {}, [(51, None)], 400), 'MATADOR': ('RGW 90', 'RGW 90', 'MATADOR', {}, [('90mm HEDP', None)], 1), 'MATADORAS': (1031, 'SMAW-D HIT', 'MATADOR-AS', {}, [(937, '90mm anti-structure')], 1),
+    'M16S1': (362, 'M16A4', 'M16S1', {}, [(16, None)], 160), 'ULTIMAX': (60, 'M249E3', 'Ultimax 100 Mk 8', {}, [(51, None)], 400), 'MATADOR': ('RGW 90', 'RGW 90', 'MATADOR', RGW, [('90mm HEDP', None)], 1), 'MATADORAS': (1031, 'SMAW-D HIT', 'MATADOR-AS', RGW, [(937, '90mm anti-structure')], 1),
     'STK40': (75, 'Mk19 AGL', 'STK 40 AGL', {}, [(50, None)], 192), 'CIS50': (206, 'M2 Browning', 'CIS 50MG', {}, [(19, None)], 400),
     'BR18': (50, 'M4A1', 'BR18', {}, [(16, None)], 160), 'IAR6940': (51, 'M27 IAR', 'Colt IAR6940E-SG', {}, [(619, None)], 160),
     'SAR21MMS': (722, 'M4A1 URG-I', 'SAR 21 MMS', {}, [(358, '5.56 Ultra')], 160), 'SAR21GL': (58, 'M203', 'SAR 21 M203', {}, [(29, None)], 48), 'MP7': (508, 'MP5SD6', 'MP7A1', {}, [(341, '4.6x30mm')], 160),
