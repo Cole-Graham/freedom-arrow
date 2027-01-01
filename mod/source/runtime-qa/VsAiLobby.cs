@@ -94,7 +94,7 @@ static class VsAiLobby
                 }
                 else if(Time.unscaledTime-createAt>120f)createAt=-1f;
             }
-            BotDecks.InLobby(LobbyId());Forget();if(Current)Slots();
+            BotDecks.InLobby(LobbyId());Forget();if(Current)Slots();else BotDecks.HideAll();   // the slot views may be used again by the next lobby (Virgil V971)
             if(LobbyId()!=0){Names();BotCards();}
         }
         catch(Exception e){Err("tick",e);}
@@ -235,7 +235,7 @@ static class VsAiLobby
         float now=Time.unscaledTime;if(now<nextSlots)return;nextSlots=now+0.2f;
         var l=Lobby();if(l==null||!l.IsHost){BotDecks.HideAll();return;}
         try{Record(l);}catch(Exception e){Err("record",e);}
-        if(DeepSeekLobby.Here)return;   // its slots are its own (DeepSeekLobby.Seats)
+        if(DeepSeekLobby.Here){BotDecks.HideAll();return;}   // its slots are its own (DeepSeekLobby.Seats)
         try{GptBots(l,now);}catch(Exception e){Err("chatgpt bots",e);}
         foreach(var sv in LobbyParts.Slots())
         {
