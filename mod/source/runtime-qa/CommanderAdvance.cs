@@ -28,7 +28,7 @@ internal static partial class Commander
             {
                 var key = (g.Bot, g.Part, g.Zone); var b = team.FirstOrDefault(o => o.Uid == g.Bot); var zone = zones?.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == g.Zone);
                 if (b == null || zone == null || zone.CapturedBy != null && zone.CapturedBy.UID == a.TeamUid || g.Command?.Stance is not ("push" or "attack")) { advances.Remove(key); continue; }
-                var goal = zone.transform.position; var near = known.Where(e => Flat(e.At, goal) < 600f).ToList(); if (near.Count == 0) continue;
+                var goal = zone.transform.position; var near = known.Where(e => Flat(e.At, goal) < 600f).ToList(); var hidden = HiddenAt(a, goal, 600f, now); if (hidden.Count > 0) { near.AddRange(hidden); S(a, "advance_hidden"); } if (near.Count == 0) continue;
                 bool gone = g.WaveValue > 0f; advances.TryGetValue(key, out var x); if (x != null && x.Over && !gone) { advances.Remove(key); x = null; }   // that attack is over, the group gathers for the next one
                 if (x == null)
                 {   // where the nearest quick mortar with smoke shells stood when the attack was ordered (Virgil V799 3c): nobody waits for one, it is counted

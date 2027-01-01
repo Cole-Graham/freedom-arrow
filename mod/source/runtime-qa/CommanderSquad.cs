@@ -36,8 +36,21 @@ internal static partial class Commander
         {
             if (!b.Units.ContainsKey(u)) { minds.Remove(u); intents.Remove(u); continue; } if (Locked(u)) continue; var p = PosOf(u); if (p == Vector3.zero) continue; if (!minds.TryGetValue(u, out var m)) minds[u] = m = new(); var f = FactsOf(bus, b, u, p, m, seen, now); ground.U = u; ground.Y = p.y; MenOf(u);
             if (f.Place == SquadPlace.Building && r1At.Remove(u, out float since)) { S(b, "under_fire_inside"); S(b, now - since <= 15f ? "under_fire_inside_15s" : "under_fire_inside_late"); }
-            var act = AiSquad.Decide(m, f, ground, now); S(b, "squad_seconds"); if (act.Why is "too open ahead") S(b, "waits_too_open"); if (act.Why is "no cover on another side") S(b, "waits_other_side"); if (act.Send && act.Why is "takes fire, cover ahead") S(b, "under_fire_forward"); if (f.N.KeepHouse > 0f && f.Threat.Outranged && f.Place == SquadPlace.Building && act.Rule == 2 && f.Intent?.Purpose == SquadPurpose.Advance) S(b, "keeps_house_seconds"); if (act.Rule == 2 && f.Intent?.Purpose is SquadPurpose.FallBack or SquadPurpose.Muster) S(b, "intent_held_by_contact"); if (act.Send && act.Why.StartsWith("to its post")) S(b, act.Why.Contains("house") ? "post_legs_house" : "post_legs_trees"); if (act.Send && act.Rule is 1 or 3 or 4 or 7 && goals.ContainsKey(u)) S(b, "goal_overridden_r" + act.Rule); if (act.Send) Send(bus, b, u, p, act, now);
+            var act = AiSquad.Decide(m, f, ground, now); S(b, "squad_seconds"); if (act.Why is "too open ahead") S(b, "waits_too_open"); if (act.Why is "no cover on another side") S(b, "waits_other_side"); if (act.Send && act.Why is "takes fire, cover ahead") S(b, "under_fire_forward"); if (f.N.KeepHouse > 0f && f.Threat.Outranged && f.Place == SquadPlace.Building && act.Rule == 2 && f.Intent?.Purpose == SquadPurpose.Advance) S(b, "keeps_house_seconds"); if (act.Rule == 2 && f.Intent?.Purpose is SquadPurpose.FallBack or SquadPurpose.Muster) S(b, "intent_held_by_contact"); if (act.Send && act.Why.StartsWith("to its post")) S(b, act.Why.Contains("house") ? "post_legs_house" : "post_legs_trees"); if (act.Send && act.Rule is 1 or 3 or 4 or 7 && goals.ContainsKey(u)) S(b, "goal_overridden_r" + act.Rule); if (act.Send && act.Rule is 1 or 3 or 4 && f.Intent?.Purpose == SquadPurpose.Advance) SentBack(b, u, p, now); if (act.Send) Send(bus, b, u, p, act, now);
         }
+    }
+    // "9A: 12 squads sent back by fire before Bravo in 2 min, nearest known enemy 700 m, no tank with them" (Virgil V839, d7). He saw "fights" for nine minutes while every squad ran from house to house
+    static readonly Dictionary<BattleGroup, (Dictionary<int, float> who, float told)> sentBack = new();
+    static void SentBack(Bot b, int u, Vector3 p, float now)
+    {
+        var g = b.Army.G[b.Army.Of(u)]; int least = AiRules.TellSentBack.On(g.Plus) ? (int)Tune.TellSentBack.For(b.Uid) : 0; if (least < 1) return; var zone = zones?.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == g.Zone); if (zone == null || zone.CapturedBy != null && zone.CapturedBy.UID == b.TeamUid || Flat(p, zone.transform.position) > 1000f) return;
+        var q = sentBack.TryGetValue(g, out var s) ? s : (who: new(), told: -999f); q.who[u] = now; foreach (int k in q.who.Where(k => now - k.Value > 120f).Select(k => k.Key).ToList()) q.who.Remove(k); int n = q.who.Count;
+        if (n >= least && now - q.told >= 120f)
+        {
+            float near = Known2(b).Where(e => e.Type is not (8 or 16)).Select(e => Flat(e.At, p)).DefaultIfEmpty(-1f).Min(); int tanks = b.Units.Count(k => k.Value == Role.Armor && b.Army.Of(k.Key) == g.Part && !b.Retreating.ContainsKey(k.Key)); q.told = now; S(b, "told_sent_back");
+            string text = $"{g.Id}: {n} squads sent back by fire before {zone.Data.HUDText} in 2 min, nearest known enemy {(near < 0f ? "not known" : $"{2f * near:0} m")}, {(tanks == 0 ? "no tank with them" : $"{tanks} tank{(tanks > 1 ? "s" : "")} in the group")}"; llm?.Tell(text); if (Few(squadLogs++, 1500)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: {text}");
+        }
+        sentBack[g] = q;
     }
     // while a group attacks an enemy position (Press): does a squad of it within 700 of the zone fire, with a goal of its officer and without. Every 10 s; only counted
     static void PressLooks(Bot b, int u, float now)

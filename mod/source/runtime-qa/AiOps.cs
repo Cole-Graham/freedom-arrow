@@ -66,6 +66,7 @@ internal sealed class BattleGroup
     internal void Refuse(int zone, string why, float age, string stance = "") { if (Refused == null || RefusedZone != zone || age - RefusedAt >= 45f) { RefusedSeen = false; Refusals++; } Refused = why; RefusedZone = zone; RefusedAt = age; RefusedStance = stance; }
     internal bool Insists(int zone, string stance) => Free && RefusedSeen && Refused != null && RefusedZone == zone && (RefusedStance == "" || RefusedStance == stance);
     internal int Given, Taken, Refusals, Insisted, Moves, Turns, Backs;   // counted for the match report: orders, those carried out as given, changes of zone and of stance, back to an order dropped less than 2 min ago
+    internal float Hidden;    // squads seen in its zone in the last minutes that the count has forgotten (CommanderGround, seen_stays): all of the group in the area go in; nobody waits for them
     internal float Company;   // squads of the group in houses near its zone (CommanderGround, alone_company): not in the planner's list
     internal int AreaTaken, AreaJoined; internal float FirstAt = -999f;   // when the wave that is out started; LaunchedAt is its last reinforcement
     internal float WaveNow = -1f; internal string WaveId = ""; internal (string id, bool ok, string what)? WaveSaid;   // the server's order (AiDirect.cs): the next wave starts now with this share of what the group can move, and what came of it
@@ -335,7 +336,7 @@ internal static class AiOps
         // Osama 27 Dec 2026, 23:37: "if he's pushing he should just push with all the units in the area right?", "just force mass" (Virgil, NOTE154). In 22 matches 47 % of our fighting points within 1,500 of an attacked zone were in a wave. all_in: what
         // stands within that distance of the zone is ready wherever it stands. On foot 1,150: from 1,200 on a squad does not walk to the zone (StayBehind)
         bool Comes(OpsUnit u) => !u.Busy && (!u.Foot || u.Rides || D(u.X, u.Z, cur.X, cur.Z) < V(Tune.WalkMost));   // who sets out at a word: a squad on foot too far away waits for a ride, it does not walk across the map
-        float area = ours ? 0f : V(Tune.AllIn); bool InArea(OpsUnit u) => area > 0f && D(u.X, u.Z, cur.X, cur.Z) < (u.Foot ? Math.Min(area, FootArea) : area);
+        float area = ours ? 0f : g.Hidden > 0f && cmd?.Stance is "push" or "attack" ? Math.Max(FootArea, V(Tune.AllIn)) : V(Tune.AllIn); bool InArea(OpsUnit u) => area > 0f && D(u.X, u.Z, cur.X, cur.Z) < (u.Foot ? Math.Min(area, FootArea) : area);
         var ready = waiting.Where(u => D(u.X, u.Z, g.MusterX, g.MusterZ) < Near || D(u.X, u.Z, cur.X, cur.Z) < dMuster || InArea(u)).ToList(); g.Ready = ready.Sum(u => u.Value);
         float friends = g.Support + mates.Where(m => m.Zone == cur.Id).Sum(m => (V(Tune.FriendsOut) >= 0.5f ? 0f : m.Ready) + (D(m.WaveX, m.WaveZ, cur.X, cur.Z) < 1200f ? m.WaveValue : 0f)); float worth = V(Tune.AloneWorth);
 

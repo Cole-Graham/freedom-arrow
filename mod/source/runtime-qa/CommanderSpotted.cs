@@ -70,6 +70,12 @@ internal static partial class Commander
         }
         catch (Exception x) { SpotError("plane death", x); }
     }
+    // AiPicture.cs, Hidden, for the general's side
+    static List<Seen> HiddenAt(Bot b, Vector3 at, float within, float now)
+    {
+        float most = AiRules.SeenStays.On(b.Group.Plus) ? Tune.SeenStays.For(b.Uid) : 0f; if (most <= 0f || !Spotting || b.Side != llmSide) return new();
+        return memory.Hidden(at.x, at.z, within, most, now).Select(h => new Seen { At = new Vector3(h.x, at.y, h.z), T = now - EnemyMemory.Forgets, Type = 2, Cost = h.cost }).ToList();
+    }
     static float RadiusOf(ObjectiveZoneScript z)
     {
         int id = z.Data.UID; if (zoneRadius.TryGetValue(id, out float r)) return r; string how = "";

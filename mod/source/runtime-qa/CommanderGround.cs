@@ -139,6 +139,7 @@ internal static partial class Commander
         var oz = OpsZones(b, zones, rear);
         if (SmallGuard(b, g, all, oz.FirstOrDefault(z => z.Id == g.Zone), Known(b, now), now)) return;
         var mates = TeamGroups(b).Where(o => o != g).ToList(); int before = g.Zone; string was = g.State; bool guards = AiOps.Guards(g) > 1; if (guards) Guards(b, g, all, riders, units, zone0, now); else g.Sitting.Clear();
+        g.Hidden = zone0 == null ? 0f : HiddenAt(b, zone0.transform.position, 600f, now).Sum(h => h.Cost); if (g.Hidden > 0f) S(b, "hidden_passes");
         var orders = AiOps.Plan(g, units, Known(b, now), oz, mates, b.Spawn.x, b.Spawn.z, now, now - b.BattleAt, (x, z) => { var q = new Vector3(x, b.Spawn.y, z); return FindCover(q, 150f, new HashSet<long>(), out var s, out _, true, forestFirst: true) ? (s.x, s.z) : (x, z); });
         if (guards) { if (before != g.Zone) GuardsLeft(b, g, zones, before, now); units.RemoveAll(u => g.Post.ContainsKey(u.Id)); }   // the guard is no part of what follows: creeping forward, the wave, the drive
         if (g.Stayed > 0) { S(b, "squad_stays_and_holds", g.Stayed); if (Few(groupLogs++, 400)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: {g.Id} at {zone0?.Data.HUDText}: {g.StayedSaid}"); g.Stayed = 0; }

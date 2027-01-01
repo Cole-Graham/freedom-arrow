@@ -51,6 +51,10 @@ internal sealed class EnemyMemory
         }
         killers.RemoveAll(q => now - q.t > 180f); foreach (var k in planes.Where(q => now - q.Value.t > Sorties).Select(q => q.Key).ToList()) planes.Remove(k);
     }
+    // seen_stays (Virgil V839, d5): squads on foot seen near a place in the last "most" seconds that the push has forgotten (it keeps an enemy for Forgets seconds) and that are, as far as we know, still there. Over 22 matches, 2,938 pushes, 1.9 times as much
+    // stood in the zone as was counted (Osama 31 Dec 2026, Bravo: 30 counted, 1,235 there)
+    internal const float Forgets = 75f;
+    internal List<(float x, float z, int cost)> Hidden(float x, float z, float within, float most, float now) => spots.Values.Where(s => s.Type == Foot && s.Placed && now - s.T > Forgets && now - s.T <= most && EnemyPicture.D(s.X, s.Z, x, z) < within).Select(s => (s.X, s.Z, s.Cost)).ToList();
     internal EnemyPicture Picture(List<OpsZone> zones, float now, int players, float comeback)
     {
         foreach (var s in spots.Values) if (s.Type < Heli && now - s.T < Fresh && zones.OrderBy(z => EnemyPicture.D(z.X, z.Z, s.X, s.Z)).FirstOrDefault() is { } z && EnemyPicture.D(z.X, z.Z, s.X, s.Z) < Math.Max(450f, z.Radius)) s.From = z.Id;

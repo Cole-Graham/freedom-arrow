@@ -27,6 +27,11 @@ internal static class PictureCheck
         foreach (var e in known) { int c = zones.Count(z => EnemyPicture.Stands(e.X, e.Z, z, zones)); if (c == 1) one++; else if (c == 0 && zones.All(z => EnemyPicture.D(e.X, e.Z, z.X, z.Z) >= 1000f)) none++; } Is($"every unit at one zone, or at none within 1,000 ({one}+{none} of {known.Count})", one + none == known.Count && known.Count == 3000 && none > 0);
         Is("the zone lines have each of them once", zones.Sum(z => p.SeenNow(z, zones)?.Values.Sum() ?? 0) == one); Is("between two zones, within 450 of both", zones.Count(z => EnemyPicture.Stands((6877f + 6125f) / 2, (1646f + 1378f) / 2 + 1f, z, zones)) == 1);
 
+        {   // seen_stays (Virgil V839, d5)
+            var q = M((1, Foot, "line infantry", 100, 5000f, 1000f), (2, Car, "heavy tank", 300, 5000f, 1000f), (3, Foot, "anti-tank team", 80, 5900f, 1000f)); At(q, 60f); int a = q.Hidden(5000f, 1000f, 600f, 300f, 1060f).Count; At(q, 100f); var h = q.Hidden(5000f, 1000f, 600f, 300f, 1100f); Is("hidden: the squad of that place after 75 s, not before, and not the tank", a == 0 && h.Count == 1 && h[0].cost == 100);
+            Is("hidden: not longer than the server says", q.Hidden(5000f, 1000f, 600f, 90f, 1100f).Count == 0); q.Died(1, "line infantry", true, 1101f); Is("hidden: dead by our hand: gone", q.Hidden(5000f, 1000f, 600f, 300f, 1101f).Count == 0);
+            q = M((1, Foot, "line infantry", 100, 5000f, 1000f)); At(q, 100f, ours: new() { (5050f, 1000f) }); Is("hidden: one of ours stands there and sees nobody: gone", q.Hidden(5000f, 1000f, 600f, 300f, 1100f).Count == 0);
+        }
         // (c) coming
         EnemyPicture March(int cost, float speed = 15f, float from = 2291f) { var q = new EnemyMemory(); for (int i = 0; i < 6; i++) q.See(1, Car, "heavy tank", cost, 6067f + 58f * i * speed * 2f / 915f, from - i * speed * 2f, 1000f + 2f * i); return q.Picture(zones, 1010f, 3, 0f); }
         Is("99 points on the way are not told", March(99).Coming(zones[3], zones, N) == null && zones.All(z => March(99).Coming(z, zones, N) == null)); Is("from Charlie toward Delta", March(140, 40f).Coming(zones[3], zones, N) == "140 from C"); Is("who stands is not coming", zones.All(z => March(140, 0f).Coming(z, zones, N) == null)); Is("in the zone is not coming", March(140, 15f, 1530f).Coming(zones[3], zones, N) == null);
