@@ -147,7 +147,7 @@ internal static partial class Commander
             string told = waits ? "waits for the shells" : f.Wait ? "does not wait: " + new string(f.Note.Where(c => !char.IsDigit(c)).ToArray()) : ""; if (told != f.Told) { f.Told = told; if (told != "" && Few(fireLogs++, 60)) Log($"t={age:0}: the attack on {zone.Data.HUDText} {(waits ? told : "does not wait: " + f.Note)}"); }
         }
         Advances(bus, a, team, now, age);
-        GunsLook(team, now); OwnFire(bus, team, now); if (AsideBot("staff_shells", a, "fired guns without an order")) return; MortarInfantry(bus, team, now);
+        GunsLook(bus, team, now); OwnFire(bus, team, now); if (AsideBot("staff_shells", a, "fired guns without an order")) return; MortarInfantry(bus, team, now);
         // Osama 24 Dec 2026: "I never see the AI LLM use arty or bombing with planes": without an order the guns and mortars that are loaded shell the dearest enemy position in their range by themselves
         foreach (var m in Masses(a, now)) if (Barrage(bus, a, m.at, m.worth, now)) { S(a, "shells_unordered"); break; }
     }

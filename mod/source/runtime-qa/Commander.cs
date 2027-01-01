@@ -1265,11 +1265,12 @@ internal static partial class Commander
                 {
                     NodeGetAmmoData a;
                     try { a = bus.Gameplay.GetUnitsAmmo.Invoke(Ints(new List<int> { u }), new AmmoFilterData { Type = NodeAmmoType.Any, SpecificAmmoNameFilter = "" }); } catch { continue; }
-                    if (a.InfiniteAmmo || a.AmmoCostPercents > 50) { b.ArtyDry.Remove(u); continue; }
-                    float kg = CachesKnown ? Dumps(b).Sum(c => c.kg) : 0f;
+                    float ammo = a.AmmoCostPercents; bool one = !a.InfiniteAmmo && OneGunADump(b, u); if (one) ammo = AiGuns.Lower(ammo, GunAmmo(bus, u));
+                    if (a.InfiniteAmmo || a.AmmoCostPercents > 50 && !(one && ammo <= AiGuns.DryAt)) { b.ArtyDry.Remove(u); gunWaits.Remove(u); continue; }
+                    float kg = CachesKnown ? Dumps(b).Sum(c => c.kg) : 0f; if (kg < 300f && a.AmmoCostPercents > 50) { b.ArtyDry.Remove(u); continue; }   // out of shells, but it is not sold for that
                     if (kg >= 300f)
                     {
-                        if (OneGunADump(b, u) && !AiGuns.Leaves(a.AmmoCostPercents, FreeDumps(b, u).Count > 0)) { S(b, "gun_waits_for_dump"); continue; }   // every dump has a gun: it fires on here
+                        if (one && GunWaits(b, u, ammo, now)) { S(b, "gun_waits_for_dump"); continue; }   // every dump has a gun: it fires on here, 90 s at most
                         tf.Units.Remove(u); b.ArtyDry.Remove(u); SendToDepot(bus, b, u, now, true);
                         S(b, "arty_rearm"); if (Few(artyMoveLogs++, 24)) Log($"bot {b.Uid}: artillery {u} at {a.AmmoCostPercents} % ammo: re-arms at a supply dump ({kg:0} kg on hand)");
                         continue;

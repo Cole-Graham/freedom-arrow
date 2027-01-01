@@ -44,9 +44,9 @@ internal static partial class Commander
         var zone = zones?.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == GunZone(b)); if (zone == null) return false; var goal = zone.transform.position; bool all = true;
         foreach (var u in tf.Units)
         {
-            if (Aside("gun_place", b, u, "moved it")) continue; var (_, max) = GunRange(b, u); if (max < 900f) { all = false; continue; } var p = PosOf(u); if (p == Vector3.zero) continue;
+            if (Aside("gun_place", b, u, "moved it")) continue; var (min, max) = GunRange(b, u); if (max < 900f) { all = false; continue; } var p = PosOf(u); if (p == Vector3.zero) continue;
             bool busy = Masses(b, now).Any(m => Flat(m.at, p) < 0.95f * max && Flat(m.at, p) > 300f) || b.Mortars.Contains(u) && Known2(b).Any(e => now - e.T < 40f && e.Type == 2 && Flat(e.At, p) < 0.95f * max && Flat(e.At, p) > 200f);
-            if (AiGuns.Move(GunLook(b, u, now, p, goal, max, busy)) is not { } go) continue; gunMoved[u] = now; if (go.why == AiGuns.Stays) continue; var q = new Vector3(go.x, goal.y, go.z); gunTo[u] = (q, now); if (go.why != "") S(b, "guns_moved_" + go.why.Replace(' ', '_'));
+            if (AiGuns.Move(GunLook(b, u, now, p, goal, min, max, busy)) is not { } go) continue; gunMoved[u] = now; if (go.why == AiGuns.Stays) continue; var q = new Vector3(go.x, goal.y, go.z); gunTo[u] = (q, now); if (go.why != "") S(b, "guns_moved_" + go.why.Replace(' ', '_'));
             Go(bus, new List<int> { u }, q, 40f, -9101); Note(b, u, "Guns"); S(b, "guns_placed"); if (Few(gunLogs++, 60)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: gun {u} (range {max:0}) goes to {Flat(q, goal):0} from {zone.Data.HUDText}{(go.why == "" ? "" : $", {Flat(q, p):0} away: {go.why}")}");
         }
         return all;

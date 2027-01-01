@@ -9,41 +9,52 @@ namespace FreedomArrow;
 
 internal static class AiGuns
 {
-    internal const float Mission = 25f, Settle = 60f, Beside = 200f, Foe = 700f, HotNear = 500f, HotFor = 30f; internal const int DryAt = 15; internal const string Stays = "stays";   // a mission runs; no second move; the new place so far from the one it fired from; from a known enemy; a hit gun calls those around it; seconds; % of ammunition at which a gun no longer waits for a dump
+    internal const float Mission = 25f, Settle = 60f, Beside = 200f, Foe = 700f, HotNear = 500f, HotFor = 30f, Inside = 60f, Least = 100f, DumpWait = 90f; internal const int DryAt = 15; internal const string Stays = "stays";   // a mission runs; no second move; the new place so far from the one it fired from; from a known enemy; a hit gun calls those around it; seconds; a new place so far outside the shortest range; never nearer to another gun; seconds a gun waits for a free dump; % of ammunition at which it does not wait at all
     internal sealed class Look
     {
-        internal int Unit; internal float Now, X, Z, GoalX, GoalZ, HomeX, HomeZ, Max, Fired = -99f, Moved = -99f;   // Goal: the zone, Home: our spawn, Max: its range. Fired, Moved: when, -99 never
-        internal bool Busy, Launcher, Mortar, Shown, Hot, Fresh; internal int Missions;                                     // Busy: something to shoot at from here. Shown: he has artillery. Hot: a gun near it was hit since it came here. Missions: fired from this place. Fresh: nobody has sent it to a place yet since it was bought or came back from a dump
-        internal List<(float x, float z)> Foes = new(), Others = new(); internal float Apart; internal int Salvos, Howitzer; internal Func<float, float, bool> Ground;   // Others: the other guns, where they stand or go to. Ground: can it stand there
+        internal int Unit; internal float Now, X, Z, GoalX, GoalZ, HomeX, HomeZ, Min, Max, Fired = -99f, Moved = -99f;   // Goal: the zone, Home: our spawn, Min and Max: its range. Fired, Moved: when, -99 never
+        internal bool Busy, Launcher, Mortar, Shown, Hot, Fresh; internal int Missions;                                     // Busy: something to shoot at from here. Shown: he has artillery. Hot: a gun near it was hit since it came here. Missions: fired from this place, only orders after which its ammunition was lower. Fresh: nobody has sent it to a place yet since it was bought or came back from a dump
+        internal List<(float x, float z)> Foes = new(), Targets = new(), Others = new(), Leaving = new(); internal float Apart; internal int Salvos, Howitzer; internal Func<float, float, bool> Ground;   // Targets: known enemy positions worth shells. Others: the other guns, where they stand or go to. Leaving: where those that go somewhere are now. Ground: can it stand there
     }
     static float D(float x, float z, float x2, float z2) => MathF.Sqrt((x - x2) * (x - x2) + (z - z2) * (z - z2));
+    static bool Reaches(Look l, float x, float z, (float x, float z) t) => D(x, z, t.x, t.z) is var d && d >= l.Min && d < 0.95f * l.Max;
+    static bool Free(Look l, float x, float z, float apart) => !l.Others.Any(o => D(o.x, o.z, x, z) < apart) && !l.Leaving.Any(o => D(o.x, o.z, x, z) < apart);
+    static float Room(Look l, float x, float z) => l.Others.Count == 0 ? 99999f : l.Others.Min(o => D(o.x, o.z, x, z));
     /// <summary>where it goes now, and why; null: it stays</summary>
     internal static (float x, float z, string why)? Move(Look l)
     {
         int every = l.Launcher ? l.Salvos : l.Howitzer; if (l.Mortar || l.Apart <= 0f && every <= 0) return Line(l);
-        bool hunted = l.Foes.Any(f => D(f.x, f.z, l.X, l.Z) < Foe); float d = D(l.X, l.Z, l.GoalX, l.GoalZ); bool place = d < 0.95f * l.Max && d > 600f || l.Busy;
-        if (hunted) return l.Now - l.Moved < 40f ? null : Best(l, 0f) is { } h ? (h.x, h.z, "an enemy is near") : Line(l);
+        bool hunted = l.Foes.Any(f => D(f.x, f.z, l.X, l.Z) < Foe), place = Reaches(l, l.X, l.Z, (l.GoalX, l.GoalZ)) && D(l.X, l.Z, l.GoalX, l.GoalZ) > 600f || l.Targets.Any(t => Reaches(l, l.X, l.Z, t));
+        if (hunted) return l.Now - l.Moved < 40f ? null : (Best(l, 0f) ?? Best(l, 0f, false)) is { } h ? (h.x, h.z, "an enemy is near") : Before(l);
         if (l.Now - l.Fired < Mission || l.Now - l.Moved < Settle) return null;
-        if (!place) return Best(l, 0f) is { } g ? (g.x, g.z, "to its zone") : Line(l);   // none free: as before, a gun out of reach is of no use
+        if (!place) return Best(l, 0f) is { } g ? (g.x, g.z, "to its zone") : Before(l);
         if (l.Missions > 0)
         {
             string why = l.Hot && l.Apart > 0f ? "a gun near it was hit" : l.Shown && every > 0 && l.Missions >= every ? "it has fired" : ""; if (why != "") return Best(l, Beside) is { } q ? (q.x, q.z, why) : null;
         }
         else if (!l.Fresh) return null;   // match g66: a gun drove after every new target and had not fired after 90 s. It fires first
-        return l.Apart > 0f && l.Others.Any(o => D(o.x, o.z, l.X, l.Z) < l.Apart) && Best(l, 0f) is { } p ? (p.x, p.z, "another gun is near") : null;
+        return l.Apart > 0f && Room(l, l.X, l.Z) < l.Apart && Best(l, 0f) is { } p && Room(l, p.x, p.z) >= Room(l, l.X, l.Z) + Inside ? (p.x, p.z, "another gun is near") : null;   // only for more room than it has
     }
-    /// <summary>the nearest free place: 60 to 90 % of its range from the zone, up to 60 degrees to the left and right of the way to our spawn, away from every known enemy, so far from every other gun; none: two thirds of that</summary>
-    internal static (float x, float z)? Best(Look l, float beside)
+    /// <summary>the nearest free place: 60 to 90 % of its range from the zone and never inside its shortest range, up to 60 degrees to the left and right of the way to our spawn, away from every known enemy, so far from every other gun; none: two thirds of that, then 200 m.
+    /// keep: a gun that has a target here gets no place where it has none</summary>
+    internal static (float x, float z)? Best(Look l, float beside, bool keep = true)
     {
         float bx = l.HomeX - l.GoalX, bz = l.HomeZ - l.GoalZ, len = MathF.Sqrt(bx * bx + bz * bz); if (len < 1f) return null; bx /= len; bz /= len; float reach = Math.Min(l.Max, Math.Max(len, 700f) / 0.9f); var c = new List<(float x, float z, float d)>();
+        keep &= l.Targets.Any(t => Reaches(l, l.X, l.Z, t));
         for (int f = 60; f <= 90; f += 5) for (int a = -60; a <= 60; a += 5)
         {
             float r = reach * f / 100f, s = MathF.Sin(a * MathF.PI / 180f), k = MathF.Cos(a * MathF.PI / 180f), x = l.GoalX + r * (bx * k - bz * s), z = l.GoalZ + r * (bx * s + bz * k), way = D(x, z, l.X, l.Z);
-            if (r <= 600f || way < beside || l.Foes.Any(o => D(o.x, o.z, x, z) < Foe)) continue; c.Add((x, z, way));
+            if (r <= 600f || r < l.Min + Inside || way < beside || l.Foes.Any(o => D(o.x, o.z, x, z) < Foe) || keep && !l.Targets.Any(t => Reaches(l, x, z, t))) continue; c.Add((x, z, way));
         }
         c.Sort((p, q) => p.d.CompareTo(q.d)); if (l.Ground != null) c = c.Where(p => l.Ground(p.x, p.z)).ToList();
-        foreach (float apart in l.Apart > 0f ? new[] { l.Apart, l.Apart * 2f / 3f } : new[] { 0f }) foreach (var p in c) if (!l.Others.Any(o => D(o.x, o.z, p.x, p.z) < apart)) return (p.x, p.z);
+        foreach (float apart in l.Apart > 0f ? new[] { l.Apart, l.Apart * 2f / 3f, Least } : new[] { Least }) foreach (var p in c) if (Free(l, p.x, p.z, Math.Max(apart, Least))) return (p.x, p.z);
         return null;
+    }
+    /// <summary>no free place: the one of before, but only where it can fire at its zone from, on good ground and with no other gun at it; else it stays</summary>
+    static (float x, float z, string why)? Before(Look l)
+    {
+        if (Line(l) is not { } p || p.why == Stays) return null; float r = D(p.x, p.z, l.GoalX, l.GoalZ);
+        return D(p.x, p.z, l.X, l.Z) >= Inside && r >= l.Min + Inside && r <= 0.9f * l.Max && Free(l, p.x, p.z, Least) && (l.Ground == null || l.Ground(p.x, p.z)) ? p : null;
     }
     /// <summary>as it was until 1 Jan 2027: four places on a line behind the zone, by the number of the unit</summary>
     internal static (float x, float z, string why)? Line(Look l)
@@ -61,8 +72,9 @@ internal static class AiGuns
     internal static float BackWithin(float number) => number == 0f ? 1200f : Math.Max(0f, number);
     /// <summary>watch_stands: has a vehicle or squad on its way to the repair arrived. moved: units since the last look, below 0 not known. 0: within 150 of the dump, also while it still reverses, drives or walks</summary>
     internal static bool Arrived(bool stands, float dist, float moved) => dist < 150f && (!stands || moved >= 0f && moved < Still); internal const float Still = 2.5f;
-    /// <summary>does a gun that is short of shells set out now: with a free dump yes, without one only when it is nearly empty</summary>
-    internal static bool Leaves(float ammo, bool free) => free || ammo <= DryAt;
+    /// <summary>does a gun that is short of shells set out now: not while every dump has a gun, but it waits 90 s at most, and not at all when it is nearly empty. ammo: the lower of all its ammunition and its shells alone; a launcher with a full machine gun and no rocket has 20 % of all (TARS #920)</summary>
+    internal static bool Leaves(float ammo, bool taken, float waited) => !taken || ammo <= DryAt || waited >= DumpWait;
+    internal static float Lower(float all, float shells) => shells >= 0f ? Math.Min(all, shells) : all;
 }
 
 /// <summary>what one gun did, for the match report: where it was lost, how long after its first shot from there, with another one or alone, and how it spends its time. It counts with every number at 0</summary>
