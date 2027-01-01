@@ -3,7 +3,7 @@ hangs on its model; every weapon is an exact copy of ONE existing row, only the 
 Prices: that of the row, or where the row is a whole package, of the same number of missiles with the same numbers:
 - Meteor: a pair of AMRAAM + 25. Two Italian Typhoon packages differ by four Meteor for four AMRAAM only, 160 and 110 points.
 - Taurus, three JASSM: the F-15EX's JASSM, 130 for two and 155 for three (Storm Shadow, which gives the Taurus its row, has JASSM's numbers). SLAM-ER 90 a pair (F/A-18F); ASM-3 too: the Kh-31A row has SLAM-ER's damage, penetration and reach.
-- TAipers on the Cobra: the Longbow Hellfire, 110 for eight. IRIS-T for Sidewinder, AAM-4 and AAM-5: the same price, the same numbers. JSM in the F-35B's bays 50 each, as in the F-35A's. Stinger on the Longbow's wing tips 50 (AH-64E)."""
+- TAipers on the Cobra: the Longbow Hellfire, 110 for eight. IRIS-T for Sidewinder, AAM-4 and AAM-5: the same price, the same numbers. JSM in the F-35B's bays 50 each, as in the F-35A's. Stinger on the Longbow's outer points 50 (the AH-64E's pair on its wing tips)."""
 import collections
 import pacific_toys_1231 as TOYS
 # new name: (mount it copies, weapon name, round name); None = the mount as it is
@@ -18,6 +18,7 @@ LOADS = [
     ('KF-21 Block 1', MID, '2x AIM-120 AMRAAM', '2x Meteor', 60, {3: 'meteor', 4: 'meteor'}), ('KF-21 Block 1', IN, '2x GBU-56 LJDAM 2000lb', '2x Taurus KEPD 350', 130, {1: 'taurus', 2: 'taurus'}),
     ('KR F-15K', 'Custom_Slot_Wing_pylons', '2x GBU-56 LJDAM 2000lb', '2x Taurus KEPD 350', 130, {5: 'taurus', 6: 'taurus'}), ('KR F-15K', 'Custom_Slot_Wing_pylons', '2x GBU-56 LJDAM 2000lb', '2x AGM-84 SLAM-ER', 90, {5: 'slam', 6: 'slam'}),
     ('KR AH-1S', OUT, 'Custom_Option_8xTOW2', '8x TAipers', 110, {3: 'taipers', 4: 'taipers'}),
+    ('JP AH-64D', OUT, 'Custom_Option_38xHydra', 'Custom_Option_4xStingerAA', 50, {3: 'stinger', 4: 'stinger'}),   # the D model's body has points 1 to 4 only, no wing tips (V830)
     ('F-35B (JASDF)', 'Custom_Slot_Portside_bay', '1x GBU-55 LJDAM 1000lb', 'Custom_Option_1xJSM', 50, {0: 'jsm'}), ('F-35B (JASDF)', 'Custom_Slot_Starboard_bay', '1x GBU-55 LJDAM 1000lb', 'Custom_Option_1xJSM', 50, {1: 'jsm'}),
     ('JP F-15J', FUEL, '2x AGM-158 JASSM', '3x AGM-158 JASSM', 155, {9: 'jassm', 10: 'jassm', 11: 'jassm'}),
     ('F-2A', MID, '2x AGM-65 Maverick', '2x ASM-3', 90, {3: 'asm3', 4: 'asm3'}), ('F-2A', IN, '2x Mk.84 2000lb', '2x ASM-3', 90, {1: 'asm3', 2: 'asm3'}),
@@ -68,12 +69,4 @@ def apply(t, g, ok, rec, dev):
         for r in rows('WeaponAmmunitionsJson', UnitId=u):
             if r['WeaponId'] not in on: g.remove('WeaponAmmunitionsJson', r['Id'])
         ok(not any(x in o['UIName'] for o in opts(u) for x in ('AIM-9', 'AIM-120')) and on == {r['WeaponId'] for r in rows('WeaponAmmunitionsJson', UnitId=u)}, (name, 'no American missile name left, every weapon has its rounds'))
-    # Stinger on the Longbow's wing tips: a slot of its own, as the AH-64E has it
-    u, e = unit('JP AH-64D'), unit('AH-64E Guardian'); (tips,) = [m for m in slots(e) if m['UIName'] == 'Custom_Slot_Wingtips']; ok(not any(o.get('Turret5Id') or o.get('Turret6Id') for o in opts(u)), 'wing tips free'); n = g.add('ModificationsJson', tips, {'UnitId': u, 'Name': 'PU WingtipPylons AH64DJP', 'Order': max(m['Order'] or 0 for m in slots(u)) + 1}); two = [o for o in rows('OptionsJson', ModificationId=tips['Id']) if o['UIName'] in ('Custom_Option_Empty', 'Custom_Option_4xStingerAA')]
-    ok(sorted(o['UIName'] for o in two) == ['Custom_Option_4xStingerAA', 'Custom_Option_Empty'] and {two[k].get(f'Turret{i}Id') for k in (0, 1) for i in (5, 6)} >= {486}, ('AH-64E wing tips', [o['UIName'] for o in two]))
-    for o in two:
-        g.add('OptionsJson', o, {'ModificationId': n, 'IsDefault': o['UIName'] == 'Custom_Option_Empty'})
-        for m in {o[k] for k in points if o.get(k)} - {486}:
-            if not rows('TurretUnitsJson', UnitId=u, TurretId=m): g.add('TurretUnitsJson', rows('TurretUnitsJson', UnitId=u)[0], {'UnitId': u, 'TurretId': m})
-    link(u, 'stinger'); done.append('AH-64DJP: 4x Stinger on the wing tips 50')
     rec['pacific_loads_1231'] = {'loads': done, 'named': names_of}; return rec['pacific_loads_1231']

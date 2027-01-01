@@ -132,9 +132,12 @@ def vehicles(t, g, ok, rec, dev, heli, VEHICLES=VEHICLES):
         on = {x['WeaponId'] for r in rows('TurretUnitsJson', UnitId=u) for x in rows('TurretWeaponsJson', TurretId=r['TurretId'])}
         for r in rows('WeaponAmmunitionsJson', UnitId=p):
             if r['WeaponId'] in on: g.add('WeaponAmmunitionsJson', r, {'UnitId': u})
-        bare = lambda v: {x['WeaponId'] for r in rows('TurretUnitsJson', UnitId=v) for x in rows('TurretWeaponsJson', TurretId=r['TurretId'])} - {r['WeaponId'] for r in rows('WeaponAmmunitionsJson', UnitId=v)}
-        ok(bare(u) <= bare(p), (name, 'every weapon has its rounds', bare(u), 'without rounds in the source too', bare(p)))   # the M1064A3 has three mounts no loadout uses
-        if not gone: ok(all(len(rows(tab, UnitId=u)) == len(rows(tab, UnitId=p)) for tab in LINKS), (name, 'every row of', source))
+        have = {r['WeaponId'] for r in rows('WeaponAmmunitionsJson', UnitId=u)}; more = 0
+        for w in sorted(on - have):   # a mount the source's loadouts never use may have no rounds (M1064A3); the packer wants them, so it gets those of the same gun on the unit
+            (like, *_) = [x for x in sorted(have) if t['WeaponsJson'][x]['HUDName'] == t['WeaponsJson'][w]['HUDName']]
+            for r in rows('WeaponAmmunitionsJson', UnitId=u, WeaponId=like): g.add('WeaponAmmunitionsJson', r, {'WeaponId': w}); more += 1
+        ok(on == {r['WeaponId'] for r in rows('WeaponAmmunitionsJson', UnitId=u)}, (name, 'every weapon has its rounds'))
+        if not gone: ok(all(len(rows(tab, UnitId=u)) == len(rows(tab, UnitId=p)) + (more if tab == 'WeaponAmmunitionsJson' else 0) for tab in LINKS), (name, 'every row of', source))
         g.add('SpecializationAvailabilitiesJson', card0, {'UnitId': u, 'SpecializationId': spec, 'MaxAvailabilityXp0': cards})
         if p in heli['heliUnits']: heli['heliUnits'] = sorted({*heli['heliUnits'], u})
         out[name] = {'unit': u, 'hud': hud, 'copy_of': f'{source} ({p})', 'cost': U[u]['Cost'], 'cards': cards, 'spec': spec, 'loadouts': len(kept)}
