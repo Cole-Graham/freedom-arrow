@@ -24,6 +24,8 @@ WEAPONS = {
     # Osama 30 Dec 2026, 20:53: "Yeah all of these weapons should be added in. Except loitering munition"; 31 Dec, 22:05: "Korea needs some interesting weapons" (Virgil V565, V806). At the end, so that no row above gets another number. A parent or a round by its name = one of our European rows
     'K11': (365, 'MTL-30', 'K11', {}, [(273, '20x30 mm airburst')], 100), 'USAS': (161, 'KS-K', 'USAS-12', {}, [(363, None)], 100), 'K7': (508, 'MP5SD6', 'K7', {}, [(341, None)], 160), 'K13': (50, 'M4A1', 'K13', {}, [(357, None)], 160), 'K16': (63, 'M240L', 'K16', {}, [(390, None)], 400),
     'T06': ('APAV40', 'APAV40', 'Type 06', {}, [('APAV40 rifle grenade', 'Type 06 rifle grenade')], 6), 'G28E2': ('G28', 'G28', 'G28 E2', {}, [(40, None)], 100), 'T96': (75, 'Mk19 AGL', 'Type 96', {}, [(50, None)], 192),
+    # Virgil V814: the base game's SMGs all have a silencer, so the PM-9 is our QCQ-05 (the MP5SD6's numbers, silencer flag off) with the 9 mm round; the Chu-MAT is the M47 Dragon III
+    'PM9': ('QCQ-05', 'QCQ-05', 'PM-9', {}, [(341, None)], 160), 'CHUMAT': (506, 'M47 Dragon III', 'Type 87 Chu-MAT', {}, [(345, 'Type 87 Chu-MAT')], 4),
 }
 # weapons that are there already: key: (HUDName, [rounds by HUDName or None = the ones it is carried with], quantity). By name, because the European rows have no fixed number
 REUSE = {'PZF3': ('Panzerfaust 3-IT', 6), 'LAW': ('M72A10 LAW', 1), 'METISM': ('Metis-M', 6), 'MINIMI': (739, 51, 400), 'GLX': ('GLX160', 48), 'CG3': (36, 2000129, 6), 'CG4': ('Carl Gustaf M4', 6), 'M2': ('M2 Browning', 400),
@@ -34,8 +36,8 @@ GRENADE, SMOKE4, HEAVY, AIRDEF, SCOUT = 11, 81, 2000208, 90, 28   # abilities of
 ARMY, WEAPONTEAM, CREW, RECON, SNIPER, DELTA, AIRBORNE = 'US_Army_rifle', 'US_Army_Weapon', 'US_Army_M2', 'US_ForceRecon_rifle', 'US_ArmySniper_Rifle1', 'Delta_Rifle1', 'US_Airborne_rifle1'
 # name: (card name, spec, LIKE = unit whose row, icon and optics it takes, price, cards, armour, stealth on the card, ability, movement, body, [(men, main weapon, second weapon)], {weapon: another quantity})
 S = {
-    'KR Marine Riflemen': ('ROKMC Riflemen', MARINES, 59, 70, 8, SHOCK, 2, GRENADE, SWIM, ARMY, [(2, 'K2C1', 'K201'), (1, 'K2C1', 'PZF3'), (4, 'K2C1', None), (1, 'K15', None), (1, 'K16', None)], {}),
-    'KR Marine Assault': ('ROKMC Assault', MARINES, 63, 60, 4, SHOCK, 2, SMOKE4, SWIM, ARMY, [(2, 'USAS', 'LAW'), (2, 'K2C1', 'LAW'), (2, 'K2C1', 'K11'), (1, 'K15', None)], {}),
+    'KR Marine Riflemen': ('ROKMC Riflemen', MARINES, 59, 75, 8, SHOCK, 2, GRENADE, SWIM, ARMY, [(2, 'K2C1', 'K201'), (1, 'K2C1', 'PZF3'), (4, 'K2C1', None), (1, 'K15', None), (1, 'K16', None)], {}),
+    'KR Marine Assault': ('ROKMC Assault', MARINES, 63, 70, 4, SHOCK, 2, SMOKE4, SWIM, ARMY, [(2, 'USAS', 'LAW'), (2, 'K2C1', 'LAW'), (2, 'K2C1', 'K11'), (1, 'K15', None)], {}),
     'KR Marine Recon': ('ROKMC Recon', MARINES, 61, 55, 4, SHOCK, 2.5, SCOUT, SWIM, RECON, [(2, 'K13', 'K201'), (1, 'K13', 'PZF3'), (2, 'K7', None), (1, 'K15', None)], {'PZF3': 3}),
     'KR Marine Snipers': ('ROKMC Snipers (K14)', MARINES, 68, 60, 4, SHOCK, 3, SCOUT, SWIM, SNIPER, [(1, 'K2C1', None), (1, 'K14', None)], {}),
     'KR Marine Raybolt': ('ROKMC Raybolt Team', MARINES, 408, 90, 4, SHOCK, 2, HEAVY, SWIM, ARMY, [(3, 'K2C1', None), (1, 'K2C1', 'RAYBOLT')], {}),
@@ -44,13 +46,13 @@ S = {
     'KR Marine K6': ('ROKMC K6 HMG Team', MARINES, 148, 35, 4, SHOCK, 2, HEAVY, SWIM, ARMY, [(2, 'K2C1', None), (2, 'K6', None)], {}),
     'KR Marine K4': ('ROKMC K4 AGL Team', MARINES, 149, 40, 4, SHOCK, 2, HEAVY, SWIM, ARMY, [(2, 'K2C1', None), (2, 'K4', None)], {}),
     'KR Mech Riflemen': ('Mech. Riflemen (ROK)', ARMORED, 57, 45, 8, LINE, 2, GRENADE, WALK, ARMY, [(1, 'K2', 'K201'), (1, 'K2', 'PZF3'), (3, 'K2', None), (2, 'K3', None)], {'PZF3': 4}),
-    'KR Shock Infantry': ('Assault Infantry (ROK)', ARMORED, 64, 65, 4, SHOCK, 2, GRENADE, WALK, ARMY, [(2, 'K2C1', 'K201'), (1, 'K2C1', 'PZF3'), (2, 'K2C1', None), (1, 'K15', None), (1, 'K16', None)], {'K16': 300}),
+    'KR Shock Infantry': ('Assault Infantry (ROK)', ARMORED, 64, 70, 4, SHOCK, 2, GRENADE, WALK, ARMY, [(2, 'K2C1', 'K201'), (1, 'K2C1', 'PZF3'), (2, 'K2C1', None), (1, 'K15', None), (1, 'K16', None)], {'K16': 300}),
     'KR Reservists': ('Reservists (ROK)', ARMORED, 407, 35, 8, LINE, 2, GRENADE, WALK, ARMY, [(2, 'K2', 'LAW'), (4, 'K2', None), (1, 'K3', None)], {}),
     'KR Recon': ('Recon Patrol (ROK)', ARMORED, 726, 35, 8, LINE, 2.5, GRENADE, WALK, ARMY, [(1, 'K2', 'PZF3'), (1, 'K2', 'K201'), (1, 'K3', None)], {'PZF3': 3}),
     'KR Raybolt': ('Raybolt Team (ROK)', ARMORED, 66, 90, 4, LINE, 2, HEAVY, WALK, ARMY, [(3, 'K2', None), (1, 'K2', 'RAYBOLT')], {}),
     'KR Shingung': ('Shingung Team (ROK)', ARMORED, 371, 50, 6, LINE, 2, AIRDEF, WALK, ARMY, [(2, 'K2', None), (2, 'K2', 'SHINGUNG')], {}),
     'KR K6': ('K6 HMG Team (ROK)', ARMORED, 148, 35, 4, LINE, 2, HEAVY, WALK, ARMY, [(2, 'K2', None), (2, 'K6', None)], {}),
-    'JP Riflemen': ('Riflemen (JGSDF)', MECH, 57, 45, 8, LINE, 2, GRENADE, WALK, ARMY, [(1, 'T89', 'PZF3'), (2, 'T89', 'T06'), (2, 'T89', None), (2, 'MINIMI', None)], {'PZF3': 4}),
+    'JP Riflemen': ('Riflemen (JGSDF)', MECH, 57, 50, 8, LINE, 2, GRENADE, WALK, ARMY, [(1, 'T89', 'PZF3'), (2, 'T89', 'T06'), (2, 'T89', None), (2, 'MINIMI', None)], {'PZF3': 4}),
     'JP Rapid Deployment': ('Rapid Deployment Infantry', MECH, 64, 65, 6, SHOCK, 2, GRENADE, WALK, ARMY, [(2, 'T20', 'GLX'), (1, 'T20', 'PZF3'), (2, 'T20', None), (2, 'MK3', None)], {}),
     'JP Recon': ('Recon Patrol (JGSDF)', MECH, 726, 35, 8, LINE, 2.5, GRENADE, WALK, ARMY, [(1, 'T89', 'PZF3'), (1, 'T89', None), (1, 'MINIMI', None)], {'PZF3': 3}),
     'JP Carl Gustaf M3': ('84 mm Carl Gustaf Team', MECH, 707, 45, 4, LINE, 2, GRENADE, WALK, ARMY, [(2, 'T89', None), (2, 'T89', 'CG3')], {}),
@@ -61,7 +63,7 @@ S = {
     'JP SOG Recon': ('SOG Recon', SOG, 177, 60, 3, ELITE, 3, SCOUT, DROP, DELTA, [(3, 'HK', None), (1, 'PARA', None)], {}),
     'JP Rangers': ('Rangers (JGSDF)', SOG, 74, 70, 4, SHOCK, 2, GRENADE, DROP, AIRBORNE, [(2, 'T20', 'GLX'), (1, 'T20', 'CG4'), (2, 'T20', None), (2, 'MK3', None)], {}),
     'JP ARDB': ('Amphibious Brigade', SOG, 59, 65, 8, SHOCK, 2, GRENADE, SWIM, ARMY, [(2, 'T20', 'GLX'), (1, 'T20', 'PZF3'), (3, 'T20', None), (2, 'MK3', None)], {}),
-    'JP Paratroopers': ('1st Airborne Brigade', SOG, 64, 60, 6, SHOCK, 2, GRENADE, DROP, AIRBORNE, [(1, 'T20', 'GLX'), (1, 'T20', 'PZF3'), (3, 'T20', None), (2, 'MK3', None)], {'PZF3': 4}),
+    'JP Paratroopers': ('1st Airborne Brigade', SOG, 64, 60, 6, SHOCK, 2, GRENADE, DROP, AIRBORNE, [(1, 'T20', 'GLX'), (1, 'T20', 'PZF3'), (1, 'T20', None), (2, 'PM9', None), (2, 'MK3', None)], {'PZF3': 4}),
     'JP Snipers': ('Snipers (JGSDF)', SOG, 278, 60, 4, SHOCK, 3, SCOUT, DROP, SNIPER, [(1, 'G28E2', None), (1, 'M24', None)], {}),
     'JP Carl Gustaf M4': ('Carl Gustaf M4 Team', SOG, 74, 55, 4, SHOCK, 2, GRENADE, SWIM, ARMY, [(2, 'T20', None), (2, 'T20', 'CG4')], {}),
     'JP ARDB Type 01': ('Amphibious LMAT Team', SOG, 408, 90, 3, SHOCK, 2, HEAVY, SWIM, ARMY, [(3, 'T20', None), (1, 'T20', 'LMAT')], {}),
@@ -72,13 +74,14 @@ LATER = {
     # The 707th Special Mission Group, a placeholder: "a placeholder sf unit in the korean marines thats the 707th Group that uses all SCARS" (Osama 31 Dec 2026 22:09), "they all have SCAR-H not L" (22:25): the base game's SCAR-H, its Mk13 launcher and its marksman version Mk.20, no new weapon.
     'KR 707th SMG': ('707th Special Mission Group', MARINES, 150, 80, 2, ELITE, 2, SMOKE4, DROP, DELTA, [(3, 'SCARH', None), (1, 'SCARH', 'FLASH'), (2, 'SCARH', 'MK13'), (2, 'MK20', None)], {}),
     'JP Type 96': ('Amphibious Type 96 Team', SOG, 149, 40, 4, SHOCK, 2, HEAVY, SWIM, ARMY, [(2, 'T20', None), (2, 'T96', None)], {}),   # special forces spec, not Mechanized (Osama 31 Dec 2026 22:27: "marines and Japan SF they need all the hypotheical shit and cool toys"; Virgil V813)
-    # Cards of their own for the Korean weapons (Osama 31 Dec 2026 22:17: "I told you to build them into units, do it"; Virgil V810). Names and sizes are Virgil's; prices 75, 60 and 65 are BA Codex's proposals.
+    'JP Chu-MAT': ('Amphibious Chu-MAT Team', SOG, 408, 45, 3, SHOCK, 2, HEAVY, SWIM, ARMY, [(3, 'T20', None), (1, 'T20', 'CHUMAT')], {}),   # Virgil V814; a four-man Milan team of the base game is 45 too
+    # Cards of their own for the Korean weapons (Osama 31 Dec 2026 22:17: "I told you to build them into units, do it"; Virgil V810). Names and sizes are Virgil's; prices 75, 60 and 65: V814.
     'KR Marine K11': ('ROKMC K11 Grenadiers', MARINES, 63, 75, 4, SHOCK, 2, SMOKE4, SWIM, ARMY, [(4, 'K2C1', 'K11'), (2, 'K2C1', None)], {}),
     'KR Marine Breachers': ('ROKMC Breachers', MARINES, 63, 60, 4, SHOCK, 2, SMOKE4, SWIM, ARMY, [(4, 'USAS', 'LAW'), (1, 'K2C1', 'K201'), (1, 'K15', None)], {}),
     'KR Special Warfare': ('ROK Special Warfare Team', MARINES, 150, 65, 2, ELITE, 2, SMOKE4, DROP, DELTA, [(3, 'K13', None), (2, 'K7', None), (1, 'K16', None)], {}),
 }
 CARD = {MARINES: 'MARINES', ARMORED: 'ARMORED', MECH: 'MECH', SOG: 'SOG'}   # placeholder picture: the prefix FA_EU_INF_ is the one CardIcons.cs loads by itself
-KEY = {'PZF3': 1, 'CG3': 1, 'CG4': 1, 'RAYBOLT': 1, 'LMAT': 1, 'METISM': 1, 'SHINGUNG': 1, 'T91': 1, 'LAW': 2, 'K15': 2, 'K3': 2, 'MK3': 2, 'MINIMI': 2, 'PARA': 2, 'K6': 1, 'K4': 1, 'M2': 1, 'K14': 1, 'M24': 1, 'MK20': 2, 'K16': 2, 'K11': 2, 'T96': 1, 'G28E2': 2, 'T06': 3}   # who falls late, as in eurocorp_infantry_1224.KEY
+KEY = {'PZF3': 1, 'CG3': 1, 'CG4': 1, 'RAYBOLT': 1, 'LMAT': 1, 'METISM': 1, 'SHINGUNG': 1, 'T91': 1, 'LAW': 2, 'K15': 2, 'K3': 2, 'MK3': 2, 'MINIMI': 2, 'PARA': 2, 'K6': 1, 'K4': 1, 'M2': 1, 'K14': 1, 'M24': 1, 'MK20': 2, 'K16': 2, 'CHUMAT': 1, 'PM9': 3, 'K11': 2, 'T96': 1, 'G28E2': 2, 'T06': 3}   # who falls late, as in eurocorp_infantry_1224.KEY
 OPTICS = {AIRDEF: 41, SCOUT: 3}
 RIDES = {MARINES: ('KR KAAV7A1', 'KR UH-60P', 'KR CH-47D', 'TEST KR AS21 Redback'), ARMORED: ('K200 KIFV', 'K21 KNIFV', 'KR BMP-3'), MECH: ('Type 89 FV', 'JP HMV', 'JP UH-60JA'), SOG: ('JP AAV7A1', 'JP V-22B', 'JP UH-60J', 'JP CH-47JA')}
 
@@ -120,7 +123,7 @@ def squads(t, g, ok, rec, dev, which=None):
             for _ in range(k):
                 for w in (main, second):
                     if w: carry[w] += 1
-                g.add('SquadMembersJson', member, {'UnitId': u, 'ModelFileName': CREW if main in ('K4', 'K6', 'M2', 'T96') else WEAPONTEAM if second in ('RAYBOLT', 'LMAT', 'METISM') else body, 'PrimaryWeaponId': wid[main], 'SpecialWeaponId': wid[second] if second else 0, 'DeathPriority': min(KEY.get(main, 4), KEY.get(second, 4))})
+                g.add('SquadMembersJson', member, {'UnitId': u, 'ModelFileName': CREW if main in ('K4', 'K6', 'M2', 'T96') else WEAPONTEAM if second in ('RAYBOLT', 'LMAT', 'METISM', 'CHUMAT') else body, 'PrimaryWeaponId': wid[main], 'SpecialWeaponId': wid[second] if second else 0, 'DeathPriority': min(KEY.get(main, 4), KEY.get(second, 4))})
         for i, w in enumerate(carry):
             g.add('SquadWeaponsJson', sw, {'UnitId': u, 'WeaponId': wid[w], 'Order': i})
             for j, x in enumerate(rnd[w]): g.add('WeaponAmmunitionsJson', wa, {'UnitId': u, 'WeaponId': wid[w], 'AmmunitionId': x, 'Order': j, 'Quantity': other.get(w, qty[w])})
