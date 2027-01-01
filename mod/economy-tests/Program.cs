@@ -253,4 +253,13 @@ foreach(var (name,fps,ticks) in new[]{("240 fps",240f,true),("60 fps",60f,true),
     Check(end.All(t=>t>0)&&last>=-0.01f&&last<=(ticks?1.35f:2.1f)&&early==0&&twice==0,$"refunds at {name}: done {last:0.00} s after the time at the latest, never back, never twice in a frame");
     Check(ticks?off==0:off==pays&&pays>0,$"refunds at {name}: {pays} payments, {off} outside the income tick");Check(worst<=(ticks?1.35f:2.1f),$"refunds at {name}: longest wait {worst:0.00} s");
 }
+// A slow PC (CutTime): the player gets the full income, the bots what the game counts; 5 points a second
+foreach(var (name,frames,full,low,high) in new (string,IEnumerable<(float real,float scale)>,float,float,float)[]{
+    ("60 fps",Enumerable.Repeat((1/60f,1f),36000),3000,1,1),("10.5 fps",Enumerable.Repeat((1/10.5f,1f),6300),3000,1,1),("6.6 fps",Enumerable.Repeat((1/6.6f,1f),3960),3000,0.65f,0.67f),("2 fps",Enumerable.Repeat((0.5f,1f),1200),3000,0.19f,0.21f),
+    ("paused at 4 fps",Enumerable.Repeat((0.25f,0f),2400),0,0,0),("a freeze of 50 s",Enumerable.Repeat((1/60f,1f),6000).Append((50f,1f)).Concat(Enumerable.Repeat((1/60f,1f),6000)),1025,0.97f,0.98f)})
+{
+    var cut=new CutTime();var tc=new FreedomArrow.RefundClock();float timer=0;double player=0,bot=0;bool seen=true;
+    foreach(var (real,scale) in frames){float game=Math.Min(real,0.1f);timer+=game*scale;bool pay=timer>=1;if(pay)timer-=1;cut.Frame(real,game,scale);seen&=tc.Ticked(timer)==pay;if(pay){double l=cut.Take();bot+=5;player+=5+5*l;}}
+    Check(seen,$"lost time at {name}: every tick is seen");Check(full==0?player==0&&bot==0:player<=full*1.003&&player>=full*0.99,$"lost time at {name}: player {player:0} of {full}");if(full>0)Check(bot/full>=low-0.005&&bot/full<=high+0.005,$"lost time at {name}: bot {bot:0} of {full}");
+}
 Console.WriteLine($"PASS: {checks} host policy/configuration checks. No native hook, HUD, credit or upkeep measurement.");

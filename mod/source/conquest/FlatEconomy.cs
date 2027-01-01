@@ -228,16 +228,48 @@ public sealed partial class Prototype
     }
     // The game credits income when its one-second timer fires (_updateTimer): then the time it holds goes down. Sold planes pay in the same moment (PlaneSale.IncomeTimer)
     static bool incomeTimerFailed;
-    static void IncomeTicked(PlayerEconomyService service)
+    static readonly FreedomArrow.RefundClock incomeClock = new(); static readonly CutTime cutTime = new(); static IntPtr cutSession; static float cutSaidAt, cutSeconds, cutPoints; static bool lostFailed;
+    // the income timer after this update; NaN = not known
+    static float IncomeTimer(PlayerEconomyService service)
     {
-        if (incomeTimerFailed || Environment.CurrentManagedThreadId != economyThread) return;
-        try { FreedomArrow.PlaneSale.IncomeTimer(service._updateTimer.CurrentTick); }
-        catch (Exception e) { incomeTimerFailed = true; MelonLoader.MelonLogger.Warning("FREEDOM_ARROW_ECONOMY income timer not readable, sold planes pay on their own: " + e.Message); }
+        if (incomeTimerFailed || Environment.CurrentManagedThreadId != economyThread) return float.NaN;
+        try { return service._updateTimer.CurrentTick; }
+        catch (Exception e) { incomeTimerFailed = true; MelonLoader.MelonLogger.Warning("FREEDOM_ARROW_ECONOMY income timer not readable, sold planes pay on their own: " + e.Message); return float.NaN; }
+    }
+    // Seconds this PC has lost since the last income tick, in the update that pays (CutTime); 0 in every other. Not in a replay, nothing while the battle is paused
+    static float LostSeconds(PlayerEconomyService service, bool tick)
+    {
+        var session = service._session; if (session.Pointer != cutSession) { cutSession = session.Pointer; cutTime.Take(); cutSeconds = cutPoints = 0f; }
+        if (service._netRoomService?.IsReplay == true) return 0f;
+        float game = UnityEngine.Time.deltaTime;
+        if (game >= UnityEngine.Time.maximumDeltaTime - 0.0005f) cutTime.Frame(UnityEngine.Time.unscaledDeltaTime, game, session.TimeScale);   // only a frame the game has cut: small differences of the two clocks on a fast PC must not add up
+        return tick ? cutTime.Take() : 0f;
+    }
+    // once a minute, when a second or more was lost
+    static void SayLost()
+    {
+        float now = UnityEngine.Time.unscaledTime; if (cutSeconds < 1f || now < cutSaidAt + 60f) return; cutSaidAt = now;
+        MelonLoader.MelonLogger.Msg(FormattableString.Invariant($"FREEDOM_ARROW_ECONOMY this PC ran under 10 frames a second and lost {cutSeconds:0.0} s of game time: the player got {cutPoints:0} points for it, bots nothing")); cutSeconds = cutPoints = 0f;
     }
     public static void EconomyAfter(PlayerEconomyService __instance, bool __state)
     {
-        try { if (__state) foreach (var (p, before, kd) in auditTick) FreedomArrow.EconomyAudit.Income(p, p.Points.Value - before, kd); } catch { } finally { if (__state) auditTick.Clear(); }
-        IncomeTicked(__instance);
+        float timer = IncomeTimer(__instance); bool tick = !float.IsNaN(timer) && incomeClock.Ticked(timer);
+        try
+        {
+            float lost = __state && !lostFailed ? LostSeconds(__instance, tick) : 0f;
+            if (__state) foreach (var (p, before, kd) in auditTick)
+            {
+                float got = p.Points.Value - before;
+                // the income of this second once more for each lost second
+                if (lost > 0f && got > 0f && !p.IsBot) { float add = got * lost; p.Points = p.Points.Value + add; p.TotalMatchPoints += add; got += add; if (p.Pointer == __instance._session.CurrentPlayer?.Pointer) cutPoints += add; }
+                FreedomArrow.EconomyAudit.Income(p, got, kd);
+            }
+            if (lost > 0f) { FreedomArrow.PlaneSale.LostSeconds(lost); cutSeconds += lost; }
+            SayLost();
+        }
+        catch (Exception e) { if (!lostFailed) { lostFailed = true; MelonLoader.MelonLogger.Warning("FREEDOM_ARROW_ECONOMY lost time of a slow PC is not paid in this session: " + e.Message); } }
+        finally { if (__state) auditTick.Clear(); }
+        if (!float.IsNaN(timer)) FreedomArrow.PlaneSale.IncomeTimer(timer);
         if (!__state) return;
         if (!economyWindow.Active && economyRates.Count == 0) return;
         try { CloseEconomy(__instance?._session?.Pointer ?? IntPtr.Zero, "normal postfix"); }

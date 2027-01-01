@@ -111,6 +111,8 @@ static class PlaneSale
     // Main thread. What game time has made due is paid with the income tick, once a second, so that the points move in one step with the flat and the K/D income (Lateralus 31 Dec 2026 21:20, thread Lateralus4: "make all of
     // them tick together at the normal income tick rate"; until then every frame). IncomeTimer comes from FlatEconomy.EconomyAfter. Where no income tick comes (a spectator's PC, flat income off), LateUpdate pays after RefundClock.Wait.
     static readonly RefundClock clock=new();static bool tickSaid,waitSaid;
+    // a slow PC has lost game time (CutTime, FlatEconomy.cs): the refunds of players go on by it, those of bots do not
+    internal static void LostSeconds(float seconds){foreach(var q in payouts)if(q.Player!=null&&!q.Player.IsBot)q.Start-=seconds;}
     internal static void IncomeTimer(float timer){if(clock.Ticked(timer)&&on&&!broken&&payouts.Count>0)Pay(true);}
     public static void LateUpdate()
     {

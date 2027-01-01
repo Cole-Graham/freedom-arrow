@@ -23,8 +23,16 @@ Replaces the income, roster and starting point rules of 10 and 11 December below
 - **Works, measured:** sizes (170 matches seen from two or more PCs, no difference), starting points, income (2 against 3: 300 a minute; 4 against 5 with one away: 333) and the extra cards at the start (deck 8, raised to 13, 13 on the field at once).
 - **Did not work: extra cards after an abandon.** The server marks the player about 5 minutes after the disconnect, but the hook on `OnClientDeserted` never ran: this game version has that method inside its only caller `InMessage` (0x6EDF60). Now `ConnectionWatch.cs` sees the flag and calls `PlayerAbandoned`. The same holds for `OnClientGetMoney`: `ServerMoney.cs` has never logged anything, so "the server does not overwrite the points" is not proven by it.
 - **K/D income** now gets the same factors as the flat income: +30 x larger side / own side x joined / still here (2 against 3: up to +45). `KdIncome.KdScale`.
-- **Slow PCs earn less (base game):** the income timer counts the PC's own game time. Where a PC falls far behind, the income does too: 3 of 24 logs with a minute under 90 %, the worst 59 %. The host's PC pays the bots, so they lose with a slow host. Not changed.
+- **Slow PCs earn less (base game):** the income timer counts the PC's own game time. Where a PC falls far behind, the income does too: 3 of 24 logs with a minute under 90 %, the worst 59 %. The host's PC pays the bots, so they lose with a slow host. Since 31 December players get it back, bots do not (next section).
 - The K/D scale and the cards after an abandon are not built and not seen in a match.
+
+## Slow PCs: lost game time (Lateralus, 31 December 2026)
+**The game counts at most 0.1 s for a frame. Under 10 frames a second the clock of that PC falls behind for good, and with it the income. Players are now paid for the lost time, bots are not.**
+- Measured (447 battles of 31 December, 13,963 minutes): slow minutes in 20 of 230 hosts against the Freedom Arrow AI (246 of 8,817 minutes), DeepSeek 3 of 4,102, PvP 0 of 926. Worst host: a third of the income. Speed falls with the number of units (21 of 22 slow hosts).
+- Why not the bots: more bot money is more units, and the host gets slower still. His words: "yeah do it for players only".
+- Why not the match clock: the game server counts it, but it stands still after an early ready start, and a player who comes back would be paid for the time away.
+- `CutTime` (`TeamSizeRule.cs`) adds up true frame time less counted time while the battle runs. At the income tick each player gets that second's income once more for each lost second; plane refunds of players go on by the same time. One frame counts 5 s at most (in a long freeze the server may share the income with the team). Nothing in a pause, a connection freeze or a replay.
+- Log, once a minute: `FREEDOM_ARROW_ECONOMY this PC ran under 10 frames a second and lost N s`. Tests: `mod/economy-tests`. Not built, not seen in a match.
 
 ## Income
 - `NetworkUserRoomStateHandler.SetIncomeMultiplayer(ClientInfo)` (RVA 0x6CEA80): when the client is on the local player's team, `IncomeMultiplayer` = (team clients) ÷ (team clients with `Online` or `IsBot`; lambda 0x6D8A60). It runs from `NetworkRoomService.OnIncomingClient` (0x6C80AA) and `OnOutgoingClient` (0x6C8EEA), so a disconnect raises it and a reconnect lowers it again.
@@ -61,3 +69,4 @@ Replaces the income, roster and starting point rules of 10 and 11 December below
 - 2026-12-11 12:1x PST (America/Los_Angeles) — Uneven teams: starting points scale too (Lateralus, thread Lateralus UI).
 - 2026-12-28 21:15 PST (America/Los_Angeles) — One rule for team size, leavers, rejoin and a host who leaves (Lateralus).
 - 2026-12-31 22:2x PST (America/Los_Angeles) — Check in real matches; K/D income scales; extra cards after an abandon repaired (Lateralus).
+- 2026-12-31 22:5x PST (America/Los_Angeles) — Lost game time of slow PCs is paid to players (Lateralus).
