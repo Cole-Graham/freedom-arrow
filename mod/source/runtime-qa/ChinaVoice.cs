@@ -26,10 +26,12 @@ namespace FreedomArrow;
 // Voice commands bus (GameAudio.cs), not on an own FMOD system. If a clip cannot play, the game's own line plays instead of silence.
 // Taiwan (Osama 30 Dec 2026 01:24 "we need voices for taiwan", 02:00 "these voices sare good"; Virgil V426): its units are country USA in the data, so a unit of ANY country that stands in
 // china-voices.json speaks our lines too (tools/china-voice/stage_roc.py). Unlike a China unit it keeps the game's own line for a command that has no clip. Units outside the list are untouched.
+// The pilot on the ground (Osama 31 Dec 2026 "we need a couple lines for the Chinese pilot right now it uses russian"; Virgil V715): a Chinese plane that is shot down puts out the game's own pilot unit, 322 to 327, which is
+// Russian or American in the data. When its owner plays a China deck (a bot: a China nation) it speaks ChinaVoice/Pilot. Only the voice: unit, prefab and everything the game counts stay. Never the game's line for it: no clip = silent, the log names the command once.
 internal static class ChinaVoice
 {
     const int China=4;
-    [ThreadStatic] static bool chinaSpeaking,listedSpeaking,droneSpeaking;
+    [ThreadStatic] static bool chinaSpeaking,listedSpeaking,droneSpeaking,pilotSpeaking;
     [ThreadStatic] static int speakerId,speakerType,speakerCategory;
     static bool broken;static int muted,played;
     static string dir="";static readonly Dictionary<int,(string set,string unit)> units=new();static readonly Dictionary<string,string> fallback=new();static readonly HashSet<int> silent=new();
@@ -72,7 +74,7 @@ internal static class ChinaVoice
     static readonly HashSet<int> noVoiceLogged=new();
     public static bool PlayBefore(in Entity __0)
     {
-        chinaSpeaking=listedSpeaking=droneSpeaking=false;
+        chinaSpeaking=listedSpeaking=droneSpeaking=pilotSpeaking=false;
         try
         {
             var e=__0;
@@ -96,13 +98,28 @@ internal static class ChinaVoice
             droneSpeaking=d!=null&&((d.AudioPreset??"").IndexOf("drone",StringComparison.OrdinalIgnoreCase)>=0||silent.Contains(d.Id));   // + china-voices.json "silent"
             chinaSpeaking=!droneSpeaking&&d?.CountryId==China;
             listedSpeaking=ready&&!droneSpeaking&&!chinaSpeaking&&d!=null&&units.ContainsKey(d.Id);
+            if(d!=null&&!droneSpeaking&&!chinaSpeaking&&Commander.IsPilot(d.Id)){pilotSpeaking=chinaSpeaking=ChinesePilot(d.Id,OwnerCountry(unit));if(pilotSpeaking)listedSpeaking=false;if(pilotLogs++<6)MelonLogger.Msg($"FREEDOM_ARROW_CHINA_VOICE pilot {d.Id} on the ground, owner country {lastCountry}: {(pilotSpeaking?"our Chinese pilot lines":"the game's own")}");}
             if(chinaSpeaking||listedSpeaking){speakerId=d!.Id;speakerType=(int)d.Type;speakerCategory=(int)d.CategoryType;}
         }
         catch(Exception e){broken=true;MelonLogger.Warning("FREEDOM_ARROW_CHINA_VOICE disabled, China units use their preset voices: "+e.Message);}
         return true;
     }
 
-    public static Exception PlayDone(Exception __exception){chinaSpeaking=listedSpeaking=droneSpeaking=false;return __exception;}
+    public static Exception PlayDone(Exception __exception){chinaSpeaking=listedSpeaking=droneSpeaking=pilotSpeaking=false;return __exception;}
+
+    static int pilotLogs,lastCountry;static readonly HashSet<int> pilotSilent=new();
+    static void PilotSilent(int cmd,string why){if(pilotSilent.Add(cmd))MelonLogger.Msg($"FREEDOM_ARROW_CHINA_VOICE Chinese pilot silent for command {cmd}: {why}");}
+    // the nation its owner plays: a bot's as the Commander chose it, a player's from his deck; 0 = not known
+    static int OwnerCountry(Entity e)
+    {
+        lastCountry=0;
+        try{var p=NativeEcs.Read<UnitComponent>(e).Owner;if(p==null)return 0;lastCountry=Commander.BotCountry(p.UID);if(lastCountry==0&&Il2CppBrokenArrow.Client.Ecs.Decks_v2.SharedPlayerDeck.TryGetDeck(p.UID,out var deck)&&deck!=null)lastCountry=deck.CountryID;}
+        catch(Exception x){if(pilotLogs++<6)MelonLogger.Warning("FREEDOM_ARROW_CHINA_VOICE owner of a pilot not read: "+x.Message);}
+        return lastCountry;
+    }
+    static bool ChinesePilot(int unit,int owner)=>Commander.IsPilot(unit)&&owner==China;
+    // the pilot's commands; anything else he says nothing to
+    static string[] PilotTriggers(int cmd)=>cmd switch{0=>new[]{"Selection"},1=>new[]{"Attack"},>=2 and <=6 or 9 or 27=>new[]{"Move"},12 or 32 or 33=>new[]{"Board"},31=>new[]{"Garrison"},34=>new[]{"Hurt"},48=>new[]{"EnemyDestroyed"},49=>new[]{"AmmoOut"},51=>new[]{"Panicked"},_=>Array.Empty<string>()};
 
     public static void PickAfter(AudioCommandsCollection __instance,AudioCommandType command,bool isUp,ref string __result)
     {
@@ -113,6 +130,7 @@ internal static class ChinaVoice
         try{done=Speak(__instance,(int)command,isUp,slot);}
         catch(Exception e){done=false;if(muted++<20)MelonLogger.Warning("FREEDOM_ARROW_CHINA_VOICE line failed: "+e.Message);}
         // our clip could not play: the game's own line plays instead of silence
+        if(!done&&pilotSpeaking){PilotSilent((int)command,"the clip did not play");return;}
         if(!done){__result=slot;if(keepGame)keepGame=false;else if(failed++<5)MelonLogger.Warning($"FREEDOM_ARROW_CHINA_VOICE clip did not play, game line instead: {slot}");}
     }
 
@@ -126,12 +144,15 @@ internal static class ChinaVoice
     static bool Speak(AudioCommandsCollection c,int cmd,bool isUp,string slot)
     {
         if(!ready)return true;
-        if(!units.TryGetValue(speakerId,out var map))
+        (string set,string unit) map;
+        if(pilotSpeaking)map=("Pilot",null!);
+        else if(!units.TryGetValue(speakerId,out map))
         {
             if(!fallback.TryGetValue($"{speakerType}:{speakerCategory}",out var s)&&!fallback.TryGetValue(speakerType.ToString(),out s))return true;
             map=(s,null!);
         }
-        var clips=Clips(map,Triggers(c,cmd,isUp,slot));
+        var clips=Clips(map,pilotSpeaking?PilotTriggers(cmd):Triggers(c,cmd,isUp,slot));
+        if(clips.Count==0&&pilotSpeaking){PilotSilent(cmd,"no clip");return true;}
         if(clips.Count==0&&listedSpeaking){keepGame=true;return false;}
         if(clips.Count==0){if(muted++<20)MelonLogger.Msg($"FREEDOM_ARROW_CHINA_VOICE no line: unit {speakerId} command {cmd} {map.set}");return true;}
         if(IsOrder(cmd))
@@ -169,8 +190,9 @@ internal static class ChinaVoice
             // dev.35 (Osama 16 Nov 22:2x: "getting out buildings triggers vehicle unloading lines"): infantry get this order when they leave a
             // building (a vehicle speaks its own unload), so infantry use their move lines, not the dismount lines.
             13=>speakerType==2?new[]{"Move"}:new[]{"UnloadNow"},
-            19=>new[]{"RTB"},
+            19 or 29=>new[]{"RTB"},   // 29, Refund, is what the game's own way home gives (BackToBaseSystem.CreateRefundCommand)
             20=>new[]{"Laser","Attack"},
+            21=>new[]{"AirDrop"},
             22=>new[]{cbt(c.RadarOn)?"Radar_ON":"Radar_OFF"},
             25=>cbt(c.CancelCommandCBT)?new[]{"Cancel_CBT","Cancel"}:new[]{"Cancel"},
             26=>new[]{"Impossible"},

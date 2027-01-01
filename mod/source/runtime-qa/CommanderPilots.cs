@@ -22,6 +22,7 @@ namespace FreedomArrow;
 internal static partial class Commander
 {
     internal static bool IsPilot(int unitId) => unitId is >= 322 and <= 327;
+    internal static int BotCountry(int uid) => bots.FirstOrDefault(b => b.Uid == uid)?.Country ?? 0;   // 0: no bot of ours (ChinaVoice)
     sealed class Pilot { public int Ride; public float Since, OrderedAt = -99f, RideAt = -99f; public bool Walks, Sold; public Vector3 To; }
     static readonly Dictionary<int, Pilot> pilots = new(); static int pilotLogs; static bool pilotsOff;
     static int UnitIdNow(int u) { try { return entByUid.TryGetValue(u, out var e) && e.IsAlive ? NativeEcs.Read<Il2CppBrokenArrow.Shared.Ecs.Components.UnitComponent>(e)?.UnitData?.Id ?? 0 : 0; } catch { return 0; } }
