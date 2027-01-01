@@ -112,6 +112,9 @@
   "fa_usru_assets_fa_usru_f2a.bundle": [
    "f9788aafd532f1be06104b6d06042fc9566c9bd3ff4d416f685a9fa5ca462e6d"
   ],
+  "fa_usru_assets_fa_usru_f35bjasdf.bundle": [
+   "c861600329fbcde961aa0dfe1cc1aee634485d59cff956b44c38074deb5a5978"
+  ],
   "fa_usru_assets_fa_usru_f35brokn.bundle": [
    "db24ac64422efa08513c958e7e93782f6dbfa58bff4de029b56a2b62aeccae09"
   ],
@@ -138,8 +141,14 @@
   "fa_usru_assets_fa_usru_kf21boramae.bundle": [
    "ceb925ec1f8019bf39e482e7d4583bacf3f93d33bee3cbd0340df84026c8a91e"
   ],
+  "fa_usru_assets_fa_usru_rocc130he.bundle": [
+   "5902a4422e4a6c250fef74357618ad296550c251ddc584155e1582bc3a3b6d78"
+  ],
   "fa_usru_assets_fa_usru_rocchunghsiangii.bundle": [
    "e43d403240d95082d95632438ce8e194b234a1de5c32c5b4e862601c81e40376"
+  ],
+  "fa_usru_assets_fa_usru_rocf5f.bundle": [
+   "80ae97ad425524b5833493aa2b20cff65c15ce637d781a8eaaddfab686d5d3f9"
   ],
   "fa_usru_assets_fa_usru_rocfck1.bundle": [
    "6d7a2d5d0e0d174a73eeafeee68c37ca395c44f5cf33bad752ab020ea8139be5"
@@ -160,6 +169,9 @@
   "fa_usru_assets_fa_usru_su75checkmate.bundle": [
    "b97a170b2288e135976218c79aff24fb8949ca5798437c954ac70d77c69a7b03"
   ],
+  "fa_usru_assets_fa_usru_testdetornadoids.bundle": [
+   "c32935cd6db69ca40da7258973585e2334646ee0e17b859d8345f0c73b11b008"
+  ],
   "fa_usru_assets_fa_usru_usxq58avalkyrie.bundle": [
    "f2853962d05fcb5917c226fc0290414d278e980f101f12d130769d2b01acb9ea"
   ],
@@ -179,9 +191,6 @@
   "fa_pla_assets_fa_pla_caty20b.bundle": "no card uses it; not looked at",
   "fa_pla_assets_fa_pla_j10s.bundle": "no card uses it; not looked at",
   "fa_pla_assets_fa_pla_jh7a.bundle": "no card uses it; not looked at",
-  "fa_usru_assets_fa_usru_f35bjasdf.bundle": "closed again after V741, waits for the look at it (Virgil)",
-  "fa_usru_assets_fa_usru_rocc130he.bundle": "closed again after V741, waits for the look at it (Virgil)",
-  "fa_usru_assets_fa_usru_rocf5f.bundle": "closed again after V741, waits for the look at it (Virgil)",
-  "fa_usru_assets_fa_usru_testdetornadoids.bundle": "closed again after V741, waits for the look at it (Virgil)"
+  "fa_usru_assets_fa_usru_f35bjasdf.bundle": "the file of the public line (1.0.0, no card uses it) is not closed; the dev one is"
  }
 }
