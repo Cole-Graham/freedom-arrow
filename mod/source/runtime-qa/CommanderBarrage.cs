@@ -25,7 +25,7 @@ namespace FreedomArrow;
 internal static partial class Commander
 {
     static float ShellWait => AiGeneral.ShellWait;
-    static readonly Dictionary<int, float> gunFired = new(), gunMoved = new(); static readonly List<(Vector3 at, float t, string side)> barrages = new(); static readonly List<(int bot, int gun, float t, float pct)> gunChecks = new(); static int gunLogs; static bool gunsBroken;
+    static readonly Dictionary<int, float> gunFired = new(), gunMoved = new(); static readonly List<(Vector3 at, float t, string side, float aim)> barrages = new(); static readonly List<(int bot, int gun, float t, float pct)> gunChecks = new(); static int gunLogs; static bool gunsBroken;
     static (float min, float max) GunRange(Bot b, int u)
     {
         try
@@ -78,7 +78,7 @@ internal static partial class Commander
     static bool Barrage(EcsEventBus bus, Bot b, Vector3 at, float worth, float now)
     {
         CheckGuns(bus, now); if (gunsBroken) return false; barrages.RemoveAll(x => now - x.t > 60f); foreach (var x in barrages) if (x.side == b.Side && Flat(x.at, at) < 200f) return now - x.t < ShellWait;
-        if (worth < 80f || bots.Any(o => o.TeamUid == b.TeamUid && o.Units.Keys.Any(u => !Aboard(u) && Flat(PosOf(u), at) < 150f))) return false; int n = 0;
+        if (worth < 80f || bots.Any(o => o.TeamUid == b.TeamUid && o.Units.Keys.Any(u => !Aboard(u) && Flat(PosOf(u), at) < 150f))) return false; int n = 0; float quickest = 99f;
         foreach (var o in bots.Where(o => o.TeamUid == b.TeamUid && AiRules.Artillery.On(o.Group.Plus)))
             foreach (var u in o.Units.Where(k => k.Value == Role.Arty).Select(k => k.Key).ToList())
             {
@@ -86,11 +86,11 @@ internal static partial class Commander
                 try
                 {
                     CmdFire(bus, new FireMissionPointData { UnitsList = Ints(new List<int> { u }).Cast<Il2CppSystem.Collections.Generic.IReadOnlyList<int>>(), GroupName = "", TargetGroupName = "", TargetVector = at, AmmoType = AmmoTypeEnum.Basic, Duration = DurationEnum.Short, Dispersion = 60f, ErrorRadius = 0f, Blocking = false, Queue = false });
-                    gunFired[u] = now; n++; gunChecks.Add((o.Uid, u, now, pct)); S(o, "fire_mission"); if (Few(shotLogs++, 90)) Log($"bot {o.Uid} t={now - o.BattleAt:0}: gun {u} ({pct:0} % ammo) fires at an enemy position worth {worth:0}, {d:0} away (range {min:0}-{max:0}){AimedAt(b, at, 200f, now)}");
+                    gunFired[u] = now; n++; quickest = Math.Min(quickest, AiFacts.GunAim(unitIdOf.GetValueOrDefault(u))); gunChecks.Add((o.Uid, u, now, pct)); S(o, "fire_mission"); if (Few(shotLogs++, 90)) Log($"bot {o.Uid} t={now - o.BattleAt:0}: gun {u} ({pct:0} % ammo) fires at an enemy position worth {worth:0}, {d:0} away (range {min:0}-{max:0}){AimedAt(b, at, 200f, now)}");
                 }
                 catch (Exception e) { gunsBroken = true; Err("fire mission", e); return false; }
             }
-        if (n == 0) return false; barrages.Add((at, now, b.Side)); return true;
+        if (n == 0) return false; barrages.Add((at, now, b.Side, quickest)); return true;
     }
     // Why no gun of the team fires at this place now, for the general ("fires" in the state) and the log. At most 60 characters: the bridge refuses the whole state when it is longer. Distances in km of the map, as every place he reads
     static string WhyNoShells(EcsEventBus bus, Bot b, Vector3 at, float now)

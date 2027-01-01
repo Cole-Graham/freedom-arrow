@@ -47,6 +47,8 @@ internal static class AiFacts
     static readonly Dictionary<int, SquadArms> squadArms = new();
     // longest range of a squad's real anti-tank rounds (penetration 100 or more) and of its rounds against infantry; table units, the card shows twice as much
     static readonly Dictionary<int, float> atRange = new(), softRange = new(); static readonly Dictionary<int, float> seadRange = new();
+    // seconds a gun aims before its first shell, middle of AimTimeMin and AimTimeMax: of the one that fires smoke, and of the quickest one that fires over 600. 5 for mortars and gun-mortars, 13.5 for the 122 mm guns (the PLL-09 too), 18 for 152 and 155 mm, 22 for rocket launchers
+    public static float SmokeAim(int unit) { Parse(); return smokeAim.GetValueOrDefault(unit, 18f); } public static float GunAim(int unit) { Parse(); return gunAim.GetValueOrDefault(unit, 18f); } static readonly Dictionary<int, float> smokeAim = new(), gunAim = new();
     public static int SmokeSalvo(int unit) { Parse(); return smokeSalvo.GetValueOrDefault(unit); } static readonly Dictionary<int, int> smokeSalvo = new();   // shells of the shortest fire mission with smoke, 0 = no smoke shells in any load
     public static float AtRange(int unit) { Parse(); return atRange.GetValueOrDefault(unit); }
     public static float SoftRange(int unit) { Parse(); return softRange.GetValueOrDefault(unit); }
@@ -193,10 +195,10 @@ internal static class AiFacts
                 gR[I(r, "Id")] = F(r, "GroundRange"); loR[I(r, "Id")] = F(r, "LowAltRange") > 0f ? F(r, "LowAltRange") : F(r, "GroundRange"); hiR[I(r, "Id")] = F(r, "HighAltRange") > 0f ? F(r, "HighAltRange") : F(r, "GroundRange");
             }
             var unitWeaponAmmo = new Dictionary<(int, int), List<(int ammo, int qty)>>();
-            var smokes = new HashSet<int>(); foreach (var r in Rows("AmmunitionsJson")) if (F(r, "SmokeRadius") > 0f) smokes.Add(I(r, "Id")); var salvo = new Dictionary<int, int>(); foreach (var r in Rows("WeaponsJson")) salvo[I(r, "Id")] = I(r, "ShortGroundAttackBurst");
+            var smokes = new HashSet<int>(); foreach (var r in Rows("AmmunitionsJson")) if (F(r, "SmokeRadius") > 0f) smokes.Add(I(r, "Id")); var salvo = new Dictionary<int, int>(); var aims = new Dictionary<int, float>(); foreach (var r in Rows("WeaponsJson")) { salvo[I(r, "Id")] = I(r, "ShortGroundAttackBurst"); aims[I(r, "Id")] = (F(r, "AimTimeMin") + F(r, "AimTimeMax")) / 2f; }
             foreach (var r in Rows("WeaponAmmunitionsJson"))
             {
-                int u = I(r, "UnitId"), w = I(r, "WeaponId"); if (smokes.Contains(I(r, "AmmunitionId"))) smokeSalvo[u] = Math.Max(smokeSalvo.GetValueOrDefault(u), salvo.GetValueOrDefault(w)); if (gun.Contains(w)) gunRounds.Add(I(r, "AmmunitionId"));
+                int u = I(r, "UnitId"), w = I(r, "WeaponId"); if (salvo.GetValueOrDefault(w) > 0 && gR.GetValueOrDefault(I(r, "AmmunitionId")) >= 600f) { float aim = aims.GetValueOrDefault(w); if (smokes.Contains(I(r, "AmmunitionId"))) smokeAim[u] = Math.Min(smokeAim.GetValueOrDefault(u, 99f), aim); gunAim[u] = Math.Min(gunAim.GetValueOrDefault(u, 99f), aim); } if (smokes.Contains(I(r, "AmmunitionId"))) smokeSalvo[u] = Math.Max(smokeSalvo.GetValueOrDefault(u), salvo.GetValueOrDefault(w)); if (gun.Contains(w)) gunRounds.Add(I(r, "AmmunitionId"));
                 var key = (u, w); if (!unitWeaponAmmo.TryGetValue(key, out var wl)) unitWeaponAmmo[key] = wl = new(); wl.Add((I(r, "AmmunitionId"), Math.Max(1, I(r, "Quantity"))));
                 if (fixedTurrets.TryGetValue(u, out var ft) && !gun.Contains(w) && ammo.TryGetValue(I(r, "AmmunitionId"), out var fa) && (fa.target & GroundMask) != 0
                     && ft.Any(t => turretWeapons.TryGetValue(t, out var fws) && fws.Contains(w))) fixedGround.Add(u);

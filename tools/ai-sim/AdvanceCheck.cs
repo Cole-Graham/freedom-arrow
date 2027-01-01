@@ -28,6 +28,7 @@ static class AdvanceCheck
         Check("ours, nobody near, looked at: quiet", AiGuard.Calm(Q(), new())); Check("never or long not looked at: not quiet", !AiGuard.Calm(Q(-1), new()) && !AiGuard.Calm(Q(121), new())); Check("one squad known within 750: not quiet, further away: quiet", !AiGuard.Calm(Q(), E(700, 60)) && AiGuard.Calm(Q(), E(800, 600)));
         Check("not ours, at home or with the enemy in it: never", !AiGuard.Calm(Q(owner: 0), new()) && !AiGuard.Calm(Q(share: 0.2f), new()) && !AiGuard.Calm(Q(foe: true), new()));
         Check("anti-tank team first, then who fits", AiGuard.Stay(new() { (1, false, true, 90f), (2, true, false, 80f), (3, false, false, 60f) }, 150f).SequenceEqual(new[] { 2, 3 })); Check("one squad stays although it is worth more", AiGuard.Stay(new() { (1, false, false, 220f) }, 150f).SequenceEqual(new[] { 1 })); Check("no squad: nobody", AiGuard.Stay(new(), 150f).Count == 0);
+        Check("a mortar: first shell down after 15 s, a PLL-09 after 43, a 155 mm after 48 (Virgil V805)", AiAdvance.Land(5f) == 15f && AiAdvance.Land(13.5f) == 43.5f && AiAdvance.Land(18f) == 48f); Check("quick: mortars only, no Tulpan (9 s) and no PLL-09", AiAdvance.Quick(5f) && !AiAdvance.Quick(9f) && !AiAdvance.Quick(13.5f));
         Console.WriteLine($"advance: {n - bad} of {n} passed"); return bad > 0 ? 1 : 0;
     }
 }

@@ -8,8 +8,10 @@ internal static class AiAdvance
     internal const float Speed = 7.6f;        // 55 km/h across country
     internal const float Lead = 10f;          // the first shells come down so long before the first vehicle is in sight
     internal const float SmokeLead = 15f, SmokeStands = 60f;
-    // from the order to the first hit, measured on 171 missions of the host logs (trade-1231/flight.py): mortars 5 + 9 s, over 1,200 away 12 + 8; howitzers and rockets 5 + 10, over 1,200 away 13 + 32 (five cases)
-    internal static float Land(bool mortar, float d) => d < 1200f ? 15f : mortar ? 20f : 45f;
+    // From the order to the first shell on the ground = aiming + flight. The aiming is the table's (AiFacts): 160 missions of the host logs took just that, 4 to 6 s for the mortars and 13 s for the PLL-09, at every distance (trade-1231/flight2.py; until V805 it was taken for a matter
+    // of distance). The flight: 8 to 10 s for mortars, 28 s for the PLL-09, 32 s for the few howitzers and rockets seen. Quick: "a mortar. I mean one that has a low aim time" (Osama 31 Dec 2026, 22:00)
+    internal const float QuickAim = 6f; internal static bool Quick(float aim) => aim <= QuickAim;
+    internal static float Land(float aim) => aim + (Quick(aim) ? 10f : 30f);
     // seconds until the first unit is in sight of the nearest known enemy
     internal static float Eta(float front, float sight) => Math.Max(0f, (front - sight) / Speed);
     internal struct Look
