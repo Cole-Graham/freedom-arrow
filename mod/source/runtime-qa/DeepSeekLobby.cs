@@ -178,12 +178,12 @@ static partial class DeepSeekLobby
         var inv=Activator.CreateInstance(tInvite,true);
         foreach(var f in tInvite.GetFields(BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic))
             if(mv.TryGetProperty(f.Name,out var v))f.SetValue(inv,f.FieldType==typeof(string)?v.GetString():v.GetInt32());
-        joinMove=false;moveInvite=inv;moveHost=host;moveFrom=id;moveAt=now;nextMove=0f;joined=false;wasHost=l!=null&&id!=0&&l.IsHost;moving=true;search=play=false;startAt=-1f;goodbyeUntil=-1f;
+        joinMove=false;moveInvite=inv;moveHost=host;moveFrom=id;moveAt=now;nextMove=0f;joined=false;wasHost=l!=null&&id!=0&&l.IsHost;moving=true;search=play=false;startAt=-1f;goodbyeUntil=-1f;wayGone=false;wayAnswer=null;nextWay=now+1f;
         Say($"match found: moving from lobby {id} to {host}'s lobby{(wasHost?" (host: the guests go first)":"")}");
     }
     static void MoveStep(NetworkLobbyService l,long id,float now)
     {
-        if(now-moveAt>45f){moving=false;try{l?.ExitLobby();if(GameServices.TryGetService<Il2CppBrokenArrow.Client.Ecs.UI.BaseElements.Popup.PopupService>(out var pop,false))pop?.ClosePopup();}catch(Exception e){Err("end the failed join",e);} /* and the game's "Loading..." box */ if(JoinFailed(FaUi.T("Could not get into the lobby.","无法进入大厅。")))return;note=FaUi.T("Could not join the team that was found. Try again.","无法加入找到的队伍，请重试。");noteUntil=now+12f;Say("the move failed: not in the new lobby after 45 s");if(here!=0&&id!=here)Left(now);goodbyeUntil=-1f;return;}
+        if(now-moveAt>45f){moving=false;EndJoin(l);if(JoinFailed(FaUi.T("Could not get into the lobby.","无法进入大厅。")))return;MoveFailed(FaUi.T("Could not join the team that was found. Try again.","无法加入找到的队伍，请重试。"),now,id);return;}
         if(id!=0&&id==moveFrom)
         {   // the guests ask once a second, so the host closes his lobby a little later
             if(now-moveAt>=(wasHost?2.5f:0f)&&now>=nextMove){nextMove=now+4f;Say($"leaving lobby {id}");l.ExitLobby();}
@@ -193,6 +193,11 @@ static partial class DeepSeekLobby
         if(here!=0){Left(now);goodbyeUntil=-1f;nextMove=now+1.5f;return;}   // the game closes the old lobby screen first
         if(now>=nextMove&&!joined){joined=true;Say($"joining {moveHost}'s lobby");mJoin.Invoke(null,new[]{moveInvite});}   // once: a second try while the first still connects opens the game's "already in a lobby" warning
     }
+
+    // the game's own try to get in, and its "Loading..." box
+    static void EndJoin(NetworkLobbyService l){try{l?.ExitLobby();if(GameServices.TryGetService<Il2CppBrokenArrow.Client.Ecs.UI.BaseElements.Popup.PopupService>(out var pop,false))pop?.ClosePopup();}catch(Exception e){Err("end the failed join",e);}}
+    // a move of the matchmaker is over and he is in no lobby: the reason stands in the panel, FIND MATCH works again
+    static void MoveFailed(string why,float now,long id=0){note=why;noteUntil=now+12f;Say("the move failed: "+why);if(here!=0&&id!=here)Left(now);goodbyeUntil=-1f;}
 
     // ---------- the slots ----------
     static TeamSide side=TeamSide.Alpha;   // the players' team

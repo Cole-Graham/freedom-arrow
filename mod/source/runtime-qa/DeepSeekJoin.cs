@@ -9,13 +9,13 @@ namespace FreedomArrow;
 // - The number of open lobbies comes from the hub (DeepSeekOpen), every 2 s while the pop-up is open: same build, box on, a slot free that nobody is on his way to.
 // - JOIN asks the hub (DeepSeekJoin), which picks the fullest lobby and reserves one of its slots in the same step. Then the game moves as for a team the matchmaker found (MoveStep). PLAY in the lobby list and a
 //   lobby invite into a DeepSeek lobby go the same way, so no slot is given twice. When the lobby is full or gone, the pop-up says so and offers the next one.
-// - On the way the hub is asked every 3 s if the lobby is still there. A failed join gives the slot back (giveUp).
+// - On the way the hub is asked every 3 s if the lobby is still there, for a team the matchmaker found as well. A failed join gives the slot back (giveUp).
 // - Steam invites and join links do not ask the hub. If one of those takes the slot, the host's game removes the player without a slot (Seats) and the pop-up comes back with the reason.
 // No hook. Log: FREEDOM_ARROW_DEEPSEEK.
 static partial class DeepSeekLobby
 {
     static Canvas pop;static bool popShown;static string popNote="",popDrawn="";
-    static volatile string openAnswer,joinAnswer,wayAnswer;static int openLobbies=-1,openSlots;static float openAt=-1f,nextOpen,joinAsked=-1f,nextWay;
+    static volatile string openAnswer,joinAnswer,wayAnswer;static int openLobbies=-1,openSlots;static float openAt=-1f,nextOpen,joinAsked=-1f,nextWay;static bool wayGone;
     static bool joinMove,unseated;static int want=Old;   // the team size picked in the pop-up; kept until the game closes
 
     internal static void Popup(string why)
@@ -64,12 +64,18 @@ static partial class DeepSeekLobby
             else GiveUp();   // an answer after the 6 s: nobody waits for that slot any more
         }
         if(joinAsked>0f&&now-joinAsked>6f){joinAsked=-1f;Popup(FaUi.T("The lobby server did not answer. Try again.","大厅服务器没有响应，请重试。"));}
-        if(moving&&joinMove)
+        if(moving)   // a team the matchmaker found asks too (Virgil V783 2): before, it waited the whole 45 s for a lobby that was closed
         {
             if(wayAnswer is string w)
             {
                 wayAnswer=null;bool gone;using(var d=JsonDocument.Parse(w))gone=d.RootElement.TryGetProperty("gone",out var g)&&g.ValueKind==JsonValueKind.True;
-                if(gone&&(Lobby()?.LobbyId??0)==0){moving=false;JoinFailed(FaUi.T("The host closed the lobby.","房主已关闭大厅。"));return;}
+                wayGone|=gone;   // the hub says it once, and he may still be on his way out of his old lobby then
+            }
+            if(wayGone)
+            {
+                var l=Lobby();long at=l?.LobbyId??0;string shut=FaUi.T("The host closed the lobby.","房主已关闭大厅。");
+                if(at==0){moving=wayGone=false;EndJoin(l);if(!JoinFailed(shut))MoveFailed(shut,now);return;}
+                if(at==moveFrom&&nextMove==0f&&!joinMove){moving=wayGone=false;note=shut;noteUntil=now+12f;Say("the lobby that was found is closed: he stays in his own");return;}
             }
             if(now>=nextWay){nextWay=now+3f;RankedMenu.HubCall("DeepSeekSync",a=>wayAnswer=a,new Dictionary<string,object>{["lobby"]=""});}
         }

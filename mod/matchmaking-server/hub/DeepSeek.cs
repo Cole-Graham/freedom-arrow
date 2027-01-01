@@ -40,6 +40,7 @@ static class DeepSeek
         string id = S(r, "lobby", 40);
         if (B(r, "giveUp")) { Drop(p.SteamId); return Nothing; }   // his game could not get into the lobby: the slot is free again
         if (B(r, "host") && id.Length > 0) Report(p, id, r, now);
+        if (id.Length == 0) Closed(p, now);
         if (Moves.TryGetValue(p.SteamId, out var away) && !Lobbies.ContainsKey(away.to)) { Moves.Remove(p.SteamId); return new { known = false, gone = true }; }   // the lobby he is on his way to is closed
         // a move is offered until the player reports the new lobby, so one lost answer does not leave him behind
         if (Moves.TryGetValue(p.SteamId, out var mv)) { if (id == mv.from || id.Length == 0) return new { known = true, move = (object)mv.invite, moveHost = mv.host }; Moves.Remove(p.SteamId); }
@@ -58,6 +59,15 @@ static class DeepSeek
         };
     }
     static readonly object Nothing = new { known = false };
+    // A host who says he is in no lobby has closed his (TARS #896, Virgil V783: a team was sent into a lobby that was closed right before the search or right after the reservation, and waited 45 s). Alone in it: it goes at once, and everybody on his
+    // way there is told "gone". With others in it the game makes one of them host: nobody new is sent there from now on (Seen over 5 s), the next host takes it over with its reservations, and without one Purge ends it after 10 s. A host who
+    // moves to another lobby and reports that one comes here too, his old lobby is over either way
+    static void Closed(Player p, DateTime now)
+    {
+        foreach (var l in Lobbies.Values.Where(x => x.Host == p.SteamId).ToList())
+            if (!l.Players.Any(x => x != p.SteamId)) { Lobbies.Remove(l.Id); Log?.LogInformation("deepseek lobby {id} of {name} closed, {n} on the way", l.Id, p.Name, l.Coming.Count); }
+            else if ((now - l.Seen).TotalSeconds < 5) { l.Seen = now.AddSeconds(-5); Log?.LogInformation("deepseek lobby {id}: the host {name} left, {n} players stay", l.Id, p.Name, l.Players.Count - 1); }
+    }
 
     // ---------- "Join existing lobby" (Lateralus 31 Dec 2026, thread Lateralus2: "pop up with an option to create new lobby or join existing lobby", "Make sure it handles race conditions between multiple users trying
     // to join the same existing lobby") ----------
@@ -124,7 +134,7 @@ static class DeepSeek
     static bool Takes(DsLobby x, DsLobby me) => x.Manual && (x.Search || x.Listed) && x.Plays && x.Invite != null && x.Open > 0 && x.StartAt == null && x.Build == me.Build && x.Team == me.Team;
     static void Match(DsLobby me, DateTime now)
     {
-        bool Can(DsLobby x) => x.Search && x.Invite != null && x.Open > 0 && x.Coming.Count == 0 && x.StartAt == null;
+        bool Can(DsLobby x) => x.Search && (now - x.Seen).TotalSeconds < 5 && x.Invite != null && x.Open > 0 && x.Coming.Count == 0 && x.StartAt == null;
         if (!Can(me)) return;
         var best = Lobbies.Values.Where(x => x != me && Can(x) && x.Build == me.Build && x.Team == me.Team && x.Size == me.Size && Math.Min(x.Count, me.Count) <= (x.Count >= me.Count ? x.Open : me.Open))
             .OrderByDescending(x => x.Count + me.Count).ThenBy(x => x.Since).FirstOrDefault();   // the fullest team first, then who waits longest
