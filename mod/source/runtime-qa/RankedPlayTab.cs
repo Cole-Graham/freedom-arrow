@@ -75,7 +75,7 @@ static partial class RankedMenu
             {
                 "Multiplayer"=>(zh?"多人游戏":"Multiplayer",null),
                 "Ranked"=>(zh?"排位赛":"Ranked",zh?"与其他玩家较量，检验你的实力":"Test your skill against other players"),
-                "DeepSeek"=>("DeepSeek",zh?"与队友一起对抗会思考的 AI 将军":"Team up against an AI general that thinks"),
+                "DeepSeek"=>("DeepSeek",zh?"2v2、3v3 或 4v4，对抗不断学习的 AI 将军":"2v2, 3v3 or 4v4 against an AI general that is constantly learning"),
                 "PvE"=>("PvE",zh?"单人或合作，对战 Freedom Arrow AI":"Fight the Freedom Arrow AI, solo or co-op"),
                 _=>(null,zh?"离线对战原版 AI":"Offline battles against the vanilla AI"),
             };
