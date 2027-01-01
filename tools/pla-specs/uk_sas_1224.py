@@ -108,13 +108,13 @@ UNITS = {
     'UK M270B1': ('M270B1 MLRS', 190, 'M270A2 GMLRS', 275, 1, {}, (), (), {}, [], {}),   # its card moves to the mech spec (80) in osama_orders_1317_1229.early(): Osama 29 Dec 2026 13:46 "UK gets the extended range version in its mech spec"
 }
 # Osama 25 Dec 18:56: "we have so many shared units between SAS And the UK Mech spec, we never share unless its a logistic truck". Only the truck stands in both specs; the check for
-# every spec is in unit_standards.py (one_spec). The Iron Division keeps Challenger 3, Ajax, Boxer MIV, Archer and Sky Sabre
+# every spec is in unit_standards.py (one_spec). The Iron Division keeps Challenger 3, Ajax, Archer and Sky Sabre (the Boxer MIV moved here on 1 Jan 2027, V876)
 SHARED = {'TEST UK MAN SV': 6}
 # Cards that move from the Iron Division to this spec, and how many (None: as many as it had). Helicopters: Osama 24 Dec 19:4x "Helos go to SAS spec"; Stormer HVM: 25 Dec 18:58
 # "star streak sup vehicle goes to SAS"; Jackal 2 and LSV: the special forces' vehicles; Mastiff PPV and Land Rover 101: only squads of this spec ride them (Virgil, 25 Dec).
 # Saladin, Fox and Ferret: Osama 28 Dec 17:47 "move saladin fox and ferret to the SAS spec"
 MOVED = {'TEST UK Lynx AH': None, 'TEST UK Scout AH.1': None, 'TEST UK Stormer HVM': 2, 'TEST UK Jackal 2 MWMIK': 4, 'TEST UK LSV': 4,
-         'TEST UK Mastiff PPV': None, 'TEST UK Land Rover 101': None, 'TEST UK FV601 Saladin': None, 'TEST UK FV721 Fox': None, 'TEST UK Ferret': None}
+         'TEST UK Mastiff PPV': None, 'TEST UK Land Rover 101': None, 'TEST UK FV601 Saladin': None, 'TEST UK FV721 Fox': None, 'TEST UK Ferret': None, 'TEST UK Boxer MIV': None}
 # Osama 20:02 "Do they have starstreak and marlets? They're unique weapons": the Stormer HVM was a Linebacker copy that fired Stingers. Its missile launchers become the
 # squads' Starstreak (the same round, one home for the numbers), 20 missiles as the real vehicle (8 ready, 12 inside); the Hellfire package goes. No Martlet on it
 # (Osama 20:20: "Let's not mix the star streak and martlet"). unit: (weapons to turn, weapons dropped, Starstreak missiles)

@@ -59,7 +59,7 @@ MORE = [('UK F-35A Lightning', 'Heavy strike (Paveway III)', 'Light strike (Pave
         # Osama 03:26: "just make the Harrier the SEAD plane": a second load with four ALARM on the inner and middle pylons, Sidewinders outside
         ('UK Harrier GR9A', 'Heavy SEAD (ALARM)', 'Anti-armor (AGM-65 Maverick)', (1, 2, 3, 4), 'alarm', 'AGM88_HARM', (('arm', 4), ('ir', 2)), False)]
 # squad: (men before, men now, the rifle of the man who comes or goes, armour value)
-MEN = {'EU NL Mariniers': (7, 8, 'HK 416A5', 8), 'EU NL MARSOF': (7, 8, 'HK 416A5', 10), 'EU DE Kuesteneinsatz': (8, 7, 'G95A1', 6)}
+MEN = {'EU NL Mariniers': (7, 8, 'HK 416A5', 8), 'EU NL MARSOF': (7, 8, 'HK 416A5', 10)}   # the Küsteneinsatzkräfte were cut 8 -> 7 here until 1 Jan 2027 02:46: "Kustenein should be 8 man with extra rifle" (Virgil V880)
 HUD = {'EU NL Mariniers': ('Mariniers', 'Korps Mariniers')}
 COST = {}   # the Gurkhas' 75 points are in CARDS (eurocorp_infantry_1224.py) since their rework of 30 Dec 2026
 L403_RANGE = (200.0, 250.0)   # stored; the card shows twice that

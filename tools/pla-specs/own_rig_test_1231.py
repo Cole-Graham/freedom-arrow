@@ -2,7 +2,7 @@
 (tools/native-models/Editor/BuildVehicle.cs: own skeleton, own hull and turret file, own wreck). N1 has a belt as track, N2 today's modelled links. No card, no deck, no place in the Armory: only a test map puts them down.
 Dev builds only (dev-only-units.json); they wait until the newest native set has the models. The turret rows are named 'UKP <file>' and get their address in native_hook.data_step."""
 import osama_mars_1228
-CARD = 'UK Ajax v2'
+CARD = 'TEST UK Ajax'   # it took over the v2's model and turrets on 1 Jan 2027 (uk_one_card_0101.py)
 ROWS = {'UK Ajax v2 own rig': 'Ajax v2 N1', 'UK Ajax v2 own rig, modelled links': 'Ajax v2 N2'}
 FILES = {'UKP ajaxv2_sight': 'UKP ajaxn_sight', 'UKP ajaxv2_rws': 'UKP ajaxn_rws'}
 

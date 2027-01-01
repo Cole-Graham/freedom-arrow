@@ -196,6 +196,10 @@ MODEL_OF = {'UK Typhoon FGR4': 'DE Eurofighter Typhoon', 'UK Wildcat HMA2': 'TES
             'IT Grifo': 'TEST UK Sky Sabre'}   # Osama 28 Dec 2026 22:02: "Grifo just copy Sky Sabre"
 
 
+# One European card where there were two (Osama 1 Jan 2027, tools/pla-specs/uk_one_card_0101.py): the old unit shows the newer model. Dev builds only: these models bring turrets that turn
+DEV_MODEL_OF = {'UK Bulldog': 'UK Bulldog v2', 'TEST UK Ajax': 'UK Ajax v2', 'TEST UK Stormer HVM': 'UK Stormer HVM v2', 'DE GTK Boxer': 'DE GTK Boxer v2'}
+
+
 def soldier_addresses(units, squads):
     """Row number in squad_members.json -> address of its native body, for every man of the Euro squads (soldiers.json)."""
     c = json.loads(Path(__file__).with_name('soldiers.json').read_text()); name = {str(k): r.get('Name') or '' for k, r in units.items() if isinstance(r, dict)}; out = {}
@@ -222,6 +226,7 @@ def data_step(override, z, assets, release=False):
     mj = json.loads(asset(MODELS))
     native = {name: a for name, a in m.items() if a in have and name not in mj and name not in VANILLA_UNITS}
     native.update({name: native[of] for name, of in MODEL_OF.items() if of in native and not (name in OWN_FIRST and name in native)})
+    if not release: native.update({name: native[of] for name, of in DEV_MODEL_OF.items() if of in native})
     units = json.loads(_bytes(override, z, UNITS)); donors = json.loads(_bytes(override, z, DONORS)); rows = 0
     for k, r in units.items():
         if isinstance(r, dict) and r.get('Name') in native:

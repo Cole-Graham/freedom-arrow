@@ -221,8 +221,8 @@ ARMY, RANGER, SNIPER, ENGINEER, CREW = 'US_Army_rifle', 'US_Ranger_Rifle1', 'US_
 LAUNCH = 'US_Army_Weapon'
 DELTA, FRECON, GBERET, AIRBORNE, RSNIPER = 'Delta_Rifle1', 'US_ForceRecon_rifle', 'GreenBerets_Rifle1', 'US_Airborne_rifle1', 'US_Ranger_Sniper'
 LINE, SHOCK, ELITE = 6, 8, 10
-SAS_T = ('TEST UK Jackal 2 MWMIK', 'TEST UK Land Rover 101', 'TEST UK Mastiff PPV')   # not the Boxer MIV: it is the Iron Division's alone (one unit, one spec)
-DE_T, FR_T, UK_T, IT_T = ('DE Puma', 'DE Marder 1A3', 'DE TPz Fuchs'), ('TEST FR VBMR Griffon', 'FR Panhard GD', 'TEST FR VBCI', 'TEST FR GBC 180'), ('UK Warrior', 'UK Bulldog', 'TEST UK Boxer MIV'), ('M113A3',)
+SAS_T = ('TEST UK Jackal 2 MWMIK', 'TEST UK Land Rover 101', 'TEST UK Mastiff PPV', 'TEST UK Boxer MIV')   # the Boxer MIV since 1 Jan 2027 02:41: "move boxer MIV to the SAS spec" (V876; one unit, one spec)
+DE_T, FR_T, UK_T, IT_T = ('DE Puma', 'DE Marder 1A3', 'DE TPz Fuchs'), ('TEST FR VBMR Griffon', 'FR Panhard GD', 'TEST FR VBCI', 'TEST FR GBC 180'), ('UK Warrior', 'UK Bulldog'), ('M113A3',)
 
 # Name: (spec, HUDName, parent card, cost, cards, tier, ability, body, squad). squad = (men, primary, special) groups; ability None = the parent's.
 S24, S25, S80, S90, S91, S92 = 24, 25, 80, ITALY, 91, 92
@@ -434,7 +434,7 @@ def apply(t, g, ok, rec, dev):
         d = dict(U[parent]); d.pop('Id')
         icon = 'FA_PLA_INF_' + name.replace(' ', '_').replace('-', '_')   # the FA_PLA_ prefix is what ChinaUi.cs loads
         ok(all((ICONS / f'{icon}{x}.png').is_file() for x in ('', '_OUTLINE')), (name, 'patch icon'))
-        d.update({'Name': name, 'HUDName': hud, 'ThumbnailFileName': icon, 'Cost': cost, 'OriginalCost': 0, 'Description': None, 'OriginalName': None, 'DisplayInArmory': True, 'CountryId': EURO, 'ContentMembership': -1,
+        d.update({'Name': name, 'HUDName': hud, 'ThumbnailFileName': icon, 'Cost': cost, 'OriginalCost': 0, 'Description': None, 'OriginalName': None, 'DisplayInArmory': True, 'IsUnitModification': False, 'CountryId': EURO, 'ContentMembership': -1,
                   **({'Stealth': STEALTH[name], 'CurrentStealth': STEALTH[name]} if name in STEALTH else {})})
         uid = g.add('Units', d)
         men = sum(n for n, _, _ in squad)

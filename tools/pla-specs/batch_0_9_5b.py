@@ -1943,12 +1943,17 @@ with g.scope('looks'):print('LOOKS 1230',json.dumps(osama_looks_1230.apply(t,g,o
 import roc_turrets_1230
 if roc_hook.dev_version(V):
     with g.scope('looks'):print('ROC TURRETS 1230',json.dumps(roc_turrets_1230.apply(t,g,ok,rec),ensure_ascii=False))
+# Bulldog, Ajax and Stormer: one card each, with the newer model (Osama 1 Jan 2027 02:37 to 02:42). See uk_one_card_0101.py.
+import uk_one_card_0101
+with g.scope('ukone'):print('UK ONE CARD 0101',json.dumps(uk_one_card_0101.apply(t,g,ok,rec,roc_hook.dev_version(V)),ensure_ascii=False))
 # Ajax v2 made the vanilla way, two test rows for the test map, dev builds only (Osama 31 Dec 2026 07:43). See own_rig_test_1231.py.
 import own_rig_test_1231
 with g.scope('ownrig'):print('OWN RIG TEST 1231',json.dumps(own_rig_test_1231.apply(t,g,ok,rec,roc_hook.dev_version(V)),ensure_ascii=False))
 _heli['heliUnits']=sorted(set(_heli['heliUnits'])|set(_HR.contract(t)['heliUnits']));print('OLD DECK CARDS after the looks',old_deck_cards.check(t,a.vanilla,ok))
 import check_field_types;_ft=check_field_types.off(lambda tab:patches[tab],a.vanilla);ok(not _ft,('field types the game would refuse (package.py stops on it too, ten minutes later)',len(_ft),_ft[:8]));print('FIELD TYPES: as the live tables')
 import weapon_name_width,model_line_check;print('WEAPON NAME WIDTH',weapon_name_width.check(t,ok),'MODEL LINES',model_line_check.check(t,ok,rec))   # Virgil V848 (1 Jan 2027): main gun names fit the card's list; copies of our models have their line
+# A row with IsUnitModification is a loadout of another unit: the game shows no card for it (the base game has 80 such rows and no card for one). The Lynx NLOS was hidden that way in November, the SBS and the Kampfschwimmer until 1 Jan 2027.
+_hid=sorted({t['Units'][r['UnitId']]['Name'] for r in t['SpecializationAvailabilitiesJson'].values() if r and t['Units'][r['UnitId']].get('IsUnitModification')});ok(not _hid,('cards the game would not show: IsUnitModification is set',_hid))
 if a.check:print('checks',checks,'(check only, nothing written)');sys.exit(0)
 rec.update(version=V,base=PREV,base_sha256=BASE,checks=checks,verified='data checks only')
 def save(n,d):f=SRC/n;f.parent.mkdir(parents=True,exist_ok=True);f.write_bytes((json.dumps(d,indent=2,ensure_ascii=z.read(n).isascii() if n in z.namelist() else False)+'\n').encode())

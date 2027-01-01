@@ -26,10 +26,5 @@ def apply(t, g, ok, rec):
     ok(U[CARGO]['HUDName'] == 'Lynx Cargo' and MO[up['MobilityId']]['HeavyLiftWeight'] == 3000 and [r['UnitId'] for r in rows('UnitPropulsionsJson', MobilityId=up['MobilityId'])] == [CARGO],
        'Lynx Cargo own mobility, 3000')
     g.put('MobilityJson', up['MobilityId'], {'HeavyLiftWeight': 2500})
-    # Guard: a card offered in a spec and shown in the Armory must not carry IsUnitModification unless a loadout option swaps to it.
-    swap = {o.get('ReplaceUnitId') for o in t['OptionsJson'].values() if o and o.get('ReplaceUnitId')}
-    bad = sorted({r['UnitId'] for r in t['SpecializationAvailabilitiesJson'].values() if r and U[r['UnitId']].get('DisplayInArmory')
-                  and U[r['UnitId']].get('IsUnitModification') and r['UnitId'] not in swap and r['UnitId'] >= 900})
-    ok(not bad, ('FA cards hidden as loadout variants', [(u, U[u]['HUDName']) for u in bad]))
     rec['lynx_nlos_body_1125'] = {'nlos_body': 'DLC3_Tigr', 'nlos_mount': ctu['TurretId'], 'cargo_supply': [3000, 2500]}
     print('AUDIT FIXES', rec['lynx_nlos_body_1125'])

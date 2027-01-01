@@ -9,10 +9,16 @@ COUNTRY, FLAG = 7, 'FA_TEST_FLAG'
 SPECS = {26: (4, 'China'), 27: (2, 'USA'), 28: (1, 'Russia')}   # spec: (nation its units come from, its name)
 
 
+PARKED = {'EU UK Javelin': (80, 27)}   # unit: (spec it leaves, hidden-unit spec). Osama 1 Jan 2027 02:39: "remove javelin detachment from iron division" (V875); Europe has no list of its own here
+
+
 def apply(t, g, ok, rec, dev):
     if not dev: return 'not in this build'
     C, S, SA, U = (t[k] for k in ('CountriesJson', 'SpecializationsJson', 'SpecializationAvailabilitiesJson', 'Units'))
     ok(COUNTRY not in C and all(S[i]['UIName'] == 'Test: Hidden Units' and S[i]['CountryId'] == c for i, (c, _) in SPECS.items()), 'country 7 free, the three hidden-unit specs')
+    for name, (spec, to) in PARKED.items():
+        u, = [i for i, x in U.items() if x and x['Name'] == name]; c, = [r for r in SA.values() if r and r['UnitId'] == u]; ok(c['SpecializationId'] == spec, (name, 'its one card', c)); g.put('SpecializationAvailabilitiesJson', c['Id'], {'SpecializationId': to})
+        for i in [i for i, r in t['TransportAvailabilitiesJson'].items() if r and r['SpecializationAvailabilityId'] == c['Id']]: g.remove('TransportAvailabilitiesJson', i)   # a ride would show as a card here
     g.put('CountriesJson', COUNTRY, {**{k: v for k, v in C[4].items() if k != 'Id'}, 'Name': 'Testing', 'UIName': 'Testing', 'FlagFileName': FLAG}); out = {}
     for i, (c, name) in SPECS.items():
         g.put('SpecializationsJson', i, {'CountryId': COUNTRY, 'UIName': f'Hidden units: {name}', 'Icon': C[c]['FlagFileName'], 'ShowInHangar': True, 'UIDescription': 'DEVELOPER TEST. Units taken out of the mod. Not balanced. Dev builds only.'})

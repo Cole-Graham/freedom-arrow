@@ -119,7 +119,7 @@ UNITS = {
                         'swap': {266: 'L30', 27: 'L94', 18: 'L37'}, 'ammo': {'L30': [('L27A1', 25), ('L31', 24)], 'L94': [(27, 1140)], 'L37': [(27, 1140)]}},
     'UK Challenger 2 v2': {**TANK, 'cost': 195, 'armor': {'KinArmorFront': 750, 'HeatArmorFront': 1075}, 'speed': (60.0, 45.0, 30.0),
                            'swap': {266: 'L30', 27: 'L94', 18: 'L37'}, 'ammo': {'L30': [('L26A1', 25), ('L31', 24)], 'L94': [(27, 1140)], 'L37': [(27, 1140)]}},
-    'TEST UK Challenger 3': {'keep': {'Armory M1A2C': (DEF, TROPHY)}, 'drop': TANK['drop'], 'armor': {'KinArmorFront': 850, 'HeatArmorFront': 1150},
+    'TEST UK Challenger 3': {'keep': {'Armory M1A2C': (DEF, TROPHY)}, 'drop': TANK['drop'], 'armor': {'KinArmorFront': 850, 'HeatArmorFront': 1150}, 'speed': (60.0, 45.0, 30.0),   # Osama 1 Jan 2027 02:39: "challenger 3 should be same speed as the other challengers" (V875)
                              'swap': {266: 719, 27: 'L94', 18: 'L37'}, 'ammo': {719: [(575, 16), (576, 15)], 'L94': [(27, 1140)], 'L37': [(27, 1140)]}},
     'IT Ariete': {**TANK, 'cost': 160, 'armor': {'KinArmorFront': 650, 'HeatArmorFront': 750}, 'sensor': 23,
                   'swap': {266: 'OTO120', 27: MG4259, 18: MG4259}, 'ammo': {'OTO120': [('CL3143', 21), ('CL3105', 21)], MG4259: [(27, 1140)]}},
