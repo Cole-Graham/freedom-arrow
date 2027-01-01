@@ -1,0 +1,42 @@
+"""Navy SEALs, USMC recon (Osama 31 Dec 2026 22:14 and 22:15 PST, thread 1567745029781454889: "I want to make a Navy Seals unit for USMC recon. They use the Shorty sig spear as shown in the images, it's a sig
+spear that has 0.65 dps. Navy Seals 6 man, MTL-30, and then we need a 3rd weapon, what do you recommend? make the unit (it does NOT go to live until we ok it, stays in dev)"; "we want a futuristic weapon").
+Dev builds only: on dev-only-units.json.
+- Sig Spear Shorty (spear_shorty_1126.py, an M7 Spear): its own copy of the M7's round with 2.6 damage for 1.5. 30 shots in 29 x 4.0 + 4.0 s = 0.25 a second, so 0.65 a second for 0.375. Range, penetration and rate are the M7's.
+- Third weapon, MY PROPOSAL, Osama has not picked it yet: Pike, Raytheon's laser guided 40 mm missile fired from an M320. Every number is the QN-202's, ours of the same kind (1,300 m, 7 damage, 70 mm); in his hands the M320.
+- Six men with the base game's rows of such a squad: armour 10 and 30 HP (Force Recon CQC), stealth 2.5, optics and rides of Force Recon, on foot + airdrop + amphibious (PDSS).
+- 80 points, MY PROPOSAL: Green Berets 55 with four men and one MTL-30, Rangers RRC 65 and STT 75 with six. Bodies: the Green Berets'.
+Pictures: the card is painted in the game's style (tools/cards/README.md), no photo behind it but his of the rifle; the icon is the Shorty's own drawing; the Pike is drawn after Raytheon's photo of the missile and the M320's, both to scale."""
+from pathlib import Path
+from unit_status import DEV_ONLY
+ICONS = Path(__file__).resolve().parents[2] / 'mod/source/runtime-qa/icons'
+NAME, LIKE, BERETS, CQC, USMC = 'FA Navy SEALs', 61, 177, 336, 3
+SHORTY, M7ROUND, DAMAGE, DPS = 'Rifle Sig Spear Shorty T2', 129, 1.5, .65
+MTL30, MTLROUND, QN, QNROUND, AMPHIBIOUS = 365, 273, 2014236, 2014237, 191
+COST, CARDS, QTY = 80, 4, {'shorty': 160, 'mtl': 100, 'pike': 8}
+MEN = [('GreenBerets_Rifle1', 'shorty', None, 4), ('GreenBerets_Rifle2', 'mtl', None, 2), ('GreenBerets_Rifle3', 'shorty', 'pike', 1), ('GreenBerets_Rifle4', 'shorty', None, 3), ('GreenBerets_Rifle1', 'shorty', None, 4), ('GreenBerets_Rifle3', 'shorty', None, 3)]
+PIC, CARD, ICON = 'FA_PLA_WP_PIKE', 'FA_EU_INF_US_SEALS-Portrait', 'FA_PLA_INF_WPN_SPEAR_SHORTY'
+
+
+def apply(t, g, ok, rec, dev):
+    if not dev: return 'dev builds only'
+    U, W, A, AR = (t[k] for k in ('Units', 'WeaponsJson', 'AmmunitionsJson', 'ArmorsJson')); of = lambda tab, u: [r for r in t[tab].values() if r and r['UnitId'] == u]
+    (shorty,) = [i for i, w in W.items() if w and w['Name'] == SHORTY]; w = W[shorty]
+    ok(NAME in DEV_ONLY and not any(u and NAME in (u['Name'], 'FA ' + str(u['HUDName']).strip()) for u in U.values()) and not any(r and shorty in (r.get('PrimaryWeaponId'), r.get('SpecialWeaponId')) for r in t['SquadMembersJson'].values()), 'Navy SEALs: on the dev-only list, new name, nobody carries the Shorty yet')
+    ok((U[LIKE]['HUDName'], U[BERETS]['HUDName'], U[CQC]['HUDName'], W[MTL30]['HUDName'], W[QN]['HUDName'], A[M7ROUND]['Damage']) == ('Force Recon', 'Green Berets', 'Force Recon CQC', 'MTL-30', 'QN-202', DAMAGE), 'Navy SEALs: the rows they are made from')
+    rate = w['MagazineSize'] / ((w['MagazineSize'] - 1) * w['TimeBetweenBurstsMin'] + w['MagazineReloadTimeMin']); round_ = g.add('AmmunitionsJson', A[M7ROUND], {'Name': 'FA Sig Spear Shorty 6.8x51', 'Damage': round(DPS / rate, 3)}); ok(abs(rate * A[round_]['Damage'] - DPS) < 1e-6 and A[M7ROUND]['Damage'] == DAMAGE, ('Shorty 0.65 a second, the M7 as before', rate))
+    pic = [(ICONS / f'{PIC}{x}.png').is_file() for x in ('', '_OUTLINE', '_SMALL', '_OUTLINE_SMALL')]; ok(all(pic) or not any(pic), ('all four files of the Pike picture', pic))
+    missile = g.add('AmmunitionsJson', A[QNROUND], {'Name': 'FA Pike', 'HUDName': 'Pike'}); pike = g.add('WeaponsJson', W[QN], {'Name': 'FA Pike', 'HUDName': 'Pike', 'HUDIcon': PIC if all(pic) else W[533]['HUDIcon'], 'ModelFileName': W[533]['ModelFileName'], 'AudioPreset': 'WEAPON_SOUND_PRESET_GENERIC_ATGM_US'})
+    ok(W[533]['HUDName'] == 'M320' and any(x and x['AudioPreset'] == W[pike]['AudioPreset'] and x['Id'] != pike for x in W.values()) and {k for k in W[QN] if W[QN][k] != W[pike][k]} <= {'Id', 'Name', 'HUDName', 'HUDIcon', 'ModelFileName', 'AudioPreset'} and {k for k in A[QNROUND] if A[QNROUND][k] != A[missile][k]} == {'Id', 'Name', 'HUDName'}, 'Pike: every number of the QN-202')
+    gun = {'shorty': (shorty, round_), 'mtl': (MTL30, MTLROUND), 'pike': (pike, missile)}; card = (ICONS / f'{CARD}.png').is_file(); ok((ICONS / f'{ICON}.png').is_file(), 'an icon of their own: no two units share one (Osama 31 Dec 2026)')
+    u = g.add('Units', U[LIKE], {'Name': NAME, 'HUDName': 'Navy SEALs', 'Cost': COST, 'ThumbnailFileName': ICON, 'ContentMembership': -1, **({'PortraitFileName': CARD} if card else {'PortraitFileName': U[BERETS]['PortraitFileName']})})
+    armour = of('UnitArmorsJson', CQC)[0]; a = AR[armour['ArmorId']]; ok((a['ArmorValue'], a['MaxHealthPoints'], len(MEN)) == (10, 30, 6), ('armour 10, 5 HP a man', a['Name'])); g.add('UnitArmorsJson', armour, {'UnitId': u})
+    move = of('UnitPropulsionsJson', LIKE)[0]; m = t['MobilityJson'][AMPHIBIOUS]; ok(m['IsAmphibious'] and m['IsAirDroppable'] and m['MaxCrossCountrySpeed'] == t['MobilityJson'][move['MobilityId']]['MaxCrossCountrySpeed'], 'swims and jumps, no faster on land'); g.add('UnitPropulsionsJson', move, {'UnitId': u, 'MobilityId': AMPHIBIOUS})
+    for tab in ('SensorUnitsJson', 'UnitAbilitiesJson'):
+        for r in of(tab, LIKE): g.add(tab, r, {'UnitId': u})
+    member, sw, wa = of('SquadMembersJson', LIKE)[0], of('SquadWeaponsJson', LIKE)[0], of('WeaponAmmunitionsJson', LIKE)[0]
+    for body, main, second, late in MEN: g.add('SquadMembersJson', member, {'UnitId': u, 'ModelFileName': body, 'PrimaryWeaponId': gun[main][0], 'SpecialWeaponId': gun[second][0] if second else 0, 'DeathPriority': late})
+    for n, (k, (wid, a)) in enumerate(gun.items()): g.add('SquadWeaponsJson', sw, {'UnitId': u, 'WeaponId': wid, 'Order': n}); g.add('WeaponAmmunitionsJson', wa, {'UnitId': u, 'WeaponId': wid, 'AmmunitionId': a, 'Order': 0, 'Quantity': QTY[k]})
+    (home,) = [r for r in of('SpecializationAvailabilitiesJson', LIKE) if r['SpecializationId'] == USMC]; c = g.add('SpecializationAvailabilitiesJson', home, {'UnitId': u, 'MaxAvailabilityXp0': CARDS}); rides = [r for r in list(t['TransportAvailabilitiesJson'].values()) if r and r['SpecializationAvailabilityId'] == home['Id']]
+    for r in rides: g.add('TransportAvailabilitiesJson', r, {'SpecializationAvailabilityId': c})
+    ok(rides and all(U[r['UnitId']]['InfantrySlots'] >= 6 for r in rides), ('a seat for each man', [U[r['UnitId']]['HUDName'] for r in rides]))
+    rec['osama_navy_seals_1231'] = out = {'unit': u, 'card': c, 'cost': COST, 'men': len(MEN), 'shorty': shorty, 'shorty_round': round_, 'pike': pike, 'pike_round': missile, 'own weapon picture': all(pic), 'own card picture': card, 'rides': [U[r['UnitId']]['HUDName'] for r in rides]}; return out

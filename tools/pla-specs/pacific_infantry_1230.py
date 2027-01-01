@@ -3,7 +3,8 @@ Weapons (WEAPONS): each is one row of the base game with its rounds, number for 
 (eurocorp_infantry_1224.py): line squads fire the T1 round, shock squads T2, elite T3, and one name has one set of numbers. So the Korean line carries the K2 and K3, its shock squads and marines the newer
 K2C1 and K15; the Japanese line the Type 89, its shock squads the Type 20. REUSE: weapons the country really has that stand in the data already.
 - Korea: K2 / K2C1 rifles, K201 grenade launcher, K3 and K15 light machine guns, K14 sniper rifle, K4 automatic grenade launcher, K6 heavy machine gun, AT-1K Raybolt (their fire-and-forget missile: the Javelin),
-  KP-SAM Shingung (the Stinger), Panzerfaust 3, M72 LAW, and the Metis-M that came from Russia with the T-80U and BMP-3.
+  KP-SAM Shingung (the Stinger), Panzerfaust 3, M72 LAW, and the Metis-M that came from Russia with the T-80U and BMP-3. Since 31 Dec also the K11 with its 20 mm airburst launcher, USAS-12 shotgun,
+  silenced K7, K13 carbine and K16 machine gun.
 - Japan: Type 89 and Type 20 rifles, GLX160 (the launcher that was bought with the Type 20), Minimi and its Mk3, M24, Type 01 LMAT (the Javelin), Type 91 (the Stinger), Panzerfaust 3, Carl Gustaf M3 and M4, M2;
   the Special Operations Group the HK416 family and Minimi Para (what it really carries is not published: an assumption).
 Tier, armour, optics, stealth and abilities as the base game's squads of the same kind; prices as the squad named in LIKE. Bodies: American soldiers, no Korean or Japanese ones exist.
@@ -20,19 +21,22 @@ WEAPONS = {
     'RAYBOLT': (62, 'Javelin', 'AT-1K Raybolt', {}, [(2000149, 'AT-1K Raybolt')], 4), 'SHINGUNG': (65, 'FIM-92F Stinger', 'KP-SAM Shingung', {}, [(462, 'KP-SAM Shingung')], 4),
     'T89': (50, 'M4A1', 'Type 89', {}, [(16, None)], 160), 'T20': (50, 'M4A1', 'Type 20', {}, [(357, None)], 160), 'MK3': (739, 'Minimi', 'Minimi Mk3 5.56', {}, [(360, None)], 400), 'M24': (64, 'M40A5', 'M24', {}, [(369, None)], 60),
     'LMAT': (62, 'Javelin', 'Type 01 LMAT', {}, [(2000149, 'Type 01 LMAT')], 4), 'T91': (65, 'FIM-92F Stinger', 'Type 91', {}, [(462, 'Type 91')], 4),
+    # Osama 30 Dec 2026, 20:53: "Yeah all of these weapons should be added in. Except loitering munition"; 31 Dec, 22:05: "Korea needs some interesting weapons" (Virgil V565, V806). At the end, so that no row above gets another number. A parent or a round by its name = one of our European rows
+    'K11': (365, 'MTL-30', 'K11', {}, [(273, '20x30 mm airburst')], 100), 'USAS': (161, 'KS-K', 'USAS-12', {}, [(363, None)], 100), 'K7': (508, 'MP5SD6', 'K7', {}, [(341, None)], 160), 'K13': (50, 'M4A1', 'K13', {}, [(357, None)], 160), 'K16': (63, 'M240L', 'K16', {}, [(390, None)], 400),
+    'T06': ('APAV40', 'APAV40', 'Type 06', {}, [('APAV40 rifle grenade', 'Type 06 rifle grenade')], 6), 'G28E2': ('G28', 'G28', 'G28 E2', {}, [(40, None)], 100), 'T96': (75, 'Mk19 AGL', 'Type 96', {}, [(50, None)], 192),
 }
 # weapons that are there already: key: (HUDName, [rounds by HUDName or None = the ones it is carried with], quantity). By name, because the European rows have no fixed number
 REUSE = {'PZF3': ('Panzerfaust 3-IT', 6), 'LAW': ('M72A10 LAW', 1), 'METISM': ('Metis-M', 6), 'MINIMI': (739, 51, 400), 'GLX': ('GLX160', 48), 'CG3': (36, 2000129, 6), 'CG4': ('Carl Gustaf M4', 6), 'M2': ('M2 Browning', 400),
-         'HK': ('HK 416A5', 240), 'PARA': ('Minimi Para', 400), 'FLASH': ('Flashbang', 1)}
+         'HK': ('HK 416A5', 240), 'PARA': ('Minimi Para', 400), 'FLASH': ('Flashbang', 1), 'SCARH': (71, 376, 160), 'MK13': (116, 529, 48), 'MK20': (532, 391, 100)}
 LINE, SHOCK, ELITE = 6, 8, 10
 WALK, DROP, SWIM = 11, 190, 191                      # movement rows: on foot, + airdrop, + amphibious
 GRENADE, SMOKE4, HEAVY, AIRDEF, SCOUT = 11, 81, 2000208, 90, 28   # abilities of the base game's squads of the same kind
 ARMY, WEAPONTEAM, CREW, RECON, SNIPER, DELTA, AIRBORNE = 'US_Army_rifle', 'US_Army_Weapon', 'US_Army_M2', 'US_ForceRecon_rifle', 'US_ArmySniper_Rifle1', 'Delta_Rifle1', 'US_Airborne_rifle1'
 # name: (card name, spec, LIKE = unit whose row, icon and optics it takes, price, cards, armour, stealth on the card, ability, movement, body, [(men, main weapon, second weapon)], {weapon: another quantity})
 S = {
-    'KR Marine Riflemen': ('ROKMC Riflemen', MARINES, 59, 70, 8, SHOCK, 2, GRENADE, SWIM, ARMY, [(2, 'K2C1', 'K201'), (1, 'K2C1', 'PZF3'), (4, 'K2C1', None), (2, 'K15', None)], {}),
-    'KR Marine Assault': ('ROKMC Assault', MARINES, 63, 60, 4, SHOCK, 2, SMOKE4, SWIM, ARMY, [(4, 'K2C1', 'LAW'), (2, 'K2C1', 'K201'), (1, 'K15', None)], {}),
-    'KR Marine Recon': ('ROKMC Recon', MARINES, 61, 55, 4, SHOCK, 2.5, SCOUT, SWIM, RECON, [(2, 'K2C1', 'K201'), (1, 'K2C1', 'PZF3'), (2, 'K2C1', None), (1, 'K15', None)], {'PZF3': 3}),
+    'KR Marine Riflemen': ('ROKMC Riflemen', MARINES, 59, 70, 8, SHOCK, 2, GRENADE, SWIM, ARMY, [(2, 'K2C1', 'K201'), (1, 'K2C1', 'PZF3'), (4, 'K2C1', None), (1, 'K15', None), (1, 'K16', None)], {}),
+    'KR Marine Assault': ('ROKMC Assault', MARINES, 63, 60, 4, SHOCK, 2, SMOKE4, SWIM, ARMY, [(2, 'USAS', 'LAW'), (2, 'K2C1', 'LAW'), (2, 'K2C1', 'K11'), (1, 'K15', None)], {}),
+    'KR Marine Recon': ('ROKMC Recon', MARINES, 61, 55, 4, SHOCK, 2.5, SCOUT, SWIM, RECON, [(2, 'K13', 'K201'), (1, 'K13', 'PZF3'), (2, 'K7', None), (1, 'K15', None)], {'PZF3': 3}),
     'KR Marine Snipers': ('ROKMC Snipers (K14)', MARINES, 68, 60, 4, SHOCK, 3, SCOUT, SWIM, SNIPER, [(1, 'K2C1', None), (1, 'K14', None)], {}),
     'KR Marine Raybolt': ('ROKMC Raybolt Team', MARINES, 408, 90, 4, SHOCK, 2, HEAVY, SWIM, ARMY, [(3, 'K2C1', None), (1, 'K2C1', 'RAYBOLT')], {}),
     'KR Marine Metis-M': ('ROKMC Metis-M Squad', MARINES, 59, 85, 4, SHOCK, 2, GRENADE, SWIM, ARMY, [(2, 'K2C1', 'K201'), (1, 'K2C1', 'METISM'), (4, 'K2C1', None), (2, 'K15', None)], {}),   # the Riflemen with a Metis-M for their Panzerfaust (Osama 30 Dec 2026 20:19 "it should be a full rifle squad with the metis", Virgil V561); 85 = our Riflemen 70 + the 15 the base game asks for an ATGM in the same squad (Virgil V570)
@@ -40,13 +44,13 @@ S = {
     'KR Marine K6': ('ROKMC K6 HMG Team', MARINES, 148, 35, 4, SHOCK, 2, HEAVY, SWIM, ARMY, [(2, 'K2C1', None), (2, 'K6', None)], {}),
     'KR Marine K4': ('ROKMC K4 AGL Team', MARINES, 149, 40, 4, SHOCK, 2, HEAVY, SWIM, ARMY, [(2, 'K2C1', None), (2, 'K4', None)], {}),
     'KR Mech Riflemen': ('Mech. Riflemen (ROK)', ARMORED, 57, 45, 8, LINE, 2, GRENADE, WALK, ARMY, [(1, 'K2', 'K201'), (1, 'K2', 'PZF3'), (3, 'K2', None), (2, 'K3', None)], {'PZF3': 4}),
-    'KR Shock Infantry': ('Assault Infantry (ROK)', ARMORED, 64, 65, 4, SHOCK, 2, GRENADE, WALK, ARMY, [(2, 'K2C1', 'K201'), (1, 'K2C1', 'PZF3'), (2, 'K2C1', None), (2, 'K15', None)], {}),
+    'KR Shock Infantry': ('Assault Infantry (ROK)', ARMORED, 64, 65, 4, SHOCK, 2, GRENADE, WALK, ARMY, [(2, 'K2C1', 'K201'), (1, 'K2C1', 'PZF3'), (2, 'K2C1', None), (1, 'K15', None), (1, 'K16', None)], {'K16': 300}),
     'KR Reservists': ('Reservists (ROK)', ARMORED, 407, 35, 8, LINE, 2, GRENADE, WALK, ARMY, [(2, 'K2', 'LAW'), (4, 'K2', None), (1, 'K3', None)], {}),
     'KR Recon': ('Recon Patrol (ROK)', ARMORED, 726, 35, 8, LINE, 2.5, GRENADE, WALK, ARMY, [(1, 'K2', 'PZF3'), (1, 'K2', 'K201'), (1, 'K3', None)], {'PZF3': 3}),
     'KR Raybolt': ('Raybolt Team (ROK)', ARMORED, 66, 90, 4, LINE, 2, HEAVY, WALK, ARMY, [(3, 'K2', None), (1, 'K2', 'RAYBOLT')], {}),
     'KR Shingung': ('Shingung Team (ROK)', ARMORED, 371, 50, 6, LINE, 2, AIRDEF, WALK, ARMY, [(2, 'K2', None), (2, 'K2', 'SHINGUNG')], {}),
     'KR K6': ('K6 HMG Team (ROK)', ARMORED, 148, 35, 4, LINE, 2, HEAVY, WALK, ARMY, [(2, 'K2', None), (2, 'K6', None)], {}),
-    'JP Riflemen': ('Riflemen (JGSDF)', MECH, 57, 45, 8, LINE, 2, GRENADE, WALK, ARMY, [(1, 'T89', 'PZF3'), (4, 'T89', None), (2, 'MINIMI', None)], {'PZF3': 4}),
+    'JP Riflemen': ('Riflemen (JGSDF)', MECH, 57, 45, 8, LINE, 2, GRENADE, WALK, ARMY, [(1, 'T89', 'PZF3'), (2, 'T89', 'T06'), (2, 'T89', None), (2, 'MINIMI', None)], {'PZF3': 4}),
     'JP Rapid Deployment': ('Rapid Deployment Infantry', MECH, 64, 65, 6, SHOCK, 2, GRENADE, WALK, ARMY, [(2, 'T20', 'GLX'), (1, 'T20', 'PZF3'), (2, 'T20', None), (2, 'MK3', None)], {}),
     'JP Recon': ('Recon Patrol (JGSDF)', MECH, 726, 35, 8, LINE, 2.5, GRENADE, WALK, ARMY, [(1, 'T89', 'PZF3'), (1, 'T89', None), (1, 'MINIMI', None)], {'PZF3': 3}),
     'JP Carl Gustaf M3': ('84 mm Carl Gustaf Team', MECH, 707, 45, 4, LINE, 2, GRENADE, WALK, ARMY, [(2, 'T89', None), (2, 'T89', 'CG3')], {}),
@@ -58,42 +62,49 @@ S = {
     'JP Rangers': ('Rangers (JGSDF)', SOG, 74, 70, 4, SHOCK, 2, GRENADE, DROP, AIRBORNE, [(2, 'T20', 'GLX'), (1, 'T20', 'CG4'), (2, 'T20', None), (2, 'MK3', None)], {}),
     'JP ARDB': ('Amphibious Brigade', SOG, 59, 65, 8, SHOCK, 2, GRENADE, SWIM, ARMY, [(2, 'T20', 'GLX'), (1, 'T20', 'PZF3'), (3, 'T20', None), (2, 'MK3', None)], {}),
     'JP Paratroopers': ('1st Airborne Brigade', SOG, 64, 60, 6, SHOCK, 2, GRENADE, DROP, AIRBORNE, [(1, 'T20', 'GLX'), (1, 'T20', 'PZF3'), (3, 'T20', None), (2, 'MK3', None)], {'PZF3': 4}),
-    'JP Snipers': ('Snipers M24 (JGSDF)', SOG, 278, 60, 4, SHOCK, 3, SCOUT, DROP, SNIPER, [(1, 'T20', None), (1, 'M24', None)], {}),
+    'JP Snipers': ('Snipers (JGSDF)', SOG, 278, 60, 4, SHOCK, 3, SCOUT, DROP, SNIPER, [(1, 'G28E2', None), (1, 'M24', None)], {}),
     'JP Carl Gustaf M4': ('Carl Gustaf M4 Team', SOG, 74, 55, 4, SHOCK, 2, GRENADE, SWIM, ARMY, [(2, 'T20', None), (2, 'T20', 'CG4')], {}),
     'JP ARDB Type 01': ('Amphibious LMAT Team', SOG, 408, 90, 3, SHOCK, 2, HEAVY, SWIM, ARMY, [(3, 'T20', None), (1, 'T20', 'LMAT')], {}),
     'JP ARDB Type 91': ('Amphibious Type 91 Team', SOG, 69, 50, 4, SHOCK, 2, AIRDEF, SWIM, ARMY, [(2, 'T20', None), (2, 'T20', 'T91')], {}),
 }
-# Added after dev builds had the squads above (as pacific_union_1230.LATER): a call of its own at the end, so that no other unit gets another number. The 707th Special Mission Group, a placeholder: "a placeholder sf unit in the korean
-# marines thats the 707th Group that uses all SCARS" (Osama 31 Dec 2026 22:09), "they all have SCAR-H not L" (22:25): the base game's SCAR-H, its Mk13 launcher and its marksman version Mk.20, no new weapon.
-LATE_REUSE = {'SCARH': (71, 376, 160), 'MK13': (116, 529, 48), 'MK20': (532, 391, 100), 'FLASH': REUSE['FLASH']}
-LATE = {
+# teams added after dev builds had the squads above: a call of its own, after pacific_union_1230.LATER, so that no unit gets another number (saved decks)
+LATER = {
+    # The 707th Special Mission Group, a placeholder: "a placeholder sf unit in the korean marines thats the 707th Group that uses all SCARS" (Osama 31 Dec 2026 22:09), "they all have SCAR-H not L" (22:25): the base game's SCAR-H, its Mk13 launcher and its marksman version Mk.20, no new weapon.
     'KR 707th SMG': ('707th Special Mission Group', MARINES, 150, 80, 2, ELITE, 2, SMOKE4, DROP, DELTA, [(3, 'SCARH', None), (1, 'SCARH', 'FLASH'), (2, 'SCARH', 'MK13'), (2, 'MK20', None)], {}),
+    'JP Type 96': ('Type 96 AGL Team (JGSDF)', MECH, 149, 40, 4, LINE, 2, HEAVY, WALK, ARMY, [(2, 'T89', None), (2, 'T96', None)], {}),
 }
 CARD = {MARINES: 'MARINES', ARMORED: 'ARMORED', MECH: 'MECH', SOG: 'SOG'}   # placeholder picture: the prefix FA_EU_INF_ is the one CardIcons.cs loads by itself
-KEY = {'PZF3': 1, 'CG3': 1, 'CG4': 1, 'RAYBOLT': 1, 'LMAT': 1, 'METISM': 1, 'SHINGUNG': 1, 'T91': 1, 'LAW': 2, 'K15': 2, 'K3': 2, 'MK3': 2, 'MINIMI': 2, 'PARA': 2, 'K6': 1, 'K4': 1, 'M2': 1, 'K14': 1, 'M24': 1, 'MK20': 2}   # who falls late, as in eurocorp_infantry_1224.KEY
+KEY = {'PZF3': 1, 'CG3': 1, 'CG4': 1, 'RAYBOLT': 1, 'LMAT': 1, 'METISM': 1, 'SHINGUNG': 1, 'T91': 1, 'LAW': 2, 'K15': 2, 'K3': 2, 'MK3': 2, 'MINIMI': 2, 'PARA': 2, 'K6': 1, 'K4': 1, 'M2': 1, 'K14': 1, 'M24': 1, 'MK20': 2, 'K16': 2, 'K11': 2, 'T96': 1, 'G28E2': 2, 'T06': 3}   # who falls late, as in eurocorp_infantry_1224.KEY
 OPTICS = {AIRDEF: 41, SCOUT: 3}
 RIDES = {MARINES: ('KR KAAV7A1', 'KR UH-60P', 'KR CH-47D'), ARMORED: ('K200 KIFV', 'K21 KNIFV', 'TEST KR AS21 Redback', 'KR BMP-3'), MECH: ('Type 89 FV', 'JP HMV', 'JP UH-60JA'), SOG: ('JP AAV7A1', 'JP V-22B', 'JP UH-60J', 'JP CH-47JA')}
 
 
-def squads(t, g, ok, rec, dev, S=S, WEAPONS=WEAPONS, REUSE=REUSE):
+MADE = {}   # the weapons of the first call
+
+
+def squads(t, g, ok, rec, dev, which=None):
     from unit_status import DEV_ONLY
     if not (dev or PUBLIC): return 'not in this build'
     U, W, A, AR = (t[k] for k in ('Units', 'WeaponsJson', 'AmmunitionsJson', 'ArmorsJson')); rows = lambda tab, **kw: sorted([r for r in t[tab].values() if r and all(r.get(k) == v for k, v in kw.items())], key=lambda r: r['Id'])
     names, huds = {u.get('Name') for u in U.values() if u}, {(u.get('HUDName') or '').strip() for u in U.values() if u}; guns = {(w.get('HUDName') or '').strip() for w in W.values() if w}
     carried_by = {r[k] for r in t['SquadMembersJson'].values() if r for k in ('PrimaryWeaponId', 'SpecialWeaponId') if r.get(k) and U.get(r['UnitId'], {}).get('CountryId') in (1, 2, 5)}
-    wid, rnd, qty, own = {}, {}, {}, 0
-    for key, (p, was, hud, fields, ammo, q) in WEAPONS.items():
+    wid, rnd, qty, own = MADE.get('rows') or ({}, {}, {}, 0); which = which or S; parent = {}
+    def ours(name, tab, col):      # a row of ours, by the name on the card, as a European squad carries it
+        have = {r[k] for r in t['SquadMembersJson'].values() if r for k in ('PrimaryWeaponId', 'SpecialWeaponId') if r.get(k)} if tab is W else {r['AmmunitionId'] for r in t['WeaponAmmunitionsJson'].values() if r}
+        ids = [i for i, x in tab.items() if x and (x.get(col) or '').strip() == name and i in have]; ok(len(ids) == 1, (name, 'one row of ours', ids)); return ids[0]
+    for key, (p, was, hud, fields, ammo, q) in WEAPONS.items() if not wid else ():
+        p = parent[key] = p if isinstance(p, int) else ours(p, W, 'HUDName'); ammo = [(a if isinstance(a, int) else ours(a, A, 'HUDName'), n) for a, n in ammo]
         pic = f'FA_PLA_WP_PU_{key}'
         ok(W[p]['HUDName'].strip() == was and hud not in guns, (key, hud, 'parent, new name')); have = [(ICONS / f'{pic}{x}.png').is_file() for x in ('', '_OUTLINE', '_SMALL', '_OUTLINE_SMALL')]; ok(all(have) or not any(have), (key, 'all four files of the weapon picture', pic)); own += all(have)
         wid[key] = g.add('WeaponsJson', W[p], {'Name': f'PU {hud}', 'HUDName': hud, 'HUDIcon': pic if all(have) else W[p]['HUDIcon'], **fields}); qty[key] = q
         rnd[key] = [a if n is None else g.add('AmmunitionsJson', A[a], {'Name': f'PU {n}', 'HUDName': n}) for a, n in ammo]
-    for key, v in REUSE.items():
+    for key, v in REUSE.items() if 'rows' not in MADE else ():
         if isinstance(v[0], int): wid[key], rnd[key], qty[key] = v[0], [v[1]], v[2]; continue
         ids = sorted(i for i, w in W.items() if w and (w.get('HUDName') or '').strip() == v[0] and i in carried_by); ok(ids, (key, v[0], 'carried by a squad')); wid[key] = ids[0]; qty[key] = v[1]
         a = collections.Counter(r['AmmunitionId'] for r in rows('WeaponAmmunitionsJson', WeaponId=ids[0])); rnd[key] = [a.most_common(1)[0][0]]
-    ok(set(S) <= DEV_ONLY, ('on dev-only-units.json', sorted(set(S) - DEV_ONLY)))
+    MADE['rows'] = wid, rnd, qty, own; ok(set(which) <= DEV_ONLY, ('on dev-only-units.json', sorted(set(which) - DEV_ONLY)))
     member, sw, wa, card0 = (rows(tab, UnitId=57)[0] for tab in ('SquadMembersJson', 'SquadWeaponsJson', 'WeaponAmmunitionsJson', 'SpecializationAvailabilitiesJson')); out = {}
-    for name, (hud, spec, like, cost, cards, armour, stealth, ability, move, body, men, other) in S.items():
+    for name, (hud, spec, like, cost, cards, armour, stealth, ability, move, body, men, other) in which.items():
         ok(name not in names and hud not in huds and U[like]['Type'] == 2, (name, hud, 'new names')); huds.add(hud); n = sum(x[0] for x in men); st = {2: .5, 2.5: .4, 3: .333}[stealth]
         ok(stealth == 2 or U[like]['CategoryType'] == 0, (name, 'a recon squad'))
         u = g.add('Units', {**U[like], 'Name': name, 'HUDName': hud, 'Cost': cost, 'OriginalCost': 0, 'Description': None, 'OriginalName': None, 'DisplayInArmory': True, 'CountryId': COUNTRY, 'ContentMembership': -1, 'Stealth': st, 'CurrentStealth': st, 'PortraitFileName': f'FA_EU_INF_PU_{CARD[spec]}-Portrait'})
@@ -105,14 +116,14 @@ def squads(t, g, ok, rec, dev, S=S, WEAPONS=WEAPONS, REUSE=REUSE):
             for _ in range(k):
                 for w in (main, second):
                     if w: carry[w] += 1
-                g.add('SquadMembersJson', member, {'UnitId': u, 'ModelFileName': CREW if main in ('K4', 'K6', 'M2') else WEAPONTEAM if second in ('RAYBOLT', 'LMAT', 'METISM') else body, 'PrimaryWeaponId': wid[main], 'SpecialWeaponId': wid[second] if second else 0, 'DeathPriority': min(KEY.get(main, 4), KEY.get(second, 4))})
+                g.add('SquadMembersJson', member, {'UnitId': u, 'ModelFileName': CREW if main in ('K4', 'K6', 'M2', 'T96') else WEAPONTEAM if second in ('RAYBOLT', 'LMAT', 'METISM') else body, 'PrimaryWeaponId': wid[main], 'SpecialWeaponId': wid[second] if second else 0, 'DeathPriority': min(KEY.get(main, 4), KEY.get(second, 4))})
         for i, w in enumerate(carry):
             g.add('SquadWeaponsJson', sw, {'UnitId': u, 'WeaponId': wid[w], 'Order': i})
             for j, x in enumerate(rnd[w]): g.add('WeaponAmmunitionsJson', wa, {'UnitId': u, 'WeaponId': wid[w], 'AmmunitionId': x, 'Order': j, 'Quantity': other.get(w, qty[w])})
         g.add('SpecializationAvailabilitiesJson', card0, {'UnitId': u, 'SpecializationId': spec, 'MaxAvailabilityXp0': cards})
         out[name] = {'unit': u, 'hud': hud, 'spec': spec, 'cost': cost, 'cards': cards, 'men': n, 'weapons': {W[wid[w]]['HUDName'].strip(): k for w, k in carry.items()}}
-    same = lambda a, b: all(W[a][k] == W[b][k] for k in W[b] if k not in ('Id', 'Name', 'HUDName', 'HUDIcon')); ok(all(same(wid[k], v[0]) for k, v in WEAPONS.items()), 'every new weapon has every number of its parent')
-    rec.setdefault('pacific_infantry_1230', {}).update(out); return {'squads': len(out), 'per spec': dict(collections.Counter(v['spec'] for v in out.values())), 'new weapons': len(WEAPONS), 'with a picture of their own': own}
+    same = lambda a, b: all(W[a][k] == W[b][k] for k in W[b] if k not in ('Id', 'Name', 'HUDName', 'HUDIcon')); ok(all(same(wid[k], p) for k, p in parent.items()), 'every new weapon has every number of its parent')
+    rec['pacific_infantry_1230'] = {**(rec.get('pacific_infantry_1230') or {}), **out}; return {'squads': len(out), 'per spec': dict(collections.Counter(v['spec'] for v in out.values())), 'new weapons': len(WEAPONS), 'with a picture of their own': own}
 
 
 def rides(t, g, ok, dev):

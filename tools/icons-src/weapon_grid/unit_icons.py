@@ -54,7 +54,7 @@ def gun(n,w):
     p=getattr(photo_icons,n)() if hasattr(photo_icons,n) else getattr(gear_icons,'WP_'+n)(tip=False);y,x=np.where(p.m);z=w/((x.max()+1-x.min())/photo_cut.S);k=z*K/photo_cut.S;M=np.float32([[k,0,208*K-(x.min()+x.max()+1)/2*k],[0,k,214*K-(y.max()+1)*k]])
     f=lambda a:cv2.GaussianBlur(cv2.warpAffine(a.astype(np.float32),M,(W*K,H*K),flags=cv2.INTER_LINEAR),(0,0),.9*K)>.5
     return f(p.m),f(p.ink(LINE*.8/z,LINE*.5/z)),None
-GUNS={'QLU11':344,'PF98T':302,'PF98':352,'HJ73D':262}   # width, px
+GUNS={'QLU11':344,'PF98T':302,'PF98':352,'HJ73D':262,'SPEAR_SHORTY':344}   # width, px
 def make(n,w=2.6):
     if n in GUNS:return icons(*gun(n,GUNS[n])[:2])
     if n=='FHJ02':U,C,_=fhj(138)

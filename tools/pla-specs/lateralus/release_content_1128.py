@@ -12,6 +12,7 @@ models.json, the native sets and their addresses use them.
 Checks: every name on the list is a unit; at the end of the batch no unit name has DEV or TEST in it (unit_status.check_names). The list is read by
 unit_status.py."""
 import pacific_infantry_1230
+import osama_navy_seals_1231
 import own_rig_test_1231
 import pacific_union_1230
 import roc_hook
@@ -24,7 +25,7 @@ def test_units(t):
 
 def apply(t, g, ok, rec, version):
     U = t['Units']
-    names = {u.get('Name') for u in U.values() if u} | set(pacific_union_1230.VEHICLES) | set(pacific_union_1230.LATER) | set(pacific_infantry_1230.S) | set(pacific_infantry_1230.LATE) | set(own_rig_test_1231.ROWS)   # those are made after this section, and in dev builds only
+    names = {u.get('Name') for u in U.values() if u} | set(pacific_union_1230.VEHICLES) | set(pacific_union_1230.LATER) | set(pacific_infantry_1230.S) | set(pacific_infantry_1230.LATER) | set(own_rig_test_1231.ROWS) | {osama_navy_seals_1231.NAME}   # those are made after this section, and in dev builds only
     ok(not (DEV_ONLY - names), ('dev-only-units.json names a unit that does not exist', sorted(DEV_ONLY - names)[:10]))
     tests = test_units(t)
     SA, TA = t['SpecializationAvailabilitiesJson'], t['TransportAvailabilitiesJson']

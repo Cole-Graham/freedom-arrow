@@ -53,7 +53,7 @@ FA_PLA_WP_LSDW_DAZZLER
 
 OLD_UNIT = {'FA_PLA_INF_WPN_QTS11'}   # cropped picture from before the rule; no unit uses it
 # Tripod weapons may be higher (Lateralus 28 Dec 2026); TallIcons.cs gives them the room in the weapon list.
-TALL = {'FA_PLA_WP_PF98T', 'FA_PLA_WP_FHJ02', 'FA_PLA_WP_HJ8E', 'FA_PLA_WP_HJ8H', 'FA_PLA_WP_HJ73D',
+TALL = {'FA_PLA_WP_PU_CHUMAT', 'FA_PLA_WP_PF98T', 'FA_PLA_WP_FHJ02', 'FA_PLA_WP_HJ8E', 'FA_PLA_WP_HJ8H', 'FA_PLA_WP_HJ73D',
         'FA_PLA_WP_EU_GMW', 'FA_PLA_WP_EU_MG3L', 'FA_PLA_WP_EU_AKERON', 'FA_PLA_WP_EU_MISTRAL', 'FA_PLA_WP_EU_LGI'}
 
 def _mask(im, solid=200):
@@ -90,7 +90,8 @@ def check(t, ok, vanilla=None):
         picture = t['WeaponsJson'][wid].get('HUDIcon') or ''
         if picture.startswith('FA_'):
             wp.add(picture)
-    ok(wp | {n for n in reviewed if n.startswith('FA_PLA_WP_TW_')} == set(reviewed), ('review infantry icon facing', sorted(wp ^ reviewed.keys())))
+    dev = ('FA_PLA_WP_TW_', 'FA_PLA_WP_PU_', 'FA_PLA_WP_PIKE')   # weapons of dev-only units: no unit has them in a release
+    ok(wp | {n for n in reviewed if n.startswith(dev)} == set(reviewed), ('review infantry icon facing', sorted(wp ^ reviewed.keys())))
     ok(ICON in hud and LOADOUT in options and LOADOUT not in hud and not wp.intersection(options),
        'separate infantry loadout art from mirrored weapon-list addresses')
     for option in t['OptionsJson'].values():

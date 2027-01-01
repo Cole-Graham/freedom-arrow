@@ -1855,7 +1855,7 @@ with g.scope('pacific'):
     import pacific_infantry_1230
     print('PACIFIC UNION 1230: squads',json.dumps(pacific_infantry_1230.squads(t,g,ok,rec,roc_hook.dev_version(V)),ensure_ascii=False),'| rides',pacific_infantry_1230.rides(t,g,ok,roc_hook.dev_version(V)))
     print('PACIFIC UNION 1230: later',json.dumps(pacific_union_1230.vehicles(t,g,ok,rec,roc_hook.dev_version(V),_heli,pacific_union_1230.LATER),ensure_ascii=False))   # last in the block: no unit above gets another number
-    print('PACIFIC UNION 1231: later squads',json.dumps(pacific_infantry_1230.squads(t,g,ok,rec,roc_hook.dev_version(V),pacific_infantry_1230.LATE,{},pacific_infantry_1230.LATE_REUSE),ensure_ascii=False),'| rides',pacific_infantry_1230.rides(t,g,ok,roc_hook.dev_version(V)))
+    print('PACIFIC UNION 1230: later squads',json.dumps(pacific_infantry_1230.squads(t,g,ok,rec,roc_hook.dev_version(V),pacific_infantry_1230.LATER),ensure_ascii=False),'| rides',pacific_infantry_1230.rides(t,g,ok,roc_hook.dev_version(V)))   # Osama 30 Dec 2026 20:53 (Virgil V565)
     _old=squad_reload['squads'];squad_reload=unit_standards.check(t,ok,rec);_pu={str(v['unit']) for v in (rec.get('pacific_infantry_1230') or {}).values()}
     ok(all(squad_reload['squads'].get(k)==v for k,v in _old.items()) and all(k.split(':')[-1] in _pu or k.split(':')[0] in _pu for k in set(squad_reload['squads'])-set(_old)),('only the new squads get a reload row',sorted(set(squad_reload['squads'])-set(_old))))
 print('PF-98 LABELS 1229: at the end',json.dumps(osama_pf98_labels_1229.verify(t,ok,rec),ensure_ascii=False))
@@ -1871,6 +1871,9 @@ print('F-16 OCU 1229: prices against the finished F-16CJ',json.dumps(osama_f16_o
 # F-35: bay weapons fire again (Lateralus 29 Dec 2026: "the MAKO no longer fires"). A plane mount without a model needs a weapon the game does not merge. After every section that makes loadouts. See lateralus/bay_mount_merge_1229.py.
 import bay_mount_merge_1229
 with g.scope('plb'):print('BAY MOUNT MERGE 1229',json.dumps(bay_mount_merge_1229.apply(t,g,ok,rec)))
+# Navy SEALs for the Marines' recon tab, dev builds only (Osama 31 Dec 2026 22:14). A number block of its own (usinf): new American squads go after it. See osama_navy_seals_1231.py.
+import osama_navy_seals_1231
+with g.scope('usinf'):print('NAVY SEALS 1231',json.dumps(osama_navy_seals_1231.apply(t,g,ok,rec,roc_hook.dev_version(V)),ensure_ascii=False))
 import unit_status;print('UNIT NAMES without DEV / TEST:',unit_status.check_names(t,ok),'units')
 rec['weapon_coverage_rows_final']=weapon_coverage_check.check(t,patches,ok)
 ok(unit_standards.check(t,ok,rec)==squad_reload, 'PLA balance preserves disposable squad reloads')
