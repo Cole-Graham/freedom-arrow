@@ -137,7 +137,7 @@ def vehicles(t, g, ok, rec, dev, heli, VEHICLES=VEHICLES):
             (like, *_) = [x for x in sorted(have) if t['WeaponsJson'][x]['HUDName'] == t['WeaponsJson'][w]['HUDName']]
             for r in rows('WeaponAmmunitionsJson', UnitId=u, WeaponId=like): g.add('WeaponAmmunitionsJson', r, {'WeaponId': w}); more += 1
         ok(on == {r['WeaponId'] for r in rows('WeaponAmmunitionsJson', UnitId=u)}, (name, 'every weapon has its rounds'))
-        if not gone: ok(all(len(rows(tab, UnitId=u)) == len(rows(tab, UnitId=p)) + (more if tab == 'WeaponAmmunitionsJson' else 0) for tab in LINKS), (name, 'every row of', source))
+        if not gone: ok(all(len(rows(tab, UnitId=u)) == len([r for r in rows(tab, UnitId=p) if tab != 'WeaponAmmunitionsJson' or r['WeaponId'] in on]) + (more if tab == 'WeaponAmmunitionsJson' else 0) for tab in LINKS), (name, 'every row of', source))   # rounds of a gun the source no longer offers (K21 105: M291) stay behind
         g.add('SpecializationAvailabilitiesJson', card0, {'UnitId': u, 'SpecializationId': spec, 'MaxAvailabilityXp0': cards})
         if p in heli['heliUnits']: heli['heliUnits'] = sorted({*heli['heliUnits'], u})
         out[name] = {'unit': u, 'hud': hud, 'copy_of': f'{source} ({p})', 'cost': U[u]['Cost'], 'cards': cards, 'spec': spec, 'loadouts': len(kept)}

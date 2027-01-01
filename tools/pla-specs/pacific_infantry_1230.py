@@ -80,11 +80,12 @@ LATER = {
     'KR Special Warfare': ('ROK Special Warfare Team', MARINES, 150, 65, 2, ELITE, 2, SMOKE4, DROP, DELTA, [(3, 'K13', None), (2, 'K7', None), (1, 'K16', None)], {}),
 }
 CARD = {MARINES: 'MARINES', ARMORED: 'ARMORED', MECH: 'MECH', SOG: 'SOG'}   # placeholder picture: the prefix FA_EU_INF_ is the one CardIcons.cs loads by itself
-KEY = {'SPIKELR': 1, 'IGLA': 1, 'STK40': 1, 'CIS50': 1, 'M107': 1, 'SPIKESR': 2, 'MATADOR': 3, 'ULTIMAX': 2, 'IAR6940': 3, 'FNMAG': 2, 'M110': 2, 'PZF3': 1, 'CG3': 1, 'CG4': 1, 'RAYBOLT': 1, 'LMAT': 1, 'METISM': 1, 'SHINGUNG': 1, 'T91': 1, 'LAW': 2, 'K15': 2, 'K3': 2, 'MK3': 2, 'MINIMI': 2, 'PARA': 2, 'K6': 1, 'K4': 1, 'M2': 1, 'K14': 1, 'M24': 1, 'MK20': 2, 'K16': 2, 'CHUMAT': 1, 'PM9': 3, 'K11': 2, 'T96': 1, 'G28E2': 2, 'T06': 3}   # who falls late, as in eurocorp_infantry_1224.KEY
+KEY = {'HECATE': 1, 'HK417': 2, 'MATADORAS': 3, 'SPIKELR': 1, 'IGLA': 1, 'STK40': 1, 'CIS50': 1, 'M107': 1, 'SPIKESR': 2, 'MATADOR': 3, 'ULTIMAX': 2, 'IAR6940': 3, 'FNMAG': 2, 'M110': 2, 'PZF3': 1, 'CG3': 1, 'CG4': 1, 'RAYBOLT': 1, 'LMAT': 1, 'METISM': 1, 'SHINGUNG': 1, 'T91': 1, 'LAW': 2, 'K15': 2, 'K3': 2, 'MK3': 2, 'MINIMI': 2, 'PARA': 2, 'K6': 1, 'K4': 1, 'M2': 1, 'K14': 1, 'M24': 1, 'MK20': 2, 'K16': 2, 'CHUMAT': 1, 'PM9': 3, 'K11': 2, 'T96': 1, 'G28E2': 2, 'T06': 3}   # who falls late, as in eurocorp_infantry_1224.KEY
 OPTICS = {AIRDEF: 41, SCOUT: 3}
 RIDES = {MARINES: ('KR KAAV7A1', 'KR UH-60P', 'KR CH-47D', 'TEST KR AS21 Redback'), ARMORED: ('K200 KIFV', 'K21 KNIFV', 'KR BMP-3'), MECH: ('Type 89 FV', 'JP HMV', 'JP UH-60JA'), SOG: ('JP AAV7A1', 'JP V-22B', 'JP UH-60J', 'JP CH-47JA')}
 
 
+RIDES_OF = {}   # a squad with rides of its own
 MADE = {}   # the weapons of the first call
 
 
@@ -137,7 +138,7 @@ def rides(t, g, ok, dev):
     if not (dev or PUBLIC): return 'not in this build'
     U = t['Units']; by = {u['Name']: i for i, u in U.items() if u}; ta = next(r for r in t['TransportAvailabilitiesJson'].values() if r); n = 0
     for c in [r for r in t['SpecializationAvailabilitiesJson'].values() if r and r['SpecializationId'] in RIDES and U[r['UnitId']]['Type'] == 2]:
-        men = sum(1 for r in t['SquadMembersJson'].values() if r and r['UnitId'] == c['UnitId']); fit = [x for x in RIDES[c['SpecializationId']] if U[by[x]]['InfantrySlots'] >= men]; ok(fit, (U[c['UnitId']]['Name'], men, 'a ride with a seat for each man'))
+        men = sum(1 for r in t['SquadMembersJson'].values() if r and r['UnitId'] == c['UnitId']); fit = [x for x in RIDES_OF.get(U[c['UnitId']]['Name'], RIDES[c['SpecializationId']]) if U[by[x]]['InfantrySlots'] >= men]; ok(fit, (U[c['UnitId']]['Name'], men, 'a ride with a seat for each man'))
         has = {r['UnitId'] for r in t['TransportAvailabilitiesJson'].values() if r and r['SpecializationAvailabilityId'] == c['Id']}
         for x in fit:
             if by[x] in has: continue
