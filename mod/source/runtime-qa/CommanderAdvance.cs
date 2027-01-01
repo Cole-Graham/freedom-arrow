@@ -76,9 +76,17 @@ internal static partial class Commander
         if (best.ready < 0f && gap < 99999f) best.why = FormattableString.Invariant($"out of range by {2f * gap:0} m"); return best;
     }
     static int SmokeRounds(EcsEventBus bus, int u) { try { var q = bus.Gameplay.GetUnitsAmmo.Invoke(Ints(new List<int> { u }), new AmmoFilterData { Type = NodeAmmoType.Smoke, SpecificAmmoNameFilter = "" }); return q.AmmoCount; } catch { return 0; } }
-    static bool SmokeShells(EcsEventBus bus, Bot b, int u, Vector3 at, float now)
+    // one salvo of smoke, the game's shortest mission (Osama 31 Dec 21:24: "the smallest salvo is usually enough"). across: smoke_wall, the same shells side by side on a line of this length through the target instead of all on one point
+    static bool SmokeShells(EcsEventBus bus, Bot b, int u, Vector3 at, float now, bool wall = true)
     {
-        int had = SmokeRounds(bus, u); CmdFire(bus, new FireMissionPointData { UnitsList = Ints(new List<int> { u }).Cast<Il2CppSystem.Collections.Generic.IReadOnlyList<int>>(), GroupName = "", TargetGroupName = "", TargetVector = at, AmmoType = AmmoTypeEnum.Smoke, Duration = DurationEnum.Short, Dispersion = 5f, ErrorRadius = 0f, Blocking = false, Queue = false });
-        gunFired[u] = now; smokeShots[u] = (now, had, b.Uid, false); S(b, "smoke_mission"); if (Few(shotLogs++, 90)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: mortar {u} lays smoke at ({at.x:0}, {at.z:0}), {Flat(PosOf(u), at):0} away"); return true;
+        float half = wall ? Tune.SmokeWall.For(b.Uid) / 2f : 0f; var look = at - PosOf(u); var across = new Vector3(-look.z, 0f, look.x).normalized * half;
+        Smoke(bus, b, u, at - across, at + across, DurationEnum.Short, now); S(b, "smoke_mission"); if (Few(shotLogs++, 90)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: mortar {u} lays smoke at ({at.x:0}, {at.z:0}){(half > 0f ? $", a wall of {2f * half:0}" : "")}, {Flat(PosOf(u), at):0} away"); return true;
+    }
+    // The game's line order throws every shell at a random place of the line, its creeping order puts them at even steps from one end to the other (GroundTargetComponent.MakeShot, 27569374): for a wall it is the creeping one
+    static void Smoke(EcsEventBus bus, Bot b, int u, Vector3 from, Vector3 to, DurationEnum salvo, float now)
+    {
+        int had = SmokeRounds(bus, u); var one = Ints(new List<int> { u }).Cast<Il2CppSystem.Collections.Generic.IReadOnlyList<int>>(); gunFired[u] = now; smokeShots[u] = (now, had, b.Uid, salvo != DurationEnum.Short);
+        if (Flat(from, to) < 1f) CmdFire(bus, new FireMissionPointData { UnitsList = one, GroupName = "", TargetGroupName = "", TargetVector = to, AmmoType = AmmoTypeEnum.Smoke, Duration = salvo, Dispersion = 30f, ErrorRadius = 0f, Blocking = false, Queue = false });
+        else CmdWall(bus, new FireMissionCreepingData { UnitsList = one, GroupName = "", TargetStartVector = from, TargetEndVector = to, AmmoType = AmmoTypeEnum.Smoke, Duration = salvo, StartErrorRadius = 0f, EndErrorRadius = 0f, Blocking = false, Queue = false });
     }
 }

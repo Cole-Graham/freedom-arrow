@@ -4,8 +4,8 @@
 //    mortar reaches it: smoke on the vehicle, where it will be when the cloud stands. Vehicles without smoke of their own first. Its way back is not touched (Osama 20:57)
 //  - atgm_smoke: a known anti-tank team, seen in the last 40 s, that has a vehicle of ours within its reach: smoke on it, at any time, also in a fight
 //  - little smoke (Osama 21:21: "He doesn't need much smoke, just a little. Because he needs mind his ammo count"; Virgil V790): one cloud for one cause, never a second one for the same way back or the same team, none where one stands, smoke_most clouds a
-//    minute for a bot, both jobs together. After smoke_rounds shells have left the tube the mission is taken from the mortar (the game's shortest one fires 3 to 10, and every shell makes a whole cloud: 50 wide, 60 s).
-//    The last smoke_keep shells of a mortar are for vehicles that go back
+//    minute for a bot, both jobs together. One job is one short salvo of the game (21:24: "the smallest salvo is usually enough"), 3 shells, 4 from the CS-SM8, 10 from the PLL-09; every shell makes a whole cloud,
+//    50 to each side, 60 s. smoke_rounds above 0 cuts it after so many shells. The last smoke_keep shells of a mortar are for vehicles that go back
 //  - the mortar's jobs in this order: a vehicle going back, an anti-tank team, smoke before an attack (CommanderAdvance.cs), explosive shells on infantry (MortarInfantry). Out of smoke shells: it goes for ammunition at once, whatever else it has left
 //  - both numbers 0 (today): nothing is ordered, it is only counted what would have been done and what stood in the way
 // His own word beats it: he sets the rule "mortar_smoke" aside (AiWord.cs). None of our rules orders a vehicle to fire at a place under smoke, only his own "attack" does; what the game's fire control does by itself is not ours.
@@ -52,7 +52,7 @@ internal static partial class Commander
             }
             string no = tube.ready < 0f ? tube.why.StartsWith("out of range") ? "range" : "mortar" : tube.ready > 5f ? "reloading" : UnderCloud(b.Side, at, now) ? "cloud" : SmokeMany(b, now) ? "most" : ""; if (no != "") { if (first) S(b, "back_smoke_no_" + no); if (no == "cloud" || !on) backSmoke[u] = (since, true); continue; }
             if (!on) { backSmoke[u] = (since, true); S(b, self ? "back_smoke_could_self" : "back_smoke_could_enemy"); continue; } if (tube.ready > 0f) continue;
-            Cloud(bus, b, tube, at, now, $"{b.Units[u]} {u} ({b.Hp.GetValueOrDefault(u, 1f):P0} health) goes back: smoke on {(self ? "itself" : $"the {KindName(foe)} that can hurt it")}, {now - since:0} s after the order"); backSmoke[u] = (since, true); backWatch[u] = (now, b.Uid); S(b, self ? "back_smoke_self" : "back_smoke_enemy");
+            Cloud(bus, b, tube, at, now, $"{b.Units[u]} {u} ({b.Hp.GetValueOrDefault(u, 1f):P0} health) goes back: smoke on {(self ? "itself" : $"the {KindName(foe)} that can hurt it")}, {now - since:0} s after the order", !self); backSmoke[u] = (since, true); backWatch[u] = (now, b.Uid); S(b, self ? "back_smoke_self" : "back_smoke_enemy");
         }
     }
     static void AtgmSmoke(EcsEventBus bus, Bot b, float now)
@@ -73,13 +73,13 @@ internal static partial class Commander
         foreach (var (u, s) in smokeShots.Where(k => k.Value.bot == b.Uid).ToList())
         {
             int left = SmokeRounds(bus, u), out_ = s.left - left; if (!b.Units.ContainsKey(u)) { smokeShots.Remove(u); continue; }
-            if (!s.stopped && out_ >= Tune.SmokeRoundsEach.For(b.Uid)) { if (OrderOf(u).Contains("Fire")) ClearOrders(u); smokeShots[u] = (s.at, s.left, s.bot, true); }
-            if (now - s.at < 45f) continue; smokeShots.Remove(u); if (out_ <= 0) S(b, "smoke_not_fired"); else S(b, "smoke_shells", out_); if (Few(smokeLogs++, 120)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: mortar {u} fired {out_} smoke shells for one cloud, {left} left{(out_ <= 0 ? ", it is carrying out " + OrderOf(u) : "")}");
+            if (!s.stopped && Tune.SmokeRoundsEach.For(b.Uid) >= 1f && out_ >= Tune.SmokeRoundsEach.For(b.Uid)) { if (OrderOf(u).Contains("Fire")) ClearOrders(u); smokeShots[u] = (s.at, s.left, s.bot, true); }
+            if (now - s.at < 45f) continue; smokeShots.Remove(u); if (out_ <= 0) S(b, "smoke_not_fired"); else S(b, "smoke_shells", out_); if (Few(smokeLogs++, 120)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: mortar {u} fired {out_} smoke shells for one job, {left} left{(out_ <= 0 ? ", it is carrying out " + OrderOf(u) : "")}");
         }
     }
-    static void Cloud(EcsEventBus bus, Bot b, (float ready, float land, string why, Bot bot, int gun) tube, Vector3 at, float now, string what)
+    static void Cloud(EcsEventBus bus, Bot b, (float ready, float land, string why, Bot bot, int gun) tube, Vector3 at, float now, string what, bool wall = true)
     {
-        if (!SmokeShells(bus, tube.bot, tube.gun, at, now)) return; clouds.Add((at, now + tube.land, b.Side, b.Uid, now));
+        if (!SmokeShells(bus, tube.bot, tube.gun, at, now, wall)) return; clouds.Add((at, now + tube.land, b.Side, b.Uid, now));
         // the price: vehicles of ours that see a target there right now lose it
         if (b.Units.Any(k => k.Value is Role.Armor or Role.Ifv && PosOf(k.Key) is var p && p != Vector3.zero && !b.Retreating.ContainsKey(k.Key) && Flat(p, at) < AiFacts.GroundRange(unitIdOf.GetValueOrDefault(k.Key)))) S(b, "smoke_behind_fire");
         if (Few(smokeLogs++, 120)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: {what}; mortar {tube.gun} of bot {tube.bot.Uid}, {Flat(PosOf(tube.gun), at):0} away, {SmokeRounds(bus, tube.gun)} smoke shells left");

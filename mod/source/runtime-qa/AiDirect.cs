@@ -12,7 +12,7 @@ using System.Linq;
 using System.Text.Json;
 namespace FreedomArrow;
 
-internal sealed class DirectOrder { public string Id = "", Do = "", Group = "", Zone = "", To = "", Kind = ""; public readonly List<int> Units = new(); public int Bot = -1, Target = -1; public bool All, Point; public float X, Z, For = 60f; }
+internal sealed class DirectOrder { public string Id = "", Do = "", Group = "", Zone = "", To = "", Kind = ""; public readonly List<int> Units = new(); public int Bot = -1, Target = -1; public bool All, Point, Smoke, Wall; public float X, Z, X2, Z2, For = 60f; public string Salvo = ""; }   // Smoke, Wall, Salvo: "fire" with "shells": "smoke", a second point "x2", "z2" for a wall, "salvo": "medium" or "long" (V791)
 internal sealed class DirectWave { public string Id = "", Group = ""; public float Share = 1f; }
 internal sealed class DirectAssign { public string Id = "", Group = ""; public readonly List<int> Units = new(); }
 internal sealed class DirectBox
@@ -37,7 +37,7 @@ internal sealed class DirectBox
         foreach (var q in Rows(r, "direct"))
         {
             if (!New(q, out string id)) continue; var o = new DirectOrder { Id = id, Do = Text(q, "do").ToLowerInvariant(), Group = Text(q, "group").ToUpperInvariant(), Zone = Text(q, "zone"), To = Text(q, "to").ToLowerInvariant(), Kind = Text(q, "kind").ToLowerInvariant(), Bot = Uid(q, "bot"), Target = Uid(q, "target"), All = q.TryGetProperty("all", out var all) && all.ValueKind == JsonValueKind.True };
-            o.Units.AddRange(Uids(q)); o.Point = Num(q, "x", out o.X) & Num(q, "z", out o.Z); if (Num(q, "for", out float t)) o.For = Math.Clamp(t, 1f, 600f);
+            o.Units.AddRange(Uids(q)); o.Point = Num(q, "x", out o.X) & Num(q, "z", out o.Z); o.Smoke = Text(q, "shells").ToLowerInvariant() == "smoke"; o.Wall = Num(q, "x2", out o.X2) & Num(q, "z2", out o.Z2); o.Salvo = Text(q, "salvo").ToLowerInvariant(); if (Num(q, "for", out float t)) o.For = Math.Clamp(t, 1f, 600f);
             string no = !Verbs.Contains(o.Do) ? $"unknown order '{o.Do}'" : o.Units.Count == 0 && o.Group == "" && o.Bot < 0 && !o.All && o.Kind == "" ? "no units named" : o.Kind != "" && !WordRules.Kinds.Contains(o.Kind) ? "no such kind" : Places.Contains(o.Do) && !o.Point && o.Zone == "" && o.Target < 0 ? "no place named" : o.Do is "board" or "attack" && o.Target < 0 ? "no target named" : o.Do == "capture" && o.Zone == "" ? "no zone named" : o.Do == "altitude" && o.To is not ("high" or "low") ? "to: high or low" : "";
             if (no != "") outcome(id, "refused", no); else Orders.Add(o);
         }
