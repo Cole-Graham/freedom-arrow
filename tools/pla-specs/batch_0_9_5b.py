@@ -1876,6 +1876,11 @@ import osama_sensor_cards_0101
 with g.scope('ukone'):print('SENSOR CARDS 0101',json.dumps(osama_sensor_cards_0101.apply(t,g,ok,rec,_d),ensure_ascii=False))
 import osama_faction_cards_0101
 with g.scope('ukone'):print('FACTION CARDS 0101',json.dumps(osama_faction_cards_0101.apply(t,g,ok,rec,_d),ensure_ascii=False))
+import osama_vulcano_0101
+with g.scope('ukone'):print('VULCANO 0101',json.dumps(osama_vulcano_0101.apply(t,g,ok,rec,_d),ensure_ascii=False))
+import osama_pacific_places_0101
+if _d:
+    with g.scope('pacific2'):print('PACIFIC PLACES 0101',json.dumps(osama_pacific_places_0101.apply(t,g,ok,rec),ensure_ascii=False))
 import osama_aacv_ride_0101   # CM-34 AACV: transport of the ROC AA Team only (Osama 1 Jan 2027, Virgil V891)
 if _d:
     with g.scope('ukone'):print('AACV RIDE 0101',json.dumps(osama_aacv_ride_0101.apply(t,g,ok,rec),ensure_ascii=False))

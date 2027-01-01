@@ -80,6 +80,8 @@ KEEP = {   # unit: {slot: options}; a slot that is not named keeps all of its op
     'JP V-22B': {'Custom_Slot_Weapon_package': ('Custom_Option_Unarmed',)},
     'KR KF-5E': {'Custom_Slot_Weapon_package': ('Light CAP (AIM-9)', 'CAS (70 mm rocket)', 'Light strike (Mk82 Snakeye)')},
     'KR KF-16U': {'Custom_Slot_Middle_pylons': ('4x GBU-54 LJDAM 500lb', '2x GBU-56 LJDAM 2000lb', '2x AIM-120 AMRAAM', '2x AIM-9 Sidewinder'), 'Custom_Slot_Inner_pylons': ('Custom_Option_2xFuel', '4x GBU-54 LJDAM 500lb', '2x GBU-56 LJDAM 2000lb', 'Custom_Option_Empty')},
+    'JP F-15JSI': {'Custom_Slot_Outer_pylons': ('2x AIM-9, 2x AIM-120', '4x AIM-9 Sidewinder', '4x AIM-120 AMRAAM', '8x AIM-120 AMRAAM', '8x AIM-9 Sidewinder', '6x AIM-9, 2x AIM-120', '4x AIM-120, 4x AIM-9', '6x AIM-120, 2x AIM-9'), 'Custom_Slot_Designation_pod': ('Custom_Option_Empty',),
+                   'Custom_Slot_Inner_pylons': ('Custom_Option_2xFuel', '4x AIM-120 AMRAAM', '2x AGM-158 JASSM'), 'Custom_Slot_Fuselage': ('Custom_Option_Empty', '4x AIM-120 AMRAAM', '8x AIM-120 AMRAAM', '3x AGM-158 JASSM')},
     'KR 500MD': {f'Custom_Slot_{b}_pylon': ('Custom_Option_7xHydra',) for b in ('Portside', 'Starboard')},   # no TOW in any row for this mount
     'JP SeaGuardian': {'Custom_Slot_Inner_pylons': ('Custom_Option_Empty',), 'Custom_Slot_ECM': ('Custom_Option_Default',)},   # unarmed
     'JP UH-2': {'Custom_Slot_Door_guns': ('Custom_Option_2xM240',), 'Custom_Slot_Rear_Pylons': ('Custom_Option_Empty',)},
@@ -107,6 +109,9 @@ MORE = {   # from 1 Jan 2027 on, in a number block of its own (pacific2): the 'p
     'KR RQ-4B': ('RQ-4B Global Hawk (ROKAF)', 'RQ-4 Global Hawk', MARINES, 2), 'KR KF-5E': ('KF-5E Tiger II', 'ROC F-5F', MARINES, 4), 'KR KF-16U': ('KF-16U', 'F-16V Viper', ARMORED, 2), 'KR 500MD': ('500MD Defender', 'AH-6 Killer Egg', ARMORED, 4),
     'JP RQ-4B': ('RQ-4B Global Hawk (JASDF)', 'RQ-4 Global Hawk', SOG, 2), 'JP SeaGuardian': ('MQ-9B SeaGuardian (JMSDF)', 'ROC MQ-9B', SOG, 4), 'JP UH-2': ('UH-2 (JGSDF)', 'UH-1Y Venom', SOG, 4),
     'JP Type 73': ('Type 73 Truck', 'LMTV', MECH, 6),   # without helicopters no ride of the 2nd Division has a seat for each of the eight men of the Chu-MAT team; on the LMTV, its closest relative in the game
+    'JP F-15JSI': ('F-15JSI', 'F-15EX Eagle II', SOG, 2), 'KR M110A2': ('M110A2 (ROK)', 'ROC M110A2', ARMORED, 2),   # Virgil V868, V869, V897: Japan's rebuilt F-15J is close to the EX; Korea has used the M110A2, and ours has a model of its own
+    # one unit stands in one spec only (docs/development/UNIT-STANDARDS.md), so what both of Japan's specs have is a copy (V897 4)
+    'JP F-2A 2D': ('F-2A (JASDF)', 'F-2A', MECH, 2), 'JP F-15J 2D': ('F-15J Eagle (JASDF)', 'JP F-15J', MECH, 2), 'JP Kin-SAM SOG': ('Type 93 Kin-SAM (SOG)', 'Type 93 Kin-SAM', SOG, 2),
 }
 MAIN = VEHICLES
 LINKS = ('UnitArmorsJson', 'UnitPropulsionsJson', 'UnitAbilitiesJson', 'SensorUnitsJson', 'TurretUnitsJson', 'WeaponAmmunitionsJson')
