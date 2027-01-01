@@ -1,0 +1,1043 @@
+{
+"_about": "icon per European card and per option: osama_euro_icons_1231.py. cards: unit name, card name, decision, icon before, icon now. options: unit name, slot, option, override before, override now. Drawn by TARS (#887), list read by Virgil (V722)",
+"cards": [
+[
+"DE Leopard 2A6",
+"Leopard 2A6",
+"MAKE",
+"US_M1A2_SEPV3-Label",
+"FA_PLA_VEH_EU_LEOPARD2A6"
+],
+[
+"UK Challenger 2",
+"Challenger 2 TES Megatron",
+"MAKE",
+"US_M1A2_SEPV3-Label",
+"FA_PLA_VEH_EU_CHALLENGER2TES"
+],
+[
+"FR Leclerc XLR",
+"Leclerc Séries XXI",
+"MAKE",
+"US_M1A2_SEPV3-Label",
+"FA_PLA_VEH_EU_LECLERC"
+],
+[
+"IT Ariete",
+"C1 Ariete",
+"MAKE",
+"US_M1A2_SEPV3-Label",
+"FA_PLA_VEH_EU_ARIETE"
+],
+[
+"DE Puma",
+"Puma",
+"MAKE",
+"US_BRADLEY_A3-Label",
+"FA_PLA_VEH_EU_PUMA"
+],
+[
+"UK Warrior",
+"FV510 Warrior",
+"MAKE",
+"US_BRADLEY_A2-Label",
+"FA_PLA_VEH_EU_WARRIOR"
+],
+[
+"DE GTK Boxer",
+"GTK Boxer A2",
+"MAKE",
+"US_STRYKER_ICV-Label",
+"FA_PLA_VEH_EU_BOXER"
+],
+[
+"TEST FR VBCI",
+"VBCI",
+"MAKE",
+"US_LAV25-Label",
+"FA_PLA_VEH_EU_VBCI"
+],
+[
+"IT Centauro II",
+"Centauro II",
+"MAKE",
+"FA_PLA_VEH_ZTL11",
+"FA_PLA_VEH_EU_CENTAUROII"
+],
+[
+"DE PzH 2000",
+"PzH 2000",
+"KEEP",
+"US_M109_PALADIN-Label",
+"DLC2_PZH2000-label"
+],
+[
+"DE Flakpanzer Gepard",
+"Flakpanzer Gepard",
+"MAKE",
+"US_PIVADS-Label",
+"FA_PLA_VEH_EU_GEPARD"
+],
+[
+"TEST DE Fennek MG3",
+"Fennek MG3",
+"MAKE",
+"US_HUMVEE_LRAS3-Label",
+"FA_PLA_VEH_EU_FENNEK"
+],
+[
+"DE Marder 1A3",
+"Marder 1A3",
+"MAKE",
+"US_BRADLEY_A2-Label",
+"FA_PLA_VEH_EU_DEMARDER1A3"
+],
+[
+"DE Leopard 2A7",
+"Leopard 2A7",
+"KEEP",
+"US_M1A2_SEPV3-Label",
+"BALT_LEO2A7-Label"
+],
+[
+"DE KF51 Panther",
+"KF51 Panther",
+"MAKE",
+"US_M1A2_SEPV3-Label",
+"FA_PLA_VEH_EU_DEKF51PANTHER"
+],
+[
+"DE KF41 Lynx",
+"KF41 Lynx",
+"MAKE",
+"US_BRADLEY_A3-Label",
+"FA_PLA_VEH_EU_DEKF41LYNX"
+],
+[
+"DE TPz Fuchs",
+"TPz Fuchs",
+"MAKE",
+"US_STRYKER_ICV-Label",
+"FA_PLA_VEH_EU_DETPZFUCHS"
+],
+[
+"DE MAN HX77",
+"MAN HX77",
+"MAKE",
+"US_HEMTT-Label",
+"FA_PLA_VEH_EU_DEMANHX77"
+],
+[
+"FR Panhard GD",
+"Panhard GD",
+"MAKE",
+"US_MATV-Label",
+"FA_PLA_VEH_EU_FRPANHARDGD"
+],
+[
+"UK Bulldog",
+"FV432 Bulldog",
+"MAKE",
+"US_M113A3-Label",
+"FA_PLA_VEH_EU_UKBULLDOG"
+],
+[
+"TEST UK Challenger 3",
+"Challenger 3",
+"MAKE",
+"US_M1A2_SEPV3-Label",
+"FA_PLA_VEH_EU_UKCHALLENGER3"
+],
+[
+"TEST UK Ajax",
+"Ajax",
+"MAKE",
+"US_BRADLEY_A3-Label",
+"FA_PLA_VEH_EU_UKAJAX"
+],
+[
+"TEST UK Boxer MIV",
+"Boxer MIV",
+"MAKE",
+"US_STRYKER_ICV-Label",
+"FA_PLA_VEH_EU_UKBOXERMIV"
+],
+[
+"TEST UK Mastiff PPV",
+"Mastiff PPV",
+"MAKE",
+"US_STRYKER_ICV-Label",
+"FA_PLA_VEH_EU_UKMASTIFFPPV"
+],
+[
+"TEST UK Jackal 2 MWMIK",
+"Jackal 2 MWMIK",
+"MAKE",
+"US_HUMVEE_GMV-Label",
+"FA_PLA_VEH_EU_UKJACKAL2MWMIK"
+],
+[
+"TEST UK Stormer HVM",
+"Stormer HVM",
+"MAKE",
+"US_BRADLEY_LINEBACKER-Label",
+"FA_PLA_VEH_EU_UKSTORMERHVM"
+],
+[
+"TEST UK Archer",
+"Archer FH77BW",
+"MAKE",
+"US_M109_PALADIN-Label",
+"FA_PLA_VEH_EU_UKARCHER"
+],
+[
+"TEST UK MAN SV",
+"MAN SV Truck",
+"MAKE",
+"US_LMTV-Label",
+"FA_PLA_VEH_EU_UKMANSV"
+],
+[
+"TEST DE Ozelot",
+"Ozelot",
+"MAKE",
+"US_HUMVEE_AVENGER-Label",
+"FA_PLA_VEH_EU_DEOZELOT"
+],
+[
+"TEST DE IRIS-T SLM",
+"IRIS-T SLM",
+"KEEP",
+"DLC2_IRIST-label",
+"DLC2_IRIST-label"
+],
+[
+"TEST FR Crotale NG",
+"Crotale NG",
+"MAKE",
+"DLC2_NASAMS-label",
+"FA_PLA_VEH_EU_FRCROTALENG"
+],
+[
+"TEST FR EBRC Jaguar",
+"EBRC Jaguar",
+"MAKE",
+"US_STRYKER_MGS-Label",
+"FA_PLA_VEH_EU_FREBRCJAGUAR"
+],
+[
+"TEST FR CAESAR",
+"CAESAR",
+"MAKE",
+"US_STYKER_SPH-Label",
+"FA_PLA_VEH_EU_FRCAESAR"
+],
+[
+"TEST FR AMX-10P HOT",
+"AMX-10P HOT",
+"MAKE",
+"US_STRYKER_ATGM-Label",
+"FA_PLA_VEH_EU_FRAMX10PHOT"
+],
+[
+"TEST UK FV101 Scorpion",
+"FV101 Scorpion",
+"MAKE",
+"US_SHERIDAN-Label",
+"FA_PLA_VEH_EU_UKFV101SCORPION"
+],
+[
+"TEST UK FV120 Spartan MILAN",
+"FV120 Spartan MILAN",
+"MAKE",
+"US_STRYKER_ATGM-Label",
+"FA_PLA_VEH_EU_UKFV120SPARTANMILAN"
+],
+[
+"TEST DE Wiesel 1 TOW",
+"Wiesel 1 TOW",
+"MAKE",
+"US_HUMVEE_TOW-Label",
+"FA_PLA_VEH_EU_DEWIESEL1TOW"
+],
+[
+"TEST UK Challenger 1",
+"Challenger 1",
+"MAKE",
+"US_M1A1_HC-Label",
+"FA_PLA_VEH_EU_UKCHALLENGER1"
+],
+[
+"TEST UK FV438 Swingfire",
+"FV438 Swingfire",
+"MAKE",
+"US_STRYKER_ATGM-Label",
+"FA_PLA_VEH_EU_UKFV438SWINGFIRE"
+],
+[
+"TEST UK Tracked Rapier",
+"Tracked Rapier",
+"MAKE",
+"US_HUMVEE_AVENGER-Label",
+"FA_PLA_VEH_EU_UKTRACKEDRAPIER"
+],
+[
+"TEST UK Saxon",
+"Saxon",
+"MAKE",
+"US_STRYKER_ICV-Label",
+"FA_PLA_VEH_EU_UKSAXON"
+],
+[
+"TEST UK FV601 Saladin",
+"FV601 Saladin",
+"MAKE",
+"US_STRYKER_MGS-Label",
+"FA_PLA_VEH_EU_UKFV601SALADIN"
+],
+[
+"TEST UK FV721 Fox",
+"FV721 Fox",
+"MAKE",
+"US_STRYKER_RV-Label",
+"FA_PLA_VEH_EU_UKFV721FOX"
+],
+[
+"TEST UK Ferret",
+"Ferret",
+"MAKE",
+"US_HUMVEE_LRAS3-Label",
+"FA_PLA_VEH_EU_UKFERRET"
+],
+[
+"TEST UK FV622 Stalwart",
+"FV622 Stalwart",
+"MAKE",
+"US_HEMTT-Label",
+"FA_PLA_VEH_EU_UKFV622STALWART"
+],
+[
+"TEST UK Land Rover 101",
+"Land Rover 101",
+"MAKE",
+"US_HUMVEE_PATROL-Label",
+"FA_PLA_VEH_EU_UKLANDROVER101"
+],
+[
+"TEST UK LSV",
+"LSV",
+"MAKE",
+"US_HUMVEE_PATROL-Label",
+"FA_PLA_VEH_EU_UKLSV"
+],
+[
+"TEST UK Centurion AVRE",
+"Centurion AVRE",
+"MAKE",
+"US_M60-Label",
+"FA_PLA_VEH_EU_UKCENTURIONAVRE"
+],
+[
+"TEST UK FV102 Striker",
+"FV102 Striker",
+"MAKE",
+"US_STRYKER_ATGM-Label",
+"FA_PLA_VEH_EU_UKFV102STRIKER"
+],
+[
+"TEST UK Sky Sabre",
+"Sky Sabre",
+"MAKE",
+"DLC2_NASAMS-label",
+"FA_PLA_VEH_EU_UKSKYSABRE"
+],
+[
+"UK M270B1",
+"M270B1 MLRS",
+"KEEP",
+"US_M270A2-Label",
+"US_M270A2-Label"
+],
+[
+"NL Leopard 2A6MA2",
+"Leopard 2A6MA2",
+"SHARES",
+"US_M1A2_SEPV3-Label",
+"FA_PLA_VEH_EU_LEOPARD2A6"
+],
+[
+"DE Schakal",
+"Schakal RCT30",
+"MAKE",
+"BLT_VILKAS-Label",
+"FA_PLA_VEH_EU_DESCHAKAL"
+],
+[
+"NL CV9035NL",
+"CV9035NL",
+"KEEP",
+"DLC2_CV9035-label",
+"DLC2_CV9035-label"
+],
+[
+"NL Fennek LVB",
+"Fennek LVB",
+"SHARES",
+"US_HUMVEE_LRAS3-Label",
+"FA_PLA_VEH_EU_FENNEK"
+],
+[
+"DE Skyranger 30",
+"Skyranger 30",
+"MAKE",
+"US_STRYKER_SHORAD-Label",
+"FA_PLA_VEH_EU_DESKYRANGER30"
+],
+[
+"DE RCH 155",
+"RCH 155",
+"MAKE",
+"US_STYKER_SPH-Label",
+"FA_PLA_VEH_EU_DERCH155"
+],
+[
+"NL Caracal",
+"Caracal",
+"HOLD",
+"US_M1288GMV-Label",
+"US_M1288GMV-Label"
+],
+[
+"NL Kaaiman DXPV",
+"Kaaiman DXPV",
+"HOLD",
+"US_MATV-Label",
+"US_MATV-Label"
+],
+[
+"FR Serval",
+"Serval",
+"MAKE",
+"US_MATV-Label",
+"FA_PLA_VEH_EU_FRSERVAL"
+],
+[
+"FR VAB 4x4",
+"VAB",
+"MAKE",
+"US_STRYKER_ICV-Label",
+"FA_PLA_VEH_EU_FRVAB4X4"
+],
+[
+"FR BvS10 VHM",
+"BvS10 VHM",
+"MAKE",
+"US_M113A3-Label",
+"FA_PLA_VEH_EU_FRBVS10VHM"
+],
+[
+"DE Boxer CRV",
+"Boxer CRV",
+"SHARES",
+"BLT_VILKAS-Label",
+"FA_PLA_VEH_EU_DESCHAKAL"
+],
+[
+"DE Dingo 2",
+"ATF Dingo 2",
+"MAKE",
+"US_MATV-Label",
+"FA_PLA_VEH_EU_DEDINGO2"
+],
+[
+"UK Challenger 2 v2",
+"Challenger 2 LEP",
+"MAKE",
+"US_M1A2_SEPV3-Label",
+"FA_PLA_VEH_EU_UKCHALLENGER2V2"
+],
+[
+"UK Jackal 2 HMG",
+"Jackal 2 HMG",
+"MAKE",
+"US_HUMVEE_GMV-Label",
+"FA_PLA_VEH_EU_UKJACKAL2HMG"
+],
+[
+"UK MRZR",
+"MRZR",
+"MAKE",
+"US_HUMVEE_PATROL-Label",
+"FA_PLA_VEH_EU_UKMRZR"
+],
+[
+"IT Centauro",
+"B1 Centauro",
+"MAKE",
+"FA_PLA_VEH_ZTL11",
+"FA_PLA_VEH_EU_ITCENTAURO"
+],
+[
+"FR VAB HOT",
+"VAB HOT",
+"MAKE",
+"US_STRYKER_ATGM-Label",
+"FA_PLA_VEH_EU_FRVABHOT"
+],
+[
+"FR Leclerc XLR v3",
+"Leclerc XLR",
+"MAKE",
+"US_M1A2_SEPV3-Label",
+"FA_PLA_VEH_EU_FRLECLERCXLRV3"
+],
+[
+"FR AMX-10RCR",
+"AMX-10RCR",
+"MAKE",
+"FA_PLA_VEH_ZTL11",
+"FA_PLA_VEH_EU_FRAMX10RCR"
+],
+[
+"IT Freccia",
+"VBM Freccia",
+"MAKE",
+"BLT_VILKAS-Label",
+"FA_PLA_VEH_EU_ITFRECCIA"
+],
+[
+"IT Freccia AMC",
+"VBM Freccia AMC",
+"MAKE",
+"US_STRYKER_MC-Label",
+"FA_PLA_VEH_EU_ITFRECCIAAMC"
+],
+[
+"UK Warrior TOW",
+"FV510 Warrior TOW",
+"MAKE",
+"US_BRADLEY_A2-Label",
+"FA_PLA_VEH_EU_UKWARRIORTOW"
+],
+[
+"IT OTOMATIC",
+"OTOMATIC",
+"MAKE",
+"FA_PLA_VEH_JRVG1",
+"FA_PLA_VEH_EU_ITOTOMATIC"
+],
+[
+"IT Puma 6x6",
+"Puma 6x6",
+"MAKE",
+"US_HUMVEE_LRAS3-Label",
+"FA_PLA_VEH_EU_ITPUMA6X6"
+],
+[
+"IT VTLM Lince",
+"VTLM Lince",
+"MAKE",
+"US_HUMVEE_LRAS3-Label",
+"FA_PLA_VEH_EU_ITVTLMLINCE"
+],
+[
+"IT HIMARS",
+"HIMARS",
+"KEEP",
+"US_HIMARS-Label",
+"US_HIMARS-Label"
+],
+[
+"DE UTF WLS",
+"MAN UTF WLS",
+"MAKE",
+"US_HEMTT-Label",
+"FA_PLA_VEH_EU_DEUTFWLS"
+],
+[
+"DE Leopard 2A8",
+"Leopard 2A8",
+"KEEP",
+"DLC2_LEO2A8-label",
+"DLC2_LEO2A8-label"
+],
+[
+"IT Freccia APC",
+"Freccia APC",
+"MAKE",
+"US_STRYKER_ICV-Label",
+"FA_PLA_VEH_EU_ITFRECCIAAPC"
+],
+[
+"IT Grifo",
+"Grifo",
+"SHARES",
+"DLC2_NASAMS-label",
+"FA_PLA_VEH_EU_UKSKYSABRE"
+],
+[
+"DE MARS II",
+"MARS II",
+"KEEP",
+"US_M270A1-Label",
+"US_M270A1-Label"
+],
+[
+"IT Pegaso",
+"Pegaso",
+"SHARES",
+"US_STYKER_SPH-Label",
+"FA_PLA_VEH_EU_FRCAESAR"
+],
+[
+"IT Hitfire 155",
+"Hitfire 155",
+"SHARES",
+"US_STYKER_SPH-Label",
+"FA_PLA_VEH_EU_DERCH155"
+],
+[
+"UK BvS10 Viking",
+"BvS10 Viking",
+"SHARES",
+"US_M113A3-Label",
+"FA_PLA_VEH_EU_FRBVS10VHM"
+],
+[
+"NL BvS10 Viking",
+"BvS10 Viking",
+"SHARES",
+"US_M113A3-Label",
+"FA_PLA_VEH_EU_FRBVS10VHM"
+],
+[
+"DE BvS10",
+"BvS10",
+"SHARES",
+"US_M113A3-Label",
+"FA_PLA_VEH_EU_FRBVS10VHM"
+],
+[
+"FR LRU",
+"LRU",
+"KEEP",
+"US_M270A1-Label",
+"US_M270A1-Label"
+],
+[
+"UK Ajax Recce",
+"Ajax Recce",
+"MAKE",
+"US_BRADLEY_A3-Label",
+"FA_PLA_VEH_EU_UKAJAXRECCE"
+],
+[
+"UK Ajax v2",
+"Ajax v2",
+"MAKE",
+"US_BRADLEY_A3-Label",
+"FA_PLA_VEH_EU_UKAJAXV2"
+],
+[
+"DE Skyranger 30 v2",
+"Skyranger 30 v2",
+"MAKE",
+"US_STRYKER_SHORAD-Label",
+"FA_PLA_VEH_EU_DESKYRANGER30V2"
+],
+[
+"UK Bulldog v2",
+"FV432 Bulldog v2",
+"MAKE",
+"US_M113A3-Label",
+"FA_PLA_VEH_EU_UKBULLDOGV2"
+],
+[
+"UK FV432 Mortar",
+"FV432 Mortar",
+"MAKE",
+"US_M113A3-Label",
+"FA_PLA_VEH_EU_UKFV432MORTAR"
+],
+[
+"UK FV107 Scimitar",
+"FV107 Scimitar",
+"KEEP",
+"DLC2_RARDEN-label",
+"DLC2_RARDEN-label"
+],
+[
+"DE GTK Boxer v2",
+"GTK Boxer A2 v2",
+"MAKE",
+"US_STRYKER_ICV-Label",
+"FA_PLA_VEH_EU_DEGTKBOXERV2"
+],
+[
+"UK Stormer HVM v2",
+"Stormer HVM v2",
+"MAKE",
+"US_BRADLEY_LINEBACKER-Label",
+"FA_PLA_VEH_EU_UKSTORMERHVMV2"
+],
+[
+"UK Ares",
+"Ares",
+"MAKE",
+"US_BRADLEY_A3-Label",
+"FA_PLA_VEH_EU_UKARES"
+],
+[
+"UK Ares Recce",
+"Ares Recce",
+"SHARES",
+"US_BRADLEY_A3-Label",
+"FA_PLA_VEH_EU_UKARES"
+],
+[
+"TEST FR Tiger HAP",
+"Tiger HAP",
+"MAKE",
+"US_AH_1W-Label",
+"FA_PLA_VEH_EU_FRTIGERHAP"
+],
+[
+"TEST FR Tiger HAD",
+"Tiger HAD",
+"SHARES",
+"US_AH_1Z-Label",
+"FA_PLA_VEH_EU_FRTIGERHAP"
+],
+[
+"TEST UK Lynx AH",
+"Lynx AH",
+"MAKE",
+"US_AH_1Z-Label",
+"FA_PLA_VEH_EU_UKLYNXAH"
+],
+[
+"TEST UK Scout AH.1",
+"Scout AH.1",
+"MAKE",
+"US_AH6-Label",
+"FA_PLA_VEH_EU_UKSCOUTAH1"
+],
+[
+"UK Apache AH1",
+"Apache AH1",
+"KEEP",
+"US_AH64_APACHE-Label",
+"US_AH64_APACHE-Label"
+],
+[
+"UK Apache AH-64E",
+"Apache AH-64E",
+"KEEP",
+"US_AH64_LONGBOW-Label",
+"US_AH64_LONGBOW-Label"
+],
+[
+"UK Wildcat HMA2",
+"Wildcat HMA2",
+"SHARES",
+"US_AH_1Z-Label",
+"FA_PLA_VEH_EU_UKLYNXAH"
+],
+[
+"UK Chinook H-47ER",
+"Chinook H-47ER",
+"KEEP",
+"US_MH47_SOAR-Label",
+"US_MH47_SOAR-Label"
+],
+[
+"UK Merlin HC4",
+"Merlin HC4",
+"HOLD",
+"US_CH53-Label",
+"US_CH53-Label"
+],
+[
+"UK AW149",
+"AW149",
+"HOLD",
+"US_UH60M-Label",
+"US_UH60M-Label"
+],
+[
+"UK Dauphin II",
+"Dauphin II",
+"KEEP",
+"DLC2_AS360-label",
+"DLC2_AS360-label"
+],
+[
+"UK Wildcat AH1",
+"Wildcat AH1",
+"HOLD",
+"US_UH1Y_VENOM-Label",
+"US_UH1Y_VENOM-Label"
+],
+[
+"NLDE NH90",
+"NH90",
+"HOLD",
+"FA_PLA_VEH_EU_NH90",
+"FA_PLA_VEH_EU_NH90"
+],
+[
+"NL CH-47F Chinook",
+"CH-47F Chinook",
+"KEEP",
+"FA_PLA_VEH_EU_CH47F",
+"US_CH47-Label"
+],
+[
+"NL AH-64E Apache",
+"AH-64E Apache",
+"KEEP",
+"FA_PLA_VEH_EU_AH64E",
+"US_AH64_LONGBOW-Label"
+],
+[
+"NL AS532U2 Cougar",
+"AS532U2 Cougar",
+"MAKE",
+"FA_PLA_VEH_ROC_EC225",
+"FA_PLA_VEH_EU_NLAS532U2COUGAR"
+],
+[
+"NL AH-64D Apache",
+"AH-64D Apache",
+"KEEP",
+"US_AH64_APACHE-Label",
+"US_AH64_APACHE-Label"
+],
+[
+"FR Mirage 2000D RMV",
+"Mirage 2000D RMV",
+"MAKE",
+"US_F16_BLOCK52-Label",
+"FA_PLA_VEH_EU_FRMIRAGE2000DRMV"
+],
+[
+"FR Rafale C",
+"Rafale C F3-R",
+"MAKE",
+"US_F16_BLOCK52-Label",
+"FA_PLA_VEH_EU_FRRAFALEC"
+],
+[
+"UK Typhoon FGR4",
+"Typhoon FGR4",
+"MAKE",
+"US_F16_BLOCK52-Label",
+"FA_PLA_VEH_EU_UKTYPHOONFGR4"
+],
+[
+"UK F-35A Lightning",
+"RAF F-35A",
+"KEEP",
+"US_F35-Label",
+"US_F35-Label"
+],
+[
+"UK F-35B Lightning",
+"RAF F-35B",
+"KEEP",
+"US_F35-Label",
+"US_F35-Label"
+],
+[
+"UK C-17 Globemaster",
+"C-17 Globemaster III",
+"KEEP",
+"US_C17-Label",
+"US_C17-Label"
+],
+[
+"UK Shadow R1",
+"Shadow R1",
+"HOLD",
+"US_RQ7-Label",
+"US_RQ7-Label"
+],
+[
+"UK Tornado GR4",
+"Tornado GR4",
+"MAKE",
+"US_F15E-Label",
+"FA_PLA_VEH_EU_UKTORNADOGR4"
+],
+[
+"UK Harrier GR9A",
+"Harrier GR9A",
+"KEEP",
+"US_AV8B_NA-Label",
+"US_AV8B_NA-Label"
+],
+[
+"UK Typhoon F2",
+"Typhoon F2",
+"SHARES",
+"US_F16_BLOCK52-Label",
+"FA_PLA_VEH_EU_UKTYPHOONFGR4"
+],
+[
+"NLDE F-35A Lightning II",
+"RNLAF F-35A",
+"KEEP",
+"FA_PLA_VEH_EU_F35A",
+"US_F35-Label"
+],
+[
+"FR Rafale F5",
+"Rafale F5",
+"SHARES",
+"US_F16_BLOCK52-Label",
+"FA_PLA_VEH_EU_FRRAFALEC"
+],
+[
+"NL F-16AM",
+"F-16AM MLU",
+"KEEP",
+"US_F16_BLOCK70-Label",
+"US_F16_BLOCK70-Label"
+],
+[
+"NL MQ-9 Reaper",
+"MQ-9 Reaper",
+"KEEP",
+"US_MQ_9-Label",
+"US_MQ_9-Label"
+],
+[
+"NL C-130H",
+"C-130H Hercules",
+"KEEP",
+"US_C130-Label",
+"US_C130-Label"
+],
+[
+"NL F-16C Block 52",
+"F-16C Block 52",
+"KEEP",
+"US_F16_BLOCK52-Label",
+"US_F16_BLOCK52-Label"
+],
+[
+"NL F-16C Block 50 OCU",
+"F-16C Block 50 OCU",
+"KEEP",
+"US_F16CJ-Label",
+"US_F16CJ-Label"
+],
+[
+"FR Rafale B",
+"Rafale B F3-R",
+"MAKE",
+"FA_PLA_VEH_EU_RAFALEB",
+"FA_PLA_VEH_EU_RAFALEB"
+],
+[
+"IT Typhoon T1",
+"F-2000A Typhoon T1",
+"SHARES",
+"US_F16_BLOCK52-Label",
+"FA_PLA_VEH_EU_UKTYPHOONFGR4"
+],
+[
+"IT Typhoon T3",
+"F-2000A Typhoon T3",
+"SHARES",
+"US_F16_BLOCK52-Label",
+"FA_PLA_VEH_EU_UKTYPHOONFGR4"
+]
+],
+"options": [
+[
+"UK Warrior",
+"Custom_Slot_Armor",
+"TES(H)",
+null,
+"FA_PLA_VEH_EU_WARRIOR_TESH"
+],
+[
+"UK Warrior TOW",
+"Custom_Slot_Armor",
+"TES(H)",
+null,
+"FA_PLA_VEH_EU_UKWARRIORTOW_TESH"
+],
+[
+"UK Ajax v2",
+"Custom_Slot_Armor",
+"Custom_Option_Cage_armor",
+null,
+"FA_PLA_VEH_EU_UKAJAXV2_CAGE"
+],
+[
+"UK Ajax v2",
+"Custom_Slot_Weapon_package",
+"L111A1 HMG",
+null,
+"FA_PLA_VEH_EU_UKAJAXV2_L111A1"
+],
+[
+"UK Bulldog v2",
+"Custom_Slot_Weapon_package",
+"GMG",
+null,
+"FA_PLA_VEH_EU_UKBULLDOGV2_GMG"
+],
+[
+"UK Bulldog v2",
+"Custom_Slot_Weapon_package",
+"L111A1 HMG, remote station",
+null,
+"FA_PLA_VEH_EU_UKBULLDOGV2_RWS"
+],
+[
+"UK Bulldog v2",
+"Custom_Slot_Armor",
+"Custom_Option_Cage_armor_smoke",
+null,
+"FA_PLA_VEH_EU_UKBULLDOGV2_CAGE"
+],
+[
+"UK Bulldog v2",
+"Custom_Slot_Armor",
+"Iraq 2007",
+null,
+"FA_PLA_VEH_EU_UKBULLDOGV2_IRAQ2007"
+],
+[
+"UK FV107 Scimitar",
+"Custom_Slot_Armor",
+"Custom_Option_Cage_armor",
+null,
+"FA_PLA_VEH_EU_UKFV107SCIMITAR_CAGE"
+],
+[
+"UK Ares",
+"Custom_Slot_Armor",
+"Custom_Option_Cage_armor",
+null,
+"FA_PLA_VEH_EU_UKARES_CAGE"
+],
+[
+"TEST UK FV721 Fox",
+"Custom_Slot_Weapon_package",
+"L21A1 Rarden",
+"US_STRYKER_RV_BUSHMASTER-Label",
+"FA_PLA_VEH_EU_UKFV721FOX"
+],
+[
+"TEST UK Centurion AVRE",
+"Custom_Slot_Unit_variant",
+"M728 CEV",
+"US_M60_CEV-Label",
+"FA_PLA_VEH_EU_UKCENTURIONAVRE"
+]
+]
+}

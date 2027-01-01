@@ -1878,6 +1878,8 @@ balance_150.verify(t,squad_reload,ok,dev=roc_hook.dev_version(V))
 import osama_hj73_icons_1230;print('HJ-73 ICONS 1230',json.dumps(osama_hj73_icons_1230.apply(t,g,ok,rec)))
 # KQ-200: 125 seats as the Y-20 (Osama 31 Dec 2026 16:52). See osama_kq200_seats_1231.py.
 import osama_kq200_seats_1231;print('KQ-200 SEATS 1231',json.dumps(osama_kq200_seats_1231.apply(t,g,ok,rec)))
+# Icons of the European vehicles and aircraft: our own, or the base game's for what the base game has (Osama 31 Dec 2026 15:58, 16:50; TARS #887). The check stays. See osama_euro_icons_1231.py.
+import osama_euro_icons_1231;print('EURO ICONS 1231',json.dumps(osama_euro_icons_1231.apply(t,g,ok,rec,roc_hook.dev_version(V))),'| cards checked',osama_euro_icons_1231.check(t,ok,a.vanilla))
 # ---------- Weapon icon rules (Lateralus 10 Dec 16:0x): FA_PLA_ files, solid white fill, fill/outline face opposite ways, 2.6:1. See lateralus/weapon_icons_1210.py.
 import weapon_icons_1210;print('WEAPON ICONS',len(weapon_icons_1210.check(t,ok,a.vanilla)))
 # Aircraft loadout names "Role (main weapon)", no quantities (Osama 24 Dec 21:02 'Clean up all the loadout names'): last, on the final tables.
