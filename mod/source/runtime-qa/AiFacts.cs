@@ -32,7 +32,7 @@ internal static class AiFacts
     internal sealed class Slot { public int Mod, Type; public string Name = ""; public readonly List<Opt> Options = new(); }
     static readonly Dictionary<int, List<Slot>> slots = new(); static readonly HashSet<int> fixedGround = new();
     // how many of a unit a deck of these specializations holds, as the deck editor counts: the first of them that has it; 0 = none has it
-    static readonly Dictionary<(int spec, int unit), int> deckLimit = new(); internal static int DeckLimit(int[] specs, int unit) { foreach (int s in specs) if (deckLimit.TryGetValue((s, unit), out int n)) return n; return 0; }
+    static readonly Dictionary<(int spec, int unit), int> deckLimit = new(); internal static int DeckLimit(int[] specs, int unit) { Parse(); foreach (int s in specs) if (deckLimit.TryGetValue((s, unit), out int n)) return n; return 0; }
     // the transports the game offers a unit in a spec (SpecializationAvailabilities x TransportAvailabilities), as the Arsenal does
     static readonly Dictionary<(int spec, int unit), List<int>> transports = new();
     public static List<int> Transports(int spec, int unit) { Parse(); return transports.TryGetValue((spec, unit), out var l) ? l : new List<int>(); }

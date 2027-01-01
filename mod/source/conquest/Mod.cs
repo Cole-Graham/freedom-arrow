@@ -294,6 +294,8 @@ public sealed partial class Prototype
             if(fightId==0||!File.Exists(ResumeFile))return;
             var s=JsonSerializer.Deserialize<JsonElement>(File.ReadAllText(ResumeFile));
             if(s.GetProperty("fight").GetInt64()!=fightId||s.GetProperty("map").GetString()!=map||Math.Abs(s.GetProperty("duration").GetDouble()-ledger!.Duration)>0.01)return;
+            string was=s.TryGetProperty("version",out var wv)?wv.GetString()??"":"",isNow=FreedomArrow.Runtime.DiagnosticPackageVersion;
+            if(was.Length>0&&was!=isNow){updatedFrom=was;updatedUntil=Time.unscaledTime+30f;MelonLogger.Warning($"FREEDOM_ARROW_REJOIN: fight {fightId} was played with {was}, this game has {isNow}: unit data can differ from the other players'");}
             int Tenths(string name)=>s.TryGetProperty(name,out var v)?v.GetInt32():0;
             ledger!.Resume(s.GetProperty("alpha").GetInt32(),s.GetProperty("bravo").GetInt32(),s.GetProperty("nextTick").GetDouble(),s.GetProperty("elapsed").GetDouble(),
                 Tenths("destructionAlpha"),Tenths("destructionBravo"));
@@ -309,7 +311,7 @@ public sealed partial class Prototype
         try
         {
             string tmp=ResumeFile+".tmp";
-            File.WriteAllText(tmp,JsonSerializer.Serialize(new{fight=fightId,map=ledger.Map,duration=ledger.Duration,alpha=ledger.Alpha,bravo=ledger.Bravo,nextTick=ledger.NextTick,elapsed=ledger.Elapsed,destructionAlpha=ledger.DestructionAlphaTenths,destructionBravo=ledger.DestructionBravoTenths,utc=DateTime.UtcNow}));
+            File.WriteAllText(tmp,JsonSerializer.Serialize(new{fight=fightId,version=FreedomArrow.Runtime.DiagnosticPackageVersion,map=ledger.Map,duration=ledger.Duration,alpha=ledger.Alpha,bravo=ledger.Bravo,nextTick=ledger.NextTick,elapsed=ledger.Elapsed,destructionAlpha=ledger.DestructionAlphaTenths,destructionBravo=ledger.DestructionBravoTenths,utc=DateTime.UtcNow}));
             File.Move(tmp,ResumeFile,true);
         }
         catch(Exception e){fightId=0;MelonLogger.Warning("FREEDOM_ARROW_REJOIN: score not saved, saving off for this match: "+e.Message);}

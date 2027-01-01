@@ -175,6 +175,20 @@ Lateralus: "Yes if its an easy fix".
 - Log: `FREEDOM_ARROW_RANKED_NOTICE`. Hook: `TeamVoice.SettingsPage.Matchmaking` (postfix, settings row). The hub is unchanged.
 - Not seen in the game yet.
 
+## One Freedom Arrow version in a lobby (1 Jan 2027)
+
+**Short answer:** in a lobby everybody has the version of the host. The host's game removes a player with another version; a guest whose host has another version leaves. Both get a note with the two versions and who has to update. Not seen in the game yet.
+
+- **Why:** a Steam invite, Steam's "Join Game", the join link and a rejoin do not check the version. On 31 Dec 2026 three matches had 1.0.0c and 1.0.0d together. With other unit data a PC throws away the shots and units of the other version.
+- **How:** `LobbyVersion.cs`, twice a second while the lobby waits (not in ranked, not while it starts). The hub call `LobbyVersions(ids)` gives version and build of everybody in the lobby who is online there. It is asked only while somebody is not known: 2 s apart, after six tries 15 s apart.
+- **Order:** a guest leaves as soon as his game knows both versions. The host's game waits 3 s before it removes him, so that he reads the reason; a 1.0.0 client has no such check and is removed without a note of ours.
+- **Who stays:** a player the server does not know (no connection, test server against live server), and a player with the same version and another build (an extra mod).
+- **Limit:** a player who is not known yet when the host starts the match gets in. The first answer normally comes within 1 to 3 s.
+- **Rejoin after an update:** `resume-score.json` now has the version. When it is another one, a note stays on the screen for 30 s (`HostLeft.cs DrawUpdated`, `Mod.cs TryResume`). He stays in the match.
+- **Join link in #looking-for-game:** `bin/ba-lfg-watch` leaves it out for 24 h after a new version is published.
+- **Invite card:** it is hidden while the own match loads. The lobby is gone 5 to 10 s before the battle scene comes (8 of 8 launches), and JOIN in that gap would start a second connection.
+- Logs: `FREEDOM_ARROW_LOBBY_VERSION`, `FREEDOM_ARROW_REJOIN`. No hook. The hub needs the new call; a hub without it changes nothing in the lobby.
+
 ## Document change log
 
 - 2026-12-20 16:19 PST (America/Los_Angeles) — Added the Play tab's four cards (Player vs. AI card, offline Skirmish text, Skirmish redirect removed) and corrected the "Show in lobby list" exception.
@@ -193,3 +207,4 @@ Lateralus: "Yes if its an easy fix".
 - 2027-01-01 01:34 PST (America/Los_Angeles) — DeepSeek card opens a pop-up to create or join a lobby; the box is called "Show in lobby list" (Lateralus).
 - 2027-01-01 01:47 PST (America/Los_Angeles) — PUBLIC and PRIVATE create buttons; box "Allow friends to join off Steam" (Lateralus).
 - 2027-01-01 01:56 PST (America/Los_Angeles) — Mod server card with one row per kind of game; news and DLC box under it (Lateralus).
+- 2027-01-01 12:58 PST (America/Los_Angeles) — One Freedom Arrow version in a lobby, note after an update in a match, no invite card while a match loads (Lateralus).

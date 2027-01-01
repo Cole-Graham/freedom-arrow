@@ -1,0 +1,188 @@
+{
+ "note": "Sniper / anti-materiel rifle rate of fire by target distance (Lateralus 7 Dec 2026 11:0x PST, thread Lateralus3: today's rate at 60 % of max",
+ "rule": "m(x) = 1 + (0.6 - x) * 1.25 clamped to [0.5, cap / card rate]; x = distance / GroundRange",
+ "weapons": {
+  "56": {
+   "name": "M107",
+   "type": 4,
+   "cap": 10.0,
+   "rangeRaw": 600.0,
+   "cardRate": 6.0
+  },
+  "64": {
+   "name": "M40A5",
+   "type": 3,
+   "cap": 13.0,
+   "rangeRaw": 500.0,
+   "cardRate": 8.0
+  },
+  "73": {
+   "name": "M2010",
+   "type": 3,
+   "cap": 13.0,
+   "rangeRaw": 500.0,
+   "cardRate": 8.0
+  },
+  "136": {
+   "name": "SV-98",
+   "type": 3,
+   "cap": 13.0,
+   "rangeRaw": 500.0,
+   "cardRate": 8.0
+  },
+  "152": {
+   "name": "T-5000",
+   "type": 3,
+   "cap": 13.0,
+   "rangeRaw": 550.0,
+   "cardRate": 8.0
+  },
+  "521": {
+   "name": "DVL-10",
+   "type": 3,
+   "cap": 13.0,
+   "rangeRaw": 500.0,
+   "cardRate": 8.0
+  },
+  "523": {
+   "name": "ASVK",
+   "type": 4,
+   "cap": 10.0,
+   "rangeRaw": 600.0,
+   "cardRate": 6.0
+  },
+  "526": {
+   "name": "DXL-4",
+   "type": 3,
+   "cap": 13.0,
+   "rangeRaw": 650.0,
+   "cardRate": 6.0
+  },
+  "640": {
+   "name": "AXMC",
+   "type": 3,
+   "cap": 13.0,
+   "rangeRaw": 500.0,
+   "cardRate": 8.0
+  },
+  "674": {
+   "name": "MK 22 ASR",
+   "type": 3,
+   "cap": 13.0,
+   "rangeRaw": 550.0,
+   "cardRate": 8.0
+  },
+  "763": {
+   "name": "AW",
+   "type": 3,
+   "cap": 13.0,
+   "rangeRaw": 500.0,
+   "cardRate": 8.0
+  },
+  "764": {
+   "name": "AXMC",
+   "type": 3,
+   "cap": 13.0,
+   "rangeRaw": 550.0,
+   "cardRate": 8.0
+  },
+  "765": {
+   "name": "Hécate",
+   "type": 4,
+   "cap": 10.0,
+   "rangeRaw": 600.0,
+   "cardRate": 6.0
+  },
+  "927": {
+   "name": "OSV-96",
+   "type": 4,
+   "cap": 10.0,
+   "rangeRaw": 600.0,
+   "cardRate": 8.0
+  },
+  "1015": {
+   "name": "SV-98M",
+   "type": 3,
+   "cap": 13.0,
+   "rangeRaw": 500.0,
+   "cardRate": 8.0
+  },
+  "2005018": {
+   "name": "QBU-10",
+   "type": 4,
+   "cap": 10.0,
+   "rangeRaw": 600.0,
+   "cardRate": 6.0
+  },
+  "2012054": {
+   "name": "QBU-10",
+   "type": 4,
+   "cap": 10.0,
+   "rangeRaw": 600.0,
+   "cardRate": 6.0
+  },
+  "2020834": {
+   "name": "QBU-203",
+   "type": 3,
+   "cap": 13.0,
+   "rangeRaw": 500.0,
+   "cardRate": 8.0
+  },
+  "2021558": {
+   "name": "QBU-202",
+   "type": 3,
+   "cap": 13.0,
+   "rangeRaw": 550.0,
+   "cardRate": 8.0
+  },
+  "3200008": {
+   "name": "G22A2",
+   "type": 3,
+   "cap": 13.0,
+   "rangeRaw": 525.0,
+   "cardRate": 8.0
+  },
+  "3200009": {
+   "name": "G82",
+   "type": 4,
+   "cap": 10.0,
+   "rangeRaw": 600.0,
+   "cardRate": 6.0
+  },
+  "3200018": {
+   "name": "Hécate II",
+   "type": 4,
+   "cap": 10.0,
+   "rangeRaw": 600.0,
+   "cardRate": 6.0
+  },
+  "3200026": {
+   "name": "L115A3",
+   "type": 3,
+   "cap": 13.0,
+   "rangeRaw": 550.0,
+   "cardRate": 8.0
+  },
+  "3200040": {
+   "name": "TRG-42",
+   "type": 3,
+   "cap": 13.0,
+   "rangeRaw": 550.0,
+   "cardRate": 8.0
+  },
+  "3200056": {
+   "name": "CheyTac M200 Intervention",
+   "type": 4,
+   "cap": 10.0,
+   "rangeRaw": 600.0,
+   "cardRate": 6.0
+  },
+  "3200057": {
+   "name": "AWM",
+   "type": 3,
+   "cap": 13.0,
+   "rangeRaw": 550.0,
+   "cardRate": 8.0
+  }
+ }
+}

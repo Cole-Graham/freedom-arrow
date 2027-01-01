@@ -30,7 +30,7 @@ static partial class RankedMenu
             if(off)return;
             try
             {
-                Listen();
+                Listen();Loading(now);
                 while(inbox.TryDequeue(out var j))Take(j,now);
                 if(reply is string r){reply=null;Reply(r,now);}
                 if(asked!=null&&now-askedSince>5f){Say(FaUi.T("The invite was not sent. Try again.","邀请未发送，请重试。"),now);asked=null;}
@@ -101,13 +101,21 @@ static partial class RankedMenu
             Log($"from {g.Name}: '{g.Scenario}'");
         }
 
+        // A lobby that launches is gone 5 to 10 s before the battle's scene comes (8 of 8 launches measured, 1.0.1 review 1 Jan 2027). JOIN in that gap would start a second connection beside the one to the match, so there is no card.
+        static float quietUntil;
+        static void Loading(float now)
+        {
+            var l=LobbyService();if(l==null||l.LobbyId==0||l.State==null)return;
+            quietUntil=l.State.Status==Il2CppNetworkCommon.Enums.LobbyStatus.Launching?now+30f:0f;   // a cancelled launch: at once again
+        }
+
         // ---------- the card ----------
         const float W=600,H=86,Life=60;static Canvas canvas;static RectTransform root;static Image line;static string drawn="";
         static void Hide(){if(FaUi.Alive(canvas)&&canvas.gameObject.activeSelf)canvas.gameObject.SetActive(false);drawn="";}
         static void Card(float now)
         {
             waiting.RemoveAll(x=>now-x.At>Life);if(shown!=null&&now-shown.At>Life)shown=null;
-            if(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name!="Hangar_Scene"||InRankedLobby||moving){Hide();return;}
+            if(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name!="Hangar_Scene"||InRankedLobby||moving||now<quietUntil){Hide();return;}
             if(shown==null&&waiting.Count>0){shown=waiting[0];waiting.RemoveAt(0);Sound();}
             if(shown==null){Hide();return;}
             bool lobby=InGameLobby();string sig=$"{shown.From}|{shown.At}|{lobby}|{SteamPic(shown.From)!=null}|{FaUi.Chinese()}";

@@ -75,6 +75,8 @@ public static class UpdateNotice
         if(letter>0)n[^1]=letter;
         return n;
     }
+    // false too when one of them is no release version (LobbyVersion.cs)
+    internal static bool Newer(string a,string b)=>Parse(a) is {} x&&Parse(b) is {} y&&Newer(x,y);
     static bool Newer(int[] a,int[] b)
     {
         for(int i=0;i<Math.Max(a.Length,b.Length);i++)

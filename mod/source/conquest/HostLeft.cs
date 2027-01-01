@@ -65,6 +65,18 @@ public sealed partial class Prototype
         string title = hostOver && !hostStuck ? zh ? "比赛已结束：房主离开了" : "Match ended: the host left" : zh ? "房主离开了比赛" : "The host has left the match";
         string text = zh ? $"AI 玩家在房主{who}的电脑上运行，因此已经停止行动。\n" + (hostStuck ? "无法自动结束比赛，你可以离开。" : hostOver ? "比赛按房主离开后的当前比分结算。" : left > 0 ? $"比赛将在 {left} 秒后结束，按当前比分结算。" : "正在结束比赛……")
             : $"The AI players run on the host's PC{who}, so they have stopped.\n" + (hostStuck ? "The match could not be ended. You can leave." : hostOver ? "The current score decided the result." : left > 0 ? $"The match ends in {left} s. The current score decides the result." : "Ending the match...");
+        DrawNote(title, text);
+    }
+    // A player comes back to a match he played with another Freedom Arrow version: he updated in between (Lateralus 1 Jan 2027, version check of the 1.0.1 review). Mod.cs TryResume sets it; 30 s, then it is gone.
+    static string updatedFrom = ""; static float updatedUntil;
+    static void DrawUpdated()
+    {
+        if (Time.unscaledTime >= updatedUntil || Event.current.type != EventType.Repaint) return; bool zh = FreedomArrow.FaUi.Chinese(); string now = FreedomArrow.Runtime.DiagnosticPackageVersion;
+        DrawNote(zh ? "你在比赛期间更新了 Freedom Arrow" : "You updated Freedom Arrow during this match", zh ? $"比赛以 {updatedFrom} 开始，你现在的版本是 {now}。\n单位数据可能不同：部分单位和射击可能无法显示。下一场比赛会恢复正常。"
+            : $"The match started with {updatedFrom}, you now have {now}.\nUnit data can differ: some units and shots may not show. Your next match is fine again.");
+    }
+    static void DrawNote(string title, string text)
+    {
         int big = Math.Max(18, Screen.height / 36), small = Math.Max(13, Screen.height / 58);
         if (hostTitle == null || hostTitle.fontSize != big)
         {

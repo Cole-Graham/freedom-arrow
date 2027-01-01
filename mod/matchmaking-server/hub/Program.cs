@@ -412,6 +412,16 @@ sealed class GameHub : Hub
         await Flush(); return new { sent = why == "", why };
     }
 
+    // the Freedom Arrow version of everybody in a lobby (LobbyVersion.cs, Lateralus 1 Jan 2027): only those who are online here; no version = not a Freedom Arrow client
+    public object LobbyVersions(string[] ids)
+    {
+        lock (Store.Lock)
+        {
+            Me(); return (ids ?? Array.Empty<string>()).Take(16).Distinct().Where(i => i != null && Store.BySteam.ContainsKey(i)).Select(i => Store.BySteam[i])
+                .ToDictionary(p => p.SteamId, p => new { version = p.Pack.StartsWith("FA ") ? p.Pack[3..] : "", build = p.Build });
+        }
+    }
+
     public object PrivateLobby(JsonElement report) { lock (Store.Lock) return PrivateLobbies.Sync(Me(), report, DateTime.UtcNow); }
 
     public object ReportMode(string mode, string match) { lock (Store.Lock) { Modes.Report(Me(), mode, match); return true; } }

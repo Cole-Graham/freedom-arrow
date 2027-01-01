@@ -35,6 +35,10 @@ Test: start a private hub (`FAQUEUE_URL=http://127.0.0.1:8653 FAQUEUE_PREFIX=/hu
 
 `hub/LobbyInvites.cs`, one call: `InviteToLobby(steamId, {kind, scenario, invite})`. The hub sends `LobbyInvite` to that player. Details: `docs/engine/menus.md`. Test on a private hub as above: `python ranked-test/li1.py`, expect `ALL OK` (9 checks).
 
+## Versions in a lobby (1 Jan 2027, Lateralus)
+
+`LobbyVersions(steamIds)`: `{steamId: {version, build}}` of those who are online here, 16 at most; version is empty without Freedom Arrow. Small on purpose: ArrowQueue reconnects after 6,000 received bytes. Details: `docs/engine/menus.md`. Test: `python ranked-test/lv1.py`, expect `ALL OK` (5 checks, 20 s).
+
 ## Numbers per kind of game (31 Dec 2026, Lateralus)
 
 `hub/Modes.cs`: `ReportMode(kind, lobbyId)` from every client, `ModeStatus()` for the Mod server card. Test: `python ranked-test/ms1.py`, expect `ALL OK` (11 checks; on a hub that was just started).

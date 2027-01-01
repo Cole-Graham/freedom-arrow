@@ -14,8 +14,8 @@ Code: `mod/source/conquest/Scoring.cs` (Ledger, host-tested in `mod/economy-test
 - Both teams at 300+ in one step: higher total wins; equal totals: higher conquest wins; still equal: no winner yet.
 
 ## Who ends the match online (read from code, 11 Dec 2026)
-- `ModeControls.QueueScoreLimitEnding` runs on every PC that saw the whole match (a PC that joined late skips it). At 300, or 5 s before time-up, each one calls `NetworkRoomService.SendEndGame(winner)`; the server keeps one result (memory `online-time-up-winner`: online 300 endings have always shown the right winner).
-- So every PC must compute the same totals. Losses come from the server's per-player `ShortStatistic` (`LossesScore`), which reaches each PC at a slightly different moment. Each tick therefore uses the losses read at the previous tick (30 s old), and income uses a formula, not the per-PC money.
+- `ModeControls.QueueScoreLimitEnding` runs on every PC that saw the whole match (a PC that joined late skips it). At 300, or 5 s before time-up, each one calls `NetworkRoomService.SendEndGame(winner)`, but that method returns at once on every PC that is not the scenario host (`NetworkScenarioStorage.IsScenarioSlave`, 0x6cf880, read 1 Jan 2027). Only the host's score decides the result; the others can at most show a slightly different number. The server keeps one result (memory `online-time-up-winner`: online 300 endings have always shown the right winner).
+- Every PC still computes the same totals, so that the shown score is right and another PC can take over as host. Losses come from the server's per-player `ShortStatistic` (`LossesScore`), which reaches each PC at a slightly different moment. Each tick therefore uses the losses read at the previous tick (30 s old), and income uses a formula, not the per-PC money.
 - Each PC logs `destruction_tick` (lead, income, award) so two players' logs can be compared after a match.
 
 ## Replays
@@ -101,3 +101,4 @@ Lateralus, thread Lateralus UI: "We need more tooltips on the UI elements for ou
 - 2026-12-28 21:19 PST (America/Los_Angeles) — Bot income and the real average team income.
 - 2026-12-28 22:3x PST (America/Los_Angeles) — Bot income sets the starting points too; the slider is in the lobby itself (Lateralus).
 - 2026-12-31 18:5x PST (America/Los_Angeles) — DeepSeek's real income in the score; starting points of a smaller bot side multiplied (Lateralus).
+- 2027-01-01 12:58 PST (America/Los_Angeles) — Corrected: only the host's score decides the result of an online match.

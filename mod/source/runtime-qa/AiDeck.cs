@@ -172,11 +172,13 @@ internal static class AiDeck
         foreach (var d in deck)
         {
             var u = db.Get(d.Unit); var r = u == null ? AiRole.Other : RoleOf(u); if (r == AiRole.Other) { left.Add(u?.Name.Trim() ?? "#" + d.Unit); continue; }
+            // a pasted code can name any row of the database: only cards of the deck's two specs that a player can have, and none for nothing (1.0.1 review, Lateralus 1 Jan 2027: a dev-only unit has no model in a release, a unit for 0 points is bought without end)
+            if (!u.Shown || u.Cost <= 0 || AiFacts.DeckLimit(specs.ToArray(), u.Id) <= 0) { left.Add(u.Name.Trim() + " (not in these specs)"); continue; }
             if (!seen.Add($"{d.Unit}:{string.Join(",", d.Opts)}:{d.Ride}:{string.Join(",", d.RideOpts)}")) continue;
             var c = Chosen(u, r, d.Opts); c.StaticRadar = u.StaticRadar; c.Aps |= AiFacts.Aps(c.UnitId); c.Spec = specs.FirstOrDefault(s => AiFacts.DeckLimit(new[] { s }, u.Id) > 0); c.FinalRole = c.Swap > 0 ? db.Get(c.Swap)?.Role ?? u.Role : u.Role; Ranges(c);
             if (u.Infantry)
             {
-                int need = Men(c); var ride = d.Ride > 0 ? db.Get(d.Ride) : null; if (ride != null && ride.Seats < need) ride = null;
+                int need = Men(c); var ride = d.Ride > 0 ? db.Get(d.Ride) : null; if (ride != null && (ride.Seats < need || !specs.Any(s => AiFacts.Transports(s, u.Id).Contains(ride.Id)))) ride = null;   // only a transport the game offers the squad
                 if (ride?.Type == 8) { c.R = AiRole.AirAssault; c.T = ride; c.Cost += Price(ride); }
                 else if (ride?.Vehicle == true) { var own = Chosen(ride, AiRole.Transport, d.RideOpts); c.Rides = new() { ride }; c.RideItems = own.Items; c.RideExtra = Math.Max(0, own.Cost - Price(ride)); }
                 else   // no transport in the deck: the cheapest one the game offers the squad, a bot's squads never walk

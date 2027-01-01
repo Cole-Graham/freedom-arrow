@@ -314,7 +314,7 @@ static partial class RankedMenu
     public static void Tick()
     {
         try{var t=Time.unscaledTime;DeckGateCompat();HoldRotation();LobbyTick(t);DeepSeekLobby.Tick();PanelTick();ResultTick(t);PlayLayoutTick(t);CardsTick(t);LobbyOptionsBox.Tick(t);}catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_RANKED tick: "+e.Message);}
-        PageTick();Notice.Tick(Time.unscaledTime);LobbyInvite.Tick(Time.unscaledTime);ModLobbyNoGroup.SteamTick(Time.unscaledTime);ModServerCard.Tick(Time.unscaledTime);
+        PageTick();Notice.Tick(Time.unscaledTime);LobbyInvite.Tick(Time.unscaledTime);LobbyVersion.Tick(Time.unscaledTime);ModLobbyNoGroup.SteamTick(Time.unscaledTime);ModServerCard.Tick(Time.unscaledTime);
         try{SeasonStop(Time.unscaledTime);}catch(Exception e){season=null;MelonLogger.Warning("FREEDOM_ARROW_RANKED season end: "+e.Message);}
         if(open&&(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name!="Hangar_Scene"))Close("menu scene left");
         if(open)try{if(pInLobby.GetValue(null) is true)Close("joined a lobby");}catch{}
