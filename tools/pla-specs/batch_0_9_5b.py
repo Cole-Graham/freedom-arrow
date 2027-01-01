@@ -1859,6 +1859,8 @@ with g.scope('pacific'):
     print('PACIFIC UNION 1230: later squads',json.dumps(pacific_infantry_1230.squads(t,g,ok,rec,roc_hook.dev_version(V),pacific_infantry_1230.LATER),ensure_ascii=False),'| rides',pacific_infantry_1230.rides(t,g,ok,roc_hook.dev_version(V)))   # Osama 30 Dec 2026 20:53 (Virgil V565)
     import pacific_toys_1231;print('PACIFIC TOYS 1231',json.dumps(pacific_toys_1231.apply(t,g,ok,rec,roc_hook.dev_version(V),_heli),ensure_ascii=False))   # last in the block, as the lists above
     import pacific_loads_1231;print('PACIFIC LOADS 1231',json.dumps(pacific_loads_1231.apply(t,g,ok,rec,roc_hook.dev_version(V)),ensure_ascii=False))
+if roc_hook.dev_version(V):
+    import redback_rounds_1231;print('REDBACK ROUNDS 1231',json.dumps(redback_rounds_1231.apply(t,g,ok,rec)))   # Virgil V829
 # Singapore: 3rd Singapore Division, a spec of the Pacific Union, dev builds only (Osama 31 Dec 2026 22:45, Virgil V821). See singapore_1231.py.
 import singapore_1231
 with g.scope('pacific'):print('SINGAPORE 1231: spec',singapore_1231.spec(t,g,ok,rec,roc_hook.dev_version(V)))
