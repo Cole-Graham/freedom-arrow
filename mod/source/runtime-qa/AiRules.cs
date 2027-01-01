@@ -69,6 +69,7 @@ internal static class AiRules
         Gunships = Llm("Gunships", "an attack helicopter against a mass of armour", "BuyingPicture"),
         Artillery = Llm("Artillery", "a mortar for each bot, guns against masses, fire missions", "BuyingPicture"),
         GunsApart = Llm("GunsApart", "launchers and howitzers of the team stand apart, change their place after firing and do not share a supply dump (AiGuns.cs); off until the server says gun_apart, gun_salvos, gun_missions, gun_dump. The ordinary bots place their artillery by the rule of their lane", "Artillery"),
+        WatchStands = Llm("WatchStands", "a vehicle or squad on its way to the repair has arrived when it stands near the dump, and the 60 s without any repair run only while it stands; until then a gun that started beside its dump was sent back empty while it still reversed away from it. Off until the server says watch_stands 1. For the ordinary bots Lateralus decides"),
         AirPurse = Llm("AirPurse", "a fixed share of the income (air_share) and all refunds of planes can only be spent on planes (Osama 29 Dec 2026)", "PlaneBudget"),
         PlaneBudget = Llm("PlaneBudget", "planes from a budget of their own, better ones, one fighter for the team", "BuyingPicture", "PlaneRuns"),
         FighterFights = Llm("FighterFights", "a fighter turns on the enemy plane that shoots at it; off until the server says fighter_fights_back 1; with fighter_dive it flies at every enemy plane the team sees. The fighters of the ordinary bots attack within the radius of their patrol order", "PlaneRuns"),

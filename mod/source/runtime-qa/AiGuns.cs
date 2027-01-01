@@ -57,6 +57,10 @@ internal static class AiGuns
     }
     /// <summary>the dumps without a gun of ours at them or on its way there (gun_dump); all of them when it is off</summary>
     internal static List<T> Free<T>(List<T> dumps, Func<T, (float x, float z)> at, List<(float x, float z)> guns, float apart = 300f) => dumps.Where(d => { var p = at(d); return !guns.Any(g => D(g.x, g.z, p.x, p.z) < apart); }).ToList();
+    /// <summary>gun_back: within how many units an enemy must be for a gun to set out in reverse. 0: 1,200 as every vehicle; below 0: never. 46 matches: 44 % of the launchers' trips began with a minute in reverse, the nearest enemy was about 2 km away (Virgil V970)</summary>
+    internal static float BackWithin(float number) => number == 0f ? 1200f : Math.Max(0f, number);
+    /// <summary>watch_stands: has a vehicle or squad on its way to the repair arrived. moved: units since the last look, below 0 not known. 0: within 150 of the dump, also while it still reverses, drives or walks</summary>
+    internal static bool Arrived(bool stands, float dist, float moved) => dist < 150f && (!stands || moved >= 0f && moved < Still); internal const float Still = 2.5f;
     /// <summary>does a gun that is short of shells set out now: with a free dump yes, without one only when it is nearly empty</summary>
     internal static bool Leaves(float ammo, bool free) => free || ammo <= DryAt;
 }
