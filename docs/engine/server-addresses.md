@@ -22,6 +22,7 @@ A third address must pass `/hubs/*`, `/logs/upload`, `/replays/upload` and `/man
 - The address that works stays until the game closes. ArrowQueue renews its connection on purpose after every 6,000 bytes; that isn't a failure.
 - An address counts as good only when the server has accepted the player's hello over it. If the line breaks before that, the next try starts at the next address. A refusal by the server itself (the account is in use on another PC) changes nothing.
 - After 3 s without an answer, the same address is also tried over IPv4. This helps on a line with broken IPv6. Neither try ends the other, so a slow IPv6 line that works keeps its 10 s.
+- Our own requests (the general, uploads, the version notice) use the PC's own order of IPv4 and IPv6, and IPv4 first once it has won the lobby connection. The other kind starts after 3 s without an open socket, or at once when the first fails. Not sooner: an open socket says nothing about the certificate behind it.
 - The certificate is always checked. A filter's own certificate is a failure like any other.
 - Statistics, the player list, the general, log and replay uploads and the version notice use the same address. An upload that fails is skipped with a log line.
 - `FREEDOM_ARROW_MIRROR=1` from the launcher means: start at the second address.
@@ -32,4 +33,4 @@ A third address must pass `/hubs/*`, `/logs/upload`, `/replays/upload` and `/man
 
 ## Test
 
-The lab uses the shipped ArrowQueue DLL on .NET 6 with faked filters. Cases T1 to T7 are the faults TARS found in the first version (#916). Its third address is a bare IP number with a certificate for that number. Scripts: `tools/server-route-tests` (Linux only, needs user namespaces).
+The lab uses the shipped ArrowQueue DLL on .NET 6 with faked filters. Cases T1 to T11 are the faults TARS found (#916, #919). Its third address is a bare IP number with a certificate for that number. Scripts: `tools/server-route-tests` (Linux only, needs user namespaces).

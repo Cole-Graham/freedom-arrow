@@ -1,4 +1,5 @@
-"""No package goes out with traces of the PC it was made on (Osama 1 Jan 2027: "We need to hide all IP addresses and my personal information", Virgil V962): home folders, names inside a Tailscale network, hidden notes in pictures.
+"""No package goes out with traces of the PC it was made on (Osama 1 Jan 2027: "We need to hide all IP addresses and my personal information", Virgil V962): home folders, names inside a Tailscale network, hidden notes in pictures, numbers of a home or Tailscale network.
+Every other number of four parts is only listed: most are version numbers.
 private_traces.py PACKAGE   lists them and ends with 1. package.py runs it as its last step."""
 import re, sys, zipfile
 from strip_png_notes import strip
@@ -21,5 +22,30 @@ def traces(package):
     return sorted(set(found))
 
 
+NUMBER = re.compile(rb'\.\d{1,3}\.\d{1,3}\.\d{1,3}(?![\d\w]|\.\d)')      # begins at a dot, so that files full of decimal numbers go fast
+FIRST = re.compile(rb'(?<![\d.\w])\d{1,3}$')
+MEDIA = ('.png', '.jpg', '.mp3', '.ogg', '.wav', '.fat', '.fam', '.bundle')
+
+
+def numbers(package):
+    """(numbers of a home, company or Tailscale network, all others), each with its files. 0.x, 127.x and x.0.0.0 are nobody's address."""
+    home, other = {}, {}
+    with zipfile.ZipFile(package) as z:
+        for i in z.infolist():
+            name = i.filename.lower()
+            if name.endswith(MEDIA): continue
+            b = z.read(i)
+            for t in (b, re.sub(rb'([\x20-\x7e])\0', rb'\1', b)) if name.endswith(('.dll', '.exe')) else (b,):
+                for m in NUMBER.finditer(t):
+                    head = FIRST.search(t, max(0, m.start()-4), m.start())
+                    if not head: continue
+                    text = head[0] + m[0]; n = [int(x) for x in text.split(b'.')]
+                    if max(n) > 255 or n[0] in (0, 127) or n[1:] == [0, 0, 0]: continue
+                    own = n[0] == 10 or n[:2] == [192, 168] or n[0] == 172 and 16 <= n[1] <= 31 or n[0] == 100 and 64 <= n[1] <= 127
+                    (home if own and not t[max(0, head.start()-8):head.start()].lower().endswith(b'version=') else other).setdefault(text.decode(), set()).add(i.filename)
+    return home, other
+
+
 if __name__ == '__main__':
-    f = traces(sys.argv[1]); print('PRIVATE TRACES:', f if f else 'none'); sys.exit(bool(f))
+    f = traces(sys.argv[1]); print('PRIVATE TRACES:', f if f else 'none'); home, other = numbers(sys.argv[1])
+    print('NUMBERS OF A HOME NETWORK:', home or 'none'); print('other numbers of four parts:', {k: sorted(v)[:3] for k, v in sorted(other.items())} or 'none'); sys.exit(bool(f or home))

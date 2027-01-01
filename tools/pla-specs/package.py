@@ -617,7 +617,9 @@ if d!=m['description']:
 with zipfile.ZipFile(gameplay) as c:assert c.read('mod.json')==enc(m),gameplay.name
 import private_traces
 if _pt:=private_traces.traces(gameplay):raise SystemExit(f'STOP: traces of this PC in the package: {_pt[:8]}')   # Osama 1 Jan 2027; private_traces.py
-print('Private traces: none')
+_home,_other=private_traces.numbers(gameplay)
+if _home:raise SystemExit(f'STOP: numbers of a home network in the package: {list(_home.items())[:8]}')
+print('Private traces: none; other numbers of four parts:',{k:sorted(v)[:2] for k,v in sorted(_other.items())})
 receipt={'version':V,'build':a.build,'previous':a.prev,'assets_version':AV,
  'assets':{'file':assets.name,'path':str(assets.resolve()),'sha256':digest(assets),'size':assets.stat().st_size,'files':len(zipfile.ZipFile(assets).namelist()),'new_in_this_build':made is not None},
  'assets_compatible':True,

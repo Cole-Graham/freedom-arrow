@@ -27,15 +27,16 @@ static class FaSite
         MelonLogger.Msg($"FREEDOM_ARROW_SITE: {Root}{(overV4?" over IPv4":"")}{(left.Length>0?", "+left:"")}");
         if(moved||overV4)try{Changed?.Invoke();}catch(Exception e){MelonLogger.Error("FREEDOM_ARROW_SITE_FAILED: the new address did not reach every part. "+e.Message);}
     }
-    // For our own requests. A browser changes to IPv4 when IPv6 gives no answer; .NET waits until the time is up. Here the other kind starts 0.3 s later and
-    // the first one through is used. The certificate check is untouched.
+    // For our own requests: the order of the PC itself, as .NET does it (IPv4 first once it won the lobby connection). When the first kind gives no answer, .NET waits
+    // until the time is up; here the other kind starts beside it after 3 s, as in FaRoute, or at once when the first fails. Not sooner: an open socket says nothing about
+    // the certificate behind it, and a quick wrong line must not beat a slow right one (TARS #919). The certificate check is untouched.
     public static HttpClient Http(TimeSpan timeout)=>new(new SocketsHttpHandler{ConnectCallback=Dial}){Timeout=timeout};
     static async ValueTask<Stream> Dial(SocketsHttpConnectionContext c,CancellationToken ct)
     {
         var all=await Dns.GetHostAddressesAsync(c.DnsEndPoint.Host,ct).ConfigureAwait(false);
-        var kinds=all.GroupBy(a=>a.AddressFamily).OrderBy(g=>(g.Key==AddressFamily.InterNetwork)!=v4).Select(g=>g.ToArray()).ToArray();
+        var kinds=all.GroupBy(a=>a.AddressFamily).OrderBy(g=>v4&&g.Key!=AddressFamily.InterNetwork).Select(g=>g.ToArray()).ToArray();
         if(kinds.Length==0)throw new SocketException((int)SocketError.HostNotFound);
-        return await First(kinds.Select(k=>(Func<CancellationToken,Task<Stream>>)(stop=>Tcp(k,c.DnsEndPoint.Port,stop))).ToArray(),TimeSpan.FromSeconds(.3),s=>s.Dispose(),ct).ConfigureAwait(false);
+        return await First(kinds.Select(k=>(Func<CancellationToken,Task<Stream>>)(stop=>Tcp(k,c.DnsEndPoint.Port,stop))).ToArray(),TimeSpan.FromSeconds(3),s=>s.Dispose(),ct).ConfigureAwait(false);
     }
     static async Task<Stream> Tcp(IPAddress[] to,int port,CancellationToken ct)
     {
