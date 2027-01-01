@@ -69,7 +69,7 @@ WEAPONS = {
     # MG3 on the field mount: the M2 tripod body and crew, MG3 sound and fire rate; cannot fire on the move.
     'MG3L': (206, 'MG3 Feldlafette', {'AudioPreset': 'WEAPON_SOUND_PRESET_INF_MACHINEGUN_Medium_Caliber_MG3', 'FlashPerShot': 0.9, 'MagazineSize': 60, 'MagazineReloadTimeMin': 4.0,
               'MagazineReloadTimeMax': 4.0, 'ShotsPerBurstMin': 1, 'ShotsPerBurstMax': 1, 'TimeBetweenBurstsMin': 1.0, 'TimeBetweenBurstsMax': 1.0, 'TimeBetweenShotsInBurst': 0.0},
-             [(153, {'HUDName': '7.62x51mm tripod', 'GroundRange': 500.0, 'DispersionHorizontalRadius': 3.0, 'DispersionVerticalRadius': 1.5})]),
+             [(153, {'HUDName': '7.62x51mm tripod', 'GroundRange': 400.0, 'DispersionHorizontalRadius': 3.0, 'DispersionVerticalRadius': 1.5})]),   # 800 m on the card (Osama 1 Jan 2027, 02:13: "mg feldlafette should be 800m range", Virgil V860; 1,000 m from 28 Dec)
     'G22': (764, 'G22A2', {}, [(389, {'HUDName': '.300 WM', 'GroundRange': 525.0})]),
     'G82': (56, 'G82', {}, [(275, None)]),
     # France
