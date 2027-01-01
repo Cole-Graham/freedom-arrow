@@ -121,6 +121,7 @@ internal static partial class Commander
                 string map = sc.ScenarioData?.FileName ?? "";
                 offlineTest = false;
                 try { offlineTest = System.IO.File.Exists(System.IO.Path.Combine(MelonLoader.Utils.MelonEnvironment.UserDataDirectory, "FACommander-offline-test.flag")) && Il2CppBrokenArrow.Client.Ecs.Transports.Systems.SupplySystem._netSupplyService == null; } catch { }
+                try { squadTest = SquadMap(map) && Il2CppBrokenArrow.Client.Ecs.Transports.Systems.SupplySystem._netSupplyService == null; } catch { squadTest = false; } offlineTest |= squadTest;   // CommanderSquadTest.cs
                 if (offlineTest) Log($"'{map}': OFFLINE TEST (flag file, no network): commander plays every bot of this local match");
                 else {
                 if (!VsAiLobby.IsTwin(map)) return;
@@ -149,6 +150,7 @@ internal static partial class Commander
             if (!bots.Any(b => now >= b.NextBuy || now >= b.NextOrder || now >= b.NextReport || now >= b.NextUnloadCheck)) return;
             if (zones == null || zones.Length == 0 || zones.Any(z => z == null)) zones = UnityEngine.Object.FindObjectsOfType<ObjectiveZoneScript>();
             Houses(now); Track(now); LookAround(zones, now); General(bus, now, now - bots[0].BattleAt); Direct(bus, now, now - bots[0].BattleAt); if (llm != null) Tows(bus, bots.Where(b => b.Side == llmSide).ToList(), now); OrderPings(session, now, now - bots[0].BattleAt); Fires(bus, now, now - bots[0].BattleAt);
+            if (squadTest && !SquadTestTick(bus, now)) return;
             foreach (var b in bots)
             {
                 plusNow = b.Army.G[0].Plus; menNow = 0; theBus = bus;
@@ -202,6 +204,7 @@ internal static partial class Commander
         string llmMap = Il2CppBrokenArrow.MissionEditor.MissionResolver.ScenariosService.ActiveScenario?.Name ?? ""; int most = System.Text.RegularExpressions.Regex.Match(llmMap, FreedomArrow.DeepSeekLobby.Sizes ? @"\[([1-4])v\1\]" : @"\[(3)v3\]") is { Success: true } fits ? fits.Groups[1].Value[0] - '0' : 0;
         if (llmSide != "" && most == 0) { llm = null; foreach (var b in bots) { b.Army.Init(b.Uid, false); b.Plan.Plus = false; } Log($"no general on '{llmMap}': off in this match, no model is asked"); }
         else if (llmSide != "") foreach (var x in bots.Where(q => bots.Count(y => y.Side == q.Side && y.Uid < q.Uid) >= most).ToList()) { bots.Remove(x); Log($"bot {x.Uid} ({x.Side}) left idle: {most} a side"); }
+        if (squadTest) SquadTestSetup();
         if (offlineTest)   // even teams (Lateralus 22 Dec 2026: "do 5v4 where you are the 5th player on the first team but not participating"): the bigger side leaves its last bots idle
             while (bots.Select(b => b.Side).Distinct().Count() == 2 && bots.GroupBy(b => b.Side).Max(x => x.Count()) > bots.GroupBy(b => b.Side).Min(x => x.Count()))
             { var x = bots.Last(b => b.Side == bots.GroupBy(q => q.Side).OrderByDescending(q => q.Count()).First().Key); bots.Remove(x); Log($"bot {x.Uid} ({x.Side}) left idle: even teams"); }

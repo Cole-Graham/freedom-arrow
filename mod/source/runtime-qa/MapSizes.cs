@@ -10,7 +10,7 @@ namespace FreedomArrow;
 // (a vanilla or third-party map) has no size.
 static class MapSizes
 {
-    public sealed class Entry{public string Name,Guid,Size,Base;public bool Ranked,Skirmish;}
+    public sealed class Entry{public string Name,Guid,Size,Base,Rev;public bool Ranked,Skirmish;}
     static Dictionary<string,Entry> byName;static bool loaded;
     static Dictionary<string,Entry> All()
     {
@@ -22,10 +22,13 @@ static class MapSizes
             foreach(var m in doc.RootElement.GetProperty("maps").EnumerateArray())
             {
                 var e=new Entry{Name=m.GetProperty("name").GetString()??"",Guid=m.GetProperty("guid").GetString()??"",Size=m.GetProperty("size").GetString()??"",
-                    Base=m.GetProperty("base").GetString()??"",Ranked=m.GetProperty("ranked").GetBoolean(),Skirmish=m.GetProperty("skirmish").GetBoolean()};
+                    Base=m.GetProperty("base").GetString()??"",Ranked=m.GetProperty("ranked").GetBoolean(),Skirmish=m.GetProperty("skirmish").GetBoolean(),
+                    Rev=m.TryGetProperty("rev",out var rev)?rev.GetString()??"":""};
                 byName[e.Name]=e;
             }
-            MelonLogger.Msg($"FREEDOM_ARROW_MAP_SIZES: {byName.Count} maps from {path}");
+            // Internal revisions (Lateralus 1 Jan 2027: "just for developer differentiation"): only this log line has them, no screen.
+            var revs=byName.Values.Where(e=>e.Rev!=""&&!e.Skirmish&&!e.Name.Contains(" vs AI ")).Select(e=>$"{e.Base} {e.Size} {e.Name[(e.Name.LastIndexOf(' ')+1)..]}{e.Rev}").ToList();
+            MelonLogger.Msg($"FREEDOM_ARROW_MAP_SIZES: {byName.Count} maps from {path}"+(revs.Count>0?"; internal map revisions: "+string.Join(", ",revs):""));
         }
         catch(Exception x){MelonLogger.Error($"FREEDOM_ARROW_MAP_SIZES_FAILED: {path}: {x.Message}. FA maps have no size: lobby slots, size tabs, the size warning and ranked map checks are off.");}
         return byName;
