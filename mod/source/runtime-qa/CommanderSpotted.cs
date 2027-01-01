@@ -16,7 +16,7 @@ internal static partial class Commander
     static EnemyMemory memory = new(); static readonly Dictionary<long, string> classOf = new(); static readonly List<(float x, float z)> ourEyes = new(); static readonly Dictionary<string, (int n, float points)> aliveNow = new(), everNow = new();
     static bool newPicture, spotsBroken; static float comeback, comebackAt; static int spotErrors, classLogs; static readonly HashSet<int> classLogged = new();
     static readonly Dictionary<int, float> zoneRadius = new();
-    static void SpotsReset() { WorthReset(); memory = new(); classOf.Clear(); classLogged.Clear(); aliveNow.Clear(); everNow.Clear(); ourEyes.Clear(); zoneRadius.Clear(); comeback = comebackAt = 0f; spotErrors = classLogs = 0; spotsBroken = false; }
+    static void SpotsReset() { WorthReset(); lossLines = 0; lossBroken = false; memory = new(); classOf.Clear(); classLogged.Clear(); aliveNow.Clear(); everNow.Clear(); ourEyes.Clear(); zoneRadius.Clear(); comeback = comebackAt = 0f; spotErrors = classLogs = 0; spotsBroken = false; }
     static bool Spotting => llm != null && !spotsBroken;
     static void SpotError(string where, Exception e)
     {
@@ -75,6 +75,21 @@ internal static partial class Commander
     {
         float most = AiRules.SeenStays.On(b.Group.Plus) ? Tune.SeenStays.For(b.Uid) : 0f; if (most <= 0f || !Spotting || b.Side != llmSide) return new();
         return memory.Hidden(at.x, at.z, within, most, now).Select(h => new Seen { At = new Vector3(h.x, at.y, h.z), T = now - EnemyMemory.Forgets, Type = 2, Cost = h.cost }).ToList();
+    }
+    // One line for every ground unit and helicopter a bot lost: what killed it and from how far, whoever fired (Virgil V839). Until now the log had it only from hits it sees, and hits of the other players are not in the host's log: of 45 units bot 9 lost on
+    // 31 Dec 2026, 14 had a killer. From the game's death record, so without a player's name; the distance is that of the two units at that moment (a shell in the air has flown from where its gun is now)
+    static int lossLines; static bool lossBroken;
+    internal static void LossLine(Il2CppDefaultEcs.Entity e, string name, float cost, string by, Il2CppDefaultEcs.Entity? killer, string whose, bool noFuel)
+    {
+        if (lossBroken || lossLines++ > 3000) return;
+        try
+        {
+            int uid = uidByEnt.GetValueOrDefault(System.Runtime.CompilerServices.Unsafe.As<Il2CppDefaultEcs.Entity, long>(ref e)); var b = bots.FirstOrDefault(o => o.Units.ContainsKey(uid)); var p = NativeEcs.Property<TransformComponent, Vector3>(e, "Position"); string far = "distance not known", near = "";
+            if (killer is { } k) try { if (k.IsAlive && k.Has<TransformComponent>()) far = $"{2f * Flat(NativeEcs.Property<TransformComponent, Vector3>(k, "Position"), p):0} m"; } catch { }
+            if (zones != null) { var z = zones.Where(q => q != null && q.Data != null).OrderBy(q => Flat(q.transform.position, p)).FirstOrDefault(); if (z != null) near = $", {2f * Flat(z.transform.position, p):0} m from {z.Data.HUDText}"; }
+            Log($"LOSS bot {b?.Uid ?? -1} t={(b == null ? 0f : Time.unscaledTime - b.BattleAt):0}: {name.Trim()} ({cost:0}) unit {uid}{(noFuel ? " ran out of fuel" : $" killed by {by?.Trim() ?? "nothing named"}{(whose == "" ? "" : $" of an {whose}".Replace("an own side", "its own side"))}, {far}")}{near}, last order {notes.GetValueOrDefault(uid) ?? "none"}");
+        }
+        catch (Exception x) { lossBroken = true; Log("losses are not written down in this match: " + (x.InnerException ?? x).Message); }
     }
     static float RadiusOf(ObjectiveZoneScript z)
     {
