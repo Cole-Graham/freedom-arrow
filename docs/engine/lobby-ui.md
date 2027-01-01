@@ -233,7 +233,7 @@ Lateralus, thread 1568104480459722894: bot income "should be something obvious i
 - Offline Skirmish setup (`LocalSkirmish.cs`): no rows for match time, starting points and income on our maps. An autorun test can still set them.
 - Log: `FREEDOM_ARROW_LOBBY_OPTIONS`; at the first error the box is off and the game's button is back.
 
-## Deck dropdown on a bot card (Player vs. AI lobby, 1 Jan 2027; code read in game build 27569374, not seen in the game yet)
+## Deck dropdown on a bot card (Player vs. AI lobby, 1 Jan 2027; seen on dev.11 the same day). Dev builds only: Osama 1 Jan 2027, switch in BotDeckPicks.cs, held by bot_decks_gate.py
 
 - `UiDropDown` (player card `_decksDropdown`, bot card `_botPresetDropdown`): `InitDropdown(list, skipBaseState, refreshValues)` does nothing a second time unless `refreshValues` is true. `CreateDropdownItemButtons` empties the
   container and makes one button for each `DropDownItemContext`: `Label`, `Value`, `Disabled` (the button is not interactable), two tooltip keys. A click sets the text, closes the list and calls `DropdownValueChangedEvent(Value)`, only when the value changed.
@@ -250,3 +250,4 @@ Lateralus, thread 1568104480459722894: bot income "should be something obvious i
 - 2026-12-29 13:22 PST (America/Los_Angeles) — Text keys in the lobby box (Lateralus).
 - 2026-12-29 13:32 PST (America/Los_Angeles) — Values come from the lobby, not from the window items (rc.2 log, Lateralus).
 - 2027-01-01 14:31 PST (America/Los_Angeles) — The game's deck dropdown and its copy on a bot card (Osama, Virgil V967).
+- 2027-01-01 16:03 PST (America/Los_Angeles) — Bot deck dropdown seen in the game; dev builds only (Osama).

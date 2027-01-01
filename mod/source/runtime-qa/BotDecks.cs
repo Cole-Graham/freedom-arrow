@@ -18,14 +18,14 @@ namespace FreedomArrow;
 // A choice is kept as a deck code, by lobby and bot slot, until the lobby is left. Commander.BuildDeck reads it at the start of the match (AiDeck.FromDeck). No hook. Log: FREEDOM_ARROW_BOT_DECKS.
 internal static class BotDecks
 {
-    static readonly Dictionary<string,(string code,string name)> picks=new();static long lobby;
+    static long lobby;static readonly bool on=BotDeckPicks.On(Runtime.DllVersion);   // dev builds only, see BotDeckPicks.cs
     internal static DeckService Service;   // set by DeckFolder when the game starts its deck service
     static void Say(string s)=>MelonLogger.Msg("FREEDOM_ARROW_BOT_DECKS "+s);
     static string Key(TeamSide s,int i)=>$"{s}|{i}";
     // what Commander asks for, "Bravo|0"; null = automatic
-    internal static string Of(string slot)=>picks.TryGetValue(slot,out var p)?p.code:null;
-    internal static void InLobby(long id){if(id==lobby)return;if(id!=0&&picks.Count>0)picks.Clear();if(id!=0)lobby=id;}
-    internal static void Forget(TeamSide s,int i){if(picks.Remove(Key(s,i)))Say($"{s} slot {i}: bot removed, its deck choice is forgotten");}
+    internal static string Of(string slot)=>BotDeckPicks.Of(slot,Runtime.DllVersion);
+    internal static void InLobby(long id){if(id==lobby)return;if(id!=0)BotDeckPicks.Clear();if(id!=0)lobby=id;}
+    internal static void Forget(TeamSide s,int i){if(BotDeckPicks.Remove(Key(s,i)))Say($"{s} slot {i}: bot removed, its deck choice is forgotten");}
 
     // ---- the dropdown on a bot card (VsAiLobby.Slots, host only, five times a second) ----
     sealed class Drop{public GameObject Go;public UiDropDown Box;public TeamSide Side;public int Idx;public string Has="";public List<(string code,string name)> Rows=new();public Il2CppSystem.Action<int> Picked;}
@@ -33,7 +33,7 @@ internal static class BotDecks
     static readonly Dictionary<string,string> problems=new();
     internal static void Button(LobbySlotView v,TeamSide side,int idx)
     {
-        if(broken)return;
+        if(broken||!on)return;
         try
         {
             if(!drops.TryGetValue(v.Pointer,out var b)||!FaUi.Alive(b.Go)){b=Make(v);if(b==null)return;drops[v.Pointer]=b;}
@@ -94,7 +94,7 @@ internal static class BotDecks
         }
         b.Box.InitDropdown(list.Cast<Il2CppSystem.Collections.Generic.IEnumerable<DropDownItemContext>>(),false,true);b.Box.SetInteractable(true,true);
         // his choice: still there, or the deck was changed (the same name), or it is gone or its nation is not allowed any more: automatic
-        int on=0;if(picks.TryGetValue(Key(b.Side,b.Idx),out var p)){on=b.Rows.FindIndex(r=>r.code==p.code);if(on<0)on=b.Rows.FindIndex(r=>r.code!=null&&r.name==p.name);if(on<0){on=0;Choose(b,0,"the chosen deck can not be used here any more");}else if(b.Rows[on].code!=p.code)Choose(b,on,"the deck was changed");}
+        int on=0;if(BotDeckPicks.Get(Key(b.Side,b.Idx),out var p)){on=b.Rows.FindIndex(r=>r.code==p.code);if(on<0)on=b.Rows.FindIndex(r=>r.code!=null&&r.name==p.name);if(on<0){on=0;Choose(b,0,"the chosen deck can not be used here any more");}else if(b.Rows[on].code!=p.code)Choose(b,on,"the deck was changed");}
         b.Box.SetValue(on,true);
     }
     static void Dim(GameObject go,float a)=>(go.GetComponent<CanvasGroup>()??go.AddComponent<CanvasGroup>()).alpha=a;
@@ -104,7 +104,7 @@ internal static class BotDecks
     static void Choose(Drop b,int n,string why)
     {
         if(n<0||n>=b.Rows.Count)return;var (code,name)=b.Rows[n];if(n>0&&code==null)return;
-        if(code==null)picks.Remove(Key(b.Side,b.Idx));else picks[Key(b.Side,b.Idx)]=(code,name);
+        if(code==null)BotDeckPicks.Remove(Key(b.Side,b.Idx));else BotDeckPicks.Put(Key(b.Side,b.Idx),code,name);
         Say($"{b.Side} slot {b.Idx}: {(code==null?"automatic deck":$"'{name}' {code}")}{(why==""?"":", "+why)}");
     }
     static List<DeckDataModel> Mine(){var l=new List<DeckDataModel>();try{var a=Service?.AllValidDecks;for(int i=0;a!=null&&i<a.Length;i++)if(a[i]?.TryCast<DeckDataModel>() is {} d)l.Add(d);}catch(Exception e){Say("own decks not readable: "+e.Message);}return l.OrderBy(d=>d.CountryID).ThenBy(d=>d.Name,StringComparer.OrdinalIgnoreCase).ToList();}

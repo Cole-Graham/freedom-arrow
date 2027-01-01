@@ -35,6 +35,13 @@ namespace FreedomArrow
             if (!a.Contains("purse-test")) Tune.AirShare.Today = Tune.AirShare.Value = 0f;   // the older checks are about the plane fund before the locked purse
             if (a.Length > 1 && a[0] == "marks") return MarksSim.Run(a[1], a.Contains("-v"));
             if (a.Length > 0 && a[0] == "cover") return CoverSim.Run();
+            if (a.Length > 0 && a[0] == "botdecks")
+            {   // BotDeckPicks: the host's deck choice for the bots, dev builds only (Osama 1 Jan 2027, Virgil V994)
+                int bad = 0, n = 0; void Check(string what, bool ok) { n++; if (!ok) { bad++; Console.WriteLine("FAIL " + what); } }
+                BotDeckPicks.Put("Bravo|0", "FA1-abc", "US Air Stryker");
+                foreach (var (v, on) in new[] { ("1.0.1-dev.12", true), ("1.0.1-rc.1", false), ("1.0.1", false), ("", false) }) { Check($"'{v}': {(on ? "on" : "off")}", BotDeckPicks.On(v) == on); Check($"'{v}': the bot with a stored pick gets {(on ? "it" : "null")}", BotDeckPicks.Of("Bravo|0", v) == (on ? "FA1-abc" : null)); Check($"'{v}': a bot without one gets null", BotDeckPicks.Of("Alpha|1", v) == null); }
+                Check("removed", BotDeckPicks.Remove("Bravo|0") && BotDeckPicks.Of("Bravo|0", "1.0.1-dev.12") == null); Console.WriteLine($"botdecks: {n - bad} of {n} passed"); return bad == 0 ? 0 : 1;
+            }
             if (a.Length > 0 && a[0] == "nations")
             {   // BotNations: the lobby's nation buttons (Lateralus 28 Dec 2026)
                 int bad = 0, n = 0; void Check(string what, bool ok) { n++; if (!ok) { bad++; Console.WriteLine("FAIL " + what); } }

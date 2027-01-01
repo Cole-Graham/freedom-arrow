@@ -79,6 +79,8 @@ if _st!=a.prev and not os.environ.get('BA_DEVPOST_SKIP'):raise SystemExit(f'The 
 sys.path.insert(0,str(ROOT/'tools/native-models'));import native_only_gate;print('Native-only gate:',json.dumps(native_only_gate.check(),ensure_ascii=False),flush=True)
 # Lateralus 26 Dec 2026 ("make it standard to check everything whenever the vanilla game updates"): no build for a game version whose hooks were not swept.
 if subprocess.run([sys.executable,str(ROOT/'tools/game-update/hook_sweep.py'),'gate']).returncode:raise SystemExit('The hooks were not checked against this game version (above): docs/development/GAME-UPDATE.md')
+# Osama 1 Jan 2027: the host's deck choice for the bots stays in dev builds.
+import bot_decks_gate;bot_decks_gate.gate(V)
 # Lateralus 31 Dec 2026: every build has what the hotfixes of the live version brought.
 if subprocess.run([sys.executable,str(ROOT/'tools/pla-specs/hotfix_gate.py'),V]).returncode:raise SystemExit('A hotfix of the live version is not in this tree (above). Carry it over; if it is here in another form, compare the two and write the line in tools/pla-specs/hotfix-carried.json')
 # Lateralus 28 Dec 2026: the ordinary bots and the LLM's team share their unit behaviours; each difference has its line in AiRules.cs.
