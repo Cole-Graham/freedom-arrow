@@ -153,13 +153,7 @@ with (pkgview.Union([base,PREV_ASSETS]) if MODEL_BUILD else zipfile.ZipFile(base
         _ul=unit_labels.labels(lambda n:override[n] if n in override else z.read(n) if n in z.namelist() else None,VANILLA_DIR,roc_hook.dev_version(V))
         if k not in z.namelist() or z.read(k)!=_ul:override[k]=_ul
         print('UNIT TAGS',{k:len(v) if isinstance(v,dict) else v for k,v in json.loads(_ul).items()})
-    # Osama 31 Dec 2026, 19:38: a scenario to look at the aircraft models in flight, dev builds only (maps/scenarios/test_aircraft.py); made from the tables of this build.
-    if roc_hook.dev_version(V):
-        sys.path.append(str(ROOT/'maps/scenarios'));import test_aircraft,test_turrets,test_smoke,unit_labels
-        _tab=unit_labels.tables(lambda n:override[n] if n in override else z.read(n) if n in z.namelist() else None,VANILLA_DIR);_air={**test_aircraft.files(_tab,V),**test_turrets.files(_tab,V),**test_smoke.files(_tab,V)};built.update(_air)   # test_turrets.py: Osama 31 Dec 2026, 20:33
-        for k,b in _air.items():
-            if k not in z.namelist() or z.read(k)!=b:override[k]=b
-    retired_scenarios=[n for n in z.namelist() if n.startswith('UserData/FreedomArrow/scenarios/') and not n.endswith('/') and n not in built]
+    retired_scenarios=[n for n in z.namelist() if n.startswith('UserData/FreedomArrow/scenarios/') and not n.endswith('/') and n not in built and not (roc_hook.dev_version(V) and '/scenarios/FA TEST ' in n)]
     # 0.9.0-dev.43 (Osama 18 Nov: Delta loading screen 'third hand'): the loading folder is exact, so a replaced picture leaves the package.
     retired_scenarios+=[n for n in z.namelist() if n.startswith('UserData/FreedomArrow/loading/') and not n.endswith('/') and not (SRC/n).is_file()]
     # The zone sounds of 1.0.1-dev.2 and dev.3 were taken out (Lateralus 30 Dec 2026; archive/zone-sounds): their files leave the package too.
@@ -467,6 +461,12 @@ with (pkgview.Union([base,PREV_ASSETS]) if MODEL_BUILD else zipfile.ZipFile(base
             if _ns:drops=sorted(set(drops)|set(_ns));print('Native files of the base not in this set, dropped:',len(_ns),_ns[:6],flush=True)
         with (contextlib.nullcontext(z) if MODEL_BUILD else zipfile.ZipFile(PREV_ASSETS)) as _na:
             print('Native models (data):',json.dumps(native_hook.data_step(override,z,_na,_rel),ensure_ascii=False),flush=True)
+            # Osama 31 Dec 2026, 19:38: a scenario to look at the aircraft models in flight, dev builds only (maps/scenarios/test_aircraft.py); made from the tables of this build. It runs after the native step, which writes the model names the map looks for (1 Jan 2027: before it, a build that did not start from a native table found 7 of 59).
+            if roc_hook.dev_version(V):
+                sys.path.append(str(ROOT/'maps/scenarios'));import test_aircraft,test_turrets,test_smoke,unit_labels
+                _tab=unit_labels.tables(lambda n:override[n] if n in override else z.read(n) if n in z.namelist() else None,VANILLA_DIR);_air={**test_aircraft.files(_tab,V),**test_turrets.files(_tab,V),**test_smoke.files(_tab,V)}   # test_turrets.py: Osama 31 Dec 2026, 20:33
+                for k,b in _air.items():
+                    if k not in z.namelist() or z.read(k)!=b:override[k]=b
             if TRANSPORT_BATCH:
                 import transport_batch
                 _cache = Path('/home/sam/tars/work/ba-dev/replicas/codex/work/build-inputs/transport-0914d8')
