@@ -17,6 +17,12 @@ static class AdvanceCheck
         Check("smoke after the shells only", !AiAdvance.Smoke(L(10f, 0f), false, true).order && AiAdvance.Smoke(L(10f, 0f), true, true).order); Check("no smoke where one of ours fights", AiAdvance.Smoke(L(10f, 0f), true, false) == (false, false));
         Check("smoke stands before the wave is in sight", AiAdvance.Smoke(L(5f, 0f), true, true) == (true, true) && AiAdvance.Smoke(L(5f, 0f, falls: 10f), true, true) == (false, true) && AiAdvance.Smoke(L(5f, 0f, falls: -1f), true, true) == (false, false));
         Check("a wave that is out and nearly there gets no smoke in its face", !AiAdvance.Smoke(L(5f, 0f, gone: true), true, true).order && AiAdvance.Smoke(L(20f, 0f, gone: true), true, true).order); Check("no mortar with smoke: nobody waits", AiAdvance.Smoke(L(5f, -1f), true, true) == (false, false));
+        // the wall of a push (Virgil V794): on the known positions, three clouds 80 apart at most, never where one cloud covers as much
+        List<(float, float, float)> F(params (float, float, float)[] l) => l.ToList(); static float Len(((float x, float z) from, (float x, float z) to, float worth, int covered)? w) => w is { } v ? MathF.Sqrt((v.to.x - v.from.x) * (v.to.x - v.from.x) + (v.to.z - v.from.z) * (v.to.z - v.from.z)) : -1f;
+        Check("one position: a cloud", AiAdvance.Wall(F((0, 0, 100)), 3) == null); Check("two within one cloud: a cloud", AiAdvance.Wall(F((0, 0, 100), (40, 0, 100)), 3) == null);
+        Check("two 120 apart: from the one to the other", AiAdvance.Wall(F((0, 0, 100), (120, 0, 80)), 3) is { covered: 2 } w1 && Math.Abs(Len(w1) - 120f) < 1f); Check("two 400 apart: no wall reaches both, a cloud", AiAdvance.Wall(F((0, 0, 100), (400, 0, 80)), 3) == null);
+        var w2 = AiAdvance.Wall(F((0, 0, 50), (90, 10, 300), (180, 0, 200), (500, 0, 60)), 3); Check("a wide front: the dearest part, 160 at most", w2 is { covered: >= 2, worth: >= 500 } && Len(w2) <= 160.5f);
+        Check("a gun that fires one shell: no wall", AiAdvance.Wall(F((0, 0, 100), (120, 0, 80)), 1) == null);
         Console.WriteLine($"advance: {n - bad} of {n} passed"); return bad > 0 ? 1 : 0;
     }
 }

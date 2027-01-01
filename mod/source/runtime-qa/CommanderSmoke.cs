@@ -52,7 +52,7 @@ internal static partial class Commander
             }
             string no = tube.ready < 0f ? tube.why.StartsWith("out of range") ? "range" : "mortar" : tube.ready > 5f ? "reloading" : UnderCloud(b.Side, at, now) ? "cloud" : SmokeMany(b, now) ? "most" : ""; if (no != "") { if (first) S(b, "back_smoke_no_" + no); if (no == "cloud" || !on) backSmoke[u] = (since, true); continue; }
             if (!on) { backSmoke[u] = (since, true); S(b, self ? "back_smoke_could_self" : "back_smoke_could_enemy"); smokeTimes.Add((now, b.Uid, "back")); continue; } if (tube.ready > 0f) continue;
-            Cloud(bus, b, tube, at, now, "back", $"{b.Units[u]} {u} ({b.Hp.GetValueOrDefault(u, 1f):P0} health) goes back: smoke on {(self ? "itself" : $"the {KindName(foe)} that can hurt it")}, {now - since:0} s after the order", !self); backSmoke[u] = (since, true); backWatch[u] = (now, b.Uid); S(b, self ? "back_smoke_self" : "back_smoke_enemy");
+            Cloud(bus, b, tube, at, now, "back", $"{b.Units[u]} {u} ({b.Hp.GetValueOrDefault(u, 1f):P0} health) goes back: smoke on {(self ? "itself" : $"the {KindName(foe)} that can hurt it")}, {now - since:0} s after the order"); backSmoke[u] = (since, true); backWatch[u] = (now, b.Uid); S(b, self ? "back_smoke_self" : "back_smoke_enemy");
         }
     }
     static void AtgmSmoke(EcsEventBus bus, Bot b, float now)
@@ -77,9 +77,9 @@ internal static partial class Commander
             if (now - s.at < 45f) continue; smokeShots.Remove(u); if (out_ <= 0) S(b, "smoke_not_fired"); else S(b, "smoke_shells", out_); if (Few(smokeLogs++, 120)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: mortar {u} fired {out_} smoke shells for one job, {left} left{(out_ <= 0 ? ", it is carrying out " + OrderOf(u) : "")}");
         }
     }
-    static void Cloud(EcsEventBus bus, Bot b, (float ready, float land, string why, Bot bot, int gun) tube, Vector3 at, float now, string job, string what, bool wall = true)
+    static void Cloud(EcsEventBus bus, Bot b, (float ready, float land, string why, Bot bot, int gun) tube, Vector3 at, float now, string job, string what)
     {
-        if (!SmokeShells(bus, tube.bot, tube.gun, at, now, wall)) return; clouds.Add((at, now + tube.land, b.Side, b.Uid)); smokeTimes.Add((now, b.Uid, job));
+        if (!SmokeShells(bus, tube.bot, tube.gun, at, now)) return; clouds.Add((at, now + tube.land, b.Side, b.Uid)); smokeTimes.Add((now, b.Uid, job));
         // the price: vehicles of ours that see a target there right now lose it
         if (b.Units.Any(k => k.Value is Role.Armor or Role.Ifv && PosOf(k.Key) is var p && p != Vector3.zero && !b.Retreating.ContainsKey(k.Key) && Flat(p, at) < AiFacts.GroundRange(unitIdOf.GetValueOrDefault(k.Key)))) S(b, "smoke_behind_fire");
         if (Few(smokeLogs++, 120)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: {what}; mortar {tube.gun} of bot {tube.bot.Uid}, {Flat(PosOf(tube.gun), at):0} away, {SmokeRounds(bus, tube.gun)} smoke shells left, {SmokeRounds(bus, tube.gun) / Math.Max(1, (int)Tune.SmokeRoundsEach.For(b.Uid))} more jobs");

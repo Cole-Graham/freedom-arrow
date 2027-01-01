@@ -39,4 +39,20 @@ internal static class AiAdvance
         if (!none) return (false, q.Falls > q.Eta);
         float comes = q.Ready + q.Land; return (order, clear && q.Ready >= 0f && comes <= q.Most - q.Held && comes > q.Eta);
     }
+
+    // ---- the wall of a push (Osama 31 Dec 21:33: "Line smoke fire can be used when the AI wants to push"; 17:22: "before a push he smokes known enemy defensives positions"; Virgil V794). The only place where its two ends are chosen.
+    // It lies ON the known positions, from the outermost one to the outermost one, when one cloud does not cover them. One short salvo closes (shells - 1) x Step at most; a wider front gets it on its dearest part, never a second salvo
+    internal const float CloudRadius = 50f, Step = 80f;
+    internal static ((float x, float z) from, (float x, float z) to, float worth, int covered)? Wall(IReadOnlyList<(float x, float z, float cost)> foes, int shells)
+    {
+        if (foes.Count < 2 || shells < 2) return null; float most = (shells - 1) * Step; static float D(float ax, float az, float bx, float bz) => MathF.Sqrt((ax - bx) * (ax - bx) + (az - bz) * (az - bz));
+        float One((float x, float z, float cost) c) => foes.Where(e => D(e.x, e.z, c.x, c.z) <= CloudRadius).Sum(e => e.cost); float cloud = foes.Max(One); ((float x, float z) from, (float x, float z) to, float worth, int covered)? best = null; float len = 0f;
+        for (int i = 0; i < foes.Count; i++) for (int j = 0; j < foes.Count; j++)
+        {
+            if (i == j) continue; var a = foes[i]; var b = foes[j]; float d = D(a.x, a.z, b.x, b.z); if (d <= CloudRadius) continue; float k = Math.Min(1f, most / d); float bx = a.x + (b.x - a.x) * k, bz = a.z + (b.z - a.z) * k, l = d * k;
+            float Far((float x, float z, float cost) e) { float t = Math.Clamp(((e.x - a.x) * (bx - a.x) + (e.z - a.z) * (bz - a.z)) / (l * l), 0f, 1f); return D(e.x, e.z, a.x + (bx - a.x) * t, a.z + (bz - a.z) * t); }
+            var on = foes.Where(e => Far(e) <= CloudRadius - 10f || D(e.x, e.z, a.x, a.z) < 1f).ToList(); float w = on.Sum(e => e.cost); if (best == null || w > best.Value.worth + 0.5f || Math.Abs(w - best.Value.worth) <= 0.5f && l < len - 1f) { best = ((a.x, a.z), (bx, bz), w, on.Count); len = l; }
+        }
+        return best != null && best.Value.worth > cloud + 0.5f ? best : null;   // one cloud covers as much: one cloud
+    }
 }
