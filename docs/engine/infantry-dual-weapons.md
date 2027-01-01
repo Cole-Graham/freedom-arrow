@@ -58,6 +58,18 @@ Rule 2 above makes a launcher squad fire carriers times faster. Freedom Arrow se
 - **Reusable launchers** (type 62, magazine 1; 26 Nov 2026): **10 per minute with 1 carrier, 15 with 2**, from the carriers alive at that shot (`UsingAliveSoldierCount`): reload = 60 × carriers ÷ rate, so 6 s and 8 s. A two-launcher squad that loses one carrier fires 10 per minute (with the old per-row 8 s reload it fell to 7.5). Other carrier counts keep the data reload; no squad in the decks has 3 or more. The unit card shows the same rate (`CardLauncherRof.cs`).
 - Calculated from the code, not yet measured in a game. A carrier who dies during a reload changes the speed of that reload only from the next shot on.
 
+## Two men with the same launcher (MANPADS teams)
+
+**Short answer.** They share one weapon and take turns. The second missile follows 3 to 4.5 s after the first. Measured in real matches.
+
+- **Data.** Stinger team (69), PZRK Igla (120), PZRK Igla-S (356) and Grom (523) have two men with the same `SpecialWeaponId`. Magazine 1, reload 6 to 9 s. Freedom Arrow changes neither the men nor the reload.
+- **Code (27569374).** `MagazineReloadingSystem.InternalUpdate` (`0x8CD630`, `mulss` at `+0x54B`) multiplies the time step by `UsingAliveSoldierCount`, so 6 to 9 s become 3 to 4.5 s with two men alive. `UnitEcsBuilder.InitInfantryWeapon` (`0x39DEC0`) gives a weapon only to men whose primary or special weapon has its Id.
+- **Measured.** Shot logs of 30 and 31 December 2026 (live 1.0.0 to 1.0.0d, hosts of matches against bots). Median time between two missiles of one squad:
+  - two launchers: Stinger team 3.9 s, PZRK Igla 4.1 s, PZRK Igla-S 3.3 s, Grom 4.0 s, Rangers Stinger 4.1 s;
+  - one launcher: Mech. Riflemen AA 7.8 s, Troopers AA 7.8 s, PZRK Verba 8.3 s, Piorun 7.5 s.
+- **Aim time** (`AimTimeMin`/`Max`) counts before the first missile. The one-launcher medians are near the plain reload, so it adds little to the gap.
+- **Unused rows.** The weapons "... Infantry Team2" (170, 193, 201, 538; aim 2 to 3 s) are in `SquadWeapons`, but no man carries them. None fired in 9,506 logged MANPADS shots.
+
 ## ⚠️ Limits
 
 - The time-to-next-shot helper (`0x41B520`) was read only in outline. The simulation assumes one queued soldier per upcoming shot and leaves out the aim time.
@@ -70,3 +82,4 @@ Rule 2 above makes a launcher squad fire carriers times faster. Freedom Arrow se
 - 2026-11-26 10:1x PST (America/Los_Angeles) — New doc (Lateralus: Marine Raiders CQC has more guns than men; is there a shotgun switch, and does the DPM visualizer account for it).
 - 2026-11-26 09:4x PST (America/Los_Angeles) — Added shocked/panicked effect on shared soldiers (Lateralus: is stress worse for squads that share soldiers?).
 - 2026-11-26 15:2x PST (America/Los_Angeles) — Added Freedom Arrow launcher rates: disposables 12.16 × n^(1/3), reusables fixed 10 / 15 per minute by live carriers (Lateralus).
+- 2026-12-31 23:03 PST (America/Los_Angeles) — Two men with the same launcher: shared weapon, shots 3 to 4.5 s apart, measured in match logs (Lateralus asked).
