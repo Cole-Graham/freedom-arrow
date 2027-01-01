@@ -1,4 +1,4 @@
-"""FA TEST New weapons: one start that shows the weapons of 1 January 2027 nobody has seen fire yet (Virgil V901 2f, V903 4, V905 7): the canister of the Cheetah and the M60A3 Yongwu beside a 105 mm HE round, whether a dart after a canister
+"""FA TEST New weapons: one start that shows the weapons of 1 January 2027 nobody has seen fire yet (Virgil V901 2f, V903 4, V905 7): the canister of the Cheetah and the M60A3 Yongwu beside a 105 mm HE round (LISTEN to the hit too: a burst of 12.7 mm bullets, not a shell; too thin for 30 pellets? V915), whether a dart after a canister
 shows the tank's own muzzle blast, the arc of the 120 mm Vulcano and whether the gun shows a mortar puff after it, the Brimstone 3 against a helicopter that flies, the Rapier with its radar on at 3,000 m, the OTOMATIC's sabot round.
 One lane each on the flat strip of Airport, all firing west. The targets do not shoot and cannot be destroyed, the rounds under test do not run out, every other round is taken away. Dev builds only, like test_turrets.py."""
 import tempfile, uuid
