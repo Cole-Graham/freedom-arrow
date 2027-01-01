@@ -10,25 +10,33 @@ namespace BAModManager.Core;
 /// The same decks for every Steam account on this PC (Lateralus, 31 December 2026: "as soon as I switch steam accounts on the same PC, all
 /// decks from my other account are removed ... a way for the launcher to put them back"). Steam Cloud owns Decks\*.dek with all subfolders: at
 /// a sign-in it takes the old account's files away and brings the new account's. The launcher keeps its own copy of both deck folders in
-/// %AppData%\(launcher)\deck-sync. When another account is signed in, that copy and the folder are merged, once, while the game is closed.
-/// With one account nothing in the deck folders is ever touched.
+/// %AppData%\(launcher)\deck-sync. The first time another account is signed in, the player picks whose decks to use (Lateralus, 31 December 2026,
+/// after his test: "Maybe the prompt should ask the player which account's decks should be used?"); after that the accounts that share follow
+/// each other without a question, while the game is closed. With one account nothing in the deck folders is ever touched.
 /// </summary>
 public static class DeckSync
 {
+    /// <summary>OtherAccount = the decks used here before replace this account's; ThisAccount = the other way round; Both = put together; Apart = this account is left alone.</summary>
+    public enum Choice { OtherAccount, ThisAccount, Both, Apart }
+    /// <summary>Deck names (without .dek), Freedom Arrow decks first.</summary>
+    public sealed record Offer(IReadOnlyList<string> OtherAccount, IReadOnlyList<string> ThisAccount);
+
+    /// <summary>Set by the launcher window; null = not decided, asked again at the next check.</summary>
+    public static Func<Offer, Choice?> Choose { get; set; } = _ => null;
+
     private sealed class State
     {
-        /// <summary>null = not asked yet (one account so far), true = same decks, false = leave the accounts apart.</summary>
-        public bool? On { get; set; }
         public string? Last { get; set; }
-        /// <summary>Short hashes of the accounts seen here, never the Steam IDs.</summary>
-        public List<string> Accounts { get; set; } = new();
+        /// <summary>Short hashes of the accounts, never the Steam IDs: those that use the same decks, and those the player keeps apart.</summary>
+        public List<string> Shared { get; set; } = new();
+        public List<string> Apart { get; set; } = new();
         /// <summary>side/file name -> every content seen on this PC. A cloud copy that is in here but is not the current one is an older version.</summary>
         public Dictionary<string, List<string>> Known { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     }
 
     private static readonly string[] Sides = { DeckGuard.Vanilla, DeckGuard.Mod };
     private static string Root => Path.Combine(AppSettings.FolderPath, "deck-sync");
-    private static string StateFile => Path.Combine(Root, "state.json");
+    private static string StateFile => Path.Combine(Root, "accounts.json");
     private static string Copy(string side) => Path.Combine(Root, side);
 
     /// <summary>The signed-in Steam account as a short hash; null when Steam is closed or nobody is signed in.</summary>
@@ -60,13 +68,11 @@ public static class DeckSync
         catch { return null; }
     }
 
-    /// <summary>Settings shows the switch only on a PC with more than one account.</summary>
-    public static bool MoreAccounts => Load().Accounts.Count > 1;
-    public static bool On
-    {
-        get => Load().On == true;
-        set { var s = Load(); s.On = value; if (value) { s.Last = null; s.Known.Clear(); } Save(s); }   // start again from the decks that are there now
-    }
+    /// <summary>Settings shows "Choose decks again" only on a PC with more than one account.</summary>
+    public static bool MoreAccounts { get { var s = Load(); return s.Shared.Count + s.Apart.Count > 1; } }
+
+    /// <summary>Forgets the choices: the decks that are there now are this account's, and the next other account is asked about again.</summary>
+    public static void ChooseAgain() => Save(new State());
 
     /// <summary>
     /// Call only while the game is closed. <paramref name="watched"/>: the launcher just saw the game close, so what the folder holds now is what
@@ -78,19 +84,41 @@ public static class DeckSync
         {
             if (Account() is not string account) return null;
             var s = Load();
-            bool switched = s.Last != null && s.Last != account;
             string? message = null;
-            if (switched && s.On == null)
-                s.On = ask(T("Another Steam account is signed in, and Steam has replaced the decks in Broken Arrow's deck folder.\n\nKeep the same decks for all Steam accounts on this PC?\n\nYes: the decks of both accounts are put together. No: each account keeps its own decks. You can change this in Settings."));
-            if (s.On == true && switched) message = Merge(s, log);
-            else if (s.On == true && s.Last == account && !watched) message = PutBackLost(s, ask, log, ref watched);
-            if (!s.Accounts.Contains(account)) s.Accounts.Add(account);
-            if (s.On != false) foreach (var side in Sides) Remember(s, side, watched);
+            if (s.Last == null) { s.Shared.Add(account); watched = true; }   // first time: these are this account's decks
+            else if (s.Last != account && !s.Shared.Contains(account) && !s.Apart.Contains(account))
+            {
+                var offer = new Offer(Names(Copy), Names(DeckGuard.Folder));
+                Choice? choice = offer.OtherAccount.Count == 0 ? Choice.ThisAccount : Choose(offer);
+                if (choice == null) return null;
+                log($"Another Steam account, decks: {choice}");
+                if (choice == Choice.Apart) s.Apart.Add(account);
+                else
+                {
+                    s.Shared.Add(account);
+                    foreach (var side in Sides) DeckGuard.Backup(side, log);
+                    // Known content is never kept as a second deck, and is taken out where the shared decks do not have it.
+                    if (choice == Choice.OtherAccount) foreach (var side in Sides) Note(s, side, DeckGuard.Hashes(DeckGuard.Folder(side)));
+                    if (choice == Choice.ThisAccount) watched = true;
+                    else message = Merge(s, log);
+                }
+            }
+            else if (s.Shared.Contains(account) && s.Shared.Count > 1)
+                message = s.Last != account ? Merge(s, log) : watched ? null : PutBackLost(s, ask, log, ref watched);
+            if (s.Shared.Contains(account)) foreach (var side in Sides) Remember(s, side, watched);
             s.Last = account;
             Save(s);
             return message;
         }
         catch (Exception ex) { log(T("Decks of your Steam accounts: ") + ex.Message); return null; }
+    }
+
+    private static List<string> Names(Func<string, string?> folder) =>
+        Sides.Reverse().SelectMany(side => DeckGuard.Hashes(folder(side)).Keys.OrderBy(n => n, StringComparer.OrdinalIgnoreCase)).Select(n => Path.GetFileNameWithoutExtension(n)).ToList();
+
+    private static void Note(State s, string side, Dictionary<string, string> decks)
+    {
+        foreach (var (name, hash) in decks) if (Seen(s, side, name) is var seen && !seen.Contains(hash)) seen.Add(hash);
     }
 
     private static string? Merge(State s, Action<string> log)
@@ -111,12 +139,12 @@ public static class DeckSync
                 else if (Seen(s, side, name).Contains(there)) { File.Copy(from, Path.Combine(dir, name), true); newer++; }
                 else { File.Copy(from, FreeName(dir, name, copy)); both++; }   // another deck with the same name, or changed on another PC: keep both
             }
-            // In this account's cloud, but deleted here while another account was signed in. The zip made above still has it.
+            // In this account's cloud, but deleted here while another account was signed in, or not part of the chosen decks. The zip made above still has it.
             foreach (var (name, hash) in now)
                 if (!copy.ContainsKey(name) && copy.Count > 0 && Seen(s, side, name).Contains(hash)) { File.Delete(Path.Combine(dir, name)); removed++; }
         }
-        log($"Decks merged after a Steam account change: {back} put back, {newer} updated, {both} kept under a second name, {removed} deleted earlier");
-        return back + newer + both + removed == 0 ? null : T("Decks of your Steam accounts put together: {0} put back, {1} updated.", back + both, newer);
+        log($"Decks merged after a Steam account change: {back} put back, {newer} updated, {both} kept under a second name, {removed} taken out");
+        return back + newer + both + removed == 0 ? null : T("Decks changed with your Steam account: {0} put back, {1} updated, {2} taken out.", back + both, newer, removed);
     }
 
     /// <summary>Same account as last time, but decks are gone or are an older version, and the launcher did not see a game: Steam may have
@@ -152,9 +180,8 @@ public static class DeckSync
         foreach (var (name, hash) in now)
         {
             if (!copy.TryGetValue(name, out var old) || old != hash) File.Copy(Path.Combine(dir, name), Path.Combine(Copy(side), name), true);
-            var seen = Seen(s, side, name);
-            if (!seen.Contains(hash)) seen.Add(hash);
         }
+        Note(s, side, now);
         foreach (var name in copy.Keys.Where(n => !now.ContainsKey(n))) File.Delete(Path.Combine(Copy(side), name));
     }
 

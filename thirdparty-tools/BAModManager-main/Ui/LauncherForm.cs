@@ -629,6 +629,7 @@ internal sealed class LauncherForm : Form
     private void RefreshCard()
     {
         DeckGuard.GameDir = _gameDir;
+        DeckSync.Choose = ChooseDecks;
         try { UpdateLinuxState(); } catch { /* Steam's files unreadable: keep the reminder */ }
         Manifest? manifest = null;
         InstalledPackage? pack = null;
@@ -1098,6 +1099,13 @@ internal sealed class LauncherForm : Form
     {
         DeckNote(DeckGuard.AfterModdedSession(Log));
         if (DeckSync.Run(watched, AskDecks, Log) is string line) SetStatus(line);
+    }
+
+    private DeckSync.Choice? ChooseDecks(DeckSync.Offer offer)
+    {
+        using var dlg = new DeckChoiceForm(offer);
+        dlg.ShowDialog(this);
+        return dlg.Choice;
     }
 
     private bool AskDecks(string question) =>
