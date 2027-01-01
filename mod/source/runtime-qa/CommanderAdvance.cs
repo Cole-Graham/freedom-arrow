@@ -64,7 +64,7 @@ internal static partial class Commander
                             var p1 = new Vector3(line.from.x, foe.At.y, line.from.z); var p2 = new Vector3(line.to.x, foe.At.y, line.to.z); var (min, max) = GunRange(tube.bot, tube.gun); var gp = PosOf(tube.gun); bool In(Vector3 p) => Flat(gp, p) is var d && d > min && d < 0.97f * max;
                             if (In(p1) && In(p2)) { from = p1; to = p2; x.NoWall = ""; }
                         }
-                        if (SmokeShells(bus, tube.bot, tube.gun, from, now, to)) { x.Smoke = now; x.Stands = now + tube.land; x.Walled = to != null; S(a, to == null ? "push_cloud" : "push_wall"); clouds.Add((from, x.Stands, a.Side, a.Uid)); if (to is Vector3 e2) { clouds.Add(((from + e2) / 2f, x.Stands, a.Side, a.Uid)); clouds.Add((e2, x.Stands, a.Side, a.Uid)); } smokeTimes.Add((now, a.Uid, "wave")); }
+                        if (SmokeShells(bus, tube.bot, tube.gun, from, now, to)) { x.Smoke = now; x.Stands = now + tube.land; x.Walled = to != null; S(a, to == null ? "push_cloud" : "push_wall"); clouds.Add((from, x.Stands, a.Side, a.Uid)); if (to is Vector3 e2) { clouds.Add(((from + e2) / 2f, x.Stands, a.Side, a.Uid)); clouds.Add((e2, x.Stands, a.Side, a.Uid)); } smokeTimes.Add((now, a.Uid, "wave", 0f)); }
                     }
                     hold |= s.hold && may && (x.Shells >= 0f || gun.ready < 0f);
                 }

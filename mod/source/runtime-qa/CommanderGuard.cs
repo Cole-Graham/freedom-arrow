@@ -6,7 +6,7 @@
 //    (the one that attacks, else the nearest) and drive to it at once; nobody waits for them
 //  - the guard is still his group with his order. When 300 or more are known there, it and the nearest other group are asked at once (AiGeneral.Points). Group A is left alone: what is bought goes to it
 //  - guard_worth 0 (today): counted only. His word beats it: he sets "small_guard" aside, and the group stays whole
-// Log: FA_COMMANDER "... small guard ...". Counters: small_guard, small_guard_could, small_guard_point_minutes (points that stand too many, times minutes), small_guard_no_squad. No hook. One fault turns it off for the match
+// Log: FA_COMMANDER "... small guard ...". Counters: small_guard, small_guard_could, small_guard_point_minutes (points that stand too many, times minutes), small_guard_no_squad. And for every zone a group held when it fell (Virgil V802 4d): zone_fell_watch_silent (a watch team of that group within 750 units = 1.5 km had not fired for 60 s), zone_fell_watch_fired, zone_fell_no_watch. No hook. One fault turns it off for the match
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -17,13 +17,19 @@ namespace FreedomArrow;
 internal static partial class Commander
 {
     static readonly Dictionary<(int bot, int part), (int zone, float since, bool said)> calm = new(); static bool smallGuardOff; static float smallGuardBattle = -1f; static int smallGuardLogs;
+    static readonly Dictionary<(int bot, int part), int> heldBy = new();
+    static void ZoneFell(Bot b, BattleGroup g, OpsZone z, float now)
+    {
+        var key = (b.Uid, g.Part); if (z == null) { heldBy.Remove(key); return; } if (z.Owner == 1) { heldBy[key] = z.Id; return; } if (!heldBy.TryGetValue(key, out int was)) return; heldBy.Remove(key); if (was != z.Id) return;
+        var l = b.Watch.Where(w => b.Units.ContainsKey(w.Key) && b.Army.Of(w.Key) == g.Part && Flat(w.Value.At, new Vector3(z.X, 0f, z.Z)) < 750f).Select(w => w.Key).ToList(); S(b, l.Count == 0 ? "zone_fell_no_watch" : l.Any(u => minds.TryGetValue(u, out var m) && now - m.LastShot < 60f) ? "zone_fell_watch_fired" : "zone_fell_watch_silent");
+    }
     // every 6 s for each group, before its plan. true: the group has changed, its plan waits for the next pass
     static bool SmallGuard(Bot b, BattleGroup g, HashSet<int> all, OpsZone z, List<OpsEnemy> es, float now)
     {
-        if (smallGuardOff || !AiRules.SmallGuard.On(g.Plus)) return false; if (smallGuardBattle != b.BattleAt) { smallGuardBattle = b.BattleAt; calm.Clear(); } var key = (b.Uid, g.Part);
+        if (smallGuardOff || !AiRules.SmallGuard.On(g.Plus)) return false; if (smallGuardBattle != b.BattleAt) { smallGuardBattle = b.BattleAt; calm.Clear(); heldBy.Clear(); } var key = (b.Uid, g.Part);
         try
         {
-            if (z == null || g.Part == 0 || g.Command is not { Stance: "hold" } c || c.Zone != z.Id || now - b.BattleAt >= c.Until || g.WaveValue > 0f || !AiGuard.Calm(z, es)) { calm.Remove(key); return false; }
+            ZoneFell(b, g, z, now); if (z == null || g.Part == 0 || g.Command is not { Stance: "hold" } c || c.Zone != z.Id || now - b.BattleAt >= c.Until || g.WaveValue > 0f || !AiGuard.Calm(z, es)) { calm.Remove(key); return false; }
             if (!calm.TryGetValue(key, out var q) || q.zone != z.Id) { calm[key] = (z.Id, now, false); return false; } if (now - q.since < AiGuard.CalmFor) return false;
             var to = b.Army.Groups().Where(o => o != g && o.Value > 0f && o.Command != null && o.Zone >= 0 && o.Zone != z.Id).OrderBy(o => o.Command.Stance == "hold" ? 1 : 0).ThenBy(o => (o.WaveX - z.X) * (o.WaveX - z.X) + (o.WaveZ - z.Z) * (o.WaveZ - z.Z)).FirstOrDefault(); if (to == null) return false;
             float worth = Tune.GuardWorth.For(b.Uid); bool on = worth >= 1f; if (!on) worth = AiGuard.Worth0; var mid = new Vector3(z.X, 0f, z.Z); float V(int u) => b.Value.GetValueOrDefault(u);
