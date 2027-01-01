@@ -1757,7 +1757,7 @@ with g.scope('roc'):print('SKY BOW 1230',json.dumps(osama_skybow_1230.apply(t,g,
 import osama_m60a3_name_1230
 if roc_hook.dev_version(V):
     with g.scope('roc'):print('M60A3 NAME 1230',json.dumps(osama_m60a3_name_1230.apply(t,g,ok,rec)))
-# Canister effect of the Cheetah 105 and the M60A3 TTS, a trial of two looks (Osama 30 Dec 2026 20:5x). See osama_canister_fx_1230.py.
+# Canister effect of the Cheetah 105 and the M60A3 TTS, one look since 1 Jan 2027 (Virgil V895). See osama_canister_fx_1230.py.
 import osama_canister_fx_1230
 if roc_hook.dev_version(V):
     with g.scope('roc'):print('CANISTER FX 1230',json.dumps(osama_canister_fx_1230.apply(t,g,ok,rec)))

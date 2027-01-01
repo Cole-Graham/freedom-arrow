@@ -32,8 +32,7 @@ WEAPONS = {
     # (Virgil V860 B, V861 C, V864): parents that play unlike an M4A1, an M249 or an M240. SNT68 and PIKE get the Navy SEALs' rows at the end (seals()), which are made after this block
     'SNT68': (2021560, 'Sig Spear Shorty', 'SNT 6.8 mm', {}, [(129, None)], 160), 'K17': (67, 'Mk18 CQBR', 'K17', {}, [(143, None)], 160), 'STSM21': (522, 'Kord 6P68', 'STSM21', {}, [(620, '9x19mm')], 160), 'STSR23': (54, 'M110', 'STSR23', {}, [(40, None)], 100), 'DAR21': (527, 'AN-94', 'DAR-21', {}, [(568, '5.56x45mm NATO')], 180),
     'K4AB': (203, 'Mk 47 ALGL', 'K4 air-burst', {}, [(279, None)], 192), 'BIGUNG': (536, 'Fletcher', 'Bigung 70 mm', {}, [(327, 'Bigung')], 8), 'BUNKER': (539, 'RPO-M', 'Bunkerfaust', {}, [(396, 'Bunkerfaust')], 4), 'K16S': (629, 'MG 338', 'K16 .338', {}, [(473, None)], 300), 'AW50': (56, 'M107', 'AW50', {}, [(275, None)], 40),
-    # Virgil V893 (C808 B, C, D), by the same words: a man with our 51 mm LGI (fire mission, direct fire from the same pool, smoke), the base game's SPG-9M as the Marines' 106 mm recoilless gun, our T-148/B as their flamethrower
-    'KM181': ('LGI Mle F1', 'LGI Mle F1', 'KM181', {}, [('51mm HE', '60mm HE'), ('51mm HE direct', '60mm HE direct'), ('51mm smoke', '60mm smoke')], (20, 20, 6)), 'M6C': ('LGI Mle F1', 'LGI Mle F1', 'M6C-210', {}, [('51mm HE', '60mm HE'), ('51mm HE direct', '60mm HE direct'), ('51mm smoke', '60mm smoke')], (20, 20, 6)),
+    # Virgil V893 (C808 C, D), by the same words; "yes 106 mm recoilles gun team is great for Korean marines", "no mortars though" (03:2x, V895: no light mortar for the infantry): the base game's SPG-9M as the Marines' 106 mm recoilless gun, our T-148/B as their flamethrower
     'M40A1': (159, 'SPG-9M', 'M40A1', {}, [(105, '106mm HEAT'), (525, '106mm HE')], (6, 12)), 'M2A17': ('T-148/B', 'T-148/B', 'M2A1-7', {}, [('Flame', None)], 16),
 }
 # weapons that are there already: key: (HUDName, [rounds by HUDName or None = the ones it is carried with], quantity). By name, because the European rows have no fixed number
@@ -45,7 +44,7 @@ GRENADE, SMOKE4, HEAVY, AIRDEF, SCOUT = 11, 81, 2000208, 90, 28   # abilities of
 ARMY, WEAPONTEAM, CREW, RECON, SNIPER, DELTA, AIRBORNE = 'US_Army_rifle', 'US_Army_Weapon', 'US_Army_M2', 'US_ForceRecon_rifle', 'US_ArmySniper_Rifle1', 'Delta_Rifle1', 'US_Airborne_rifle1'
 # name: (card name, spec, LIKE = unit whose row, icon and optics it takes, price, cards, armour, stealth on the card, ability, movement, body, [(men, main weapon, second weapon)], {weapon: another quantity})
 S = {
-    'KR Marine Riflemen': ('ROKMC Riflemen', MARINES, 59, 80, 8, SHOCK, 2, GRENADE, SWIM, ARMY, [(2, 'K2C1', 'K201'), (1, 'K2C1', 'PZF3'), (1, 'K2C1', 'KM181'), (3, 'K2C1', None), (1, 'K15', None), (1, 'K16', None)], {}),
+    'KR Marine Riflemen': ('ROKMC Riflemen', MARINES, 59, 75, 8, SHOCK, 2, GRENADE, SWIM, ARMY, [(2, 'K2C1', 'K201'), (1, 'K2C1', 'PZF3'), (4, 'K2C1', None), (1, 'K15', None), (1, 'K16', None)], {}),
     'KR Marine Assault': ('ROKMC Assault', MARINES, 63, 65, 4, SHOCK, 2, SMOKE4, SWIM, ARMY, [(2, 'USAS', 'LAW'), (2, 'DAR21', 'LAW'), (2, 'K2C1', 'K201'), (1, 'K15', None)], {}),   # the K11 is a special forces weapon; 70 with it, 60 before (V859)
     'KR Marine Recon': ('ROKMC Recon', MARINES, 61, 60, 4, SHOCK, 2.5, SCOUT, SWIM, RECON, [(2, 'K13', 'K201'), (1, 'K13', 'PZF3'), (1, 'K7', None), (1, 'STSM21', None), (1, 'K15', None)], {'PZF3': 3}),
     'KR Marine Snipers': ('ROKMC Snipers (K14)', MARINES, 68, 60, 4, SHOCK, 3, SCOUT, SWIM, SNIPER, [(1, 'STSR23', None), (1, 'K14', None)], {}),
@@ -71,7 +70,7 @@ S = {
     'JP SOG Assault': ('SOG Assault', SOG, 150, 90, 2, ELITE, 2, SMOKE4, DROP, DELTA, [(1, 'HK', 'CG4'), (4, 'HK', None), (1, 'HK', 'FLASH'), (2, 'PARA', None)], {}),
     'JP SOG Recon': ('SOG Recon', SOG, 177, 60, 3, ELITE, 3, SCOUT, DROP, DELTA, [(3, 'HK', None), (1, 'PARA', None)], {}),
     'JP Rangers': ('Rangers (JGSDF)', SOG, 74, 70, 4, SHOCK, 2, GRENADE, DROP, AIRBORNE, [(2, 'T20', 'GLX'), (1, 'T20', 'CG4'), (2, 'T20', None), (2, 'MK3', None)], {}),
-    'JP ARDB': ('Amphibious Brigade', SOG, 59, 70, 8, SHOCK, 2, GRENADE, SWIM, ARMY, [(2, 'T20', 'GLX'), (1, 'T20', 'PZF3'), (1, 'T20', 'M6C'), (2, 'T20', None), (2, 'MK3', None)], {}),
+    'JP ARDB': ('Amphibious Brigade', SOG, 59, 65, 8, SHOCK, 2, GRENADE, SWIM, ARMY, [(2, 'T20', 'GLX'), (1, 'T20', 'PZF3'), (3, 'T20', None), (2, 'MK3', None)], {}),
     'JP Paratroopers': ('1st Airborne Brigade', SOG, 64, 60, 6, SHOCK, 2, GRENADE, DROP, AIRBORNE, [(1, 'T20', 'GLX'), (1, 'T20', 'PZF3'), (1, 'T20', None), (2, 'PM9', None), (2, 'MK3', None)], {'PZF3': 4}),
     'JP Snipers': ('Snipers (JGSDF)', SOG, 278, 60, 4, SHOCK, 3, SCOUT, DROP, SNIPER, [(1, 'G28E2', None), (1, 'M24', None)], {}),
     'JP Carl Gustaf M4': ('Carl Gustaf M4 Team', SOG, 74, 55, 4, SHOCK, 2, GRENADE, SWIM, ARMY, [(2, 'T20', None), (2, 'T20', 'CG4')], {}),
@@ -97,7 +96,7 @@ LATEST = {
     'KR Marine Recoilless': ('ROKMC Recoilless Team', MARINES, 707, 40, 4, SHOCK, 2, HEAVY, SWIM, ARMY, [(3, 'K2C1', None), (1, 'M40A1', None)], {}),   # the SPG-9 team of the base game (119) costs 35
 }
 CARD = {MARINES: 'MARINES', ARMORED: 'ARMORED', MECH: 'MECH', SOG: 'SOG'}   # placeholder picture: the prefix FA_EU_INF_ is the one CardIcons.cs loads by itself
-KEY = {'KM181': 1, 'M6C': 1, 'M40A1': 1, 'M2A17': 2, 'AW50': 1, 'TOW2A': 1, 'BIGUNG': 1, 'PIKE': 1, 'M202': 1, 'K4AB': 1, 'STK40B': 1, 'SLAP': 1, 'GM94': 2, 'DP64': 2, 'MGL': 2, 'ABMS': 2, 'BUNKER': 2, 'SNT68': 3, 'K16S': 2, 'STSR23': 2, 'A516L': 3, 'A520SS': 2, 'SHARP': 2, 'HECATE': 1, 'HK417': 2, 'MATADORAS': 3, 'SPIKELR': 1, 'IGLA': 1, 'STK40': 1, 'CIS50': 1, 'M107': 1, 'SPIKESR': 2, 'MATADOR': 3, 'ULTIMAX': 2, 'IAR6940': 3, 'FNMAG': 2, 'M110': 2, 'PZF3': 1, 'CG3': 1, 'CG4': 1, 'RAYBOLT': 1, 'LMAT': 1, 'METISM': 1, 'SHINGUNG': 1, 'T91': 1, 'LAW': 2, 'K15': 2, 'K3': 2, 'MK3': 2, 'MINIMI': 2, 'PARA': 2, 'K6': 1, 'K4': 1, 'M2': 1, 'K14': 1, 'M24': 1, 'MK20': 2, 'K16': 2, 'CHUMAT': 1, 'PM9': 3, 'K11': 2, 'K11GL': 1, 'T96': 1, 'G28E2': 2, 'T06': 3}   # who falls late, as in eurocorp_infantry_1224.KEY
+KEY = {'M40A1': 1, 'M2A17': 2, 'AW50': 1, 'TOW2A': 1, 'BIGUNG': 1, 'PIKE': 1, 'M202': 1, 'K4AB': 1, 'STK40B': 1, 'SLAP': 1, 'GM94': 2, 'DP64': 2, 'MGL': 2, 'ABMS': 2, 'BUNKER': 2, 'SNT68': 3, 'K16S': 2, 'STSR23': 2, 'A516L': 3, 'A520SS': 2, 'SHARP': 2, 'HECATE': 1, 'HK417': 2, 'MATADORAS': 3, 'SPIKELR': 1, 'IGLA': 1, 'STK40': 1, 'CIS50': 1, 'M107': 1, 'SPIKESR': 2, 'MATADOR': 3, 'ULTIMAX': 2, 'IAR6940': 3, 'FNMAG': 2, 'M110': 2, 'PZF3': 1, 'CG3': 1, 'CG4': 1, 'RAYBOLT': 1, 'LMAT': 1, 'METISM': 1, 'SHINGUNG': 1, 'T91': 1, 'LAW': 2, 'K15': 2, 'K3': 2, 'MK3': 2, 'MINIMI': 2, 'PARA': 2, 'K6': 1, 'K4': 1, 'M2': 1, 'K14': 1, 'M24': 1, 'MK20': 2, 'K16': 2, 'CHUMAT': 1, 'PM9': 3, 'K11': 2, 'K11GL': 1, 'T96': 1, 'G28E2': 2, 'T06': 3}   # who falls late, as in eurocorp_infantry_1224.KEY
 CREWED = ('K4', 'K6', 'M2', 'T96', 'STK40', 'CIS50', 'K4AB', 'STK40B', 'SLAP'); CREWS = {'BIGUNG': 'US_Delta_Heavy', 'TOW2A': 'US_Army_TOW', 'M40A1': 'US_Army_TOW'}; CARRIER = ('RAYBOLT', 'LMAT', 'METISM', 'CHUMAT', 'SPIKELR', 'M202', 'M2A17')   # bodies
 OPTICS = {AIRDEF: 41, SCOUT: 3}
 RIDES = {MARINES: ('KR KAAV7A1', 'KR UH-60P', 'KR CH-47D', 'TEST KR AS21 Redback'), ARMORED: ('K200 KIFV', 'K21 KNIFV', 'KR BMP-3'), MECH: ('Type 89 FV', 'JP HMV', 'JP Type 73'), SOG: ('JP AAV7A1', 'JP V-22B', 'JP UH-60J', 'JP CH-47JA', 'JP UH-2')}
@@ -123,8 +122,6 @@ def squads(t, g, ok, rec, dev, which=None, WEAPONS=WEAPONS, REUSE=REUSE):
         ok(W[p]['HUDName'].strip() == was and hud not in guns, (key, hud, 'parent, new name')); have = [(ICONS / f'{pic}{x}.png').is_file() for x in ('', '_OUTLINE', '_SMALL', '_OUTLINE_SMALL')]; ok(all(have) or not any(have), (key, 'all four files of the weapon picture', pic)); own += all(have)
         wid[key] = g.add('WeaponsJson', W[p], {'Name': f'PU {hud}', 'HUDName': hud, 'HUDIcon': pic if all(have) else W[p]['HUDIcon'], **fields}); qty[key] = q
         rnd[key] = [a if n is None else g.add('AmmunitionsJson', A[a], {'Name': f'PU {n}', 'HUDName': n}) for a, n in ammo]
-        for x in rnd[key]:             # a direct round of a mortar names the round whose pool it shares (SharedAmmo.cs)
-            if '[shares' in A[dict(zip(rnd[key], (a for a, _ in ammo)))[x]]['Name'] and x not in {a for a, _ in ammo}: g.put('AmmunitionsJson', x, {'Name': f"{A[x]['Name']} [shares {rnd[key][0]}]"})
     for key, v in REUSE.items() if key_ not in MADE else ():
         if isinstance(v[0], int): wid[key], rnd[key], qty[key] = v[0], [v[1]], v[2]; continue
         ids = sorted(i for i, w in W.items() if w and (w.get('HUDName') or '').strip() == v[0] and i in carried_by); ok(ids, (key, v[0], 'carried by a squad')); wid[key] = ids[0]; qty[key] = v[1]
