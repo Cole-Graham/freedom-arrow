@@ -11,6 +11,6 @@ The build stops on it: `tools/native-models/gear_gate.py`, run by `tools/pla-spe
 
 1. Look at the near level straight from below, and measure it: `work/gear-1231/pits.py` on the deck finds hollows that are closed all round and deeper than 8 cm. An air intake is not a well.
 2. Close it: `work/gear-1231/cure.py`. It takes off what hangs and lays a cover over the hole with the paint of the skin beside it. Look at every paint scheme of the model.
-3. Enter the sha256 of the final packed file, the one that goes into the package, in "clean". Check by hand with `python3 tools/native-models/gear_gate.py PACKAGE units.json [--release]`.
+3. Enter the sha256 of the final packed file, the one that goes into the package, in "clean". Check by hand with `python3 tools/native-models/gear_gate.py MODELS.bamod GAMEPLAY.bamod [--release]`.
 
 `gear-lists/dev.json` and `gear-lists/public.json`: what was exchanged on 31 December against Models & music 0.2.207 and 0.2.199 (old file, new file, cards).

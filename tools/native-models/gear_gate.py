@@ -3,7 +3,7 @@ only the wheels came off and the wells stayed open, and nobody noticed, so a bui
 gear-clean.json: bundle name -> the files (sha256) that were measured closed and looked at from below. Every battle bundle that a unit of Type 16 (plane, drone) uses must be one of them; a new or changed model stops the build until it is entered.
 "open": bundle name -> why, for models that are not done or not looked at. A dev build takes them; a release or an RC only when no card that can be picked uses the model (eight planes without a card lie in Models & music since 1.0.0). Helicopters are not in it: most of their wheels do not fold.
 Measure and close: work/gear-1231 (pits.py looks straight from below for hollows that are closed all round and deeper than 8 cm; cure.py closes them).
-gear_gate.py PACKAGE_OR_FOLDER UNITS.json [--release]: the same check by hand"""
+gear_gate.py MODELS_PACKAGE_OR_FOLDER GAMEPLAY.bamod [--release]: the same check by hand"""
 import hashlib, json
 from pathlib import Path
 LIST = Path(__file__).with_name('gear-clean.json')
@@ -35,8 +35,12 @@ def gate(files, release, units, cards=None, book=None):
 
 
 if __name__ == '__main__':
-    import sys, zipfile
-    release = '--release' in sys.argv; src, units = [a for a in sys.argv[1:] if a != '--release']; src = Path(src)
+    import os, sys, zipfile
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'pla-specs')); import unit_labels, unit_status
+    release = '--release' in sys.argv; src, game = [Path(a) for a in sys.argv[1:] if a != '--release']
     if src.is_dir(): files = {str(p.relative_to(src)): p.read_bytes for p in src.glob('UserData/FreedomArrow/Native/*/*.bundle')}
     else: z = zipfile.ZipFile(src); files = {i: (lambda i=i: z.read(i)) for i in z.namelist() if '/Native/' in i and i.endswith('.bundle')}
-    problems, n = gate(files, release, json.loads(Path(units).read_text())); print(n, 'aircraft battle models checked,', len(problems), 'problem(s)'); [print(' ', p) for p in problems]; sys.exit(bool(problems))
+    g = zipfile.ZipFile(game); has = set(g.namelist()); t = unit_labels.tables(lambda n: g.read(n) if n in has else None, os.environ.get('FA_VANILLA', '/home/sam/tars/work/ba-dev/replicas/codex/work/build-inputs/vanilla-1.2.2.1'))
+    cards = carded(t, unit_status); problems, n = gate(files, release, t['Units'], cards); print(n, 'aircraft battle models checked,', len(problems), 'problem(s)'); [print(' ', p) for p in problems]
+    book = json.loads(LIST.read_text())['open']; here = {k.rsplit('/', 1)[-1] for k in files}; print('not finished or not looked at, let through', '(no card uses them):' if release else '(dev build):', ', '.join(sorted(k for k in book if k in here)) or 'none')
+    sys.exit(bool(problems))
