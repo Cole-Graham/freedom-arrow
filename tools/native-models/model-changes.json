@@ -306,7 +306,8 @@
     "rocm60a3tts",
     "rocm60a3tts_armory",
     "rocroclt",
-    "ztz99a"
+    "ztz99a",
+    "ztz99a_mix"
    ]
   },
   {
@@ -323,8 +324,10 @@
    "asked": "Osama 30 Dec 2026 23:2x (Chinese turrets, msg 1588094739931074573), sorted by Virgil, V613 and V617; Kung Feng VI paint: Virgil V614 and V617",
    "models": [
     "csk181transport",
+    "csz181",
     "degtkboxerv2",
     "deskyranger30v2",
+    "gtkboxerv2",
     "hq13shorad",
     "m_csz181_lo_static",
     "m_csz181_lo_static_l1",
@@ -353,8 +356,11 @@
     "roc_kf6v2",
     "rockungfengvi",
     "rockungfengvi_armory",
+    "skyrangerv2",
     "vut10",
+    "z59d1",
     "zrz100",
+    "zsd05hq13",
     "ztd05",
     "ztz59d"
    ]
