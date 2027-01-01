@@ -2,7 +2,7 @@
 they're the same model", 22:27 "the armored spec is whatever basic units is fine, but marines and Japan SF they need all the hypotheical shit and cool toys"; choices and prices Virgil V812 to V814.
 Every card is a copy of one finished row (pacific_union_1230.vehicles, so after every section that tunes its source); what differs stands here and nowhere else.
 - K2 PIP: the K2 with one hard-kill system, row 82 (Iron Fist / Trophy / Arena of the base game all have its numbers: 2 shots, 10 s between shots; the real KAPS has four interceptors). 255 + 70, what the Trophy option costs on an Abrams. 1 card, in the armored spec (Osama 1 Jan 2027 02:11: "K-2 pip obviously is in the korean armored", Virgil V859).
-- F-35A (ROKAF): no card any more (Osama 1 Jan 2027 02:11: "remove the F-35A from Korea marines"); the row stays.
+- Cards that go: OUT. The 707th's weapons: special_707.
 - KF-21 Block 2: the Marines' "Block 1" card, renamed only; it has the F-16V's ground loads. KF-21 Boramae in the armored spec stays.
 - KF-21EJ: the EA-18G's rows on the KF-21. Hornet and F-16 number their weapon points differently, so its wing tip Sidewinders go to points 7 and 8 and the fuselage missiles to 5 and 6 (outer pylons). The jammer pods are the tank-shaped
   pylon item the EA-18G shows.
@@ -23,6 +23,20 @@ ICON = {'KR K2 PIP': 'FA_PLA_VEH_KR_K2PIP', 'KR KF-21EJ': 'FA_PLA_VEH_KR_KF21EJ'
 KF21, FIRST, MODEL = 'KF-21 Block 1', 'KF-21 Block 2', ('ModelFileName', 'PortraitFileName', 'AudioPreset', 'Length', 'Width', 'Height')
 APS, JASSM, SPIKE = 82, 568, 716
 KEEP = {'JP HMV Chu-MPM': {'Custom_Slot_Weapon_package': ('Spike',)}}
+
+OUT = {'KR F-35A': M, 'KR Raybolt': PU.ARMORED, 'JP M2': PU.MECH}   # cards that go, the rows stay (Osama 1 Jan 2027: 02:11 "remove the F-35A from Korea marines", 02:16 "tank division korean loses its raybolt", 02:18 "remove the japanese browning team"; Virgil V859, V861, V862)
+
+
+def special_707(t, g, ok):
+    """Osama 1 Jan 2027, 02:14: "give the 707 a direct fire Raybolt 4 ammo 1100m range", "remove their flash bangs"; 02:15: "shouldn't SCAR H basically have high pen? 10-20 pen each?" (Virgil V861 A).
+    The Raybolt: our row and its round (the name without AT-1K, or the weapon list cuts it), but it hits the side it is fired at, does not climb, and sees its target over its whole range, as every missile of the base game that flies straight (Spike SR 2000173, Metis-M 2000176). The SCAR-H stays the base game's weapon; only its round is their own, 20 and 10 as the SCAR Mk.20's."""
+    U, W, A = t['Units'], t['WeaponsJson'], t['AmmunitionsJson']; rows = lambda tab, **kw: sorted([r for r in t[tab].values() if r and all(r.get(k) == v for k, v in kw.items())], key=lambda r: r['Id'])
+    (u,) = [i for i, x in U.items() if x and x.get('Name') == 'KR 707th SMG']; (ray,) = [i for i, w in W.items() if w and w.get('Name') == 'PU AT-1K Raybolt']; (wa,) = rows('WeaponAmmunitionsJson', UnitId=u, WeaponId=ray); a = A[wa['AmmunitionId']]; name = 'Raybolt (direct)'; like = [A[i] for i in (2000173, 2000176)]
+    ok(all(m['TrajectoryType'] == a['TrajectoryType'] and not m['IsTopArmorArmorAttack'] and not m['LoftAngle'] and m['MaxSeekerDistance'] == m['GroundRange'] for m in like) and a['IsTopArmorArmorAttack'] and a['LoftAngle'] == 36 and a['GroundRange'] == 650 and wa['Quantity'] == 4, 'Raybolt and the missiles that fly straight')
+    w = g.add('WeaponsJson', W[ray], {'Name': 'PU ' + name, 'HUDName': name}); m = g.add('AmmunitionsJson', a, {'Name': 'PU ' + name, 'HUDName': name, 'IsTopArmorArmorAttack': False, 'LoftAngle': like[0]['LoftAngle'], 'GroundRange': 550.0, 'MaxSeekerDistance': 550.0})
+    (man,) = rows('SquadMembersJson', UnitId=u, SpecialWeaponId=ray); (sw,) = rows('SquadWeaponsJson', UnitId=u, WeaponId=ray); g.put('SquadMembersJson', man['Id'], {'SpecialWeaponId': w, 'ModelFileName': 'US_Ranger_Weapon'}); g.put('SquadWeaponsJson', sw['Id'], {'WeaponId': w}); g.put('WeaponAmmunitionsJson', wa['Id'], {'WeaponId': w, 'AmmunitionId': m})
+    (sc,) = rows('WeaponAmmunitionsJson', UnitId=u, WeaponId=71); r = A[sc['AmmunitionId']]; mk = A[391]; ok((r['PenetrationAtMinRange'], r['PenetrationAtGroundRange'], mk['PenetrationAtMinRange'], mk['PenetrationAtGroundRange']) == (15, 5.4, 20, 10), 'SCAR-H and SCAR Mk.20 rounds')
+    n = g.add('AmmunitionsJson', r, {'Name': 'PU 7.62x51mm 707th', 'PenetrationAtMinRange': mk['PenetrationAtMinRange'], 'PenetrationAtGroundRange': mk['PenetrationAtGroundRange']}); g.put('WeaponAmmunitionsJson', sc['Id'], {'AmmunitionId': n}); return {'direct Raybolt': [w, m], 'SCAR-H round': n}
 
 
 def apply(t, g, ok, rec, dev, heli):
@@ -62,5 +76,9 @@ def apply(t, g, ok, rec, dev, heli):
     (dry,) = [o for o in fuel if o['UIName'] == 'Custom_Option_Internal_fuel_only']; (tanks,) = [o for o in fuel if o['UIName'] == 'Custom_Option_2xFuel']; ok(src['Cost'] == 130 and (src['Turret9Id'], src['Turret10Id']) == (JASSM, JASSM) and tanks['Turret9Id'] and tanks['Turret10Id'] and not dry['IsDefault'], 'JASSM sits on points 9 and 10, where the tanks hang')
     g.add('OptionsJson', dry, {'Name': 'Fuselage F15J 2xJASSM', 'UIName': src['UIName'], 'Cost': src['Cost'], 'OptionPicture': src.get('OptionPicture'), 'Turret9Id': JASSM, 'Turret10Id': JASSM, 'Order': max(o['Order'] for o in fuel) + 1, 'IsDefault': False})
     link, = rows('TurretUnitsJson', UnitId=e, TurretId=JASSM); g.add('TurretUnitsJson', link, {'UnitId': j}); (r,) = [r for r in rows('WeaponAmmunitionsJson', UnitId=e) if r['WeaponId'] == rows('TurretWeaponsJson', TurretId=JASSM)[0]['WeaponId']]; g.add('WeaponAmmunitionsJson', r, {'UnitId': j})
-    a = unit('KR F-35A'); (c,) = rows('SpecializationAvailabilitiesJson', UnitId=a); ok(c['SpecializationId'] == M, 'F-35A (ROKAF): in the Marines only'); g.remove('SpecializationAvailabilitiesJson', c['Id']); g.put('Units', a, {'DisplayInArmory': False})
+    for n, sp in OUT.items():
+        a = unit(n); (c,) = rows('SpecializationAvailabilitiesJson', UnitId=a); ok(c['SpecializationId'] == sp, (n, 'on one card only', c))
+        for r in rows('TransportAvailabilitiesJson', SpecializationAvailabilityId=c['Id']): g.remove('TransportAvailabilitiesJson', r['Id'])
+        g.remove('SpecializationAvailabilitiesJson', c['Id']); g.put('Units', a, {'DisplayInArmory': False})
+    out['707th'] = special_707(t, g, ok)
     rec['pacific_toys_1231'] = out; return out
