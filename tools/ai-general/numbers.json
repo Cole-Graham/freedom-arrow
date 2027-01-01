@@ -24,5 +24,8 @@
  },
  "lessons (V914)": {
   "lessons_keep": 1
+ },
+ "open zones (V938, V939). In round 3 only with round3_keep_attacks 1 and round3_by_time 1; in the middle with mid_allout_from. NOT ONLY THERE: with lessons_keep 1 PROBE THE GAPS and TAKE WHAT IS OPEN may name an open zone nobody has looked at, before 15:00 too (51 of 5,374 recorded questions as live on 1 January, 39 of them before 15:00; 42 in v941, the rest because an order newer than going_for counts now)": {
+  "open_go": 1
  }
 }

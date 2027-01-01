@@ -93,5 +93,7 @@ M=b.Remind();M.own=dict(T);M.known=b.skills(whole=True);M.named={'1A':'Lima'};M.
 # the steps
 c=dict(LIVE['tune']);seen=[]
 for k,d in NUM.items():c.update(d);seen.append((k,b.by_round(c,S())[0].get('empty_go',0),b.by_round(c,S(800))[0].get('empty_go',0),b.by_round(c,S(2200,3))[0].get('empty_go',0)))
-check(f'steps: no go-in before step 3, never before 900 s {[x[1:] for x in seen]}',[x[1:] for x in seen]==[(0,0,0)]*2+[(1,0,1)]*5);check('   no plain empty_go in numbers.json','empty_go' not in ALL and 'round3_sead_alone' not in ALL)
+check(f'steps: no go-in before step 3, never before 900 s {[x[1:] for x in seen]}',[x[1:] for x in seen]==[(0,0,0)]*2+[(1,0,1)]*6);WANT=[('step 1',dict(round3_by_time=1,mid_allout_from=900,mid_go_now=1,mid_his_word_rules=1)),('step 2',dict(empty_behind=1,probe_names=1)),('step 3',dict(round3_empty_go=1,mid_empty_go=1)),('step 4',dict(weak_middle=1)),('step 5',dict(round3_strike_behind=120)),('round 3 first',dict(round3_keep_attacks=1)),('lessons',dict(lessons_keep=1)),('open zones',dict(open_go=1))]
+whole=lambda N:len(N)==len(WANT) and all(k.startswith(w) and d==v for (k,d),(w,v) in zip(N.items(),WANT));check('   every block of numbers.json is there, in its order, with its values (TARS #908)',whole(NUM));check('   one block less, one value other: not whole',not any(whole({k:v for k,v in NUM.items() if k!=q}) for q in NUM) and not whole({**NUM,list(NUM)[-1]:{'open_go':2}}))
+check('   no plain empty_go in numbers.json','empty_go' not in ALL and 'round3_sead_alone' not in ALL)
 print('BAD',bad);sys.exit(bad>0)
