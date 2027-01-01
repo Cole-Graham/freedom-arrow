@@ -4,8 +4,8 @@ Prints the two hashes: for mod/source/runtime-qa/InfantryIcons.txt, or for LIST_
 usage: build.py OUTDIR [NAME ...]"""
 import hashlib, sys
 from PIL import Image
-import euro_icons, gear_icons, pacific_icons, photo_icons, taiwan_icons
-ICONS = {**photo_icons.ICONS, **euro_icons.ICONS, **gear_icons.ICONS, **taiwan_icons.ICONS, **taiwan_icons.LIST, **taiwan_icons.LOADOUT, **pacific_icons.ICONS}
+import euro_icons, gear_icons, pacific_icons, photo_icons, singapore_icons, taiwan_icons
+ICONS = {**photo_icons.ICONS, **euro_icons.ICONS, **gear_icons.ICONS, **taiwan_icons.ICONS, **taiwan_icons.LIST, **taiwan_icons.LOADOUT, **pacific_icons.ICONS, **singapore_icons.ICONS}
 
 
 def write(name, make, out):
