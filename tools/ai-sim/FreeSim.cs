@@ -700,6 +700,30 @@ internal static class FreeSim
         }
     }
 
+    // staff_lynx_stopgap (Osama 2 Jan 2027: the Lynx family "just doesn't fulfill his requirements"): what the staff counts and what it buys by itself
+    static void Lynx(Func<int, System.Random, List<AiCard>> deck)
+    {
+        void Set(string numbers) { Tune.Reset(); using var j = JsonDocument.Parse($"{{\"tune\":{{{numbers}}}}}"); Tune.Read(j.RootElement, _ => { }); }
+        bool Gun(AiCard c) => c.R == AiRole.Arty && !c.Mortar; var all = Enumerable.Range(1, 400).Select(n => deck(4, new System.Random(n))).Where(l => l.Any(c => c.Lynx && c.Mortar) && l.Any(c => !c.Lynx && c.Mortar)).ToList();
+        var guns = all.Where(l => l.Any(c => c.Lynx && Gun(c)) && l.Any(c => !c.Lynx && Gun(c))).ToList(); var aas = all.Where(l => l.Any(c => c.Lynx && c.FrontAa)).ToList(); if (all.Count == 0 || guns.Count == 0 || aas.Count == 0) { Check("lynx", false, $"no such deck in these tables: mortars {all.Count}, launchers {guns.Count}, AA {aas.Count}"); return; }
+        AiBuy.In In(float t) => new() { Money = 2000f, Age = t, RearNeed = 3000f, OnHand = 3000f, LrSams = 1, Spaags = 1, Scouts = 2, AaHelis = 1, FrontAas = 5, Mortars = 1, BigGuns = 1, TeamGuns = 1, Tanks = 4, Squads = 13, Fighting = 20, Enemies = 5, BigTarget = 400, Value = new() { [AiRole.Armor] = 800f, [AiRole.Inf] = 600f, [AiRole.AT] = 600f, [AiRole.AA] = 100f } };
+        // the first thing it buys in 40 looks that is of the kind, over many decks
+        (int lynx, int real) Bought(List<List<AiCard>> decks, Func<AiBuy.In, AiBuy.In> what, Func<AiBuy.Buy, bool> kind, float from) { int x = 0, r = 0; foreach (var (cards, n) in decks.Take(40).Select((l, n) => (l, n))) { var b = new AiBuy(cards, new System.Random(n)) { Plus = true, Free = true }; for (float t = from; t < from + 120f; t += 3f) { var i = In(t); i = what(i); if (b.Decide(i) is { } q && kind(q)) { if (q.Card.Lynx) x++; else r++; break; } } } return (x, r); }
+        bool Mortar(AiBuy.Buy q) => q.Card.Mortar; bool Big(AiBuy.Buy q) => q.Card.R == AiRole.Arty && !q.Card.Mortar; bool Front(AiBuy.Buy q) => q.Why?.StartsWith("short-range AA") == true;
+        foreach (int on in new[] { 0, 1, 2 })
+        {
+            Set($"\"staff_lynx_stopgap\":{on}"); int d = Math.Min(40, all.Count), g = Math.Min(40, guns.Count), a = Math.Min(40, aas.Count);
+            var has = Bought(all, i => i with { LynxMortars = 1 }, Mortar, 400f); Check("lynx mortar", on < 2 ? has == (0, 0) : has.lynx == 0 && has.real == d, $"{on}: a Lynx mortar stands: {has.real} of {d} bots buy a real one, {has.lynx} a Lynx");
+            var none = Bought(all, i => i with { Mortars = 0 }, Mortar, 400f); Check("lynx mortar", on < 2 ? none.lynx > 0 && none.lynx + none.real == d : none == (0, d), $"{on}: none stands: {none.real} of {d} bots buy a real one, {none.lynx} a Lynx");
+            var big = Bought(guns, i => i with { LynxGuns = 1 }, Big, 400f); Check("lynx launcher", on == 0 ? big == (0, 0) : big.lynx == 0 && big.real > 0, $"{on}: a Lynx launcher stands against a mass of 400: {big.real} of {g} bots buy a real gun, {big.lynx} a Lynx");
+            var aa = Bought(aas, i => i with { LynxAas = 3 }, Front, 400f); Check("lynx AA", on == 0 ? aa.lynx == 0 : aa.lynx == 0 && aa.real > 0, $"{on}: three Lynx SPAAG with the group: {aa.real} of {a} bots buy real short-range AA, {aa.lynx} a Lynx");
+        }
+        // a deck without another mortar keeps its Lynx; his own line is bought whatever the number says
+        Set("\"staff_lynx_stopgap\":2"); var only = all.Select(l => l.Where(c => !c.Mortar || c.Lynx).ToList()).ToList(); var o = Bought(only, i => i with { Mortars = 0 }, Mortar, 400f); Check("lynx mortar", o.real == 0 && o.lynx == Math.Min(40, only.Count), $"2, no other mortar in the deck: {o.lynx} of {Math.Min(40, only.Count)} bots buy the Lynx"); var s = Bought(only, i => i with { LynxMortars = 1 }, Mortar, 400f); Check("lynx mortar", s == (0, 0), "and it counts there");
+        var his = aas[0].First(c => c.Lynx && c.FrontAa); var h = new AiBuy(aas[0], new System.Random(1)) { Plus = true, Free = true }; AiBuy.Buy got = null; for (float t = 400f; t < 520f && got?.Req == null; t += 3f) { if ((int)(t - 400f) % 15 == 0) h.Ask(new[] { new AiBuy.Request { Name = his.U.Name, Count = 1, At = t } }); got = h.Decide(In(t)); }
+        Check("lynx his line", got?.Req != null && got.Card.U.Name == his.U.Name, $"2: he asks for {his.U.Name.Trim()} and gets {got?.Card.U.Name.Trim()}"); Tune.Reset();
+    }
+
     // G5, the general's half of the money
     static void Money(Func<int, System.Random, List<AiCard>> deck)
     {
@@ -759,5 +783,5 @@ internal static class FreeSim
             var gun = cards.Where(c => c.R == AiRole.Arty && !c.Mortar).OrderBy(c => c.Cost).First(); var b = New(); bool early = false; float money = 900f; for (float t = 60f; t < 299f; t += 3f) { if ((int)t % 15 == 0) { Ask(b, gun, t); b.Told(t); } money = 900f; var q = b.Decide(In(money, t)); early |= q?.Card.R == AiRole.Arty; } Check("G5 the time bans", !early, "no big gun in the first 5 minutes, however often he asks");
         }
     }
-    internal static int Run(Func<int, System.Random, List<AiCard>> deck, bool v) { verbose = v; failed = passed = 0; Locks(); TargetOrders(); Money(deck); Console.WriteLine($"free: {passed} checks passed, {failed} failed"); return failed == 0 ? 0 : 1; }
+    internal static int Run(Func<int, System.Random, List<AiCard>> deck, bool v) { verbose = v; failed = passed = 0; Locks(); TargetOrders(); Money(deck); Lynx(deck); Console.WriteLine($"free: {passed} checks passed, {failed} failed"); return failed == 0 ? 0 : 1; }
 }

@@ -24,7 +24,7 @@ internal sealed class AiBuy
     // what the bot has and knows now. Age: seconds of battle (deployment not counted). Value: points alive per role. Enemies: enemy ground groups it knows.
     internal struct In
     {
-        public bool FighterNow, MateSead, SeadWanted, NoStrike; public int NeedAt; public float PlanePaid, Money, Age, RearNeed, OnHand; public Dictionary<AiRole, float> Value; public int LrSams, Spaags, Scouts, TeamScoutHelis, FrontAas, AaHelis, BigTarget, DropTarget, MissileTarget, GuidedTarget, EnemyPlanes, TeamStrikes, TeamGuns, TeamGunships, BigGuns, Mortars, Gunships, Strikes, Seads, Covers, Helis, CoverHelis, Tanks, Squads, Fighting, Rear, Enemies, ArmourGroups; public int LightTanks; public float LightValue; public int[] LightIn;   // the light tanks among Tanks and Value, and how many each group has
+        public bool FighterNow, MateSead, SeadWanted, NoStrike; public int NeedAt; public float PlanePaid, Money, Age, RearNeed, OnHand; public Dictionary<AiRole, float> Value; public int LrSams, Spaags, Scouts, TeamScoutHelis, FrontAas, AaHelis, BigTarget, DropTarget, MissileTarget, GuidedTarget, EnemyPlanes, TeamStrikes, TeamGuns, TeamGunships, BigGuns, Mortars, Gunships, Strikes, Seads, Covers, Helis, CoverHelis, Tanks, Squads, Fighting, Rear, Enemies, ArmourGroups; public int LynxAas, LynxMortars, LynxGuns;   /* the Lynx among FrontAas, Mortars, BigGuns */ public int LightTanks; public float LightValue; public int[] LightIn;   // the light tanks among Tanks and Value, and how many each group has
         public bool EnemyArtillery, NoPlanes, PlanesAbout; public int SamsKnown, PlanesUp, MateSeads, MateFresh;   // PlanesAbout: an enemy plane was seen in the last 3 min. SamsKnown: long-range SAMs of the enemy known alive. MateSeads: SEAD planes of the team's other bots that are up or just bought: one group at a time, not one for each bot. MateFresh: those of them a strike plane can still fly behind, over 80 % of their fuel left or just bought
            // NoPlanes: the bot lost planes a short while ago
     }
@@ -149,6 +149,14 @@ internal sealed class AiBuy
         var l = cards.Where(c => c.OpenRank > 0 && c.Cost <= price).ToList(); int top = l.Count == 0 ? 0 : l.Max(c => c.OpenRank); l = l.Where(c => c.OpenRank == top).ToList();
         return l.GroupBy(c => c.U.Id).Select(g => g.OrderByDescending(c => c.AirReach).ThenByDescending(c => c.AirFar).ThenByDescending(c => c.AirMissiles).ThenBy(c => c.Cost).First()).ToList();   // one loadout a plane: the longest reach, then the most of these missiles
     }
+    // staff_lynx_stopgap: what the bot has of them is taken off once, before anything is decided; a mortar only with 2 and while the deck has another one to buy, so that no bot is left without (as on the server)
+    bool NoLynx => AiRules.LynxStopgap.On(Plus) && Tune.StaffLynx.For(Bot) >= 0.5f; bool NoLynxMortar => NoLynx && Tune.StaffLynx.For(Bot) >= 1.5f; internal int LynxOff;
+    In Stopgap(In i)
+    {
+        if (!NoLynx) return i; int a = i.LynxAas, g = i.LynxGuns, m = NoLynxMortar && i.LynxMortars > 0 && cards.Any(c => c.Mortar && !c.Lynx && Allowed(c, i)) ? i.LynxMortars : 0;
+        i.FrontAas -= a; i.BigGuns -= g; i.TeamGuns -= g; i.Mortars -= m; i.LynxAas = i.LynxGuns = i.LynxMortars = 0; LynxOff = a + g + m; return i;
+    }
+    List<AiCard> Real(List<AiCard> l, bool mortar = false) => !(mortar ? NoLynxMortar : NoLynx) || mortar && l.All(c => c.Lynx) ? l : l.Where(c => !c.Lynx).ToList();
     static List<AiCard> Missiles(List<AiCard> l) => l.Any(c => !c.GunAa) ? l.Where(c => !c.GunAa).ToList() : l;
     bool SeadOk(In i) => i.Age >= SeadCapTime || EarlySeads == 0;
     // unit limits (CommanderLimits.cs): how many of this card's unit the bot may still bring
@@ -528,7 +536,7 @@ internal sealed class AiBuy
         }
         Buy Front(int aa)
         {
-            var o = Missiles(cards.Where(c => c.FrontAa && Can(c)).ToList()); var v = o.Where(c => c.U.Vehicle).ToList(); if (v.Count > 0 && i.FrontAas % 4 == 0) o = v; else if (o.Any(c => c.U.Infantry)) o = o.Where(c => c.U.Infantry).ToList();
+            var o = Missiles(Real(cards.Where(c => c.FrontAa && Can(c)).ToList())); var v = o.Where(c => c.U.Vehicle).ToList(); if (v.Count > 0 && i.FrontAas % 4 == 0) o = v; else if (o.Any(c => c.U.Infantry)) o = o.Where(c => c.U.Infantry).ToList();
             if (o.Count == 0) return null; int cheap = o.Min(c => c.Cost); var s = Make(Pick(o.Where(c => c.Cost <= cheap + 50)), $"short-range AA {i.FrontAas + 1} of {aa} with the group"); s.FrontAa = true; return s;
         }
         // the first thing on the general's list the bot can pay
@@ -589,7 +597,7 @@ internal sealed class AiBuy
         // the mortar first: it drives 130 s and more to its place (match g68: bought at 145 to 157 s as the fifth thing after the opener, in range of the first enemies at 290 s)
         if (AiRules.Artillery.On(Plus) && i.Mortars < 1 && i.Age >= 50f && EarlyMortars < (i.Age < NoArtillery ? 1 : 99) && i.Age - lastMortar > 120f)
         {
-            var o = cards.Where(c => c.R == AiRole.Arty && c.Mortar && Can(c)).ToList(); if (o.Count > 0) { int cheap = o.Min(c => c.Cost); return Make(Pick(o.Where(c => c.Cost <= cheap + 40)), "a mortar for the group"); }
+            var o = Real(cards.Where(c => c.R == AiRole.Arty && c.Mortar && Can(c)).ToList(), mortar: true); if (o.Count > 0) { int cheap = o.Min(c => c.Cost); return Make(Pick(o.Where(c => c.Cost <= cheap + 40)), "a mortar for the group"); }
         }
         // The escort of the long-range SAM, a supply truck and one short-range AA with the group come before the general's list, but not in the opener (Osama 23 Dec 2026: "the heavy AA was not being defended by shorad, and
         // it wasn't being rearmed"; "it's not buying supplies"; then, match g39: "you should never buy supplies on the opener, there's no point, you can buy it after the opener", "it's buying so much AA and supplies now").
@@ -612,7 +620,7 @@ internal sealed class AiBuy
         // 24 Dec 2026 ("I never see the AI LLM use arty or bombing with planes"; match g66: one gun and no bomber in 7 1/2 min): both now before the infantry share, from 150 and 180 points on; a mortar for every bot after the opener is above
         if (AiRules.Artillery.On(Plus) && i.BigTarget >= 150 && i.Age >= NoArtillery && i.BigGuns < (i.BigTarget >= 800 && i.Age >= 600f ? 2 : 1) && i.TeamGuns < 4 && i.Age - lastGun > 90f)
         {
-            var o = cards.Where(c => c.R == AiRole.Arty && !c.Mortar && Can(c) && c.Punch > 0f && AiFacts.GroundRange(c.UnitId) is not (> 0f and < 900f)).ToList(); if (i.BigTarget >= 300) o = Heavy(o, 350);
+            var o = Real(cards.Where(c => c.R == AiRole.Arty && !c.Mortar && Can(c) && c.Punch > 0f && AiFacts.GroundRange(c.UnitId) is not (> 0f and < 900f)).ToList()); if (i.BigTarget >= 300) o = Heavy(o, 350);
             if (o.Count > 0) { int cheap = o.Min(c => c.Cost); return Make(Pick(i.BigTarget >= 300 ? o : o.Where(c => c.Cost <= cheap + 100)), $"artillery against an enemy mass worth {i.BigTarget}"); }
         }
         // "each zone should have at least 1 atgm team" (Osama 24 Dec 2026): NeedAt has a bit for each group of this bot whose zone has none of the team's (Commander.NeedsTeam); one the general asked for when there is one
@@ -719,7 +727,7 @@ internal sealed class AiBuy
     // the next purchase the bot can pay now, or null (saving up)
     internal Buy Decide(In i)
     {
-        UsedUp(i); airUp = i.PlanesUp > 0; Budget(i); if (Locked) i.Money = Math.Max(0f, i.Money - PlaneFund); Fact(i); waits = null;
+        UsedUp(i); i = Stopgap(i); airUp = i.PlanesUp > 0; Budget(i); if (Locked) i.Money = Math.Max(0f, i.Money - PlaneFund); Fact(i); waits = null;
         if (Orders.Count > 0 && Ordered(i) is { } ordered) return ordered;
         if (FlightAsked(i, out bool saves) is { } together) return Pay(i, together); if (saves) return null; if (Locked && HisPlanes(i) is { } plane) return plane;
         if (Always)

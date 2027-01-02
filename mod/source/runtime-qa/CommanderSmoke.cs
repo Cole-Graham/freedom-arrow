@@ -32,7 +32,7 @@ internal static partial class Commander
         {
             clouds.RemoveAll(c => now > c.stands + AiAdvance.SmokeStands); smokeTimes.RemoveAll(c => now - c.at >= 60f); foreach (var k in backWatch.Where(k => k.Value.bot == b.Uid && now - k.Value.at >= 60f).Select(k => k.Key).ToList()) { backWatch.Remove(k); S(b, b.Units.ContainsKey(k) ? "back_smoke_lives" : "back_smoke_lost"); }
             SmokeShots(bus, b, now); SmokeMinutes(bus, b, now);
-            if ((Tune.RetreatMortarSmoke.For(b.Uid) >= 0.5f || Tune.AtgmSmoke.For(b.Uid) >= 0.5f || Tune.SmokeHit.For(b.Uid) >= 0.5f || Tune.AtgmAnswer.For(b.Uid) >= 0.5f) && AsideBot("mortar_smoke", b, "laid smoke with a mortar")) return; HitSmoke(bus, b, now); BackSmoke(bus, b, now); if (b == bots.FirstOrDefault(o => o.TeamUid == b.TeamUid && o.Group.Plus)) MissileAnswers(bus, b, now); if (Tune.AtgmAnswer.For(b.Uid) < 0.5f) AtgmSmoke(bus, b, now); SmokeSupply(bus, b, now);
+            if ((Tune.RetreatMortarSmoke.For(b.Uid) >= 0.5f || Tune.AtgmSmoke.For(b.Uid) >= 0.5f || Tune.SmokeHit.For(b.Uid) >= 0.5f || Tune.AtgmAnswer.For(b.Uid) >= 0.5f) && AsideBot("mortar_smoke", b, "laid smoke with a mortar")) return; HitSmoke(bus, b, now); BackSmoke(bus, b, now); if (b == bots.FirstOrDefault(o => o.TeamUid == b.TeamUid && AiRules.AtgmAnswer.On(o.Group.Plus))) MissileAnswers(bus, b, now); if (Tune.AtgmAnswer.For(b.Uid) < 0.5f) AtgmSmoke(bus, b, now); SmokeSupply(bus, b, now);
         }
         catch (Exception e) { smokeOff = true; Log("mortars lay no smoke in this match: " + (e.InnerException ?? e).Message); }
     }

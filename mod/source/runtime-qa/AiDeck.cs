@@ -44,6 +44,9 @@ internal sealed class AiCard
     public bool Asf => R == AiRole.Air && !Far && Cover && !Strike && !Sead && AirMissiles >= 6;   // a real fighter: the X-47B and XQ-58A drones carry 4 and were always the cheapest
     public bool LrSam => R == AiRole.AA && FinalRole == AiUnit.LRSAM;
     public bool Mortar => R == AiRole.Arty && FinalRole == AiUnit.Mortar;
+    // the Lynx family of China (Osama 2 Jan 2027, 00:06: "Lynx SPAAG doesn't count as anti helo requirements, same for lynx mlrs doesn't count for artillery, lynx family is generally a stop gap not a full solution, he can buy them but it just
+    // doesn't fulfill his requirements"). By the start of the name: the German KF41 Lynx and the British Lynx helicopter are not meant. On the server: lynx_stopgap (arty.py) and spaag_no_aa (bridge.py)
+    public bool Lynx => IsLynx(U.Name); public static bool IsLynx(string name) => name?.Trim().StartsWith("PLA Lynx ", System.StringComparison.Ordinal) == true;
     // Lateralus 23 Dec 2026: "SHORAD units that only have guns are extremely suboptimal for use on the front line. It should try to buy SHORAD units that have missiles or a mix of guns and missiles"; "SHORAD units that only
     // have a gun (C-RAM, PIVADS, etc.) are more optimal for defending LR-SAM from SEAD missiles, because they are less expensive"
     public bool GunAa => FrontAa && !U.Infantry && AirMissiles == 0 && !AiFacts.AirMissile(UnitId);

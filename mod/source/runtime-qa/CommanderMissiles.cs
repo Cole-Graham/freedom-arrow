@@ -69,7 +69,7 @@ internal static partial class Commander
         var l = KnownAndSights(b, now).Where(e => now - e.T < 40f && MissileSquad(e)).Select(e => (e.At, e.Uid, e.Unit, e.Cost, guess: false)).ToList();
         foreach (var e in launches.All.Where(e => LaunchBook.Guess(e, seenFor, guessFor, now) && !l.Any(x => x.Uid == e.Uid))) { var (x, z) = LaunchBook.Round(e); l.Add((new Vector3(x, b.Spawn.y, z), e.Uid, e.Card, (int)e.Cost, true)); }
         foreach (var s in LastSeenSquads(b, now)) if (!l.Any(x => x.Uid == s.uid)) l.Add((new Vector3(s.x, b.Spawn.y, s.z), s.uid, s.card, s.cost, true)); if (l.Count == 0) return;
-        var team = bots.Where(o => o.TeamUid == b.TeamUid && o.Group.Plus).ToList(); var cars = Cars(team); var ours = team.SelectMany(o => o.Units.Keys).Where(k => !Aboard(k)).Select(PosOf).Where(v => v != Vector3.zero).ToList(); bool own = on && AsideBot("staff_shells", b, null);
+        var team = bots.Where(o => o.TeamUid == b.TeamUid && AiRules.AtgmAnswer.On(o.Group.Plus)).ToList(); var cars = Cars(team); var ours = team.SelectMany(o => o.Units.Keys).Where(k => !Aboard(k)).Select(PosOf).Where(v => v != Vector3.zero).ToList(); bool own = on && AsideBot("staff_shells", b, null);
         foreach (var f in l.Select(f => (f, near: cars.Any(c => Flat(new Vector3(c.x, 0f, c.z), f.At) < AiFacts.AtRange(f.Unit)))).OrderBy(x => x.f.guess).ThenByDescending(x => x.near).ThenByDescending(x => x.f.Cost))
         {
             var at = f.f.At; if (!answered.TryGetValue(f.f.Uid, out var st)) answered[f.f.Uid] = st = new();
