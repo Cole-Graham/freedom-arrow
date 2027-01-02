@@ -5,7 +5,8 @@ Dev builds only: on dev-only-units.json.
 - 1 Jan 2027 16:50: "remove the pike", "sig spear shorty make it 0.75 dps", "should be called assaulter k", "also suppressed": no third weapon, 3.0 damage a shot, the name Assaulter K, and the game's Silent mark (its sound was a suppressed one already).
 - 17:00: "M250A1 Navy seals get 2x of these and it's the M250 but 1.3 dps. same icon as the m250 but shorter barrel": a copy of the M250 LMG with a round of its own, 2.687 damage for 2.25: 30 shots in 29 x 2.0 + 4.0 s. 17:03: "actually only give them 1 mg and we'll see their dps after": one of the six carries it: four rifles, one M250A1, one MTL-30.
 - 17:13, in #virgil: "the navy seals other loadout is hte HICAR, its a HK-416 D10RS with 10-20mm penetration" (Virgil V1018): a second loadout, +0 points: the four rifles become the HICAR, a copy of the HK 416 D10RS with its own copy of the round, penetration 20 near and 10 at full range for 15 and 7.
-  Damage, rate, 400 m, Silent and CQC are the D10RS's. M250A1, MTL-30 and everything else of the card stay. The second row is a loadout of the first (IsUnitModification, no place in a deck of its own), as Force Recon CQC of Force Recon.
+  Damage, rate, 400 m, Silent and CQC are the D10RS's. The MTL-30 and everything else of the card stay. 17:2x, same place: "their squad gets 1 Mk 46 Mod 0 machine gun (is this in game already? should be a 1.5 dps mg). and then 2 shotguns and a flashbang" (V1021): the base game's Mk.46 sup. (1.5 a second) for the M250A1,
+  two riflemen with its M1014 and one with its Flashbang as second weapon, rows and rounds as they are, laid out as on Pararescue, with its rounds (150 and 40: half for the two men with two guns, UNIT-STANDARDS.md). The second row is a loadout of the first (IsUnitModification, no place in a deck of its own), as Force Recon CQC of Force Recon.
 - The Pike's rows stay for Korea's Special Warfare Team (pacific_infantry_1230.py): Pike, Raytheon's laser guided 40 mm missile fired from an M320. Every number is the QN-202's, ours of the same kind (1,300 m, 7 damage, 70 mm); in his hands the M320.
 - Six men with the base game's rows of such a squad: armour 10 and 30 HP (Force Recon CQC), stealth 2.5, optics and rides of Force Recon, on foot + airdrop + amphibious (PDSS).
 - 80 points, MY PROPOSAL: Green Berets 55 with four men and one MTL-30, Rangers RRC 65 and STT 75 with six. Bodies: the Green Berets'.
@@ -17,8 +18,10 @@ NAME, LIKE, BERETS, CQC, USMC = 'FA Navy SEALs', 61, 177, 336, 3
 SHORTY, M7ROUND, DAMAGE, DPS = 'Rifle Sig Spear Shorty T2', 129, 1.5, .75
 M250, M250ROUND, M250DPS, M250PIC = 209, 472, 1.3, 'FA_PLA_WP_M250A1'
 MTL30, MTLROUND, QN, QNROUND, AMPHIBIOUS = 365, 273, 2014236, 2014237, 191
+MK46, M1014, FLASH = (211, 471), (45, 359), (590, 442)
+SECOND = {0: 'm1014', 4: 'm1014', 2: 'flash'}   # men of the HICAR loadout, by their place in MEN
 HK416, HKROUND, HICARPEN, HICARPIC, SQUADSLOT = 210, 469, (20., 10.), 'FA_PLA_WP_HICAR', 401
-COST, CARDS, QTY = 80, 4, {'shorty': 160, 'hicar': 160, 'mtl': 100, 'lmg': 200}
+COST, CARDS, QTY = 80, 4, {'shorty': 160, 'hicar': 150, 'mtl': 100, 'lmg': 200, 'mk46': 400, 'm1014': 40, 'flash': 1}
 MEN = [('GreenBerets_Rifle1', 'shorty', None, 4), ('GreenBerets_Rifle2', 'mtl', None, 2), ('GreenBerets_Rifle3', 'shorty', None, 1), ('GreenBerets_Rifle4', 'lmg', None, 3), ('GreenBerets_Rifle1', 'shorty', None, 4), ('GreenBerets_Rifle3', 'shorty', None, 3)]
 PIC, CARD, ICON = 'FA_PLA_WP_PIKE', 'FA_EU_INF_US_SEALS-Portrait', 'FA_PLA_INF_NAVY_SEALS'
 
@@ -39,7 +42,8 @@ def apply(t, g, ok, rec, dev):
     ok((hk['HUDName'], hk['Silent'], hk['CQC'], hr['Damage'], hr['PenetrationAtMinRange'], hr['PenetrationAtGroundRange'], hr['GroundRange'], hr['HUDName']) == ('HK 416 D10RS', True, True, 3.1, 15., 7., 200., '5.56x45mm'), 'the D10RS and its round')
     hicar = g.add('WeaponsJson', hk, {'Name': 'FA HICAR', 'HUDName': 'HICAR', **({'HUDIcon': HICARPIC} if hpic else {})}); hround = g.add('AmmunitionsJson', hr, {'Name': 'FA HICAR 5.56x45', 'PenetrationAtMinRange': HICARPEN[0], 'PenetrationAtGroundRange': HICARPEN[1]})
     ok((dict(W[HK416]), dict(A[HKROUND])) == was and {k for k in hk if hk[k] != W[hicar][k]} <= {'Id', 'Name', 'HUDName', 'HUDIcon'} and {k for k in hr if hr[k] != A[hround][k]} == {'Id', 'Name', 'PenetrationAtMinRange', 'PenetrationAtGroundRange'}, 'HICAR: the D10RS in all but penetration; the D10RS as before')
-    gun = {'shorty': (shorty, round_), 'hicar': (hicar, hround), 'lmg': (lmg, lround), 'mtl': (MTL30, MTLROUND)}; card = (ICONS / f'{CARD}.png').is_file(); ok((ICONS / f'{ICON}.png').is_file(), 'an icon of their own: no two units share one (Osama 31 Dec 2026)')
+    ok([(W[w]['HUDName'], A[a]['HUDName'], A[a]['Damage']) for w, a in (MK46, M1014, FLASH)] == [('Mk.46 sup.', '5.56x45mm', 3.1), ('M1014', '12ga SLUG', 5.5), ('Flashbang', 'Flashbang', .5)], 'the base game\'s machine gun, shotgun and flashbang')
+    gun = {'mk46': MK46, 'm1014': M1014, 'flash': FLASH, 'shorty': (shorty, round_), 'hicar': (hicar, hround), 'lmg': (lmg, lround), 'mtl': (MTL30, MTLROUND)}; card = (ICONS / f'{CARD}.png').is_file(); ok((ICONS / f'{ICON}.png').is_file(), 'an icon of their own: no two units share one (Osama 31 Dec 2026)')
     u = g.add('Units', U[LIKE], {'Name': NAME, 'HUDName': 'Navy SEALs', 'Cost': COST, 'ThumbnailFileName': ICON, 'ContentMembership': -1, **({'PortraitFileName': CARD} if card else {'PortraitFileName': U[BERETS]['PortraitFileName']})})
     armour = of('UnitArmorsJson', CQC)[0]; a = AR[armour['ArmorId']]; ok((a['ArmorValue'], a['MaxHealthPoints'], len(MEN)) == (10, 30, 6), ('armour 10, 5 HP a man', a['Name'])); second = g.add('Units', U[u], {'Name': NAME + ' HICAR', 'HUDName': 'Navy SEALs HICAR', 'IsUnitModification': True})
     for x in (u, second): g.add('UnitArmorsJson', armour, {'UnitId': x})
@@ -47,13 +51,15 @@ def apply(t, g, ok, rec, dev):
     for tab in ('SensorUnitsJson', 'UnitAbilitiesJson'):
         for r in of(tab, LIKE): [g.add(tab, r, {'UnitId': x}) for x in (u, second)]
     member, sw, wa = of('SquadMembersJson', LIKE)[0], of('SquadWeaponsJson', LIKE)[0], of('WeaponAmmunitionsJson', LIKE)[0]
-    for x, rifle in ((u, 'shorty'), (second, 'hicar')):
-        for body, main, _, late in MEN: g.add('SquadMembersJson', member, {'UnitId': x, 'ModelFileName': body, 'PrimaryWeaponId': gun[rifle if main == 'shorty' else main][0], 'SpecialWeaponId': 0, 'DeathPriority': late})
-        for n, k in enumerate((rifle, 'lmg', 'mtl')): wid, a_ = gun[k]; g.add('SquadWeaponsJson', sw, {'UnitId': x, 'WeaponId': wid, 'Order': n}); g.add('WeaponAmmunitionsJson', wa, {'UnitId': x, 'WeaponId': wid, 'AmmunitionId': a_, 'Order': 0, 'Quantity': QTY[k]})
+    for x, swap, two, arms in ((u, {}, {}, ('shorty', 'lmg', 'mtl')), (second, {'shorty': 'hicar', 'lmg': 'mk46'}, SECOND, ('hicar', 'm1014', 'mk46', 'flash', 'mtl'))):
+        for n, (body, main, _, late) in enumerate(MEN): g.add('SquadMembersJson', member, {'UnitId': x, 'ModelFileName': body, 'PrimaryWeaponId': gun[swap.get(main, main)][0], 'SpecialWeaponId': gun[two[n]][0] if n in two else 0, 'DeathPriority': late})
+        for n, k in enumerate(arms): wid, a_ = gun[k]; g.add('SquadWeaponsJson', sw, {'UnitId': x, 'WeaponId': wid, 'Order': n}); g.add('WeaponAmmunitionsJson', wa, {'UnitId': x, 'WeaponId': wid, 'AmmunitionId': a_, 'Order': 0, 'Quantity': QTY[k]})
+    men = lambda x: [(r['ModelFileName'], W[r['PrimaryWeaponId']]['HUDName'], W[r['SpecialWeaponId']]['HUDName'] if r['SpecialWeaponId'] else '') for r in of('SquadMembersJson', x)]; names = lambda x: sorted(n for m in men(x) for n in m[1:] if n)
+    ok(names(u) == ['Assaulter K'] * 4 + ['M250A1', 'MTL-30'] and names(second) == ['Flashbang'] + ['HICAR'] * 4 + ['M1014'] * 2 + ['MTL-30', 'Mk.46 sup.'], ('the men of both loadouts', names(u), names(second)))
     M, O = t['ModificationsJson'], t['OptionsJson']; ok(M[SQUADSLOT]['UnitId'] == LIKE and M[SQUADSLOT]['UIName'] == 'Custom_Slot_Squad_loadout', 'the squad loadout slot of Force Recon'); like = next(o for o in O.values() if o and o['ModificationId'] == SQUADSLOT and o['ReplaceUnitId'] == LIKE); slot = g.add('ModificationsJson', M[SQUADSLOT], {'Name': 'Squad Navy SEALs', 'UnitId': u})
     for n, (x, k, name) in enumerate(((u, 'shorty', 'Assaulter K'), (second, 'hicar', 'HICAR'))): g.add('OptionsJson', like, {'ModificationId': slot, 'Name': 'Squad Navy SEALs ' + name, 'UIName': name, 'Order': n, 'IsDefault': n == 0, 'ReplaceUnitId': x, 'Cost': 0, 'OptionPicture': 'FA_PLA_LOADOUT_' + name.replace(' ', '').upper()})
     ok(not U[u].get('IsUnitModification') and not of('SpecializationAvailabilitiesJson', second) and U[second]['Cost'] == COST, 'the HICAR row is no card of its own')
     (home,) = [r for r in of('SpecializationAvailabilitiesJson', LIKE) if r['SpecializationId'] == USMC]; c = g.add('SpecializationAvailabilitiesJson', home, {'UnitId': u, 'MaxAvailabilityXp0': CARDS}); rides = [r for r in list(t['TransportAvailabilitiesJson'].values()) if r and r['SpecializationAvailabilityId'] == home['Id']]
     for r in rides: g.add('TransportAvailabilitiesJson', r, {'SpecializationAvailabilityId': c})
     ok(rides and all(U[r['UnitId']]['InfantrySlots'] >= 6 for r in rides), ('a seat for each man', [U[r['UnitId']]['HUDName'] for r in rides]))
-    rec['osama_navy_seals_1231'] = out = {'unit': u, 'card': c, 'cost': COST, 'men': len(MEN), 'shorty': shorty, 'shorty_round': round_, 'hicar': {'unit': second, 'weapon': hicar, 'round': hround, 'own picture': hpic, 'penetration': HICARPEN}, 'pike': pike, 'pike_round': missile, 'own weapon picture': all(pic), 'own card picture': card, 'rides': [U[r['UnitId']]['HUDName'] for r in rides]}; return out
+    rec['osama_navy_seals_1231'] = out = {'unit': u, 'card': c, 'cost': COST, 'men': len(MEN), 'shorty': shorty, 'shorty_round': round_, 'hicar': {'unit': second, 'weapon': hicar, 'round': hround, 'own picture': hpic, 'penetration': HICARPEN, 'men': men(second), 'rounds': {W[r['WeaponId']]['HUDName']: [r['AmmunitionId'], r['Quantity']] for r in of('WeaponAmmunitionsJson', second)}}, 'men of the first': men(u), 'pike': pike, 'pike_round': missile, 'own weapon picture': all(pic), 'own card picture': card, 'rides': [U[r['UnitId']]['HUDName'] for r in rides]}; return out
