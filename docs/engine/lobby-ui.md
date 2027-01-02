@@ -250,4 +250,4 @@ Lateralus, thread 1568104480459722894: bot income "should be something obvious i
 - 2026-12-29 13:22 PST (America/Los_Angeles) — Text keys in the lobby box (Lateralus).
 - 2026-12-29 13:32 PST (America/Los_Angeles) — Values come from the lobby, not from the window items (rc.2 log, Lateralus).
 - 2027-01-01 14:31 PST (America/Los_Angeles) — The game's deck dropdown and its copy on a bot card (Osama, Virgil V967).
-- 2027-01-01 16:03 PST (America/Los_Angeles) — Bot deck dropdown seen in the game; dev builds only (Osama).
+- 2027-01-01 15:58 PST (America/Los_Angeles) — Bot deck dropdown seen in the game; dev builds only (Osama).

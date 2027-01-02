@@ -1977,6 +1977,12 @@ with g.scope('ukone'):print('JACKAL 0101',json.dumps(uk_one_card_0101.jackal(t,g
 # Leopard 2A7 and 2A8 penetration (Osama 1 Jan 2027 16:11). See osama_leopard_ap_0101.py.
 import osama_leopard_ap_0101
 with g.scope('ukone'):print('LEOPARD AP 0101',json.dumps(osama_leopard_ap_0101.apply(t,g,ok,rec)))
+# Tracked Rapier: 2,200 / 1,800 m, hits SEAD and cruise missiles, tracks; the TOTE guides without a radar. Skyranger 30 = the PGL-625 in stats (Osama 1 Jan 2027, Virgil V1005). See osama_rapier_skyranger_0101.py.
+import osama_rapier_skyranger_0101
+with g.scope('ukone'):print('RAPIER SKYRANGER 0101',json.dumps(osama_rapier_skyranger_0101.apply(t,g,ok,rec),ensure_ascii=False))
+# Puma and KF41 cards: protection classes, Spike, MUSS or Iron Fist; the 55 mm gun on no vehicle; dev builds only (Osama 1 Jan 2027). See osama_puma_kf41_cards_0101.py.
+import osama_puma_kf41_cards_0101
+with g.scope('ukone'):print('PUMA KF41 0101',json.dumps(osama_puma_kf41_cards_0101.apply(t,g,ok,rec,roc_hook.dev_version(V)),ensure_ascii=False))
 # SR-5 = a stat clone of the HIMARS (Osama 1 Jan 2027 16:17). See osama_sr5_0101.py.
 import osama_sr5_0101;print('SR-5 0101',json.dumps(osama_sr5_0101.apply(t,g,ok,rec),ensure_ascii=False))
 # Ajax v2 made the vanilla way, two test rows for the test map, dev builds only (Osama 31 Dec 2026 07:43). See own_rig_test_1231.py.
