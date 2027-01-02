@@ -578,5 +578,18 @@
    264
   ],
   "aim": 24.0
+ },
+ "@632": {
+  "DE PzH 2000": {
+   "kind": "howitzer",
+   "reach": 2375,
+   "smoke": false,
+   "through_cover": false,
+   "weight": [
+    155,
+    12.0
+   ],
+   "aim": 20.0
+  }
  }
 }

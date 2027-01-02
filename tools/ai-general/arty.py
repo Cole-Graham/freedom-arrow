@@ -24,15 +24,23 @@ Any fault switches it off for that match and says why; the answer then stays as 
 import copy, json, os, re
 NAMES = {'mortar_always': 0, 'mortar_aim': 6, 'arty_floors': 0, 'arty_mid': 900, 'arty_late': 1800, 'arty_lead': 240, 'arty_floor_mid': 1, 'arty_floor_late': 2, 'arty_share': 0.34, 'mortar_floor': 2, 'mortar_from': 180, 'arty_known': 400, 'arty_wait': 1, 'arty_hold': 300, 'arty_make_up': 1, 'arty_aa_enough': 99}
 BIG = ('MLRS', 'howitzer'); WORD = {'MLRS': 'MLRS', 'howitzer': 'howitzer', 'mortar': 'mortar'}; GROUND = 200 * .75 / 60; FUND = 1.8      # a bot's ground money a second at income 1; what of it comes into "your_fund" (measured, 615 and 626: 1.8 to 1.9)
-def cards(path=None): return json.load(open(path or os.path.join(os.path.dirname(os.path.abspath(__file__)), 'arty-cards.json')))
+def of_build(table, build=None):
+    """the entries of a file for one build of the game: those without a mark, and over them every "@N" whose number is the build's or lower, unless the build stands in its "not" (a hotfix of an older version has a higher number and the old card). No build in the state: the plain ones (Virgil V1024 C)"""
+    out = {k: v for k, v in table.items() if k[:1] != '@'}
+    if type(build) is int:
+        for n in sorted(int(k[1:]) for k in table if k[:1] == '@'):
+            if n <= build and build not in table[f'@{n}'].get('not', ()): out.update({k: v for k, v in table[f'@{n}'].items() if k != 'not'})
+    return out
+def cards(path=None, build=None): return of_build(json.load(open(path or os.path.join(os.path.dirname(os.path.abspath(__file__)), 'arty-cards.json'))), build)
 class Arty:
     """one match"""
-    def __init__(self, table=None): self.card = table or cards(); self.deck, self.off, self.had, self.spent, self.t = {}, '', {}, {}, None; self.since = {}; self.names, self.rides, self.gone, self.tank = {}, {}, {}, {}; self.seen = -9999; self.first = 300; self.came, self.tubes = {}, {}; self.aim = NAMES['mortar_aim']; self.sum = {'held': 0, 'due': 0, 'own': 0, 'waits': 0}
+    def __init__(self, table=None): self.card = table or cards(); self.table = table; self.build = None; self.deck, self.off, self.had, self.spent, self.t = {}, '', {}, {}, None; self.since = {}; self.names, self.rides, self.gone, self.tank = {}, {}, {}, {}; self.seen = -9999; self.first = 300; self.came, self.tubes = {}, {}; self.aim = NAMES['mortar_aim']; self.sum = {'held': 0, 'due': 0, 'own': 0, 'waits': 0}
     def quick(self, x):
         """what counts as "the mortar": smoke shells, and the gun that fires them aims in mortar_aim seconds or less"""
         c = self.card[x]; return c['kind'] == 'mortar' and bool(c['smoke']) and c.get('aim', 99) <= self.aim
     def learn(self, st):
         """every unit of the deck text: {name: (price, most, role, class)}, what is used up, and when an attack helicopter was last seen: also after the last one is down, then the state has no age any more (AiPicture.cs; Virgil V932 2)"""
+        if self.table is None and st.get('build') != self.build: self.build = st.get('build'); self.card = cards(build=self.build)
         for b in st['bots']:
             i = b['bot']; self.gone[i] = {re.sub(r' \(\d+\)$', '', n.strip()) for n, v in (b.get('unit_limits') or {}).items() if (m := re.match(r'(\d+) of (\d+)', str(v))) and int(m[1]) >= int(m[2])}
             if i not in self.names and isinstance(b.get('deck'), str):

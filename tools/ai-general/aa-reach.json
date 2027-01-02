@@ -76,5 +76,11 @@
 "UK Stormer HVM v2": 1100,
 "Ural-4320 ZU-23": 0,
 "VDV Igla": 1000,
-"ZSU-23-4 Shilka": 0
+"ZSU-23-4 Shilka": 0,
+"@632": {
+"DE Skyranger 30": 1100,
+"DE Skyranger 30 v2": 1100,
+"TEST UK Tracked Rapier": 1100,
+"UK Tracked Rapier TOTE": 1100
+}
 }

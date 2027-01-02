@@ -1,5 +1,8 @@
 """SEAD planes in groups by match time, for the general's bots of the PUBLIC BUILDS 615 (1.0.0c), 626 (1.0.0d, a hotfix of 615 with the same AI code, tag gameplay/1.0.0d-b626) AND 631 (1.0.0e, a hotfix of 626 with the same AI code but for the server's address, tag gameplay/1.0.0e-b631) ONLY (Osama 30 Dec 2026, 02:19: "Deepseek should bring out SEAD missiles in 2-3 groups instead of single"; "maybe after 10 minutes he brings sead in groups of
 2 and then after 25 minutes its groups of 3"; Virgil V432, V472, V474; TARS #865). Every other build from 616 on does it itself (AiBuy.SeadGroup), 609 and 611 keep what they have. A NEW PUBLIC HOTFIX NEEDS ITS NUMBER IN BUILDS: 626 was forgotten on 31 Dec 2026 and the groups were off for a day (V714); 631 was added before it went public (V1031).
+AND FROM 632 (1.0.1) ON, with sead_per_bot 1 (Virgil V1047): those games make groups of their own, but one for the whole team, two planes and from 25:00 on three (AiBuy.SeadGroup, MateSeads). Osama, 31 Dec 2026, 17:41: each player sends his own ("he shhould send out 6 total"). So the server leads them as it leads 626: OVER goes
+out with every answer. sead_two_at 0: no group of the game's own. air_share 0: the purse for planes is not locked; with it locked the staff buys ONE SEAD plane as soon as a long-range SAM is known (AiBuy.StaffPlanes), which no brake holds, and that one plane calls our group off. Without the lock the buying is that of 626. A later
+game that makes the groups of each player itself says so with the word WORD in "words" and is left alone.
 Before sead_two_at: nothing here. From then on:
  - THE BRAKE. In 615 the staff buys a strike plane and one SEAD plane behind it; a single SEAD plane is only ever bought that way (Cover). strike_every, sent for every bot, stops both. Fighters and everything on the ground go on.
  - THE GROUP. One bot pays all of it when its purse covers it; else the bots pay it together. Each plane is a "flight" line, which the game starts in its next look at that bot. A line goes out only when the PURSE of its bot covers it.
@@ -16,7 +19,13 @@ Before sead_two_at: nothing here. From then on:
    has too little; never fewer than without this rule. His order for a group lives as long as the group waits (else 90 s), and "no_planes": true ends it. One plane for each bot before sead_two_at only from sead_one_at on (0: not at all, as before). The record says wanted, flew and short: why a bot gave less (money, decks, rest).
 ready() and most() are the one check for the text he reads and for what is done here: without a deck (the bridge was restarted in the match), with the switch off, in another build, after a fault or with fewer than two planes left neither happens."""
 import re, time
-NAMES = {'sead_two_at': 0, 'sead_three_at': 1e9, 'strike_gap_max': 300, 'strike_behind': 45, 'sead_per_bot': 0, 'sead_wait': 120, 'sead_one_at': 0}; BUILDS = (615, 626, 631); EVERY, OFF, STRIKE, ALONE, HOLD = 100, 3600, 330, 240, 6
+NAMES = {'sead_two_at': 0, 'sead_three_at': 1e9, 'strike_gap_max': 300, 'strike_behind': 45, 'sead_per_bot': 0, 'sead_wait': 120, 'sead_one_at': 0, 'sead_floor_waits': 0}; BUILDS = (615, 626, 631); FROM, WORD, OVER = 632, 'sead_per_bot', {'sead_two_at': 0, 'air_share': 0}; EVERY, OFF, STRIKE, ALONE, HOLD = 100, 3600, 330, 240, 6
+def over(st, tune):
+    """a game from 632 on that the server leads: it has groups of its own, for the team and not for each player"""
+    b = st.get('build'); return type(b) is int and b >= FROM and b not in BUILDS and tune.get('sead_per_bot', 0) > 0 and tune.get('sead_two_at', 0) > 0 and WORD not in (st.get('words') or [])
+def leads(st, tune):
+    """does the server make the SEAD groups of this game"""
+    return st.get('build') in BUILDS or over(st, tune)
 def size(t, tune):
     """how many SEAD planes start together at this second; two_at 0 or missing: always one, as before"""
     n = {k: tune.get(k, v) for k, v in NAMES.items()}
@@ -32,7 +41,7 @@ class Groups:
     def ready(self, st, tune):
         """before he is asked: learns the decks from the first state. True: groups are made in this match, from sead_two_at on"""
         try:
-            if tune.get('sead_two_at', 0) <= 0 or st.get('v') != 2 or st.get('build') not in BUILDS or self.off: return False
+            if tune.get('sead_two_at', 0) <= 0 or st.get('v') != 2 or not leads(st, tune) or self.off: return False
             if not self.decks and any(b.get('sead_planes') for b in st['bots']):
                 self.decks = {b['bot']: [p for p in b.get('sead_planes') or [] if p['price'] > 0] for b in st['bots']}
                 for b in st['bots']:      # "SEAD = MiG-35 230 max 2, ..." of the deck text
@@ -147,7 +156,8 @@ class Groups:
             gap = tune.get('strike_gap_max', NAMES['strike_gap_max']); late = gap > 0 and t - self.struck >= gap
             # a group waits for the purses: the floor would buy one strike plane with ONE SEAD plane, that one is up, and the group is called off (Virgil V1042: four times in the first four matches). So it stays shut while "waits" stands in the record and is under sead_wait, and never longer than that
             # at a stretch (two waits can follow each other while the decks are empty). The answer a group starts in has no "waits" and opens it as before (TARS #866)
-            held = late and per and rec.get('waits', wait) < wait and t - (t if self.kept is None else self.kept) < wait; self.kept = (t if self.kept is None else self.kept) if held else None
+            # Only with sead_floor_waits 1 (Virgil V1058: Osama has not said yes to it); absent or 0: the floor opens as until 1 Jan 2027, 19:03. The seconds count from answer to answer: when an answer comes late the hold is longer, 214 s once (TARS #932)
+            held = tune.get('sead_floor_waits', 0) > 0 and late and per and rec.get('waits', wait) < wait and t - (t if self.kept is None else self.kept) < wait; self.kept = (t if self.kept is None else self.kept) if held else None
             if held: late = False; rec['floor_held'] = round(t - self.struck)
             if late: rec['floor'] = round(t - self.struck); self.sum['floor'] += 1
             own = dict(ans.get('tune') or {}); own['strike_every'] = every if late else OFF; own['flight_save'] = 1200      # never fewer planes than asked for: short of money the line is gone with the next answer
