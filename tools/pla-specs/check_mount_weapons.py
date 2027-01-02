@@ -5,6 +5,8 @@ slots, or its default mounts). More weapons than the model has slots throws Inde
 ("CombatSystem initialization ... failed") and the match freezes (J-20 14 Nov 2026; FK-2000 13 Nov).
 A child turret's weapon orders must be 0..n-1 (all 86 vanilla child turrets are): the game puts each weapon at index Order, so a gap
 leaves a null in the list and Turrets.CloneWithClonedWeaponsAndTurrets throws (unit card, editor; ZTZ-99A LSDW Order 2, dev.23 16 Nov).
+A child turret has one weapon point (all 91 vanilla child turrets carry one weapon), so one with more guns needs the name tag ' [shared mount]':
+SharedMount.cs then extends its points (M1E3, Osama 1 Jan 2027). This rule needs no body name, so it holds for the native models too.
 Usage: check_mount_weapons.py PACKAGE.bamod VANILLA_DIR   (exit 1 and list the mounts when any are over)"""
 import json,sys,zipfile
 from pathlib import Path
@@ -45,6 +47,7 @@ def over(t,v):
         lim=cap.get(mf) if mf else min(body.get(t['Units'][u]['ModelFileName'],99) for u in tu[k])
         if lim and len(ws)>lim or len(set(ws))<len(ws):
             bad.append((k,t['TurretsJson'][k]['Name'],mf,len(ws),lim,sorted({t['Units'][u]['HUDName'] for u in tu[k]})))
+        elif len(ws)>1 and t['TurretsJson'][k].get('ParentTurretId'):bad.append((k,t['TurretsJson'][k]['Name'],'child turret without the [shared mount] tag',len(ws),1,sorted({t['Units'][u]['HUDName'] for u in tu[k]})))
     return bad
 # F-35A/B/C "Wingtips F35 2xAIM9" (0.6 dev.52 test slot, 8 Nov): slots 5-6, past vanilla F-35 slots 0-4. Never confirmed in a
 # game; held for Osama's call (14 Nov) rather than silently passed.
