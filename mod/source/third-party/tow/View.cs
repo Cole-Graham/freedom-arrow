@@ -215,7 +215,7 @@ namespace Tow
                 r.Owned = Team.Owned(r.E);
                 if (!r.IdFixed) { int n = Raw.NetId(r.E); if (n >= 0) { r.Id = n; r.IdFixed = true; } else r.Id = r.E.EntityId; }
                 net |= r.IdFixed;
-                // my immobilised vehicle: may allies tow it (the entry is mine to keep right)
+                // my immobilised vehicle: allies may tow it (the entry is mine to keep right)
                 if (r.Owned && r.Level == Mod.Red) Mod.KeepPermit(r.E, now);
                 r.Tower = false; r.InTow = false; r.HitchNow = false; r.StateNow = 0;
                 _vehicles.Add(r);
@@ -278,7 +278,7 @@ namespace Tow
                 bool ally = free && !r.Owned && Team.SideOf(r.E) == Side.Ally;
                 bool leave = free && Mod.Permit(r.E) == Mod.Allowed;
                 r.Pick = free && (r.Owned || (ally && (Team.Bot(r.E) ? r.Mine : leave)));
-                r.Offer = leave && (r.Owned || ally);                           // its owner lets allies tow it: they (and he) see a dim chain
+                r.Offer = leave && (r.Owned || ally);                           // it can be towed: allies (and its owner) see a dim chain
                 // what happened to it, on its label the way the game shows a critical hit — on every client
                 if (r.StateNow != r.State)
                 {

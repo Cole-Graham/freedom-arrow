@@ -102,7 +102,7 @@ namespace Tow
 
         internal static MelonLogger.Instance Log;
         static MelonPreferences_Entry<bool> _showMessages, _logTow, _nearest;
-        static MelonPreferences_Entry<string> _keyName, _ropeLook, _popupLang, _allies;
+        static MelonPreferences_Entry<string> _keyName, _ropeLook, _popupLang;
         internal static string RopeLook => _ropeLook == null ? "cable" : (_ropeLook.Value ?? "").Trim();
 
         internal sealed class Settings
@@ -149,15 +149,8 @@ namespace Tow
             cat.SetFilePath("UserData/FreedomArrow/ThirdParty/Tow.cfg");   // FA: third-party settings live in UserData/FreedomArrow/ThirdParty
             _showMessages = cat.CreateEntry("TopMessages", false, description: "Also show the mod's messages as a line at the top of the screen (0.4.0: they are shown over the unit, the way the game shows «IMMOBILIZED»)");
             _popupLang = cat.CreateEntry("PopupText", "en", description: "The language of the texts over a unit (HITCHING, IN TOW, UNHITCHED…): en — as the game's own, which are English in every language; ru — Russian");
-            _allies = cat.CreateEntry("AlliesMayTow", "always", description: "May allies tow my immobilised vehicles: always (any of them; the default; cutting an ally's rope with the button forbids that vehicle until I allow it again), ask (only a vehicle I allowed with the tow button on it), never");
-            // FA (Osama 29 Dec 2026, 22:57: "by default it is on, you can tow anyones vehicles"): the default was "ask" until 1.0.0 and stands in every player's file. It becomes "always" once; who sets "ask" after that keeps it
-            var allies2 = cat.CreateEntry("AlliesMayTowDefault", 1, description: "Which default of AlliesMayTow this file has seen; 2 = always (1.0.1). Not a setting");
-            if (allies2.Value < 2)
-            {
-                bool old = (_allies.Value ?? "").Trim().ToLowerInvariant() == "ask"; if (old) _allies.Value = "always"; allies2.Value = 2;
-                try { cat.SaveToFile(false); } catch (Exception ex) { LoggerInstance.Warning("Tow.cfg not saved: " + ex.Message); }
-                LoggerInstance.Msg("AlliesMayTow: " + (old ? "was the old default \"ask\", now \"always\": allies may tow my immobilised vehicles" : _allies.Value));
-            }
+            // FA (Osama 1 Jan 2027, 17:19: "towing works no permissions", "the owner can not forbid towing of teammate vehicles"): the setting AlliesMayTow and the button that allowed or forbade a vehicle are gone.
+            // An old AlliesMayTow line in a player's Tow.cfg is not read any more
             _logTow = cat.CreateEntry("LogTow", false, description: "Write every towing step into MelonLoader's log (for testing; the rules are in UserData/MLDatabaseMod/<folder>/" + FileName + ")");
             _keyName = cat.CreateEntry("Key", "auto", description: "The key that does what the panel button does. auto = the mod takes the first key the game does not use itself (K, U, Y, L…) and shows it in the button's hint; a keyboard key name (K, T, F7…) = that key, if the game does not use it; none = no key");
             _ropeLook = cat.CreateEntry("Rope", "cable", description: "What the tow rope looks like: cable (a steel wire rope with cast eyes, as tanks carry) or chain. Looks only; read when the game starts");
@@ -172,7 +165,7 @@ namespace Tow
             // another scene: the battle's entities are normally gone; whatever is still alive is let go first
             try { foreach (var p in _pairs.ToArray()) Unhitch(p, null); } catch { }
             _approaches.Clear(); _pairs.Clear(); _looseAt.Clear();
-            _allowedByMe.Clear(); _deniedByMe.Clear(); _permitAt.Clear(); _towedBy.Clear(); _orphanAt.Clear(); Bots.Towers.Clear(); Team.Reset();
+            _permitAt.Clear(); _towedBy.Clear(); _orphanAt.Clear(); Bots.Towers.Clear(); Team.Reset();
             try { View.Reset(); Hud.Reset(); Trailer.Reset(); } catch { }
         }
 
@@ -247,16 +240,14 @@ namespace Tow
             ["cancelled"] = ("HITCH CANCELLED", "СЦЕПКА ПРЕРВАНА"),
             ["broken"] = ("ROPE BROKEN", "ТРОС ПОРВАН"),
             ["allyCut"] = ("UNHITCHED BY ALLY", "СОЮЗНИК ОТЦЕПИЛ"),
-            ["noPermit"] = ("NO PERMISSION", "НЕТ РАЗРЕШЕНИЯ"),
+            ["noPermit"] = ("TRY AGAIN", "ПОВТОРИТЕ"),
             ["tooLight"] = ("TOO LIGHT", "СЛИШКОМ ЛЁГКИЙ"),
             ["notTower"] = ("CANNOT TOW", "НЕ ТЯГАЧ"),
             ["stuck"] = ("CANNOT MOVE", "НЕ НА ХОДУ"),
             ["inTow"] = ("ALREADY IN TOW", "УЖЕ В СЦЕПКЕ"),
             ["notReached"] = ("CANNOT REACH", "НЕ ДОЕХАЛ"),
-            ["allowed"] = ("TOW ALLOWED", "БУКСИР РАЗРЕШЁН"),
-            ["denied"] = ("TOW FORBIDDEN", "БУКСИР ЗАПРЕЩЁН"),
         };
-        static readonly HashSet<string> BadNews = new HashSet<string> { "towerStuck", "notHolding", "cancelled", "broken", "allyCut", "noPermit", "tooLight", "notTower", "stuck", "inTow", "notReached", "denied" };
+        static readonly HashSet<string> BadNews = new HashSet<string> { "towerStuck", "notHolding", "cancelled", "broken", "allyCut", "noPermit", "tooLight", "notTower", "stuck", "inTow", "notReached" };
         static string _whyKey = "";                                            // the last refusal's key (WhyNot, CanTow)
 
         internal static string PopText(string key)
@@ -458,7 +449,7 @@ namespace Tow
             if (side == Side.Ally)
             {
                 if (Team.Bot(target)) { if (!Local(target)) return ""; }
-                else if (Permit(target) != Allowed) { _whyKey = "noPermit"; return $"the ally has not allowed towing {Name(target)}"; }
+                else if (Permit(target) != Allowed) { _whyKey = "noPermit"; return $"{Name(target)}: its owner's game has not answered yet, try again"; }
             }
             if (_pairs.Any(p => p.Towed.Equals(target) || p.Tower.Equals(target)) || Marker(target) >= MarkBase) { _whyKey = "inTow"; return $"{Name(target)} is already in a tow"; }
             float wa = a._Weight_k__BackingField, wb = b._Weight_k__BackingField;
@@ -466,7 +457,7 @@ namespace Tow
             return null;
         }
 
-        // an ally's immobilised vehicle that may be taken (for the pick): its owner allows it, or is a bot
+        // an ally's immobilised vehicle that may be taken (for the pick): always, or it is a bot's that this client moves (Permit: the owner's game has answered)
         internal static bool AllyOk(Entity target) => Team.SideOf(target) == Side.Ally && (Team.Bot(target) ? Local(target) : Permit(target) == Allowed);
 
         // false: the approach is over (hitched or dropped)
@@ -515,9 +506,8 @@ namespace Tow
         internal static string ButtonText => _lookText;
         internal static bool Picking => _picking;
         const string PickText = "Tow: click an own or allied vehicle with a red mobility crit";
-        // what the button does now: the tow itself; an own unit on an ally's rope lets go; an own immobilised unit — may
-        // allies tow it
-        enum Mode { Tow, Leave, Permit }
+        // what the button does now: the tow itself; an own unit on an ally's rope lets go
+        enum Mode { Tow, Leave }
         static Mode _btnMode;
         static Entity _btnUnit;
         static string _lookKey = "";
@@ -561,16 +551,6 @@ namespace Tow
             if (!tower)
             {
                 _picking = false;
-                // an own immobilised vehicle: the button says whether allies may tow it
-                foreach (var e in selected)
-                {
-                    if (Level(e) != Red) continue;
-                    _btnMode = Mode.Permit; _btnUnit = e;
-                    if (AlliesMode == "never") { _look = Look.Off; _lookText = "Tow: allies may not tow my vehicles (Tow.cfg, AlliesMayTow)"; }
-                    else if (Wanted(e) == Allowed) { _look = Look.On; _lookText = "Tow: allies may tow this vehicle — click to forbid"; }
-                    else { _look = Look.Ready; _lookText = "Tow: let allies tow this vehicle"; }
-                    return;
-                }
                 _look = Look.Off; _lookText = "Tow: " + (why ?? "this vehicle cannot tow");
             }
             else if (_picking) { _look = Look.Pick; _lookText = PickText; }
@@ -775,24 +755,11 @@ namespace Tow
                 float now = Time.time;
                 if (_btnMode == Mode.Leave)
                 {
-                    // my unit on an ally's rope: let go, and no more towing of it until I allow it again
+                    // my unit on an ally's rope: let go. Any ally may take it again
                     if (Alive(_btnUnit) && Team.Owned(_btnUnit))
                     {
                         SetMarker(_btnUnit, Loose); _looseAt[_btnUnit] = now;
-                        Allow(_btnUnit, false, now);
                         Tell(_btnUnit, "unhitched", $"{Name(_btnUnit)}: its owner cut the ally's rope.");
-                    }
-                    View.Soon();
-                    return;
-                }
-                if (_btnMode == Mode.Permit)
-                {
-                    if (Alive(_btnUnit) && Team.Owned(_btnUnit) && AlliesMode == "never") Tell(_btnUnit, "denied");
-                    else if (Alive(_btnUnit) && Team.Owned(_btnUnit))
-                    {
-                        bool allow = Wanted(_btnUnit) != Allowed;
-                        Allow(_btnUnit, allow, now);
-                        Tell(_btnUnit, allow ? "allowed" : "denied", $"{Name(_btnUnit)}: allies {(allow ? "may" : "may not")} tow it.");
                     }
                     View.Soon();
                     return;
@@ -854,27 +821,12 @@ namespace Tow
             return true;
         }
 
-        // ---- may allies tow this unit of mine (0.4.0, Aurka 18.11: «being able to hitch allied ones, but some way is needed
-        // to decide whether to allow it»). One more entry in the unit's crit dictionary, key 78, written and sent only by the
-        // unit's OWNER (each of our keys has one client that keeps it right): 3 = allowed, 2 = not (never 0: a zero does
-        // not travel). The tower's owner reads it before hitching and while towing; the owner's own client is the one
-        // that really decides — it lets an ally's mark stand only on a unit it allows (View.Scan), else it answers
-        // «let go». Tow.cfg AlliesMayTow: ask (the default until FA 1.0.1, now always) — only the vehicles I allowed with the button on them (allies
-        // then see a dim chain icon on them); always — every immobilised vehicle of mine, and cutting an ally's rope with
-        // the button forbids that vehicle until I allow it again; never.
+        // ---- allies tow any immobilised unit of mine (FA, Osama 1 Jan 2027: no permission, nothing to ask, nothing to forbid). What stays of Aurka's leave (0.4.0) is the answer of the
+        // owner's game, which nobody sees: one more entry in the unit's crit dictionary, key 78, written and sent only by the unit's OWNER (each of our keys has one client that keeps it
+        // right), 3 on every immobilised vehicle. The tower's owner reads it before hitching and while towing, so a unit whose owner's game does not run this mod is not pulled.
         internal static readonly CriticalEffectTypes PermitKey = (CriticalEffectTypes)78;
-        internal const int Allowed = 3, Denied = 2;
-        static readonly HashSet<Entity> _allowedByMe = new HashSet<Entity>(), _deniedByMe = new HashSet<Entity>();
+        internal const int Allowed = 3;
         static readonly Dictionary<Entity, float> _permitAt = new Dictionary<Entity, float>();
-
-        static string AlliesMode
-        {
-            get
-            {
-                string m = _allies == null ? "always" : (_allies.Value ?? "").Trim().ToLowerInvariant();
-                return m == "ask" || m == "never" ? m : "always";
-            }
-        }
 
         internal static int Permit(Entity e)
         {
@@ -882,31 +834,13 @@ namespace Tow
             return d == null || !d.ContainsKey(PermitKey) ? 0 : d[PermitKey];
         }
 
-        // what I want for my unit
-        internal static int Wanted(Entity e)
-        {
-            string m = AlliesMode;
-            if (m == "never") return Denied;
-            return m == "ask" ? (_allowedByMe.Contains(e) ? Allowed : Denied) : (_deniedByMe.Contains(e) ? Denied : Allowed);
-        }
-
-        static void Allow(Entity e, bool allow, float now)
-        {
-            if (allow) { _deniedByMe.Remove(e); _allowedByMe.Add(e); }
-            else { _allowedByMe.Remove(e); _deniedByMe.Add(e); }
-            _permitAt.Remove(e);
-            KeepPermit(e, now);
-        }
-
-        // from View, for each immobilised vehicle of mine: the entry kept as I want it (sent only when it differs, and
-        // «not allowed» is not sent to a unit that never had the entry)
+        // from View, for each immobilised vehicle of mine: the entry kept (sent only when it is not there)
         internal static void KeepPermit(Entity e, float now)
         {
-            int want = Wanted(e), have = Permit(e);
-            if (have == want || (want == Denied && have == 0)) return;
+            if (Permit(e) == Allowed) return;
             if (_permitAt.TryGetValue(e, out float at) && now - at < 2f) return;
             _permitAt[e] = now;
-            SetValue(e, PermitKey, want);
+            SetValue(e, PermitKey, Allowed);
         }
 
         // My unit carries an ally's tow mark: does it stand (View.Scan asks; else the unit is told «let go»). The mark
@@ -915,7 +849,7 @@ namespace Tow
         static readonly Dictionary<Entity, IntPtr> _towedBy = new Dictionary<Entity, IntPtr>();
         internal static bool AllyTows(Entity unit, Entity tower)
         {
-            if (!Alive(tower) || Team.Owned(tower) || !Team.SameTeam(tower, unit) || Wanted(unit) != Allowed) { _towedBy.Remove(unit); return false; }
+            if (!Alive(tower) || Team.Owned(tower) || !Team.SameTeam(tower, unit)) { _towedBy.Remove(unit); return false; }
             IntPtr owner = Raw.Owner(tower);
             if (!_towedBy.TryGetValue(unit, out var was)) { _towedBy[unit] = owner; return true; }
             if (was == owner) return true;
@@ -1061,8 +995,7 @@ namespace Tow
             // client cannot keep our pair
             if (!Keeps(p.Tower)) { Unhitch(p, null); return; }
             bool bots = Bots.Tower(p.Tower);
-            // the towed unit: mine, or an ally's whose owner allows it (asked at every step — he can take the leave back,
-            // and a unit can change hands); a bot's needs no leave
+            // the towed unit: mine, or an ally's (asked at every step: a unit can change hands); a bot's needs no leave
             var side = bots ? Side.Unknown : Team.SideOf(p.Towed);
             if (bots) { if (!Bots.Pair(p.Tower, p.Towed)) { Unhitch(p, null); return; } }
             else if (side != Side.Mine && side != Side.Ally) { Unhitch(p, null); return; }
