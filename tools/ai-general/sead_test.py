@@ -68,4 +68,57 @@ g, a, r, f = team(3, 700, (820, 500, 500), sams=False); ok('no SAM: with the mon
 g, a, r, f = team(3, 500, (900,) * 3); ok('before 10:00 as before', r is None and f == [] and a['tune'] == same); g, a, r, f = team(3, 500, (900,) * 3, tune={**R, 'sead_one_at': 300}); ok('with sead_one_at: one each', f == [(8, 1), (9, 1), (10, 1)])
 def told2(n, t): g = team(n, 0, (0,) * n)[0]; g.t = None; return g.told({'v': 2, 'build': 626, 't': t, 'bots': [bot(k, 900) for k in (8, 9, 10, 11)[:n]]}, R)
 ok('he reads the number for the team', [told2(n, 700) for n in (1, 2, 3, 4)] == [2, 4, 6, 8] and told2(3, 1500) == 9 and told2(3, 500) == 1)
+# TARS #915, Virgil V959: his order lives as long as the group waits; who keeps the 330; "no_planes" ends the order
+def line(funds, until=900, step=15, order=(600,), skip=(), no=(), tune=R, sams=(), lone=(), up=()):
+    g = sead.Groups(); g.ready({'v': 2, 'build': 626, 't': 0, 'bots': [bot(k, 0, sead_planes=P, deck='SEAD = MiG-29K 240 max 3, MiG-29K cheap 200 max 3') for k in (8, 9, 10)]}, tune); out = []
+    for t in range(585, until + 1, step):
+        if t in skip: continue
+        ans = {'buy': [{'bot': 8, 'unit': 'MiG-29K', 'count': 1, 'group': 'A'}] if t in order or t in lone else [], 'tune': dict(same), 'no_planes': t in no}; st = {'v': 2, 'build': 626, 't': t, 'bots': [bot(k, f, **(UP(SEAD=1) if t in up else {})) for k, f in zip((8, 9, 10), funds(t) if callable(funds) else funds)], **({'long_range_sams': [{}]} if t in sams else {})}
+        g.step(st, ans, tune, {(8, 'mig-29k')} if t in lone else ()); f = sum(q['count'] for q in ans['buy'] if q.get('flight')); out += [(t, f)] if f else []
+    return out
+two = (480, 480, 0); ok('one order, the third bot has nothing: at the end of the wait', line(two) == [(720, 4)]); ok('   the question at the end is skipped: the next one', line(two, skip=(720,)) == [(735, 4)]); ok('   three are skipped', line(two, skip=(720, 735, 750)) == [(765, 4)]); ok('   sead_wait 60: after 60 s', line(two, tune={**R, 'sead_wait': 60}) == [(660, 4)])
+ok('   the third one can pay at 690: all, at once', line(lambda t: (480, 480, 480 if t >= 690 else 0)) == [(690, 6)]); ok('   the order comes again: the wait does not begin again', line(two, order=(600, 645)) == [(720, 4)]); ok('   too little for two: it ends, nothing flies later', line(lambda t: (240, 0, 0) if t < 750 else (480, 480, 480)) == [])
+ok('no order, no SAM, no money for a strike plane: nothing', line(two, order=()) == []); ok('no planes: the order is over, also when he says it once', line(two, no=(645,)) == [] and line(two, no=range(645, 901)) == []); ok('   at the last question', line(two, no=(720,)) == []); ok('   a new order after it starts a new wait', line(two, order=(600, 660), no=(645,)) == [(780, 4)])
+ok('   a known SAM still asks for a group', line(two, no=(645,), sams=range(600, 901)) == [(780, 4)]); ok('a SEAD plane is up for a moment: the wait begins anew', line(two, up=(660, 675)) == [(810, 4)]); ok('   it is up for long: the order is over', line(two, up=range(615, 800)) == [])
+def pays(funds, sams=False, k=700): g, a, r, f = team(3, k, funds, sams=sams); return f, sorted(x for x in a['tune'] if '@' in x)
+ok('the 330 come off first: the bot that has one plane too many for its purse pays', pays((1050, 810, 480)) == ([(8, 2), (9, 2), (10, 2)], ['strike_every@8', 'strike_every@9']) ); ok('   the richest would lose its own share: another one pays', pays((800, 820, 480))[0] == [(8, 2), (9, 2), (10, 2)])
+# TARS #918, Virgil V972: an order that is over does not come back, a new one has its own clock; fewer than two planes left does not make him deaf
+def course(rows, tune=R):      # rows: (t, purses, {left, his, no, sam, up}); back: [(t, planes)]
+    g = sead.Groups(); g.ready({'v': 2, 'build': 626, 't': 0, 'bots': [bot(k, 0, sead_planes=P[:1], deck='SEAD = MiG-29K 240 max 3') for k in (8, 9, 10)]}, tune); out = []
+    for t, funds, *w in rows:
+        w = w[0] if w else {}; left = w['left'] if isinstance(w.get('left'), tuple) else (w.get('left', 3),) * 3; lim = lambda i: {'unit_limits': {'MiG-29K': f"{3 - left[i]} of 3 used, {left[i]} left"}} if 'left' in w else {}
+        st = {'v': 2, 'build': 626, 't': t, 'bots': [bot(k, f, **lim(i), **({'refund_coming': 900} if w.get('back') else {}), **(UP(**{**({'SEAD': 1} if w.get('up') else {}), **({'strike': 1} if w.get('strike') and not i else {})}) if w.get('up') or w.get('strike') else {})) for i, (k, f) in enumerate(zip((8, 9, 10), funds))], **({'long_range_sams': [{}]} if w.get('sam') else {})}
+        ans = {'buy': [{'bot': 8, 'unit': 'MiG-29K', 'count': 1, 'group': 'A'}] if w.get('his') else [], 'tune': dict(same), 'no_planes': bool(w.get('no'))}; g.told(st, tune); g.step(st, ans, tune); f = sum(q['count'] for q in ans['buy'] if q.get('flight')); out += [(t, f)] if f else []
+    return out
+one, full2 = (240, 0, 0), (480, 480, 0); H = {'his': 1}
+ok('said again at 675, too little at 720: over, the money at 735 brings nothing', course([(600, one, H), (645, one), (675, one, H), (720, one), (735, full2), (750, full2), (900, full2)]) == [])
+ok('   a new order at 735 waits its own 120 s', course([(600, one, H), (675, one, H), (720, one), (735, full2, H), (750, full2), (800, full2), (854, full2), (855, full2)]) == [(855, 4)])
+for what, at in (('at the end of the wait', 720), ('in the middle', 660)): ok(f'no planes while none are left, {what}: the group does not fly when they come back', course([(600, full2, H), (645, full2), (at, full2, {'left': 0, 'no': 1}), (at + 15, full2), (at + 60, full2), (at + 130, full2)]) == [])
+ok('   none left, he says nothing: the clock runs on', course([(600, full2, H), (645, full2), (690, full2, {'left': 0}), (720, full2)]) == [(720, 4)]); ok('   none left at the end of the 120 s: over', course([(600, full2, H), (645, full2), (720, full2, {'left': 0}), (735, full2), (900, full2)]) == [])
+ok('an order while a SAM group is past its wait lives on without the SAM, and the clock has run since 600', course([(600, one, {'sam': 1}), (700, one, {'sam': 1}), (730, one, {'sam': 1, 'his': 1}), (745, one), (760, full2), (850, full2)]) == [(760, 4)])
+# TARS #921, Virgil V986: with fewer than two planes left the clock and the order go the same way, and a strike plane counts as "followed" only when it is a new one
+ok('his later order keeps its own end when the group is over while none are left: with the money only after it, nothing', course([(600, one, {'sam': 1}), (675, one, {'sam': 1, 'his': 1}), (720, one, {'left': 0}), (735, one), (795, one), (810, full2), (855, full2)]) == [])
+ok('   the money in time: it flies at once, the clock has run since 600', course([(600, one, {'sam': 1}), (610, one, {'sam': 1, 'his': 1}), (705, one), (720, one, {'left': 0}), (725, full2)]) == [(725, 4)]); ok('   a SAM alone does not lose its clock either', course([(600, one, {'sam': 1}), (705, one, {'sam': 1}), (720, one, {'sam': 1, 'left': 0}), (735, full2, {'sam': 1})]) == [(735, 4)])
+rich = (1200,) * 3; stock = lambda a, m: course([(600, rich, {'left': 2, **a}), (615, (300,) * 3, {'up': 1, **m}), (645, rich, {'back': 1}), (699, rich), (700, rich), (839, rich), (840, rich)])
+ok('a new strike plane while none are left: 100 s', stock({}, {'left': 0, 'strike': 1}) == [(600, 6), (700, 6)]); ok('   none: 240 s', stock({}, {'left': 0}) == [(600, 6), (840, 6)]); ok('   one that was up before the group is not a new one', stock({'strike': 1}, {'strike': 1}) == [(600, 6), (840, 6)])
+wrong = cases = 0      # his grid: a SAM at 600, his order while it stands, 0, 1 or 2 planes left about 720, the money 15 and 120 s after the order's own end
+for at in (601, 610, 620, 645, 675, 705, 719):
+    for left in (0, 1, 2):
+        for low in (719, 720, 721):
+            for edge in (-1, 0, 1):
+                for no in (0, 1):
+                    for sam in (0, 1):
+                        end = at + 120 + edge; M = {'sam': sam}
+                        if end <= low: continue
+                        want = ([(end + 120, 4)] if sam else []) if no else [(end + 15, 4)] if sam or edge < 0 else []; cases += 1
+                        wrong += course([(600, one, {'sam': 1}), (at, one, {'sam': 1, 'his': 1}), (low, one, {**M, 'left': (left, 0, 0), 'no': no}), (end, one, M), (end + 15, full2, M), (end + 120, full2, M)]) != want
+ok(f'the order has its own end, whatever was left about 720 ({wrong} of {cases} wrong)', wrong == 0 and cases > 600)
+import itertools, random
+rnd = random.Random(915); worse = 0
+for _ in range(20000):
+    g = sead.Groups(); bs = []; k = rnd.choice((2, 3))
+    for b in (8, 9, 10)[:rnd.choice((1, 2, 3))]: l = sorted(rnd.choice((180, 230, 285, 350)) for _ in range(rnd.randint(0, 4))); g.decks[b] = [{'name': f'P{b}{j}', 'price': p, 'missiles': 4} for j, p in enumerate(l)]; g.caps[b] = {f'P{b}{j}': 1 for j in range(len(l))}; bs.append(bot(b, rnd.choice((0, 200, 330, 515, 615, 870, 1300))))
+    sh = {b['bot']: [p for _, p in g.shelf(b)] for b in bs}; m = {b['bot']: b['plane_fund'] for b in bs}; can = lambda b, off: max(j for j in range(len(sh[b]) + 1) if j == 0 or sum(sh[b][:j]) + off <= m[b]); want = sum(min(k, len(l)) for l in sh.values())
+    best = max((min(want, sum(can(b, 330 if b == i else 0) for b in sh)) for i in sh if sh[i] and sh[i][0] + 330 <= m[i]), default=None); got = g.shares(bs, bs, k, True)[0]; worse += (None if got is None else sum(map(len, got.values()))) != best
+ok(f'20,000 teams: never fewer than the team can buy behind the strike plane ({worse})', worse == 0)
 print(f'sead_test: {n - bad} of {n} passed'); raise SystemExit(bad > 0)

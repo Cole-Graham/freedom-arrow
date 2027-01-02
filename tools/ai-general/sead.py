@@ -13,7 +13,7 @@ Before sead_two_at: nothing here. From then on:
  - HIS OWN SEAD LINES are bought one by one in 615. They are taken out and make the group due. He keeps the last word: "alone": true buys that one plane by itself, and in that answer no group starts.
  - PER PLAYER (sead_per_bot 1; Osama 31 Dec 2026, 17:41: "if there's 3 players and his logic says he needs 2 sead, he shhould send out 6 total"; Virgil V730, V742). The step of the time is for EACH bot: the group wanted is step x bots (3v3: 3, 6, 9; the number of bots is read).
    Each bot gives its own share when it can; who has fewer planes left gives what it has. When every share is there the group goes at once. Else it waits from the moment it is due, sead_wait seconds at most, then it goes with what the purses cover together: who has more money gives one more for who
-   has too little; never fewer than without this rule. One plane for each bot before sead_two_at only from sead_one_at on (0: not at all, as before). The record says wanted, flew and short: why a bot gave less (money, decks, rest).
+   has too little; never fewer than without this rule. His order for a group lives as long as the group waits (else 90 s), and "no_planes": true ends it. One plane for each bot before sead_two_at only from sead_one_at on (0: not at all, as before). The record says wanted, flew and short: why a bot gave less (money, decks, rest).
 ready() and most() are the one check for the text he reads and for what is done here: without a deck (the bridge was restarted in the match), with the switch off, in another build, after a fault or with fewer than two planes left neither happens."""
 import re, time
 NAMES = {'sead_two_at': 0, 'sead_three_at': 1e9, 'strike_gap_max': 300, 'strike_behind': 45, 'sead_per_bot': 0, 'sead_wait': 120, 'sead_one_at': 0}; BUILDS = (615, 626); EVERY, OFF, STRIKE, ALONE, HOLD = 100, 3600, 330, 240, 6
@@ -28,7 +28,7 @@ def each(t, tune):
 def plain(n): return re.sub(r'\s+', ' ', str(n)).strip().lower()
 class Groups:
     """one match"""
-    def __init__(self): self.decks, self.caps, self.off, self.at, self.free, self.asked, self.had, self.lost, self.alone, self.t, self.left_at, self.seen, self.after, self.struck = {}, {}, '', -9999, {}, -9999, {}, {}, False, None, None, None, False, None; self.due = None; self.sum = {'groups': [], 'strikes_before': 0, 'strikes_after': 0, 'longest_without_strike': 0, 'alone': 0, 'floor': 0}
+    def __init__(self): self.decks, self.caps, self.off, self.at, self.free, self.asked, self.had, self.lost, self.alone, self.t, self.left_at, self.seen, self.after, self.struck = {}, {}, '', -9999, {}, -9999, {}, {}, False, None, None, None, False, None; self.due = None; self.waits = False; self.first = -9999; self.sum = {'groups': [], 'strikes_before': 0, 'strikes_after': 0, 'longest_without_strike': 0, 'alone': 0, 'floor': 0}
     def ready(self, st, tune):
         """before he is asked: learns the decks from the first state. True: groups are made in this match, from sead_two_at on"""
         try:
@@ -77,15 +77,16 @@ class Groups:
             k = max(free, key=lambda k: m[k] - cost(k, got.get(k, 0))); got[k] = got.get(k, 0) + 1
         return {k: s[k][:i] for k, i in got.items()}
     def shares(self, bots, ready, k, strike):
-        """sead_per_bot: ({bot: [(name, price)]}, why a bot gives less than k). Own shares first, the strike plane's bot (the richest after its share) keeps its money for it; then who has more gives one more for who has too little"""
-        s = {b['bot']: self.shelf(b) for b in bots}; m = {b['bot']: b.get('plane_fund') or 0 for b in bots}; ok = {b['bot'] for b in ready}; cost = lambda b, i: sum(p for _, p in s[b][:i]); left = lambda b, i: m[b] - cost(b, i) - (STRIKE if b == lead else 0); lead = None
-        pay = lambda b: max((i for i in range(min(k, len(s[b])) + 1) if left(b, i) >= 0), default=0) if b in ok else 0
-        if strike:
-            l = [b for b in s if b in ok and s[b] and left(b, 1) >= STRIKE]
-            if not l: return None, {}
-            lead = max(l, key=lambda b: (min(k, pay(b)), left(b, min(k, len(s[b])))))
-        got = {b: pay(b) for b in s}; want = sum(min(k, len(s[b])) for b in s); short = {b: 'no planes left' if not s[b] else 'rest' if b not in ok else 'money' if got[b] < min(k, len(s[b])) else 'decks' for b in s if got[b] < k}
-        while sum(got.values()) < want and (free := [b for b in got if b in ok and got[b] < len(s[b]) and left(b, got[b] + 1) >= 0]): b = max(free, key=lambda b: left(b, got[b] + 1)); got[b] += 1
+        """sead_per_bot: ({bot: [(name, price)]}, why a bot gives less than k). Own shares first; then who has more gives one more for who has too little. strike: the 330 of the strike plane are taken off one bot before anything is counted, and it is the bot with which the team buys the
+        most planes, then the one with which most bots fly their own share, then the one with the most money left (TARS #915: chosen before the 330 were off, the team bought fewer than it could)"""
+        s = {b['bot']: self.shelf(b) for b in bots}; m = {b['bot']: b.get('plane_fund') or 0 for b in bots}; ok = {b['bot'] for b in ready}; cost = lambda b, i: sum(p for _, p in s[b][:i]); own = {b: min(k, len(s[b])) for b in s}
+        def plan(lead):
+            left = lambda b, i: m[b] - cost(b, i) - (STRIKE if b == lead else 0); pay = {b: max((i for i in range(own[b] + 1) if left(b, i) >= 0), default=0) if b in ok else 0 for b in s}; got = dict(pay)
+            while sum(got.values()) < sum(own.values()) and (free := [b for b in got if b in ok and got[b] < len(s[b]) and left(b, got[b] + 1) >= 0]): b = max(free, key=lambda b: left(b, got[b] + 1)); got[b] += 1
+            return (sum(got.values()), sum(pay[b] == own[b] for b in s), left(lead, got[lead]) if lead is not None else 0), got, pay
+        l = [b for b in s if b in ok and s[b] and m[b] >= cost(b, 1) + STRIKE] if strike else [None]
+        if not l: return None, {}
+        _, got, pay = max(map(plan, l), key=lambda x: x[0]); short = {b: 'no planes left' if not s[b] else 'rest' if b not in ok else 'money' if pay[b] < own[b] else 'decks' for b in s if pay[b] < k}
         return {b: s[b][:i] for b, i in got.items() if i}, short
     def watch(self, bots, t, after=False):
         """planes that are gone and brought no refund were lost; strike planes that came are counted for the summary and for the floor"""
@@ -108,26 +109,34 @@ class Groups:
             self.t = t; n = self.most(st, tune); self.watch(bots, t, n != 1)
             per = tune.get('sead_per_bot', 0) > 0; k = each(t, tune) if per else 0
             if n == 1 and not k: return None
-            if not n: return {'group': 0, 'why': 'fewer than two SEAD planes left in all decks'}
-            every = tune.get('strike_every', EVERY); behind = tune.get('strike_behind', NAMES['strike_behind']); up = {b['bot']: b.get('air') or {} for b in bots}; sead = {(k, plain(p['name'])) for k, l in self.decks.items() for p in l}
+            wait = tune.get('sead_wait', NAMES['sead_wait'])
+            none = {'group': 0, 'why': 'fewer than two SEAD planes left in all decks'}; every = tune.get('strike_every', EVERY); behind = tune.get('strike_behind', NAMES['strike_behind'])
+            if not n and not per: return none
+            if per and self.at < self.struck <= self.at + behind + 30: self.alone = False      # a NEW strike plane since the group left, seen also while no group is possible; one that was up before does not count (TARS #921)
+            up = {b['bot']: b.get('air') or {} for b in bots}; sead = {(k, plain(p['name'])) for k, l in self.decks.items() for p in l}
             # his own lines
-            mine = [q for q in buy or [] if not q.get('flight') and (q.get('bot'), plain(q.get('unit', ''))) in sead]; by_word = [q for q in mine if (q.get('bot'), plain(q.get('unit', ''))) in alone]; mine = [q for q in mine if q not in by_word]; self.sum['alone'] += len(by_word)
+            mine = [q for q in buy or [] if n and not q.get('flight') and (q.get('bot'), plain(q.get('unit', ''))) in sead]; by_word = [q for q in mine if (q.get('bot'), plain(q.get('unit', ''))) in alone]; mine = [q for q in mine if q not in by_word]; self.sum['alone'] += len(by_word)
             for q in by_word: q['count'] = 1
-            if mine: self.asked = t; buy = [q for q in buy if q not in mine]
-            if self.at > -9999 and t - self.at <= behind + 30 and any(a.get('strike') for a in up.values()): self.alone = False
-            rec = {'group': n}; sam, his = bool(st.get('long_range_sams')), t - self.asked <= 90; pause = every if sam or his or not self.alone else max(every, ALONE)
+            if mine: self.first = t if self.asked < 0 else self.first; self.asked = t; buy = [q for q in buy if q not in mine]
+            if per and ans.get('no_planes'): self.asked, self.waits = -9999, False      # his newest word: the order is over (Virgil V959 c)
+            if not per and self.at > -9999 and t - self.at <= behind + 30 and any(a.get('strike') for a in up.values()): self.alone = False
+            rec = {'group': n}; sam, his = bool(st.get('long_range_sams')), t - self.asked <= 90 or self.waits; self.waits = False; self.asked = self.asked if his else -9999; pause = every if sam or his or not self.alone else max(every, ALONE)
             flying = any(a.get('SEAD') for a in up.values()); short = {}; ready = [b for b in bots if not self.rests(b, t)]; got = None
             if not flying and not by_word and t - self.at >= pause and not ans.get('no_planes'):
                 if not per: got = self.group(ready, n, True) or (self.group(ready, n, False) if sam or his else None)
                 else:
-                    (g1, s1), (g2, s2) = self.shares(bots, ready, k, True), self.shares(bots, ready, k, False) if sam or his else (None, {}); count = lambda g: sum(map(len, (g or {}).values())); got, short = (g1, s1) if count(g1) >= count(g2) else (g2, s2)      # more missiles go before the strike plane, when a SAM or his word asks
-                    least = min(n, size(t, tune)); rec['wanted'] = n; enough = count(got) >= least
+                    (g1, s1), (g2, s2) = self.shares(bots, ready, k, True), self.shares(bots, ready, k, False) if sam or his else (None, {})
+                    count = lambda g: sum(map(len, (g or {}).values())); got, short = (g1, s1) if count(g1) >= count(g2) else (g2, s2)      # more missiles go before the strike plane, when a SAM or his word asks
+                    least = min(n, size(t, tune)); rec['wanted'] = n; enough = n > 0 and count(got) >= least      # with fewer than two planes left the clock and his order go the same way, only nothing can fly (TARS #918, #921)
                     if self.due is None and (sam or his or enough): self.due = t
                     if self.due is not None and not (sam or his or enough): self.due = None      # a strike group is due only while it can be paid
-                    if not enough or 'money' in short.values() and t - self.due < tune.get('sead_wait', NAMES['sead_wait']) or 'rest' in short.values() and t - self.due < tune.get('sead_wait', NAMES['sead_wait']):
-                        if self.due is not None: rec['waits'] = t - self.due; rec['covers'] = count(got)
+                    if not enough or ('money' in short.values() or 'rest' in short.values()) and t - self.due < wait:
+                        if self.due is not None: rec['waits'] = t - self.due; rec['covers'] = count(got); self.waits = his and t - max(self.due, self.first) < wait      # his order lives as long as the group waits, and at the first question after that
+                        if his and not self.waits:      # too few even then: his order is over, and its clock with it when nothing else asks
+                            self.asked = -9999; self.due = self.due if sam or enough else None
                         got = None
             elif per: self.due = None
+            if not n: return none
             if got:
                 self.at, self.asked, self.alone = t, -9999, True; by = {b['bot']: b for b in bots}; lines = []; self.free = {}
                 for k, l in got.items():
