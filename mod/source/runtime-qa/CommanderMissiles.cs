@@ -22,7 +22,7 @@ internal static partial class Commander
 {
     sealed class Answered { public float Smoke = -999f, Shells = -999f, Said = -999f; }
     static LaunchBook launches = new(); static readonly HashSet<long> launchSeen = new(); static readonly Dictionary<long, Entity> launchers = new(); static readonly Dictionary<int, Answered> answered = new(); static readonly Dictionary<long, int> cardOf = new(); static bool launchOff; static int launchLogs, answerLogs;
-    static void LaunchReset() { launches = new(); launchSeen.Clear(); launchers.Clear(); answered.Clear(); launchOff = false; launchLogs = answerLogs = 0; }
+    static void LaunchReset() { launches = new(); launchSeen.Clear(); launchers.Clear(); answered.Clear(); targets = new(); targetsOff = false; targetLogs = 0; launchOff = false; launchLogs = answerLogs = 0; }
     // the card of an enemy squad: unitIdOf knows only the bots' own units
     static int CardOf(Entity e, long k) { if (cardOf.TryGetValue(k, out int id)) return id; if (cardOf.Count > 20000) cardOf.Clear(); id = NativeEcs.Read<UnitComponent>(e)?.UnitData?.Id ?? 0; if (id > 0) cardOf[k] = id; return id; }
     static bool MissileSquad(Seen e) => e.Type == 2 && AiFacts.AtRange(e.Unit) >= 450f;
@@ -91,5 +91,34 @@ internal static partial class Commander
             GunOrdered(bus, t.gun, now); mortared.Add((at, now, b.Side)); float pct = GunAmmo(bus, t.gun); gunChecks.Add((t.bot.Uid, t.gun, now, pct)); S(t.bot, "fire_mission"); if (Few(answerLogs++, 120)) Log($"bot {t.bot.Uid} t={now - b.BattleAt:0}: ANSWER shells, {what}; gun {t.gun} ({pct:0} % ammo), {Flat(PosOf(t.gun), at):0} away"); return true;
         }
         catch (Exception e) { gunsBroken = true; Err("answer", e); return false; }
+    }
+
+    // ---- the places he may name (target_ids, AiTargets.cs) ----
+    static TargetBook targets = new(); static int targetLogs; static bool targetsOff;
+    static bool TargetsOn(Bot b) => !targetsOff && AiRules.TargetIds.On(b.Group.Plus) && Tune.TargetIds.For(b.Uid) >= 0.5f;
+    static List<AiTarget> TargetsNow(Bot a, float now)
+    {
+        try
+        {
+            float seenFor = SeenFor(a), guessFor = GuessFor(a); var known = KnownAndSights(a, now).Where(e => now - e.T < 75f && e.Type is not (8 or 16)).ToList(); var squads = new List<AiTarget>(); var rest = new List<AiTarget>();
+            foreach (var e in known)
+            {
+                bool squad = MissileSquad(e); var l = squad ? launches.All.FirstOrDefault(x => x.Uid == e.Uid) : null;
+                (squad ? squads : rest).Add(new AiTarget { Key = e.Uid, X = e.At.x, Z = e.At.z, Points = e.Cost, Age = Math.Max(0f, now - e.T), Squad = squad, Reach = squad ? AiFacts.AtRange(e.Unit) : 0f, Missiles = l?.Missiles ?? 0, Kills = l?.Kills ?? 0, Units = new() { [squad ? "AT infantry" : KindName(e)] = 1 } });
+            }
+            foreach (var l in launches.All.Where(l => LaunchBook.Guess(l, seenFor, guessFor, now) && !squads.Any(s => s.Key == l.Uid))) { var (x, z) = LaunchBook.Round(l); squads.Add(new AiTarget { Key = l.Uid, X = x, Z = z, Points = l.Cost, Age = now - l.Last, Squad = true, Guess = true, Reach = l.Reach, Missiles = l.Missiles, Kills = l.Kills, Units = new() { ["AT infantry"] = 1 } }); }
+            var cars = new List<(string group, float x, float z)>(); foreach (var b in bots.Where(o => o.TeamUid == a.TeamUid)) foreach (var (u, r) in b.Units) if (r is Role.Armor or Role.Ifv && PosOf(u) is var p && p != Vector3.zero) cars.Add((b.Army.G[b.Army.Of(u)].Id, p.x, p.z));
+            return targets.Look(squads, rest, cars, zones.Where(z => z != null && z.Data != null).Select(z => new OpsZone { Id = z.Data.UID, X = z.transform.position.x, Z = z.transform.position.z, Radius = RadiusOf(z) }).ToList(), i => zones.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == i)?.Data.HUDText ?? "?", (a.Spawn.x, a.Spawn.z), (a.EnemySpawn.x, a.EnemySpawn.z));
+        }
+        catch (Exception x) { targetsOff = true; Log("no list of targets for the general in this match: " + (x.InnerException ?? x).Message); return new(); }
+    }
+    // his order on one of them. At its place of now; a guess gets one salvo in 90 s, as in the answer
+    static void FireTarget(EcsEventBus bus, Bot a, FireOrder f, float now, float age)
+    {
+        if (age >= f.Until) return; TargetsNow(a, now); var t = targets.Of(f.Target); if (t == null) { f.Note = "it is gone"; return; } var at = new Vector3(t.X, a.Spawn.y, t.Z); if (!answered.TryGetValue((int)t.Key, out var st)) answered[(int)t.Key] = st = new();
+        bool fired = !(t.Guess && now - st.Shells < AiMissiles.GuessEvery) && Barrage(bus, a, at, Math.Max(80f, t.Points), now) && barrages.Any(x => x.side == a.Side && x.t == now && Flat(x.at, at) < 200f);
+        if (fired) { st.Shells = now; S(a, "target_fired"); if (f.FiredAt < f.WaitAt || f.FiredAt < 0f) { f.FiredAt = age; if (Few(targetLogs++, 60)) Log($"t={age:0}: shells on {t.Id} as ordered, {t.At}, {t.Points:0} points{(t.Guess ? ", a guess" : "")}{AimedAt(a, at, 200f, now)}"); } }
+        f.Note = fired || f.FiredAt >= 0f && age - f.FiredAt < ShellWait ? "firing now" : t.Guess && now - st.Shells < AiMissiles.GuessEvery ? "not fired: shelled a moment ago, and it is a guess" : WhyNoShells(bus, a, at, now);
+        if (AiGeneral.Waits(f, age, true)) foreach (var g in TeamGroups(a)) if (g.Zone == f.Zone) { g.WaitFire = true; S(a, "fire_wait_3s"); }
     }
 }

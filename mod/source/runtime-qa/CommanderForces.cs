@@ -139,6 +139,7 @@ internal static partial class Commander
         if (llm == null || now - fireAt < 3f) return; fireAt = now; var team = bots.Where(b => b.Side == llmSide && b.Group.Plus).ToList(); if (team.Count == 0) return; var a = team[0]; foreach (var g in TeamGroups(a)) g.WaitFire = false;
         foreach (var f in llm.Fires.ToList())
         {
+            if (f.Target != "") { FireTarget(bus, a, f, now, age); continue; }
             var zone = age >= f.Until ? null : zones?.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == f.Zone); if (zone == null) continue; var goal = zone.transform.position; var near = Known2(a).Where(e => now - e.T < 75f && e.Type is not (8 or 16) && Flat(e.At, goal) < 600f).ToList();
             var foes = MissileFoes(near); float factor = MissileWorth(a); float Round(Vector3 at) => near.Select((e, i) => Flat(e.At, at) < 200f ? AiMissiles.Worth(foes[i], factor) : 0f).Sum(); bool fired = false; var marks = near.OrderByDescending(e => Round(e.At)).Take(3).ToList();
             foreach (var t in marks) if (Barrage(bus, a, t.At, Math.Max(80f, Round(t.At)), now)) { fired = true; if (f.FiredAt < f.WaitAt || f.FiredAt < 0f) { f.FiredAt = age; if (Few(fireLogs++, 60)) Log($"t={age:0}: shells on {zone.Data.HUDText} as ordered, an enemy position worth {Round(t.At):0}{AimedAt(a, t.At, 200f, now)}"); } break; }

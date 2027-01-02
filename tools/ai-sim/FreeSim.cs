@@ -42,6 +42,15 @@ internal static class FreeSim
     }
     static string Order(string zone, string stance = "push", string group = "8A", string units = "") => $"{{\"plan\":\"test\",\"groups\":[{{\"group\":\"{group}\",\"zone\":\"{zone}\",\"stance\":\"{stance}\"{units}}}]}}";
 
+    // target_ids: "fires" with a place of the list (AiTargets.cs)
+    static void TargetOrders()
+    {
+        string F(string what) => $"{{\"plan\":\"test\",\"fires\":[{what}]}}"; var t3 = new AiTarget { Id = "T3", At = "behind Bravo", Zone = 2, Key = 70, X = 2400, Z = -1500, Points = 65, Reach = 900, Squad = true, Guess = true, Missiles = 2, Units = new() { ["AT infantry"] = 1 }, Ours = new() { ["8A"] = 3 } }; var list = new List<AiTarget> { t3 };
+        var off = new World(true, 10, 800, -600); off.Run(20, F("{\"target\":\"T3\"},{\"zone\":\"Bravo\"}")); Check("targets off", off.Gen.Fires.Count == 1 && off.Gen.Fires[0] is { Zone: 2, Target: "" } && !off.State.Contains("\"targets\"") && !off.State.Contains("\"target\""), $"the list is not there and a target is not taken ({off.Gen.Fires.Count})");
+        var w = new World(true, 10, 800, -600); w.Gen.Targets = () => list; w.Run(20, F("{\"target\":\"t3\",\"wait\":true},{\"zone\":\"Bravo\"},{\"target\":\"T3\"}")); Check("targets", w.Gen.Fires.Count == 2 && w.Gen.Fires[0] is { Zone: 2, Target: "T3", Wait: true } && w.Gen.Fires[1] is { Zone: 2, Target: "" }, $"a target beside its zone, the same one once ({string.Join(", ", w.Gen.Fires.Select(f => f.Zone + f.Target))})");
+        w.Run(20); var s = JsonDocument.Parse(w.State).RootElement; var e = s.GetProperty("targets")[0]; Check("targets", e.GetProperty("id").GetString() == "T3" && e.GetProperty("at").GetString() == "behind Bravo" && e.GetProperty("reach_m").GetInt32() == 1800 && e.GetProperty("ours_in_reach").GetProperty("8A").GetInt32() == 3 && e.GetProperty("guess").GetBoolean() && e.GetProperty("why").GetString() == "fired 2 missiles at ours from there" && s.GetProperty("fires")[0].GetProperty("target").GetString() == "T3", $"what he reads: {e}");
+        list.Clear(); w.Run(40); Check("targets", w.Gen.Fires.Count == 1 && w.Event("no shells on T3: it is not in targets any more") | w.Event("no shells on t3: it is not in targets any more"), $"a place that is gone: no order, and he is told ({w.Gen.Fires.Count})");
+    }
     static void Locks()
     {
         {   // G1, committed to its zone
@@ -744,5 +753,5 @@ internal static class FreeSim
             var gun = cards.Where(c => c.R == AiRole.Arty && !c.Mortar).OrderBy(c => c.Cost).First(); var b = New(); bool early = false; float money = 900f; for (float t = 60f; t < 299f; t += 3f) { if ((int)t % 15 == 0) { Ask(b, gun, t); b.Told(t); } money = 900f; var q = b.Decide(In(money, t)); early |= q?.Card.R == AiRole.Arty; } Check("G5 the time bans", !early, "no big gun in the first 5 minutes, however often he asks");
         }
     }
-    internal static int Run(Func<int, System.Random, List<AiCard>> deck, bool v) { verbose = v; failed = passed = 0; Locks(); Money(deck); Console.WriteLine($"free: {passed} checks passed, {failed} failed"); return failed == 0 ? 0 : 1; }
+    internal static int Run(Func<int, System.Random, List<AiCard>> deck, bool v) { verbose = v; failed = passed = 0; Locks(); TargetOrders(); Money(deck); Console.WriteLine($"free: {passed} checks passed, {failed} failed"); return failed == 0 ? 0 : 1; }
 }
