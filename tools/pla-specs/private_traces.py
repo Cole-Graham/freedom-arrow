@@ -1,10 +1,32 @@
-"""No package goes out with traces of the PC it was made on (Osama 1 Jan 2027: "We need to hide all IP addresses and my personal information", Virgil V962): home folders, names inside a Tailscale network, hidden notes in pictures, numbers of a home or Tailscale network.
+"""No package goes out with traces of the PC it was made on (Osama 1 Jan 2027: "We need to hide all IP addresses and my personal information", Virgil V962): home folders, names inside a Tailscale network, the names of our machines, hidden notes in pictures, numbers of a home or Tailscale network.
+The names of the machines stand in a file on the packing PC, one a line (NAMES), never here: this file is public. No such file, no package.
 Every other number of four parts is only listed: most are version numbers.
 private_traces.py PACKAGE   lists them and ends with 1. package.py runs it as its last step."""
 import re, sys, zipfile
+from pathlib import Path
 from strip_png_notes import strip
 TRACE = re.compile(rb'/home/[a-z][a-z0-9_-]*/[\x21-\x7e]{0,80}|[A-Za-z]:\\{1,2}Users\\{1,2}[A-Za-z0-9_.-]+[\x21-\x7e]{0,80}|[a-z0-9-]+\.[a-z0-9-]+\.ts\.net', re.I)
 WORDS = (b'/home/', b':\\users', b'.ts.net')
+NAMES = Path.home() / '.config/ba-codex/private-names.txt'
+OURS = re.compile(r'(?<![\w./-])work/[\w.-]+(?:/[\w.-]+)*')      # a path in our own work folder
+
+
+def machine_names():
+    names = [l.strip().lower().encode() for l in NAMES.read_text().splitlines() if l.strip()] if NAMES.is_file() else []
+    if not names: raise SystemExit(f'STOP: {NAMES} with the names of our machines is missing; the package cannot be checked for them')
+    return names
+
+
+def no_paths(names, read):
+    """{name: bytes} of the texts that name a path of our work folder, with only the file name of it left (Virgil V1016)"""
+    out = {}
+    for n in names:
+        if n != 'README.md' and not (n.startswith('UserData/FreedomArrow/') and n.endswith('.json') and '/Native/' not in n): continue
+        b = read(n)
+        if b'work/' not in b: continue
+        t = b.decode(); c = OURS.sub(lambda m: m[0].rsplit('/', 1)[1], t)
+        if c != t: out[n] = c.encode()
+    return out
 
 
 def texts(name, b):
@@ -16,16 +38,18 @@ def texts(name, b):
 
 
 def traces(package):
-    found = []
+    found = []; names = machine_names()
     with zipfile.ZipFile(package) as z:
         for i in z.infolist():
             b = z.read(i); name = i.filename.lower()
+            if any(w in name.encode() for w in names): found.append((i.filename, 'the name of a machine in the file name'))
             if name.endswith('.png'):
                 if strip(b) != b: found.append((i.filename, 'hidden notes in the picture'))
                 continue
             for t in texts(name, b):
                 low = t.lower()
                 if any(w in low for w in WORDS): found += [(i.filename, m.decode('utf8', 'replace')) for m in set(TRACE.findall(t))]
+                found += [(i.filename, 'the name of a machine') for w in names if w in low]
     return sorted(set(found))
 
 

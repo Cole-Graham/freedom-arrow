@@ -523,6 +523,8 @@ with (pkgview.Union([base,PREV_ASSETS]) if MODEL_BUILD else zipfile.ZipFile(base
             if k.startswith(ASSET) and not k.startswith(NATIVE) and k!='UserData/FAAssets/manifest.json':fa['files'][k]=H(override[k])
         for n in drops:fa['files'].pop(n,None)
         override['UserData/FAAssets/manifest.json']=enc(fa)
+    import private_traces   # no path of our work folder in what players get (Virgil V1016)
+    _np=private_traces.no_paths(sorted(set(z.namelist())|set(override)),lambda n:(override[n].read_bytes() if isinstance(override[n],Path) else override[n]) if n in override else z.read(n));override.update(_np);print('Paths of our work folder taken out of:',[n.rsplit('/',1)[-1] for n in _np],flush=True)
     core['version']=V
     for n,b in override.items():
         if not n.startswith(NATIVE) and (n in core['sha256'] or n.startswith('UserData/FreedomArrow/')):core['sha256'][n]=H(b)
