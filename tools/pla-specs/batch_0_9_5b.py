@@ -1980,6 +1980,9 @@ with g.scope('ukone'):print('LEOPARD AP 0101',json.dumps(osama_leopard_ap_0101.a
 # PzH 2000 = the Koalitsiya, 3 shells in 10 s, 60 km/h (Osama 1 Jan 2027, Virgil V1009). See osama_pzh_0101.py.
 import osama_pzh_0101
 with g.scope('ukone'):print('PZH 0101',json.dumps(osama_pzh_0101.apply(t,g,ok,rec),ensure_ascii=False))
+# Chinese helicopter anti-tank missiles all at 12 damage, two DF-17/ZF (Osama 2 Jan 2027, Virgil V1144). See osama_helo_atgm_dfzf_0102.py.
+import osama_helo_atgm_dfzf_0102
+with g.scope('ukone'):print('HELO ATGM, DF-ZF 0102',json.dumps(osama_helo_atgm_dfzf_0102.apply(t,g,ok,rec),ensure_ascii=False))
 # Tracked Rapier: 2,200 / 1,800 m, hits SEAD and cruise missiles, tracks; the TOTE guides without a radar. Skyranger 30 = the PGL-625 in stats (Osama 1 Jan 2027, Virgil V1005). See osama_rapier_skyranger_0101.py.
 import osama_rapier_skyranger_0101
 with g.scope('ukone'):print('RAPIER SKYRANGER 0101',json.dumps(osama_rapier_skyranger_0101.apply(t,g,ok,rec),ensure_ascii=False))
