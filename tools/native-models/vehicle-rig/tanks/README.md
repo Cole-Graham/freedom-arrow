@@ -29,6 +29,7 @@ CHECK lines: box today = box own within 2 cm; barrel end 2 to 3 cm behind the mu
 - plates: every outside skirt and hull or turret plate has 97 % of its area within 2 cm, and no corner is more than 3 cm off;
 - triangles: not more than the battle model of today, or than `ceilings` in the settings;
 - contact: a mast, antenna, sight or gun that hangs more than 3 cm farther from its neighbour than in the Armory is listed. This does not stop, small clips behind skirts are normal. Read the list, and mend what stands against the sky.
+- video memory: the sheets of all battle levels with the own track sheet, at most 9.13 MiB, or `mem_max` in the settings (Type 16 13.37 by its role, Challenger 2 17.0 as today). This stops.
 Level 2 is shown only. All tanks at once: `bash checkall.sh`, about two minutes, one after the other.
 A number is not a look: still see BOTH sides of the tank. The Leclerc went through Unity with two torn plates a side, because one side had been looked at.
 Near level in battle = the Armory look: lens, antennas, muzzle end, side by side before a run.

@@ -187,6 +187,8 @@
   "FR Rafale F5": "Rafale variant, hypothetical (Osama 28 Dec 2026)",
   "UK Ajax Recce": "recon card of the Ajax, no seats (Osama 29 Dec 2026 14:03: \"ajax needs a recon version ... where its just the vehicle\")",
   "UK Ajax v2": "new model card (Osama 29 Dec 2026 14:09: \"the Ajax we can make it V2 so that we can compare\"); stats are a copy of TEST UK Ajax",
+  "EU UK UKSF Trials Team": "stand-in squad with the UK's special, trialled and hypothetical weapons in six loadouts (Osama 2 Jan 2027: \"make a stand in unit that has all of the stuff you can research\"; Virgil V1172)",
+  "PLA DF-15 v2": "today's DF-15 card with the old model beside it, to compare (Osama 2 Jan 2027: \"I want to use our old DF-15 model, can we look at that one in the dev build? v2\"; Virgil V1165 B)",
   "UK Ajax v2 own rig": "test row, no card: the Ajax v2 made the vanilla way with a belt as track, for the test map (Osama 31 Dec 2026 07:43 \"Can we test his unity native method on the Ajax\"); no new animation in a release without his OK (31 Dec 2026 08:02)",
   "UK Ajax v2 own rig, modelled links": "test row, no card: as above with today's modelled track links",
   "DE Skyranger 30 v2": "Skyranger 30 for Germany's own spec with the model of his Boxer pack (Osama 29 Dec 2026 14:15: \"I think this model sky ranger we can give to Germany\"); stats are a copy of DE Skyranger 30",

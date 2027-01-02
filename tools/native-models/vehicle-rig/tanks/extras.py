@@ -15,7 +15,7 @@ def main(N,R):
             if os.path.exists(p):
                 t=json.load(open(p))
                 for i in t['items']:
-                    if 'glass' in x and i['key'].endswith(key(x['glass'][0])) and i['key'].startswith('|'):i['key']=key(x['glass'][1]);keys+=1
+                    if 'glass' in x and i['key'].endswith(key(x['glass'][0])) and i['key'].startswith('|'):i['key']=key(x['glass'][1]);i['preserveSpecular']=True;keys+=1      # a dark pane keeps its whole reflection, as in the pictures Virgil picked from
                 json.dump(t,open(f'{R}/in/{new}.matflat.json','w'))
             for m in set(re.findall(rb'([A-Za-z0-9_@.-]+)\.png',d)):
                 for e in('','_n','_mask'):

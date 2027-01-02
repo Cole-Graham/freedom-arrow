@@ -11,6 +11,7 @@ Rules checked per level:
      (mast, antenna, sight, machine gun, bracket, etc., diag >= 0.05 m), measure its minimum 3D gap
      to the nearest other piece (d_lvl) and compare against its Armory counterpart's minimum gap
      to the nearest other Armory piece (d_arm). If d_lvl - d_arm > 3.0 cm -> CONTACT FAIL.
+  4. Video memory: the sheets every battle level wears plus the own track sheet, at most mem_max of the settings (9.13 MiB, 1.25 x the base game's tank).
   3. Ceiling check: compares total tris against today's _lo_ battle .fam per level.
 """
 import sys, os, json, math
@@ -416,5 +417,24 @@ for lv in LVS:
     if not lv_pass:
         all_pass = False
 
+# 4. Video memory of the battle sheets (BA Codex, 2 Jan 2027, Virgil V1168): what every level wears together, with the tank's own track sheet. A battle level made from the Armory model had kept the Armory's 100 MiB and no check saw it
+import struct
+def fat_mib(p):
+    w, h, fmt, mips = struct.unpack('<4i', open(p, 'rb').read(20)[4:20]); b = {10: 8, 28: 8}.get(fmt, 16)
+    return sum(((max(1, w >> k) + 3) // 4) * ((max(1, h >> k) + 3) // 4) * b for k in range(mips)) / 2**20
+def png_mib(p): w, h = struct.unpack('>2i', open(p, 'rb').read(24)[16:24]); return w * h * 4 / 3 / 2**20
+mem, missing, worn = 0., [], set()
+for lv in ('l0', 'l1', 'l2'):
+    q = os.path.join(O, f'lab_{lv}.npz')
+    if os.path.exists(q): worn |= {os.path.splitext(str(x).split('_')[-1])[0] for x in np.load(q)['texn']}
+stem = C.get('battle_sheets') or C['battle']
+for x in sorted(worn):
+    f = [os.path.join(IN_DIR, f'{stem}_{x}{e}.fat') for e in ('', '_n', '_mask')]
+    if not os.path.exists(f[0]): missing.append(os.path.basename(f[0]))
+    mem += sum(fat_mib(y) for y in f if os.path.exists(y))
+trk = sum(png_mib(y) for y in (os.path.join(O, 'tex', f"{C['name']}_Track_{e}.png") for e in ('c', 'n', 'mask')) if os.path.exists(y)) if 'links' in C else 0.
+lim = C.get('mem_max', 9.13); mem_ok = mem + trk <= lim and not missing and worn
+all_pass = all_pass and mem_ok
+print(f"\n=== MEMORY {TANK}: {len(worn)} sheet(s) of {stem} {mem:.2f} + own track {trk:.2f} = {mem + trk:.2f} MiB (limit {lim}){' MISSING ' + str(missing) if missing else ''} | {'PASS' if mem_ok else 'FAIL'}")
 print(f"\nOVERALL {TANK} ({','.join(LVS)}): {'PASS' if all_pass else 'FAIL'}")
 sys.exit(0 if all_pass else 1)

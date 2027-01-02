@@ -120,6 +120,12 @@ def paint_dev(override, z, native, release=False):
     out = {n: [] for n in sorted(set(native) | set(MODEL_OF)) if is_dev_only(n) and n not in have}; file = lambda n: ''.join(c if c.isalnum() else '_' for c in n)
     # the merged European cards (DEV_MODEL_OF) wear the newer model under the old name, so they get its paints too, the Bulldog also, which is no dev unit (Osama 2 Jan 2027, in the Armory: "theres no mor paints?"; Virgil V1156 A)
     shows = {**{n: b for n, b in MODEL_OF.items() if n in out and not (n in OWN_FIRST and n in native)}, **{n: b for n, b in DEV_MODEL_OF.items() if b in native and n not in have}}
+    for n, (l, b) in PAINT_DEV.items():
+        if n not in native: continue
+        out[n] = l
+        for x in ['Default', *l]:
+            a, c = (f'{PAINT}/{file(q)}@{x}.png' for q in (b or n, n))
+            if a in names and a != c: override[c] = _bytes(override, z, a)
     for n in shows:
         out[n] = have.get(shows[n], [])
         for s in out[n] and ['Default', *out[n]]:
@@ -132,8 +138,15 @@ def paint_dev(override, z, native, release=False):
     return len(out)
 
 
-# sheets without a list since before the check (2 Jan 2027, dev.11); whether they should show is Osama's to say. Nothing is added here to get a build through
-PAINT_HIDDEN = {'KR KF-21EX': {'BlueTiger', 'Prototype', 'YellowTiger'}, 'PLA ZTZ-99A2': {'Yellow'}, **{'PLA ZBD-100' + x: {'Dust'} for x in ('', ' APS', ' CH-901', ' CH-901 APS', ' CH-901 transport', ' CH-901 transport APS', ' transport', ' transport APS')}}
+# paints that lay in the package and no list showed, found by paint_check on 2 Jan 2027. They show in dev builds (Osama 21 Nov 2026: "add variants of all the units we have multiple textures for as a paint option"; Virgil V1170, 1);
+# the public list gets them in the patch after he has seen them. The list of a card is the whole list; the swatches come from the unit named beside it
+PAINT_DEV = {'KR KF-21EX': (['BlueTiger', 'Prototype', 'YellowTiger'], 'KF-21 Block 1'), 'PLA ZTZ-99A2': (['Plain', 'Yellow'], None)}
+
+
+def same_as_default(override, z, names, stem, scheme):
+    """a scheme whose battle sheets are byte for byte the default ones is the default under a second name (the ZBD-100's Dust)"""
+    l = [k for k in names if k.rsplit('/', 1)[-1].startswith(stem + '_lo_static') and k.endswith(f'@{scheme}.fat')]; base = lambda k: k.rsplit('@', 1)[0] + '.fat'
+    return bool(l) and all(base(k) in names and _bytes(override, z, k) == _bytes(override, z, base(k)) for k in l)
 
 
 def paint_check(override, z, models, native, release=False):
@@ -141,7 +154,7 @@ def paint_check(override, z, models, native, release=False):
     lost theirs without a word (Osama 2 Jan; Virgil V1156 A 3)"""
     from unit_status import is_dev_only
     names = set(z.namelist()) | set(override); listed = {}; sheets = {}
-    for k in sorted(n for n in names if n.startswith(PAINT + '-schemes') and n.endswith('.json')): listed.update(json.loads(_bytes(override, z, k)))
+    for k in sorted((n for n in names if n.startswith(PAINT + '-schemes') and n.endswith('.json')), key=lambda k: (k != PAINT + '-schemes.json', k)): listed.update(json.loads(_bytes(override, z, k)))   # as the game reads them: an add-on file replaces the main one
     for k in names:
         f = k.rsplit('/', 1)[-1]
         if '@' in f and f.endswith('.fat') and '_static' in f: sheets.setdefault(f.split('_static')[0], set()).add(f.rsplit('@', 1)[1][:-4].removesuffix('_mask'))
@@ -152,7 +165,8 @@ def paint_check(override, z, models, native, release=False):
         if b not in models: continue
         want = sheets.get(models[b]['file'].split('_static')[0], set()) & set(listed.get(b) or []) if b != n else sheets.get(models[b]['file'].split('_static')[0], set())
         if want: seen += 1
-        if left := want - set(listed.get(n) or []) - PAINT_HIDDEN.get(n, set()): bad[n] = sorted(left)
+        left = {x for x in want - set(listed.get(n) or []) if not same_as_default(override, z, names, models[b]['file'].split('_static')[0], x)} - (set(PAINT_DEV[n][0]) if release and n in PAINT_DEV else set())
+        if left: bad[n] = sorted(left)
     if bad: raise SystemExit(f'STOP: paint sheets that no list shows (paint-schemes*.json): {bad}')
     return seen
 
