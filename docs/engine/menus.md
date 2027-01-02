@@ -170,7 +170,7 @@ Lateralus: "Yes if its an easy fix".
 
 - `RankedNotice.cs` (Lateralus): `RANKED · 1v1 1 · TEAM 2` at the top edge of the screen, above the menu tabs, in every menu that shows the tabs. No sound, no names, no search of its own.
 - The numbers are `searching` of the hub's `GetRanked`, asked every 10 s while the tabs are on screen. A queue that goes from 0 to 1 is asked again after 5 s and then shown, so the notice comes 5 to 15 s after the search starts. It goes when nobody searches.
-- A click opens the Ranked page with that queue. From Home, Arsenal or Editor the Play tab is clicked first; if the game asks something then, the page does not open. In a lobby the notice has no click. A player who searches himself does not see it.
+- A click opens the Ranked page with that queue. From Home, Arsenal or Editor the Play tab is clicked first; if the game asks something then, the page does not open. In a lobby the notice has no click. A player who searches himself sees it too (Lateralus 1 Jan 2027).
 - Option "Ranked search notice" in the matchmaking part of the Freedom Arrow settings, on by default (`Options.cfg` `RankedSearchNotice`).
 - Log: `FREEDOM_ARROW_RANKED_NOTICE`. Hook: `TeamVoice.SettingsPage.Matchmaking` (postfix, settings row). The hub is unchanged.
 - Not seen in the game yet.
@@ -218,3 +218,4 @@ Lateralus: "Yes if its an easy fix".
 - 2027-01-01 01:56 PST (America/Los_Angeles) — Mod server card with one row per kind of game; news and DLC box under it (Lateralus).
 - 2027-01-01 12:58 PST (America/Los_Angeles) — One Freedom Arrow version in a lobby, note after an update in a match, no invite card while a match loads (Lateralus).
 - 2027-01-01 14:0x PST (America/Los_Angeles) — DLC maps: the host needs the DLC, ranked and DeepSeek look at it (Lateralus).
+- 2027-01-01 18:48 PST (America/Los_Angeles) — The ranked notice also shows for the player who searches (Lateralus).

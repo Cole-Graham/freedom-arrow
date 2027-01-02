@@ -11,7 +11,7 @@ namespace FreedomArrow;
 // sound though", and on the mock-up: "I like 3, but the word RANKED should display as well"). Live hub, 25 to 31 Dec: 65 searches, 2 matches, about 23 others online each time.
 // - It is a child of the tab row: seen in every menu that shows the tabs, covered by whatever covers the tabs, never in a battle. Left edge = the first tab's text, top edge = the screen's, 26 of 1080 high.
 // - The numbers are the hub's (GetRanked.searching, as on the Ranked page; no change of the hub). Asked every 10 s while the tabs are on screen. A queue shows when it is still above 0 after 5 s (a search that is cancelled at
-//   once shows nothing) and goes when the hub says 0. Only numbers, no names. Not shown to a player who searches himself.
+//   once shows nothing) and goes when the hub says 0. Only numbers, no names. A player who searches himself sees it too (Lateralus 1 Jan 2027: "it doesn't need to be hidden for them").
 // - Click: the Ranked page with that queue. In a lobby it only informs: a search is refused there.
 // - Option "Ranked search notice" in the matchmaking part of the Freedom Arrow settings (Options.cfg RankedSearchNotice), on by default.
 // Hook: TeamVoice.SettingsPage.Matchmaking (postfix, settings row only). Log: FREEDOM_ARROW_RANKED_NOTICE; the first error turns it off for the session.
@@ -64,8 +64,7 @@ static partial class RankedMenu
                 bool seen=Tabs(now);
                 if(seen&&Entry.Value&&now>=next){next=now+10f;Ask();}
                 if(news){news=false;Count(now,got1,ref show1,ref wait1,"1v1");Count(now,gotT,ref showT,ref waitT,"team");}
-                bool self=false;try{self=pActive.GetValue(null) is true;}catch{}
-                bool want=seen&&Entry.Value&&!self&&(show1>0||showT>0);
+                bool want=seen&&Entry.Value&&(show1>0||showT>0);
                 if(want)Draw();
                 if(!FaUi.Alive(bar))return;
                 slide=Mathf.MoveTowards(slide,want?1:0,Time.unscaledDeltaTime*4f);
