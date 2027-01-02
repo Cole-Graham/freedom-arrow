@@ -89,6 +89,11 @@ internal static class PlaneRules
     // the dive: at the enemy plane from any distance. toGo: to the nearest point to it that it may fly to; turned: it was sent back less than TurnsFor seconds ago. Away only when the line or a SAM keeps it out of its own reach
     internal static Duel Dive(bool missiles, bool aimed, float far, float reach, float closest, float toGo, bool turned) => !missiles || reach <= 0f ? Duel.None : far <= reach ? Duel.Attack : closest <= 0.95f * reach ? Duel.Close : aimed || turned || toGo < 600f ? Duel.Away : Duel.Close;
     internal const float TurnsFor = 8f;
+    // the line a fighter may not cross, from our spawn. keep: this far from the enemy's spawn at least (open_heli_spawn_keep). fightKeep (fighter_fight_keep, Virgil V1082, V1094): in a fight that has begun this distance takes its place, 0 = the same one. 268 opening fighters in 90
+    // matches: of 150 that fought 129 came to this line within 30 s, 6 s after their first move in the middle, and turned their back; 37 of the 42 lost ones are among them. 4,500 leaves of the 3,000 past the front: Parnu 321, Central Village 585, Daugavpils 1,062, Chernyakhovsk
+    // 350 short of it, there the post and 400 decide. With 2,500: 2,321, 2,585, 3,000, 1,160. Never below the line without a fight
+    internal static float Line(float hold, float front, float len, float chase, float keep) => Math.Max(hold + 400f, chase > -700f ? Math.Min(front + chase, len - keep) : front + chase);
+    internal static float FightLine(float line, bool fights, float front, float len, float chase, float fightKeep) => fights && fightKeep > 0f ? Math.Max(line, Math.Min(front + chase, len - fightKeep)) : line;
     internal const float MissileFlies = 8f, OpenFor = 240f, HeliBreak = 450f;   // HeliBreak: the game flies an attack on a helicopter as a dive that ends 100 from it (PLANE_VS_HELI_DIVE_END_DISTANCE), so it is ended here
     // the hunt for a helicopter: go on, or why not. heli and plane: distances to the enemy's spawn
     internal enum Hunt { Go, Spawn, Near } internal static Hunt Hunts(float heli, float plane, float far, float keep) => heli < keep || plane < keep + 300f ? Hunt.Spawn : far < HeliBreak ? Hunt.Near : Hunt.Go;
