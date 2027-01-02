@@ -90,7 +90,7 @@ def check(t, ok, vanilla=None):
         picture = t['WeaponsJson'][wid].get('HUDIcon') or ''
         if picture.startswith('FA_'):
             wp.add(picture)
-    dev = ('FA_PLA_WP_TW_', 'FA_PLA_WP_PU_', 'FA_PLA_WP_PIKE')   # weapons of dev-only units: no unit has them in a release
+    dev = ('FA_PLA_WP_TW_', 'FA_PLA_WP_PU_', 'FA_PLA_WP_PIKE', 'FA_PLA_WP_M250A1')   # weapons of dev-only units: no unit has them in a release
     ok(wp | {n for n in reviewed if n.startswith(dev)} == set(reviewed), ('review infantry icon facing', sorted(wp ^ reviewed.keys())))
     ok(ICON in hud and LOADOUT in options and LOADOUT not in hud and not wp.intersection(options),
        'separate infantry loadout art from mirrored weapon-list addresses')

@@ -18,7 +18,7 @@ def apply(t, g, ok, rec):
     rows = lambda tab, **kw: sorted([r for r in t[tab].values() if r and all(r.get(k) == v for k, v in kw.items())], key=lambda r: r['Id'])
     options = lambda u: [o for m in rows('ModificationsJson', UnitId=u) for o in rows('OptionsJson', ModificationId=m['Id'])]
     load = lambda u: {k: (r['WeaponId'], r['AmmunitionId'], r['Quantity'], r['Id']) for r in rows('WeaponAmmunitionsJson', UnitId=u) for k in ['missile' if W[r['WeaponId']]['Type'] == 86 else 'gun']}
-    if RAPIER not in by or SKY[0] not in by: return 'no dev cards'
+    if any(n not in by for n in (RAPIER, TOTE, *SKY)): return 'no dev cards'   # a release has no TOTE and no card for the others
 
     # Tracked Rapier
     bolid = next(a for a in A.values() if a and a['Name'] == 'Missile AA RBS70 Bolid Vehicles'); tracks, = [r['MobilityId'] for r in rows('UnitPropulsionsJson', UnitId=by[M548])]; pair = [by[RAPIER], by[TOTE]]
