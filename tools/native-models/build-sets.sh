@@ -28,11 +28,16 @@ for set in "$@"; do low=$(echo $set | tr A-Z a-z); cfg=$N/$low-config.json
   [ -f $cfg ] || { log "$set: no $cfg (run mkset.py $set first)"; rc=1; continue; }
   if [ $CONF = release ]; then
     [ -f $N/dev-only-units.json ] || { log "$set: no $N/dev-only-units.json (copy tools/pla-specs/dev-only-units.json from the repo)"; rc=1; continue; }
-    python3 - $cfg $N/$low-release-config.json $N/dev-only-units.json <<'P'
+    [ -f $N/release-still.json ] || { log "$set: no $N/release-still.json (copy tools/native-models/release-still.json from the repo)"; rc=1; continue; }
+    python3 - $cfg $N/$low-release-config.json $N/dev-only-units.json $N/release-still.json <<'P'
 import json,sys
 l=json.load(open(sys.argv[3]));ban=set(l['units']);starts=tuple(l['name_starts'])   # an old copy without name_starts stops here
 d=json.load(open(sys.argv[1]));keep=[u for u in d['units'] if not u['name'].startswith(starts) and u['name'] not in ban]
-json.dump(dict(units=keep),open(sys.argv[2],'w'),indent=1);print(len(d['units']),'->',len(keep),'units (release)')
+# release-still.json (Osama 31 Dec 2026 08:02, 1 Jan 2027 15:18 "No on turrets"): these turn in dev builds only. In a release the whole vehicle is one piece (flat), no joint of the stand-in is moved, no turret file
+still=set(json.load(open(sys.argv[4]))['units']);done=set()
+for u in keep:
+    if u['name'] in still:u.update(flat=True,turrets=[]);u.pop('mounts',None);u.pop('still',None);done.add(u['name'])
+json.dump(dict(units=keep),open(sys.argv[2],'w'),indent=1);print(len(d['units']),'->',len(keep),'units (release), turret stands still:',sorted(done))
 P
     cfg=$N/$low-release-config.json
   fi
