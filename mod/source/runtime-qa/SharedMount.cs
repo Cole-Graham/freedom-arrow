@@ -38,7 +38,7 @@ static class SharedMount
                 Extend(turret,pair.Item2,null,unitData);
                 // the game's own list is opened only for a unit that has such a secondary turret; every other unit is left as it was
                 bool any=false;var kids=turret.ChildTurrets;for(int k=0;k<(kids?.Count??0);k++)any|=kids[k]?.Name?.EndsWith(Tag)==true;if(!any)continue;
-                var all=unitModel.ChildTurrets?.TryCast<Il2CppSystem.Collections.Generic.Dictionary<long,Il2CppSystem.Collections.Generic.List<Il2CppSystem.ValueTuple<Turrets,UnitPrefabTurretInfo>>>>();
+                var all=unitModel.ChildTurrets;
                 if(all==null||!all.ContainsKey(turret.Id)){if(logs++<40)DiagnosticLog.Write("shared_mount_failed",new{unit=unitData?.Name,turret=turret.Id,error="no secondary turrets listed for it"});continue;}
                 var l=all[turret.Id];for(int k=0;k<(l?.Count??0);k++){var c=l[k];if(c?.Item1!=null)Extend(c.Item1,c.Item2,turret.Id,unitData);}
             }
