@@ -1,14 +1,16 @@
+using Il2CppBrokenArrow.Client.Ecs.UI.Menu.Arsenal;
 using Il2CppTMPro;
 using MelonLoader;
 using UnityEngine;
 namespace FreedomArrow;
-// Message on the Home page after the deck check changed cards of the player's own decks (Lateralus 28 Dec 2026, thread 1580640410185764885: "yes ok" to
+// Message in the Armory (Lateralus 1 Jan 2027: it came at the game's start over the mod's title screen, "only show it once the player enters the armory menu"; before that on the Home page) after the deck check changed cards of the player's own decks (Lateralus 28 Dec 2026, thread 1580640410185764885: "yes ok" to
 // "show a short message after the import ... with the unit names"). The changes come from BA Local Skirmish (DeckConvert.cs, DeckChanges) through the
 // AppDomain. The deck files keep the old cards until the player saves (DeckFolder.cs), so the same changes come back at every start: what was shown and
 // closed with OK is written to Decks/FreedomArrow/freedom-arrow-deck-changes-seen.txt and is not shown again.
 static class DeckChangesPopup
 {
     const string Slot="FreedomArrow.DeckChanges",SeenFile="freedom-arrow-deck-changes-seen.txt";const int MaxLines=9;
+    static ArsenalUnitPreview armory;static float nextLook;
     static Canvas canvas;static HashSet<string> seen;static List<string[]> shown;static float next;static bool off,open;
     static string Key(string[] c)=>c[0].Replace('\n',' ').Replace('\r',' ')+"|"+c[1];
     static string SeenPath=>DeckFolder.Folder==null?null:Path.Combine(DeckFolder.Folder,SeenFile);
@@ -17,14 +19,21 @@ static class DeckChangesPopup
         if(off||Time.unscaledTime<next)return;next=Time.unscaledTime+1f;
         try
         {
-            if(open){if(!HomeLinks.Visible)Hide();return;}
-            if(!HomeLinks.Visible||AppDomain.CurrentDomain.GetData(Slot) is not List<string[]> all)return;
+            if(open){if(!InArmory())Hide();return;}
+            if(AppDomain.CurrentDomain.GetData(Slot) is not List<string[]> all)return;
             if(seen==null){var p=SeenPath;seen=new HashSet<string>(p!=null&&File.Exists(p)?File.ReadAllLines(p):Array.Empty<string>());}
             List<string[]> fresh;lock(all)fresh=all.Where(c=>c.Length==6&&!seen.Contains(Key(c))).ToList();
-            if(fresh.Count==0)return;
+            if(fresh.Count==0||!InArmory())return;
             shown=fresh;Build();
         }
         catch(Exception e){off=true;try{Hide();}catch{}MelonLogger.Error("FREEDOM_ARROW_DECK_CHANGES_FAILED: no message about changed deck cards. "+e.Message);}
+    }
+    // The Armory is on screen: its stage is switched on when the player enters and off when he leaves, and gets its data at the first visit. Never over the Home page. Searched only while there is something to show.
+    static bool InArmory()
+    {
+        if(HomeLinks.Visible)return false;
+        if(armory==null){if(Time.unscaledTime<nextLook)return false;nextLook=Time.unscaledTime+2f;armory=UnityEngine.Object.FindObjectOfType<ArsenalUnitPreview>();}
+        return armory!=null&&armory.isActiveAndEnabled&&armory._data!=null;
     }
     static void Hide(){open=false;if(FaUi.Alive(canvas))UnityEngine.Object.Destroy(canvas.gameObject);canvas=null;}
     static void Close()
