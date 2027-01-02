@@ -33,10 +33,10 @@ for set in "$@"; do low=$(echo $set | tr A-Z a-z); cfg=$N/$low-config.json
 import json,sys
 l=json.load(open(sys.argv[3]));ban=set(l['units']);starts=tuple(l['name_starts'])   # an old copy without name_starts stops here
 d=json.load(open(sys.argv[1]));keep=[u for u in d['units'] if not u['name'].startswith(starts) and u['name'] not in ban]
-# release-still.json (Osama 31 Dec 2026 08:02, 1 Jan 2027 15:18 "No on turrets"): these turn in dev builds only. In a release the whole vehicle is one piece (flat), no joint of the stand-in is moved, no turret file
+# release-still.json (Osama 31 Dec 2026 08:02, 1 Jan 2027 15:18 "No on turrets"): these turn in dev builds only. In a release the whole vehicle is one piece (flat), no joint of the stand-in is moved, no turret file; armour kits that hang on a joint sit on the hull (unrig), or the plates of a turret would swing beside it (UK Warrior, 1 Jan 2027)
 still=set(json.load(open(sys.argv[4]))['units']);done=set()
 for u in keep:
-    if u['name'] in still:u.update(flat=True,turrets=[]);u.pop('mounts',None);u.pop('still',None);done.add(u['name'])
+    if u['name'] in still:u.update(flat=True,turrets=[],**({'unrig':True} if '@' in (u.get('parts') or '') else {}));u.pop('mounts',None);u.pop('still',None);done.add(u['name'])
 json.dump(dict(units=keep),open(sys.argv[2],'w'),indent=1);print(len(d['units']),'->',len(keep),'units (release), turret stands still:',sorted(done))
 P
     cfg=$N/$low-release-config.json
