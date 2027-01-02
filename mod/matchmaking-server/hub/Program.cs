@@ -137,7 +137,7 @@ static class Store
     public static long Revision;
     public static object Health()
     {
-        lock (Lock) return new { ok = true, players = BySteam.Count, lobbies = Lobbies.Count, deepseek = DeepSeek.Alive(DateTime.UtcNow), revision = Revision };
+        lock (Lock) return new { ok = true, players = BySteam.Count, lobbies = Lobbies.Count, deepseek = DeepSeek.Alive(DateTime.UtcNow), revision = Revision, maps = Ranked.Maps };
     }
     public static int Capacity(string? mode) => mode switch
     {
@@ -274,6 +274,7 @@ sealed class GameHub : Hub
                         Ranked.Dequeue(p.SteamId);
                         if (p.LobbyId != null && Store.Lobbies.TryGetValue(p.LobbyId, out var l) && l.State != "starting") Remove(p, l, "left");
                         Store.BySteam.Remove(p.SteamId);
+                        Ranked.Dlc.Remove(p.SteamId);
                         Dir("player.removed", p.SteamId);
                         _log.LogInformation("bye {name} ({id})", p.Name, p.SteamId);
                     }
@@ -291,6 +292,7 @@ sealed class GameHub : Hub
         if (string.IsNullOrWhiteSpace(steamId) || steamId.Length > 32) throw new HubException("bad_identity");
         lock (Store.Lock)
         {
+            if (!Store.BySteam.TryGetValue(steamId, out var prior) || prior.Conn != Context.ConnectionId || prior.Build != Clip(compat, 128) || prior.Pack != Clip(pack, 64)) Ranked.Dlc.Remove(steamId);
             if (Store.BySteam.TryGetValue(steamId, out var old)) { Store.ByConn.Remove(old.Conn); old.Conn = Context.ConnectionId; old.Name = Clip(name, 64); old.Build = Clip(compat, 128); old.Version = Clip(version, 32); old.Pack = Clip(pack, 64); Store.ByConn[old.Conn] = old; }
             else
             {
