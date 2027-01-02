@@ -282,5 +282,6 @@
    "weapon": "weapon_0",
    "shell": "shell_spawn_1"
   }
- ]
+ ],
+ "wheels_l2": 10
 }
