@@ -1,0 +1,36 @@
+# Way A: a tank with its own rig, as the base game's Abrams is made (order V1066)
+
+One prefab: hull, two tracks and turret, one skeleton, own levels, own wreck. Nothing borrowed but the game's components, whose links go to our joints by name.
+Folder: the work folder tanks-0101/rig, these scripts are its copy. Settings: settings/<tank>.json (there rig/tanks/<tank>.json). Done with it: M1E3, Abrams X (1 January 2027).
+
+## Before you start
+1. Inputs: the files the game uses today, from his PC `~/ba-native/in/usru*` (`tar chf`, read only) into `tanks-0101/in`: `<armory>.fam`, `<battle>.fam`, `_l1`, `_l2`, `_tex*.fat`, `.matflat.json`.
+2. Look at the pieces: `python pic.py <armory>.fam <groups> OUT.png 190` and `python pieces.py 45 <armory>.fam` (python = `work/puma-mells/cvpy`).
+3. Write `rig/tanks/<tank>.json`. Copy `m1e3.json` (track of single links) or `abramsx.json` (track is a belt with its own sheet).
+   - `hull`: groups of the .fam that are hull; all others are turret. A one-part .fam needs a height rule: see "one group" below.
+   - `rules`: piece by the middle of its box, first rule that fits wins. Joints: L_Track, R_Track, recoil_0_0 (tube), weapon_0_1_2 (mantlet, coax), turret_0_0 (roof station), turret_0_0__weapon_0 (what rises on it), scope, antenna_0, antenna_1. Everything else is body or turret_0. Wheels are found by shape.
+   - `joints`, `points`: metres, x right, y up, z forward. Ring centre, pivot of the gun, muzzle (2 to 3 cm before the end of the barrel), exhaust, dust.
+   - `links` {tris, x}: one piece per track link that stands on the path. `levels` {l1, l2: [triangles, smallest piece in metres]}: only when today's levels 1 and 2 are torn. `track_sheet_only`: the track has a sheet no other part uses. `trackSpeed` = -0.4895 x repeats of the sheet per metre when v falls toward the front on the ground, plus when it rises.
+
+## On the deck, one command
+`bash deck.sh <tank>` runs png, parts, label, levels, belt, build_battle, build_armory, wreck, look. From one step on: `bash deck.sh <tank> build_battle`. Expected last line: `DECK DONE <tank>`; `STOP at ...` names the log.
+Look at the pictures before you go on:
+- `<tank>/parts.png`: every wheel one colour, the two tracks whole, nothing of the turret on the hull and the other way round. `parts.log` PART lines: the same wheels left and right.
+- `<tank>/look.png`: levels 1, 2 and the last one without holes, the last one in the colour of the tank.
+- `label.log`: no line NOT THERE for a wheel, turret or gun. "lies on several parts" over 0.8 m is worth a look.
+
+## Unity (only BA Codex, only with an open order)
+`python3 mkrun.py runN <tank> [<tank> ..]`, then `bash pc.sh runN 1`. Expected: `built rc=0`, three lines `PUT BACK`. In the log: no `FAVEHICLE ... which we do not have`.
+Pictures from the BUILT files: `sheet.py pull-runN <tank>` (rigging-prep/.venv), Blender `v445/fview17.py -- <tank>/built/job.json`, `mont.py <tank>`: S1.jpg, S2.jpg.
+CHECK lines: box today = box own within 2 cm; barrel end 2 to 3 cm behind the muzzle point; triangles of the Armory equal (doubles left out); last level 1 draw.
+
+## Faults we hit
+- Skirt plates are square and look like wheels: wheels must be over 10 cm wide and have their middle at 0.3-0.5 or 0.75-1.05 m.
+- weapon_0 and shell_spawn_0 stand under two stations: in Blender PARENT__NAME, BuildVehicle.cs takes the part before __ away and finds the right one by its parents.
+- The biggest face gave the last level the wrong colour: now the spot nearest to the average colour.
+- Levels 1 and 2 of the Abrams X had been torn since they were made (also in the public game): `levels` makes them anew from level 0, welded first.
+- A barrel full of holes does not reduce: `tube`.
+- A belt with faces as long as the whole run cannot follow the wheels: cut at every wheel (build.py cut).
+
+## Not proven by any of this
+No own-rig vehicle has been in a match yet. Movement of tracks and wheels, the flying turret, smoke, dust, selecting, and the Armory pair (OwnRig.cs) are from the code and the files only.

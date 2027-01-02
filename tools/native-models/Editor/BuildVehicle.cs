@@ -9,13 +9,17 @@ namespace FANative {
 static class BuildVehicle {
     [Serializable] class MatRef { public string slot, tex = "", matflat = "", png = ""; public float smoothness; }   // tex = one of our .fat sheets (the material of today's builder), png = <png>_c/_n/_mask.png in the vehicle's folder
     [Serializable] class Place { public string name; public float[] at; public float yaw; }
+    [Serializable] class Gun { public string joint, weapon, shell; }
     [Serializable] class Spec {
         public string folder, fbx, wreck = "", wreckName = ""; public MatRef[] mats; public float lodSize; public float[] lodCenter, heights, wreckHeights;
         public Place[] keep = new Place[0];           // objects of the base-game vehicle that are only a place with a game script or collider (entrance, seats, smoke): moved under our body
         public Place[] turn = new Place[0];           // direction of our own points (exhaust)
+        public Gun[] guns = new Gun[0];               // a second weapon on a station that has one in the base game: its own shell point (M1E3: M2 and Javelin)
+        public float[] turretBox;                     // a tank with its turret in the same prefab, as the Abrams: collider of the turret, centre and size in the vehicle's metres
+        public string wreckSlot = "";                  // and the burnt material of the turret that flies off
         public int arms, wheels; public float maxStroke, wheelSpeed, tracksSpeed;
     }
-    const string VERSION = "vehicle-2";
+    const string VERSION = "vehicle-3";
     static string File_(string f) => Path.Combine(BuildRocNative.IN, f);
     static Spec Read(string f) => JsonUtility.FromJson<Spec>(File.ReadAllText(File_(f)));
     internal static IEnumerable<string> Inputs(string spec) {
@@ -56,18 +60,25 @@ static class BuildVehicle {
         }
         var go = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(path)); PrefabUtility.UnpackPrefabInstance(go, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
         go.transform.position = Vector3.zero; go.transform.rotation = Quaternion.identity; go.transform.localScale = Vector3.one;
+        foreach (var t in go.GetComponentsInChildren<Transform>(true)) { int i = t.name.IndexOf("__", StringComparison.Ordinal); if (i > 0) t.name = t.name[(i + 2)..]; }   // Blender wants every joint name once, the base game has a weapon_0 on each station: STATION__weapon_0
         foreach (var t in go.GetComponentsInChildren<Transform>(true)) if (Quaternion.Angle(t.localRotation, Quaternion.identity) > .05f || (t.lossyScale - Vector3.one).magnitude > .001f) throw new Exception($"{path}: {t.name} is turned or scaled: {t.localEulerAngles} {t.lossyScale}");
         return go;
     }
     static string PathOf(Transform t, Transform top) { var p = ""; for (; t != null && t != top; t = t.parent) p = t.name + (p == "" ? "" : "/" + p); return p == "" ? "." : p; }
     static string Say(UnityEngine.Object o, Transform top) => o == null ? "EMPTY" : o is GameObject g ? "object " + (g.transform.root == top ? PathOf(g.transform, top) : AssetDatabase.GetAssetPath(g)) : o is Component c ? c.GetType().Name + " " + PathOf(c.transform, top) : AssetDatabase.GetAssetPath(o);
     static bool Script(string prop) => prop is "m_Script" or "m_GameObject" or "m_Father" or "m_CorrespondingSourceObject" or "m_PrefabInstance" or "m_PrefabAsset";
-    static bool Kit(string n) => n != "Chassis" && !n.EndsWith("_Track") && n != "Turret" && n != "Far";
+    static bool Kit(string n) => n != "Chassis" && !n.EndsWith("_Track") && n != "Turret" && n != "turret" && n != "Far";
 
     internal static string Build(string spec, string body, string addr, bool turret) {
         var s = Read(spec); var go = BuildRocNative.Instantiate(body); var top = go.transform; var old = go.GetComponentsInChildren<Transform>(true).Where(t => t != top).ToHashSet(); var given = old.ToList();
         var m = Model($"{s.folder}/Models/{s.fbx}.fbx"); var root = m.GetComponentsInChildren<Transform>(true).Single(t => t.name == "root"); root.SetParent(top, true);
         Transform Ours(string n) { var l = go.GetComponentsInChildren<Transform>(true).Where(t => t.name == n && !old.Contains(t)).ToList(); return l.Count == 1 ? l[0] : l.Count == 0 ? null : throw new Exception($"{addr}: {l.Count} of ours are named {n}"); }
+        // the joint of ours that stands for one of the base-game vehicle: same name, and where a name comes twice the one under parents of the same names
+        Transform For(Transform t) {
+            var l = go.GetComponentsInChildren<Transform>(true).Where(x => x.name == t.name && !old.Contains(x)).ToList(); if (l.Count < 2) return l.FirstOrDefault();
+            int Same(Transform x) { int k = 0; for (Transform a = x.parent, b = t.parent; a != null && b != null && a.name == b.name; a = a.parent, b = b.parent) k++; return k; }
+            var best = l.Max(Same); l = l.Where(x => Same(x) == best).ToList(); return l.Count == 1 ? l[0] : throw new Exception($"{addr}: {l.Count} of ours could be {PathOf(t, top)}");
+        }
         Transform Need(string n) => Ours(n) ?? throw new Exception($"{addr}: our skeleton has no {n}"); Vector3 V(float[] f) => new Vector3(f[0], f[1], f[2]);
         var ourBody = Need("body");
         foreach (var k in s.keep) {
@@ -77,15 +88,15 @@ static class BuildVehicle {
         }
         foreach (var k in s.turn) Need(k.name).rotation = Quaternion.Euler(0, k.yaw, 0);
         // meshes: Chassis (hull) or Turret on top, everything else of level 0 below it; the lower levels of an armour choice below that choice, so that they go on and off with it
-        var levels = new SortedDictionary<int, List<Renderer>>(); var all = new List<Renderer>(); Transform main = null, lodNode = null; var kits = new Dictionary<string, Transform>();
+        var levels = new SortedDictionary<int, List<Renderer>>(); var all = new List<Renderer>(); Transform main = null, lodNode = null, tur = null, turLods = null; var kits = new Dictionary<string, Transform>();
         var smr = m.GetComponentsInChildren<SkinnedMeshRenderer>(true).Select(r => (r, f: System.Text.RegularExpressions.Regex.Match(r.name, @"^(?:(.*)_)?LOD(\d)$"))).Select(x => (x.r, n: x.f.Groups[1].Value == "" ? "Far" : x.f.Groups[1].Value, L: x.f.Success ? int.Parse(x.f.Groups[2].Value) : throw new Exception(x.r.name))).OrderBy(x => x.L).ThenBy(x => x.n is "Chassis" or "Turret" ? 0 : 1).ToList();
         foreach (var (r, n, L) in smr) {
             var t = r.transform;
-            if (L == 0) { if (main == null) { main = t; t.SetParent(top, false); if (turret && smr.Any(x => x.L > 0)) { lodNode = new GameObject("LODs").transform; lodNode.SetParent(top, false); } else if (!turret) { lodNode = new GameObject("LODs").transform; lodNode.SetParent(main, false); } } else t.SetParent(main, false); t.name = n; if (Kit(n)) kits[n] = t; }
-            else t.SetParent(Kit(n) ? kits[n] : lodNode, false);
+            if (L == 0) { if (main == null) { main = t; t.SetParent(top, false); if (turret && smr.Any(x => x.L > 0)) { lodNode = new GameObject("LODs").transform; lodNode.SetParent(top, false); } else if (!turret) { lodNode = new GameObject("LODs").transform; lodNode.SetParent(main, false); } } else t.SetParent(main, false); t.name = n; if (Kit(n)) kits[n] = t; if (n == "turret") { tur = t; if (smr.Any(x => x.L > 0)) { turLods = new GameObject("LODs_turret").transform; turLods.SetParent(t, false); } } }
+            else t.SetParent(Kit(n) ? kits[n] : n == "turret" ? turLods : lodNode, false);
             t.localPosition = Vector3.zero; t.localRotation = Quaternion.identity; t.localScale = Vector3.one;
             r.sharedMaterials = r.sharedMaterials.Select(x => Mat(s, s.mats.FirstOrDefault(y => y.slot == x.name) ?? throw new Exception($"{addr}: no material for slot {x?.name} of {r.name}"))).ToArray();
-            r.quality = Kit(n) || n == "Far" ? SkinQuality.Bone1 : SkinQuality.Bone2; r.rootBone = ourBody; var b = r.sharedMesh.bounds; r.localBounds = new Bounds(b.center - ourBody.position, b.size + Vector3.one * .4f); r.renderingLayerMask = 513; r.skinnedMotionVectors = false;   // as the game's own vehicles: ground decals do not paint them, no second set of points for motion blur
+            r.quality = Kit(n) || n == "Far" ? SkinQuality.Bone1 : SkinQuality.Bone2; r.rootBone = n == "turret" ? Need("turret_0") : ourBody; var b = r.sharedMesh.bounds; r.localBounds = new Bounds(b.center - r.rootBone.position, b.size + Vector3.one * .4f); r.renderingLayerMask = 513; r.skinnedMotionVectors = false;   // as the game's own vehicles: ground decals do not paint them, no second set of points for motion blur
             if (!levels.TryGetValue(L, out var l)) levels[L] = l = new(); l.Add(r); all.Add(r);
             Debug.Log($"FAVEHICLE {addr} mesh {PathOf(t, top)} level {L}: {Enumerable.Range(0, r.sharedMesh.subMeshCount).Sum(i => (long)r.sharedMesh.GetIndexCount(i)) / 3} triangles, {r.sharedMesh.subMeshCount} draw(s), {r.bones.Length} bones, size {b.size}");
         }
@@ -94,8 +105,13 @@ static class BuildVehicle {
         var lg = go.GetComponent<LODGroup>() ?? go.AddComponent<LODGroup>(); lg.SetLODs(levels.Select((l, i) => new LOD(s.heights[i], l.Value.ToArray())).ToArray()); lg.RecalculateBounds(); if (s.lodSize > 0) { lg.localReferencePoint = V(s.lodCenter); lg.size = s.lodSize; }
 
         // components on the base-game vehicle's top and turret joint
-        if (turret) foreach (var t in old.Where(t => t.name.StartsWith("turret_"))) foreach (var c in t.GetComponents<MonoBehaviour>()) {
-            var mine = Ours(t.name); if (mine == null) throw new Exception($"{addr}: {c.GetType().Name} on {t.name}, which we do not have"); EditorUtility.CopySerialized(c, mine.gameObject.AddComponent(c.GetType()));
+        foreach (var t in old.Where(t => t.name.StartsWith("turret_"))) foreach (var c in t.GetComponents<MonoBehaviour>()) {
+            var mine = For(t); if (mine == null && !turret) continue; if (mine == null) throw new Exception($"{addr}: {c.GetType().Name} on {t.name}, which we do not have"); EditorUtility.CopySerialized(c, mine.gameObject.AddComponent(c.GetType()));
+        }
+        if (s.turretBox is { Length: 6 }) { var q = Need("turret_0"); var c = q.gameObject.AddComponent<BoxCollider>(); c.center = new Vector3(s.turretBox[0], s.turretBox[1], s.turretBox[2]) - q.position; c.size = new Vector3(s.turretBox[3], s.turretBox[4], s.turretBox[5]); }
+        foreach (var g in s.guns) {
+            var info = Need(g.joint).GetComponents<MonoBehaviour>().Single(c => c.GetType().Name == "UnitPrefabTurretInfo"); var so = new SerializedObject(info); var a = so.FindProperty("Weapons"); a.arraySize++; var e = a.GetArrayElementAtIndex(a.arraySize - 1);
+            e.FindPropertyRelative("WeaponTransform").objectReferenceValue = Need(g.joint).GetComponentsInChildren<Transform>(true).Single(t => t.name == g.weapon); e.FindPropertyRelative("ShellSpawn").objectReferenceValue = Need(g.joint).GetComponentsInChildren<Transform>(true).Single(t => t.name == g.shell); so.ApplyModifiedPropertiesWithoutUndo();
         }
         var log = new List<string>();
         foreach (var mb in go.GetComponents<MonoBehaviour>()) {
@@ -116,14 +132,15 @@ static class BuildVehicle {
                         for (int i = a.arraySize - 1; i >= 0; i--) {
                             var e = a.GetArrayElementAtIndex(i); var type = e.managedReferenceFullTypename.Split('.').Last(); string why = null;
                             Transform Src(string p) => e.FindPropertyRelative(p).objectReferenceValue as Transform;
-                            if (type == "MathConnect" && Src("_target") is { } tg && Ours(tg.name) == null) why = "no " + tg.name + " on ours";
+                            if (type == "MathConnect" && Src("_target") is { } tg && For(tg) == null) why = "no " + tg.name + " on ours";
                             if (type == "AnimatorConnect") why = "no Animator on ours";
                             if (type == "AxisRandom") {
-                                var ax = new[] { "_x.Source", "_y.Source", "_z.Source" }.Where(x => Src(x) != null).ToList(); var gone = ax.Where(x => Ours(Src(x).name) == null).ToList();
+                                var ax = new[] { "_x.Source", "_y.Source", "_z.Source" }.Where(x => Src(x) != null).ToList(); var gone = ax.Where(x => For(Src(x)) == null).ToList();
                                 if (gone.Count == ax.Count) why = "none of its joints on ours"; else foreach (var x in gone) { log.Add($"{state}[{i}] {type} {x}: {Src(x).name} is not on ours, axis left out"); e.FindPropertyRelative(x).objectReferenceValue = null; }
                             }
                             if (why != null) { log.Add($"{state}[{i}] {type}: left out, {why}"); a.DeleteArrayElementAtIndex(i); }
                             else if (type == "ModelReplace") e.FindPropertyRelative("_newModel").objectReferenceValue = Wreck(s, addr);
+                            else if (type == "TurretFly") { List(e.FindPropertyRelative("DestroyedRenderers"), smr.Where(x => x.n == "turret").Select(x => (UnityEngine.Object)x.r)); e.FindPropertyRelative("DestroyedMaterial").objectReferenceValue = Mat(s, s.mats.Single(x => x.slot == s.wreckSlot)); }
                         }
                     }
                     break;
@@ -139,7 +156,7 @@ static class BuildVehicle {
             var so = new SerializedObject(c); var it = so.GetIterator();
             while (it.Next(true)) {
                 if (it.propertyType != SerializedPropertyType.ObjectReference || Script(it.name)) continue; var v = it.objectReferenceValue; var t = v is GameObject g ? g.transform : v is Component k ? k.transform : null;
-                if (t == null || !old.Contains(t)) continue; var mine = Ours(t.name) ?? throw new Exception($"{addr}: {c.GetType().Name}.{it.propertyPath} names {PathOf(t, top)}, which we do not have");
+                if (t == null || !old.Contains(t)) continue; var mine = For(t) ?? throw new Exception($"{addr}: {c.GetType().Name}.{it.propertyPath} names {PathOf(t, top)}, which we do not have");
                 it.objectReferenceValue = v is GameObject ? mine.gameObject : v is Transform ? mine : mine.GetComponent(v.GetType()) ?? throw new Exception($"{addr}: {mine.name} has no {v.GetType().Name}");
             }
             so.ApplyModifiedPropertiesWithoutUndo();
