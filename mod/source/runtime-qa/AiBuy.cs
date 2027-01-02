@@ -419,7 +419,7 @@ internal sealed class AiBuy
         if (Half > 0f)
         {
             if (i.Age < 0f) return; if (!halved) { halved = true; WishFund = Half * i.Money; } else WishFund += Half * came; if (i.Age - listAt >= SaveFor) WishFund = 0f;   // no list for 45 s: nothing lies about, it is the staff's
-            WishFund = Math.Clamp(WishFund, 0f, Math.Max(0f, i.Money)); if (!Locked) PlaneFund = Math.Min(PlaneFund, Math.Max(0f, i.Money - WishFund)); return;
+            WishFund = Math.Clamp(WishFund, 0f, Math.Max(0f, i.Money - (Locked ? 0f : PlaneFund))); return;   // the planes' quarter stands whatever his share is: above 0.75 he gets what it leaves, and the staff nothing (Osama 2 Jan 2027: "the rest is proportioned off for the requirements like planes")
         }
         if (His > 0f && (i.Age >= 60f || Always))
         {   // nothing on his list: all of it is the staff's. Match game-d8a65a60, 28 Dec 2026: a bot with 280 points bought nothing for 15 minutes, 275 of them were the refund of its fighter and lay in the plane fund
