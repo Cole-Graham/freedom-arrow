@@ -100,6 +100,7 @@ static partial class Commander
     static int Salvos => (int)Tune.GunSalvos.Value; static int Missions => (int)Tune.GunMissions.Value;
     static int Main(string[] a)
     {
+        if (a.Length > 0 && a[0] == "phase") return Phase();
         if (a.Length > 0 && a[0] == "ledger") return Ledger(a.Length > 1 ? int.Parse(a[1]) : 20000, a.Length > 2 ? int.Parse(a[2]) : 1);
         int n = a.Length > 0 ? int.Parse(a[0]) : 2000, s = a.Length > 1 ? int.Parse(a[1]) : 1; Tune.Led = _ => true; Tune.Reset(); void Set(string k) { string[] k4 = k.Split(' '); Tune.Read(JsonDocument.Parse($"{{\"tune\":{{\"gun_apart\":{k4[0]},\"gun_salvos\":{k4[1]},\"gun_missions\":{k4[2]},\"gun_dump\":{k4[3]},\"gun_every\":30}}}}").RootElement, _ => { }); }
         string six = Environment.GetEnvironmentVariable("GUNS") ?? "300 1 4 1"; Set(six); int silent = 0, better = 0, worse = 0; bool show = a.Length > 2;

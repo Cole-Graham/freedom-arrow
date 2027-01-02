@@ -7,4 +7,5 @@ g=g[g.index('    static GunBook'):].replace(m(g,'static bool GunGround('),'stati
 g='\n'.join(l for l in g.split('\n') if 'static void GunsGo(' not in l)
 r=m(c,'static void Artillery(');r=r[:r.index('            if (tf.Units.Count == 0')]+'        }\n    }\n'
 (O/'Actual.cs').write_text('using Role = FreedomArrow.AiRole; namespace FreedomArrow; static partial class Commander {\n'+m(a,'static bool Guns(')+m(c,'static Vector3 RepairSpot(')+r+m(a,'static bool Barrage(')+m(a,'static void CheckGuns(')+('' if 'GunsLook(EcsEventBus' in g else 'static void GunsLook(EcsEventBus bus, List<Bot> team, float now) => GunsLook(team, now);\n')+('' if 'static void GunGoes(' in g else 'static void GunGoes(int u, Vector3 to, float now, bool trip = false) { }\n')+g)
-for f in 'AiGuns AiRules AiTune AiFacts AiDeck AiBuy AiClass AiGeneral AiOps AiForces AiMarks AiPicture AiDirect AiLanes AiPlaneRules AiWord'.split():shutil.copy(S/(f+'.cs'),O)
+for f in 'AiGuns AiRules AiTune AiFacts AiDeck AiBuy AiClass AiGeneral AiTargets AiOps AiForces AiMarks AiPicture AiDirect AiLanes AiPlaneRules AiWord'.split():
+    if (S/(f+'.cs')).exists():shutil.copy(S/(f+'.cs'),O)   # a file that an older commit (FROM) does not have yet
