@@ -293,6 +293,21 @@ def fire_control(p):
     return p.win(*g((168,58.6),(177,58.6),(177,62.4),(168,62.4))).win(*g((199,65.4),(225,67.6),(225,70),(199,68.6))).dot(*g((134,54))[0],1.)
 
 
+def HICAR():
+    """SOCOM's Hypervelocity Improved Capability Assault Rifle, Geissele's (Osama 1 Jan 2027, Virgil V1018): outline of the maker's side photo, turned to face right; the suppressor after the range photos, the 30-round magazine is ours, the photos show none. Places in photo px"""
+    k=.2062;p=Pic('HICAR',k,-7.4,-8.6);g=lambda *q:[(x*k-7.4,y*k-8.6) for x,y in q];B=lambda a,b,c,d:p.win(*g((a,b),(c,b),(c,d),(a,d)));R=lambda a,b,c,d,r=.0:p.rub(*g((a,b),(c,b),(c,d),(a,d)),r=r)
+    R(316,180,346,232);R(976,120,1090,190);p.add(*g((300,139),(350,136),(350,176),(300,176))).add(*g((700,112),(977,114),(977,188),(700,188)))                                # sling loop and flash hider off, slots closed
+    p.add(*g((966,118),(982,114),(1126,114),(1138,122),(1138,194),(1126,202),(982,202),(966,198)),r=1.).ln(*g((990,117),(990,199)))                                           # suppressor
+    p.add(*g((508,250),(602,238),(600,290),(610,340),(632,392),(540,414),(518,350),(508,296)),r=.6)                                                                         # magazine
+    rail(p,*[v for v in (350*k-7.4,975*k-7.4)],116*k-8.6,117*k-8.6,h=1.5,per=4.2)
+    for x in(706,761,816,871,926):p.slot(*g((x,150))[0],*g((x+43,164))[0],1.1);p.slot(*g((x+1,133))[0],*g((x+41,141))[0],.7);p.slot(*g((x+1,172))[0],*g((x+41,180))[0],.7)
+    B(408,131,552,145);p.win(*g((458,178),(474,156),(506,152),(520,164),(520,178),(506,178),(498,166),(484,168),(476,178)));B(482,203,538,212);B(388,200,420,208);B(112,166,142,173);B(226,166,264,173)
+    for x in(656,640-10,668+6):p.dot(*g((x,187))[0],.9)
+    for y in(300,326,352):p.win(*g((530+(y-300)*.18,y),(590+(y-300)*.3,y-12),(591+(y-300)*.3,y-5),(531+(y-300)*.18,y+7)))
+    for i in range(8):y=146+19*i;p.win(*g((64+2.1*i,y),(72+2.1*i,y),(73+2.1*i,y+9),(65+2.1*i,y+9)))
+    return p.dot(*g((452,211))[0],.8).dot(*g((384,187))[0],.8)
+
+
 def MTL30():
     p=Pic('MTL30',.19178,1.356,-5.247,move=(0,11.4));rail(p,90,200,19,21.6);p.add((88,21.4),(190,21.4),(190,24),(88,24)).rub((154.8,25.8),(188.6,25.8),(188.6,28.2),(154.8,28.2),r=.8).add((163,36.6),(204,36.6),(203,39.9),(163,39.9))
     holes(p,36.4,38.6,(165,173),(174.8,182.8),(184.6,192.6),(194.4,202.2),r=.9)
@@ -361,4 +376,4 @@ def FHJ02():
     return p.dot(112,64,1.8).dot(149,72,1.6)
 
 
-ICONS = {f'FA_PLA_WP_{f.__name__}': f for f in (QBZ191, SPEAR_SHORTY, QBU10, QJB201, QBZ191_PLAIN, QBZ97, QBZ95, QBB95, QBZ192, VQX191, QBZ192_MLOK, QBU191, QBU88, QCQ171, QBZ_URGI, QBU201, QJY201, QJY88, QLG10A, FHJ84, QN202, CH901, QLZ87, QLU11, QTS11, PF98, MTL30, PF98T, HJ8E, HJ8H, FHJ02)}
+ICONS = {f'FA_PLA_WP_{f.__name__}': f for f in (QBZ191, SPEAR_SHORTY, QBU10, QJB201, QBZ191_PLAIN, QBZ97, QBZ95, QBB95, QBZ192, VQX191, QBZ192_MLOK, QBU191, QBU88, QCQ171, QBZ_URGI, QBU201, QJY201, QJY88, QLG10A, FHJ84, QN202, CH901, QLZ87, QLU11, QTS11, PF98, MTL30, HICAR, PF98T, HJ8E, HJ8H, FHJ02)}

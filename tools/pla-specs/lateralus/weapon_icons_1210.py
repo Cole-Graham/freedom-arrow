@@ -26,7 +26,8 @@ LIST_LEFT = {
              'FA_PLA_HJ16': ('894889da8068d9b7', '9afae3097cf9d4c0'),   # HJ-16 launcher (Osama 27 Dec 2026; tools/icons-src/make_cn_launchers.py)
              'FA_PLA_AIM424': ('ca9470ee4d410b29', 'c024eac3a3533f58'),   # AIM-424 Malice (Osama 26 Dec 2026; tools/icons-src/make_aim424.py)
              'FA_PLA_AARGMER': ('c57c2582d353c7e3', 'f1d58f23d7a4de21')}   # AGM-88G AARGM-ER (27 Dec 2026; tools/icons-src/make_aargmer.py)
-LOADOUT_RIGHT = {'FA_PLA_LOADOUT_HJ73': ('5e124b1c6c1e0d54', '991f2e8d8f6e4bcf'), 'FA_PLA_LOADOUT_HJ73D': ('8e8ca71347b04598', '9577eb8714506d2e'),   # HJ-73 and HJ-73D (Osama 30 Dec 2026; gear_icons.py)
+LOADOUT_RIGHT = {'FA_PLA_LOADOUT_HICAR': ('52a73dd5ba1a5802', '498e608befeba085'), 'FA_PLA_LOADOUT_ASSAULTERK': ('53b3c32fd188c823', 'eee5c80a6f722515'),   # squad loadout buttons of the Navy SEALs (Osama 1 Jan 2027; gear_icons.py)
+                 'FA_PLA_LOADOUT_HJ73': ('5e124b1c6c1e0d54', '991f2e8d8f6e4bcf'), 'FA_PLA_LOADOUT_HJ73D': ('8e8ca71347b04598', '9577eb8714506d2e'),   # HJ-73 and HJ-73D (Osama 30 Dec 2026; gear_icons.py)
                  'FA_PLA_LOADOUT_ASMPA': ('9938a8993bf88f88', '862addc4d836655b'),   # nuclear strike package of the Rafale B (Osama 30 Dec 2026; gear_icons.py)
                  'FA_PLA_LOADOUT_WANCHIEN': ('5ed787b45792702a', '0446fd26315aec9e'),   # Wan Chien of the F-CK-1 (Osama 30 Dec 2026; taiwan_icons.py)
                  'FA_PLA_LOADOUT_HF2E': ('22e7529c2390db85', 'c36456d0d1a6e963'),   # Hsiung Feng IIE launcher (Osama 30 Dec 2026; taiwan_icons.py)
@@ -90,7 +91,7 @@ def check(t, ok, vanilla=None):
         picture = t['WeaponsJson'][wid].get('HUDIcon') or ''
         if picture.startswith('FA_'):
             wp.add(picture)
-    dev = ('FA_PLA_WP_TW_', 'FA_PLA_WP_PU_', 'FA_PLA_WP_PIKE', 'FA_PLA_WP_M250A1')   # weapons of dev-only units: no unit has them in a release
+    dev = ('FA_PLA_WP_TW_', 'FA_PLA_WP_PU_', 'FA_PLA_WP_PIKE', 'FA_PLA_WP_M250A1', 'FA_PLA_WP_HICAR')   # weapons of dev-only units: no unit has them in a release
     ok(wp | {n for n in reviewed if n.startswith(dev)} == set(reviewed), ('review infantry icon facing', sorted(wp ^ reviewed.keys())))
     ok(ICON in hud and LOADOUT in options and LOADOUT not in hud and not wp.intersection(options),
        'separate infantry loadout art from mirrored weapon-list addresses')
@@ -99,7 +100,7 @@ def check(t, ok, vanilla=None):
             continue
         mod = t['ModificationsJson'].get(option['ModificationId']) or {}
         if mod.get('UnitId') in units or option.get('ReplaceUnitId') in units:
-            ok(option['OptionPicture'] == LOADOUT, ('unreviewed infantry loadout', option['Id']))
+            ok(option['OptionPicture'] == LOADOUT or option['OptionPicture'] in LOADOUT_RIGHT, ('unreviewed infantry loadout', option['Id']))
     ok(not options.intersection(LIST_LEFT) and not hud.intersection(LOADOUT_RIGHT), 'weapon-list pictures on weapons only, loadout pictures on options only')
     if vanilla:
         # A picture name that nobody has gives a white box in the Arsenal (MALYUTKA, ZBL-08, Osama 30 Dec 2026). Known names: those that the game's own rows use, and our files.

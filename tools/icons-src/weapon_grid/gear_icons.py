@@ -4,7 +4,7 @@ Their photos show the weapon under a wing, on a stand or on a vehicle, so nothin
 import cv2
 import numpy as np
 from photo_cut import Pic, W, S
-from photo_icons import CH901   # the same launcher as the infantry's
+from photo_icons import CH901, HICAR, SPEAR_SHORTY   # the same launcher as the infantry's
 
 
 class Gear(Pic):
@@ -246,7 +246,7 @@ def WP_HJ73D(tip=True):
     return sagger(p,True,tip)
 
 
-DRAW={'AARGMER':AARGMER,'PL17':PL17,'AIM424':AIM424,'HJ10':HJ10,'PL21':PL21,'CH901':CH901,'HJ16':HJ16,'HJ8H':HJ8V,'QN502':QN502,'LOADOUT_HJ10':LAUNCH10,'ABRAMSX':ABRAMSX,'M1E3':M1E3,'BRIMSTONE':BRIMSTONE,'MARTLET':MARTLET,'ASMPA':ASMPA,'HJ73':HJ73,'HJ73D':HJ73D}
+DRAW={'AARGMER':AARGMER,'PL17':PL17,'AIM424':AIM424,'HJ10':HJ10,'PL21':PL21,'CH901':CH901,'HJ16':HJ16,'HJ8H':HJ8V,'QN502':QN502,'LOADOUT_HJ10':LAUNCH10,'ABRAMSX':ABRAMSX,'M1E3':M1E3,'BRIMSTONE':BRIMSTONE,'MARTLET':MARTLET,'ASMPA':ASMPA,'HJ73':HJ73,'HJ73D':HJ73D,'HICAR':HICAR,'ASSAULTERK':SPEAR_SHORTY}
 LIST={f'FA_PLA_{n}' for n in 'AARGMER PL17 AIM424 HJ10 PL21 CH901 HJ16 HJ8H QN502 BRIMSTONE MARTLET ASMPA HJ73 HJ73D'.split()}
-LOADOUT={f'FA_PLA_LOADOUT_{n}' for n in 'AARGMER PL17 AIM424 CH901 HJ16 HJ8H HJ10 ABRAMSX M1E3 BRIMSTONE MARTLET ASMPA HJ73 HJ73D'.split()}
+LOADOUT={f'FA_PLA_LOADOUT_{n}' for n in 'AARGMER PL17 AIM424 CH901 HJ16 HJ8H HJ10 ABRAMSX M1E3 BRIMSTONE MARTLET ASMPA HJ73 HJ73D HICAR ASSAULTERK'.split()}   # the last two: squad loadout buttons of the Navy SEALs, the infantry's own drawings
 ICONS={n:DRAW.get(n.removeprefix('FA_PLA_')) or DRAW[n.removeprefix('FA_PLA_LOADOUT_')] for n in LIST|LOADOUT}|{'FA_PLA_WP_HJ73D':WP_HJ73D}   # the last one is an infantry weapon: build.py turns only its outline
