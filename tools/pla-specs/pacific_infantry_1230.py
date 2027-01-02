@@ -164,9 +164,9 @@ def rides(t, g, ok, dev, last=False):
 
 
 def seals(t, g, ok, dev):
-    """after the Navy SEALs: the SNT 6.8 mm fires their Shorty's round, the Pike is their own row"""
+    """after the Navy SEALs, whose block makes both rows: the SNT 6.8 mm fires a copy of their rifle's round with the 2.6 damage it had until 1 Jan 2027 (Osama raised the SEALs' rifle to 0.75 a second, not this one), the Pike is the row the SEALs had"""
     if not (dev or PUBLIC): return 'not in this build'
-    A, W = t['AmmunitionsJson'], t['WeaponsJson']; wid = MADE[tuple(WEAPONS)][0]; one = lambda tab, n: next(i for i, r in t[tab].items() if r and r['Name'] == n); short, pike, missile = one('AmmunitionsJson', 'FA Sig Spear Shorty 6.8x51'), one('WeaponsJson', 'FA Pike'), one('AmmunitionsJson', 'FA Pike'); n = [0, 0]
+    A, W = t['AmmunitionsJson'], t['WeaponsJson']; wid = MADE[tuple(WEAPONS)][0]; one = lambda tab, n: next(i for i, r in t[tab].items() if r and r['Name'] == n); short, pike, missile = one('AmmunitionsJson', 'FA Sig Spear Shorty 6.8x51'), one('WeaponsJson', 'FA Pike'), one('AmmunitionsJson', 'FA Pike'); n = [0, 0]; short = g.add('AmmunitionsJson', A[short], {'Name': 'PU SNT 6.8x51', 'Damage': 2.6})
     ours = {i for i, u in t['Units'].items() if u and u['CountryId'] == COUNTRY}; ok(W[pike]['HUDName'] == 'Pike', 'the Pike')
     for r in [r for r in t['WeaponAmmunitionsJson'].values() if r and r['UnitId'] in ours]:
         if r['WeaponId'] == wid['SNT68']: g.put('WeaponAmmunitionsJson', r['Id'], {'AmmunitionId': short}); n[0] += 1
