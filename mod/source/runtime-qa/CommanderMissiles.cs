@@ -61,11 +61,14 @@ internal static partial class Commander
     }
     static List<Seen> KnownAndSights(Bot b, float now) { var l = Known2(b).ToList(); var s = Sights(b, now); if (s.Count > 0) { l.RemoveAll(e => s.Any(x => x.Uid == e.Uid)); l.AddRange(s); } return l; }
 
+    // the other kind of guess: a missile squad that was seen and is out of sight. Only with guess_for
+    static List<(int uid, int card, float x, float z, int cost, float age)> LastSeenSquads(Bot b, float now) => GuessFor(b) <= 0f || !Spotting || b.Side != llmSide ? new() : memory.MissileSquads(now).Select(s => (uidByEnt.GetValueOrDefault(s.key), cardOf.GetValueOrDefault(s.key), MathF.Round(s.x / 50f) * 50f, MathF.Round(s.z / 50f) * 50f, s.cost, s.age)).Where(s => s.Item1 > 0).ToList();
     static void MissileAnswers(EcsEventBus bus, Bot b, float now)
     {
         if (launchOff || !AiRules.AtgmAnswer.On(b.Group.Plus)) return; bool on = Tune.AtgmAnswer.For(b.Uid) >= 0.5f; float seenFor = SeenFor(b), guessFor = GuessFor(b);
         var l = KnownAndSights(b, now).Where(e => now - e.T < 40f && MissileSquad(e)).Select(e => (e.At, e.Uid, e.Unit, e.Cost, guess: false)).ToList();
-        foreach (var e in launches.All.Where(e => LaunchBook.Guess(e, seenFor, guessFor, now) && !l.Any(x => x.Uid == e.Uid))) { var (x, z) = LaunchBook.Round(e); l.Add((new Vector3(x, b.Spawn.y, z), e.Uid, e.Card, (int)e.Cost, true)); } if (l.Count == 0) return;
+        foreach (var e in launches.All.Where(e => LaunchBook.Guess(e, seenFor, guessFor, now) && !l.Any(x => x.Uid == e.Uid))) { var (x, z) = LaunchBook.Round(e); l.Add((new Vector3(x, b.Spawn.y, z), e.Uid, e.Card, (int)e.Cost, true)); }
+        foreach (var s in LastSeenSquads(b, now)) if (!l.Any(x => x.Uid == s.uid)) l.Add((new Vector3(s.x, b.Spawn.y, s.z), s.uid, s.card, s.cost, true)); if (l.Count == 0) return;
         var team = bots.Where(o => o.TeamUid == b.TeamUid && o.Group.Plus).ToList(); var cars = Cars(team); var ours = team.SelectMany(o => o.Units.Keys).Where(k => !Aboard(k)).Select(PosOf).Where(v => v != Vector3.zero).ToList(); bool own = on && AsideBot("staff_shells", b, null);
         foreach (var f in l.Select(f => (f, near: cars.Any(c => Flat(new Vector3(c.x, 0f, c.z), f.At) < AiFacts.AtRange(f.Unit)))).OrderBy(x => x.f.guess).ThenByDescending(x => x.near).ThenByDescending(x => x.f.Cost))
         {
@@ -107,6 +110,7 @@ internal static partial class Commander
                 (squad ? squads : rest).Add(new AiTarget { Key = e.Uid, X = e.At.x, Z = e.At.z, Points = e.Cost, Age = Math.Max(0f, now - e.T), Squad = squad, Reach = squad ? AiFacts.AtRange(e.Unit) : 0f, Missiles = l?.Missiles ?? 0, Kills = l?.Kills ?? 0, Units = new() { [squad ? "AT infantry" : KindName(e)] = 1 } });
             }
             foreach (var l in launches.All.Where(l => LaunchBook.Guess(l, seenFor, guessFor, now) && !squads.Any(s => s.Key == l.Uid))) { var (x, z) = LaunchBook.Round(l); squads.Add(new AiTarget { Key = l.Uid, X = x, Z = z, Points = l.Cost, Age = now - l.Last, Squad = true, Guess = true, Reach = l.Reach, Missiles = l.Missiles, Kills = l.Kills, Units = new() { ["AT infantry"] = 1 } }); }
+            foreach (var s in LastSeenSquads(a, now)) if (!squads.Any(q => q.Key == s.uid)) squads.Add(new AiTarget { Key = s.uid, X = s.x, Z = s.z, Points = s.cost, Age = s.age, Squad = true, Guess = true, Reach = AiFacts.AtRange(s.card), Units = new() { ["AT infantry"] = 1 } });
             var cars = new List<(string group, float x, float z)>(); foreach (var b in bots.Where(o => o.TeamUid == a.TeamUid)) foreach (var (u, r) in b.Units) if (r is Role.Armor or Role.Ifv && PosOf(u) is var p && p != Vector3.zero) cars.Add((b.Army.G[b.Army.Of(u)].Id, p.x, p.z));
             return targets.Look(squads, rest, cars, zones.Where(z => z != null && z.Data != null).Select(z => new OpsZone { Id = z.Data.UID, X = z.transform.position.x, Z = z.transform.position.z, Radius = RadiusOf(z) }).ToList(), i => zones.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == i)?.Data.HUDText ?? "?", (a.Spawn.x, a.Spawn.z), (a.EnemySpawn.x, a.EnemySpawn.z));
         }

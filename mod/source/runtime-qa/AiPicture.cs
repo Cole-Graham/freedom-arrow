@@ -55,6 +55,9 @@ internal sealed class EnemyMemory
     // stood in the zone as was counted (Osama 31 Dec 2026, Bravo: 30 counted, 1,235 there)
     internal const float Forgets = 75f;
     internal List<(float x, float z, int cost)> Hidden(float x, float z, float within, float most, float now) => spots.Values.Where(s => s.Type == Foot && s.Placed && now - s.T > Forgets && now - s.T <= most && EnemyPicture.D(s.X, s.Z, x, z) < within).Select(s => (s.X, s.Z, s.Cost)).ToList();
+    // missile squads somebody has seen and nobody sees any more, where they were last seen, from 75 s on until LastSeen (Virgil V1080 a: after 180 s 57 % were still within 100 m); not one that one of ours has found gone
+    internal const float LastSeen = 180f;
+    internal List<(long key, float x, float z, int cost, float age)> MissileSquads(float now) => spots.Where(q => q.Value is { Type: Foot, Placed: true, Class: "AT infantry", Eyes: >= 0f } s && now - s.Eyes > Forgets && now - s.Eyes <= LastSeen).Select(q => (q.Key, q.Value.X, q.Value.Z, q.Value.Cost, now - q.Value.Eyes)).ToList();   // by eyes: one known by its missile alone has the shorter guess of LaunchBook
     internal EnemyPicture Picture(List<OpsZone> zones, float now, int players, float comeback)
     {
         foreach (var s in spots.Values) if (s.Type < Heli && now - s.T < Fresh && zones.OrderBy(z => EnemyPicture.D(z.X, z.Z, s.X, s.Z)).FirstOrDefault() is { } z && EnemyPicture.D(z.X, z.Z, s.X, s.Z) < Math.Max(450f, z.Radius)) s.From = z.Id;
