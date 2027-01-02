@@ -7,7 +7,7 @@ Dev builds only: on dev-only-units.json.
 - The Pike's rows stay for Korea's Special Warfare Team (pacific_infantry_1230.py): Pike, Raytheon's laser guided 40 mm missile fired from an M320. Every number is the QN-202's, ours of the same kind (1,300 m, 7 damage, 70 mm); in his hands the M320.
 - Six men with the base game's rows of such a squad: armour 10 and 30 HP (Force Recon CQC), stealth 2.5, optics and rides of Force Recon, on foot + airdrop + amphibious (PDSS).
 - 80 points, MY PROPOSAL: Green Berets 55 with four men and one MTL-30, Rangers RRC 65 and STT 75 with six. Bodies: the Green Berets'.
-Pictures: the card is painted in the game's style (tools/cards/README.md), no photo behind it but his of the rifle; the icon is their trident, the Special Warfare insignia, in two tones (1 Jan 2027, tools/icons-src/make_navy_seals.py); the Pike is drawn after Raytheon's photo of the missile and the M320's, both to scale."""
+Pictures: the card is painted in the game's style (tools/cards/README.md), no photo behind it but his of the rifle; on land since 1 Jan 2027 17:05 ("it doesn't make sense that they're in the water"), with the straight 6.8 mm magazine of his photo ("right now its using an AR style mag not a ngsw mag") and the M250A1 in the man on the right; the icon is their trident, the Special Warfare insignia (1 Jan 2027, tools/icons-src/make_navy_seals.py); the Pike is drawn after Raytheon's photo of the missile and the M320's, both to scale."""
 from pathlib import Path
 from unit_status import DEV_ONLY
 ICONS = Path(__file__).resolve().parents[2] / 'mod/source/runtime-qa/icons'

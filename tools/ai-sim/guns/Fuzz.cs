@@ -4,7 +4,7 @@
 //  b  a loaded gun with a target in range is not sent to where it has none (not counted while an enemy stands within 1,400 m of it: then it has to go)
 //  c  nobody is sent within 200 m of where another gun stands or goes
 //  d  no gun with 15 % of its shells or less waits more than 90 s (and the 10 s between two looks) while a dump has 300 kg
-//  e  a gun in its place, with no enemy and no other gun near it, goes only when an order from there really fired, a launcher after one, a howitzer after four, one when a gun near it was hit
+//  e  a gun in its place, with no enemy and no other gun near it, goes only when it has really fired from there, from within 30 (60 m) of where it stands, a launcher after one, a howitzer after four, one when a gun near it was hit. The code notes the place of a hit at the next look, up to 10 s later, and a gun drives 170 in that time: 500 + 170
 //  f  no loaded gun stands 150 s where it reaches neither its zone nor a target while a legal place exists: on good ground, up to 60 degrees to either side of the way to its spawn, up to 90 % of its range, 1,400 m from every known enemy, 260 m from the other guns (TARS #923)
 //  g  no gun that fires with the code of before 1 Jan 2027 (every number 0) has no target in reach for the whole course with the new one and stands more than 150 s where it reaches nothing. Each course runs twice from the same seed, the second time with the numbers at 0.
 //     Counted beside it, without a verdict: guns that had no fire order in one of the two runs only. They stand on another side of the same zone or drive another way, and an enemy position is in reach of the one and not of the other
@@ -17,7 +17,7 @@ static partial class Commander
 {
     // every shell and rocket of every launcher, howitzer and missile launcher in the tables of 1.0.1-dev.11
     static readonly (float, float)[] Pairs = { (125, 1450), (200, 1750), (200, 1900), (200, 2000), (200, 2025), (200, 2125), (200, 2175), (200, 2225), (200, 2275), (200, 2375), (200, 2450), (200, 2600), (350, 1200), (400, 1550), (500, 1275), (500, 1750), (500, 4000), (500, 4500), (500, 5000), (750, 2225), (750, 2600), (800, 2175), (800, 2750), (850, 2900), (900, 3100), (1000, 5000) };
-    sealed class Gun { internal Bot B = null!; internal bool Launcher, Loaded; internal Vector3? Goal; internal float Held, Order = -99f, DryFrom = -1f, Full = -1f, Last = -99f; internal bool Silent, Shot; internal int Fired, Able, Orders, Idles; internal float Delay, Idle = -1f; }
+    sealed class Gun { internal Bot B = null!; internal bool Launcher, Loaded; internal Vector3? Goal; internal float Held, Order = -99f, DryFrom = -1f, Full = -1f, Last = -99f; internal bool Silent, Shot; internal readonly List<Vector3> Shots = new(); internal int Fired, Able, Orders, Idles; internal float Delay, Idle = -1f; }
     static readonly Dictionary<string, int> bad = new(), did = new(); static readonly Dictionary<string, string> first = new(); static void N(Dictionary<string, int> d, string k) => d[k] = d.GetValueOrDefault(k) + 1;
     static readonly string trace = Environment.GetEnvironmentVariable("TRACE") ?? "";   // "COURSE GUN": every look of one gun
     static Dictionary<int, (int orders, int able, int idle)> Course(int seed, bool rule = true)
@@ -39,10 +39,10 @@ static partial class Commander
             if (r.Next(12) == 0) masses = Enumerable.Range(0, r.Next(0, 4)).Select(_ => (zones[r.Next(zones.Length)].position + new Vector3(R(-900, 900), 0, R(-900, 900)), 200)).ToList(); if (guns.Count == 0) return total; if (r.Next(12) == 0) threats = masses.Select(m => m.at).Concat(Enumerable.Range(0, r.Next(0, 3)).Select(_ => r.Next(3) == 0 ? pos[guns.Keys.ElementAt(r.Next(guns.Count))] + new Vector3(R(-800, 800), 0, R(-800, 800)) : Any())).ToList(); if (r.Next(40) == 0) bots[r.Next(bots.Count)].Zone = zones[r.Next(zones.Length)];
             foreach (var (u, g) in guns)
             {
-                if (g.B.Retreating.ContainsKey(u)) { var d = g.B.RepairAt[u]; if (Flat(d, pos[u]) > 30f) pos[u] = Step(pos[u], d); else if (g.Full < 0f) g.Full = t + 60f; else if (t >= g.Full) { g.Full = -1f; shells[u] = all[u] = 100; g.B.Retreating.Remove(u); g.B.RepairAt.Remove(u); g.B.Forces[0].Units.Add(u); g.Fired = 0; } }
-                else if (g.Goal is { } q && t >= g.Held) { if (Flat(pos[u], q) > 12f) g.Fired = 0; pos[u] = Step(pos[u], q); if (Flat(pos[u], q) < 1f) g.Goal = null; }
-                if (g.Order > 0f && !g.Shot && t - g.Order >= g.Delay) { g.Shot = true; if (!g.Silent && (g.Goal == null || t < g.Held) && !g.B.Retreating.ContainsKey(u) && shells[u] >= 1f) { shells[u] = Math.Max(0f, shells[u] - (g.Launcher ? 34f : 9f)); all[u] = Math.Max(shells[u], all[u] == 100 ? 100 : 20); g.Fired++; if (shells[u] < 1f) N(did, "gun empty"); } }
-                if (r.Next(900) == 0) { hitAt[u] = t; hits.Add((pos[u], t)); }
+                if (g.B.Retreating.ContainsKey(u)) { var d = g.B.RepairAt[u]; if (Flat(d, pos[u]) > 30f) pos[u] = Step(pos[u], d); else if (g.Full < 0f) g.Full = t + 60f; else if (t >= g.Full) { g.Full = -1f; shells[u] = all[u] = 100; g.B.Retreating.Remove(u); g.B.RepairAt.Remove(u); g.B.Forces[0].Units.Add(u); g.Shots.Clear(); } }
+                else if (g.Goal is { } q && t >= g.Held) { pos[u] = Step(pos[u], q); if (Flat(pos[u], q) < 1f) g.Goal = null; }
+                if (g.Order > 0f && !g.Shot && t - g.Order >= g.Delay) { g.Shot = true; if (!g.Silent && (g.Goal == null || t < g.Held) && !g.B.Retreating.ContainsKey(u) && shells[u] >= 1f) { shells[u] = Math.Max(0f, shells[u] - (g.Launcher ? 34f : 9f)); all[u] = Math.Max(shells[u], all[u] == 100 ? 100 : 20); g.Shots.Add(pos[u]); if (shells[u] < 1f) N(did, "gun empty"); } }
+                if (r.Next(900) == 0) { hitAt[u] = t; hits.Add((pos[u], t)); if (trace.StartsWith($"{seed} ")) Console.WriteLine($"HIT {(rule ? "new" : "old")} t={t:0.0} gun {u} at {pos[u].x:0},{pos[u].z:0} goal {g.Goal}"); }
             }
             if (t >= look) { GunsLook(bus, bots, t); look = t + (own.Next(3) == 0 ? 10f : 5f); } foreach (var b in bots) { Artillery(bus, b, t, default); foreach (var u in b.Units.Where(k => k.Value == Role.Other).Select(k => k.Key).ToList()) { b.Units.Remove(u); guns.Remove(u); N(did, "sold"); } Trips(t); Guns(bus, b, b.Forces[0], t); Placed(t); } foreach (var m in masses) Barrage(bus, bots[0], m.at, m.worth, t);
             foreach (var (u, g) in guns) if (gunFired.GetValueOrDefault(u, -99f) == t) { g.Order = t; g.Shot = false; g.Silent = own.Next(9) == 0; g.Delay = 2f + (float)own.NextDouble() * 23f; g.Orders++; N(did, g.Silent ? "silent order" : "fire order"); }
@@ -65,16 +65,16 @@ static partial class Commander
             }
             return n;
         }
-        void Trips(float t) { foreach (var u in trips) { guns[u].Goal = null; guns[u].Full = -1f; guns[u].Fired = 0; N(did, "trip to a dump"); } trips.Clear(); }
+        void Trips(float t) { foreach (var u in trips) { guns[u].Goal = null; guns[u].Full = -1f; guns[u].Shots.Clear(); N(did, "trip to a dump"); } trips.Clear(); }
         void Placed(float t)
         {
             foreach (var (u, q, because) in sent)
             {
-                var g = guns[u]; var (min, max) = reach[u]; var p = pos[u]; var zone = g.B.Zone.position; N(did, "sent to a place"); bool near = threats.Any(e => Flat(e, p) < 700f); bool Hits(Vector3 at) => masses.Any(m => Flat(m.at, at) >= min && Flat(m.at, at) < 0.95f * max);
+                var g = guns[u]; var (min, max) = reach[u]; var p = pos[u]; g.Fired = g.Shots.Count(q0 => Flat(q0, p) < 30f); var zone = g.B.Zone.position; N(did, "sent to a place"); bool near = threats.Any(e => Flat(e, p) < 700f); bool Hits(Vector3 at) => masses.Any(m => Flat(m.at, at) >= min && Flat(m.at, at) < 0.95f * max);
                 string what = $"t={t} gun {u} {(g.Launcher ? "launcher" : "howitzer")} {min}-{max} from {p.x:0},{p.z:0} to {q.x:0},{q.z:0}, zone {zone.x:0},{zone.z:0} ({Flat(p, zone):0} -> {Flat(q, zone):0}), spawn {Flat(g.B.Spawn, zone):0} from it, {g.Fired} fired, shells {shells[u]:0}: {because}"; tell.Add(what);
                 float d = Flat(q, zone); if (d < min || d > max) Bad("a zone out of its range", what); if (shells[u] >= 1f && !near && Hits(p) && !Hits(q)) Bad("b target lost", what);
                 var rest = guns.Where(o => o.Key != u).ToList(); Vector3 To(KeyValuePair<int, Gun> o) => o.Value.B.Retreating.ContainsKey(o.Key) ? o.Value.B.RepairAt[o.Key] : o.Value.Goal ?? pos[o.Key]; if (rest.Any(o => Flat(pos[o.Key], q) < 99.5f || Flat(To(o), q) < 99.5f)) Bad("c two guns at one place", what + $"; the nearest stands {rest.Min(o => Flat(pos[o.Key], q)):0} and goes {rest.Min(o => Flat(To(o), q)):0} from it: " + string.Join("; ", rest.Where(o => Flat(pos[o.Key], q) < 99.5f || Flat(To(o), q) < 99.5f).Select(o => $"{o.Key} at {pos[o.Key].x:0},{pos[o.Key].z:0} to {To(o).x:0},{To(o).z:0}{(o.Value.B.Retreating.ContainsKey(o.Key) ? " on a trip" : "")}")));
-                bool inPlace = Flat(p, zone) >= Math.Max(min, 600.1f) && Flat(p, zone) < 0.95f * max || Hits(p), crowd = rest.Any(o => Flat(To(o), p) < 300f), hot = hits.Any(h => t - h.t < 50f && Flat(h.at, p) < 600f); if (inPlace && !near && !crowd && g.Fired < (g.Launcher ? hot ? 1 : Salvos : hot ? 1 : Missions)) Bad("e moved by an order that fired nothing", what);
+                bool inPlace = Flat(p, zone) >= Math.Max(min, 600.1f) && Flat(p, zone) < 0.95f * max || Hits(p), crowd = rest.Any(o => Flat(To(o), p) < 300f), hot = hits.Any(h => t - h.t < 50f && Flat(h.at, p) < 670f); if (inPlace && !near && !crowd && g.Fired < (g.Launcher ? hot ? 1 : Salvos : hot ? 1 : Missions)) Bad("e moved by an order that fired nothing", what);
                 g.Goal = q; g.Held = own.Next(10) == 0 ? t + 30f + (float)own.NextDouble() * 170f : t;
             }
             sent.Clear();

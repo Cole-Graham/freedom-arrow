@@ -80,16 +80,16 @@ internal static class AiGuns
 /// <summary>what one gun did, for the match report: where it was lost, how long after its first shot from there, with another one or alone, and how it spends its time. It counts with every number at 0</summary>
 internal sealed class GunBook
 {
-    internal const float Together = 20f, Near = 300f; internal sealed class Entry { internal bool Launcher; internal float X, Z, At = -1f, First = -1f, Fired = -99f; internal string Where = "spawn"; internal int Missions, Before; }
+    internal const float Together = 20f, Near = 300f; internal sealed class Entry { internal bool Launcher; internal float X, Z, At = -1f, First = -1f, Fired = -99f; internal string Where = "spawn"; internal int Missions, Before; internal float SentAt = -99f; }
     internal readonly Dictionary<int, Entry> Guns = new(); readonly List<(float t, float x, float z, int unit, bool counted)> lost = new();
     internal Entry Of(int u, bool launcher) => Guns.TryGetValue(u, out var e) ? e : Guns[u] = new Entry { Launcher = launcher };
-    /// <summary>missions since it was sent here: those from before the last order to go do not count, also when it went a few metres only</summary>
-    internal static int Since(Entry e) => Math.Max(0, e.Missions - e.Before); internal void Sent(int u) { if (Guns.TryGetValue(u, out var e)) e.Before = e.Missions; }
+    /// <summary>missions since it was sent here: those ordered before the last order to go do not count, also when it went a few metres only</summary>
+    internal static int Since(Entry e) => Math.Max(0, e.Missions - e.Before); internal void Sent(int u, float now) { if (Guns.TryGetValue(u, out var e)) { e.Before = e.Missions; e.SentAt = now; } }
     /// <summary>a look: away = on a trip for shells or repair, atDump = it has arrived there, home = how far our spawn is. The seconds since the last look, or 0</summary>
     internal float Seen(Entry e, float now, float x, float z, bool away, bool atDump, float home, float fired)
     {
         float dt = e.At < 0f ? 0f : Math.Min(now - e.At, 20f); bool moves = e.At >= 0f && dt > 0f && MathF.Sqrt((x - e.X) * (x - e.X) + (z - e.Z) * (z - e.Z)) > 2.4f * dt;
-        if (moves || away) { e.Missions = e.Before = 0; e.First = -1f; e.Fired = fired; } else if (fired > e.Fired) { e.Fired = fired; if (e.Missions++ == 0) e.First = fired; }
+        if (moves || away) { e.Missions = e.Before = 0; e.First = -1f; e.Fired = fired; } else if (fired > e.Fired) { e.Fired = fired; if (e.Missions++ == 0) e.First = fired; if (fired < e.SentAt) e.Before++; }   // a shell of an order from before it was sent here, seen only now (Virgil V1017): none of this place
         e.Where = away ? atDump ? "dump" : "road" : moves ? "road" : home < 400f && e.Missions == 0 ? "spawn" : "place"; e.X = x; e.Z = z; e.At = now; return dt;
     }
     /// <summary>a gun is lost: how many are lost together by it, 0, 1 or 2 (the first one counts when the second one goes)</summary>
