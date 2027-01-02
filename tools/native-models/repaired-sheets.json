@@ -1,0 +1,15 @@
+{
+ "about": "Sheets that were repaired once and whose fault must not come back (Virgil V886, V1003: the Skyranger's orange caps were taken out on 30 December 2026, and two model builds went out with the old sheet, because the repaired file never reached the inputs). repaired_sheets.py reads this. A repair is only done when it has an entry here: rgb = the flat colour that was taken out, near = how far a pixel may be from it in each channel, most = how many such pixels the repaired sheet may still show, input = the repaired files with their sha256, as they lie in the set's input folder before the crunch.",
+ "sheets": [
+  {
+   "why": "Skyranger 30 v2: orange caps and stubs on turret and cheek out, the hull markers stay (Osama 30 December 2026, V440; again 1 January 2027 16:11)",
+   "sheet": "m_skyrangerv2_static_tex0", "bundle": "fa_usru2_deskyranger30v2_armory", "rgb": [213, 113, 27], "near": 28, "most": 30000,
+   "input": "usru2/m_skyrangerv2_static_tex0.fat"
+  },
+  {
+   "why": "the same, battle model",
+   "sheet": "m_skyrangerv2_lo_static_tex0", "bundle": "fa_usru2_deskyranger30v2.", "rgb": [213, 113, 27], "near": 28, "most": 3000,
+   "input": "usru2/m_skyrangerv2_lo_static_tex0.fat"
+  }
+ ]
+}

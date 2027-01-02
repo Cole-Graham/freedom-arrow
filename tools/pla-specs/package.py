@@ -500,6 +500,13 @@ with (pkgview.Union([base,PREV_ASSETS]) if MODEL_BUILD else zipfile.ZipFile(base
                     for _p in _problems: print('  PERF GATE', _p, flush=True)
                     raise SystemExit('Model performance gate failed: fix the models above or add an exemption approved by Osama or Lateralus '
                                      'to tools/native-models/perf_budget.json (see docs/models/performance-budget.md)')
+                # A repair that was lost on the way (Osama 1 Jan 2027: "also the skyranger is still showing orange stubs?"; Virgil V1003).
+                import repaired_sheets
+                _bad, _seen = repaired_sheets.package(lambda n: _nf[n](), list(_nf))
+                print('Repaired sheets:', _seen, flush=True)
+                if _bad:
+                    for _p in _bad: print('  REPAIR LOST', _p, flush=True)
+                    raise SystemExit('A fault that was repaired is back in a sheet above: put the repaired file into the inputs of the native set and build the set again (tools/native-models/repaired-sheets.json)')
                 # 31 Dec 2026 (Osama: "this is a standing rule that all battle models have their gears and bays up"): every plane and drone in this build.
                 import gear_gate, unit_labels
                 _gn = set(z.namelist()) | set(override)
