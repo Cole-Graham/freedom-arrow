@@ -8,14 +8,6 @@ static class P
     static bool Url(ref string __result){__result=hub;return false;}
     static bool Key(ref string __result){__result="k";return false;}
     static bool Say(string s){MelonLoader.MelonLogger.Msg("ArrowQueue: "+s);return false;}
-    // SLOW4: the IPv4 socket of our own requests opens so many milliseconds later
-    static int slow4;
-    static bool Slow(System.Net.IPAddress[] to,int port,CancellationToken ct,ref Task<Stream> __result){__result=Late(to,port,ct);return false;}
-    static async Task<Stream> Late(System.Net.IPAddress[] to,int port,CancellationToken ct)
-    {
-        if(to[0].AddressFamily==System.Net.Sockets.AddressFamily.InterNetwork)await Task.Delay(slow4,ct);
-        var s=new System.Net.Sockets.Socket(to[0].AddressFamily,System.Net.Sockets.SocketType.Stream,System.Net.Sockets.ProtocolType.Tcp);await s.ConnectAsync(to,port,ct);return new System.Net.Sockets.NetworkStream(s,true);
-    }
     static async Task<int> Main(string[] a)
     {
         string ml=Environment.GetEnvironmentVariable("ML");AppDomain.CurrentDomain.AssemblyResolve+=(_,e)=>{var f=Path.Combine(ml,new AssemblyName(e.Name).Name+".dll");return File.Exists(f)?Assembly.LoadFrom(f):null;};
@@ -29,7 +21,6 @@ static class P
         var q=Assembly.LoadFrom(Path.GetFullPath("FAArrowQueue.dll"));var h=new Harmony("lab");var mod=q.GetType("ArrowQueue.Mod");var sig=q.GetType("ArrowQueue.Signal");HarmonyMethod M(string n)=>new(typeof(P).GetMethod(n,BindingFlags.NonPublic|BindingFlags.Static));
         h.Patch(AccessTools.PropertyGetter(mod,"ServerUrl"),M("Url"));h.Patch(AccessTools.PropertyGetter(mod,"Key"),M("Key"));foreach(var n in new[]{"Msg","Detail"})h.Patch(AccessTools.Method(mod,n),M("Say"));
         if(a.Length>3)FaSite.Roots=FaSite.Roots.Append("https://198.51.100.7").ToArray();   // the lab's third address: a bare IP number
-        if(int.TryParse(Environment.GetEnvironmentVariable("SLOW4"),out slow4))h.Patch(AccessTools.Method(typeof(FaSite),"Tcp"),M("Slow"));
         if(a[0]!="before")FaRoute.Install(h);
         if(Environment.GetEnvironmentVariable("STICKY")=="1")FaSite.Use(0,true,"as after an earlier IPv4 win");
         double wait=double.Parse(a[1]),stay=double.Parse(a[2]);FaSite.Changed+=()=>MelonLoader.MelonLogger.Msg("the other parts now use "+FaSite.Root);
@@ -39,7 +30,11 @@ static class P
         if(stay>0)await Task.Delay(TimeSpan.FromSeconds(stay));
         if(ok&&a[0]=="ai"){using var http=FaSite.Http(TimeSpan.FromSeconds(15));int good=0;var s=Stopwatch.StartNew();for(int i=0;i<20;i++)try{if((await http.PostAsync(FaSite.Root+$"/hubs/ai/direct/g-{i}",new StringContent("{}"))).IsSuccessStatusCode)good++;}catch{if(i>2)break;}
             double sec=s.Elapsed.TotalSeconds;string up,man;try{up=((int)(await Task.Run(()=>http.Send(new HttpRequestMessage(HttpMethod.Post,FaSite.Root+"/logs/upload"){Content=new StringContent("x")}))).StatusCode).ToString();}catch{up="skipped";}
-            try{man=await http.GetStringAsync(FaSite.Root+"/manifest/live.json");}catch{man="skipped";}Console.WriteLine($"   => general: {good} of 20 questions answered in {sec:0.0} s; log upload {up}; version list {man}");}
+            try{man=await http.GetStringAsync(FaSite.Root+"/manifest/live.json");}catch{man="skipped";}Console.WriteLine($"   => general: {good} of 20 questions answered in {sec:0.0} s; log upload {up}; version list {man}");
+            // .NET's own client on the same line, one call after the other: ours may be better, never worse
+            using var plain=new HttpClient{Timeout=TimeSpan.FromSeconds(8)};int stock=0;string sent="skipped";for(int i=0;i<20;i++)try{if((await plain.PostAsync(FaSite.Root+$"/hubs/ai/direct/p-{i}",new StringContent("{}"))).IsSuccessStatusCode)stock++;}catch{if(stock==0)break;}
+            if(stock>0)try{sent=((int)(await Task.Run(()=>plain.Send(new HttpRequestMessage(HttpMethod.Post,FaSite.Root+"/logs/upload"){Content=new StringContent("x")}))).StatusCode).ToString();}catch{}
+            Console.WriteLine($"   => .NET alone: {stock} of 20, log upload {sent}{(stock>good||sent=="200"&&up!="200"?"   WRONG: OURS IS WORSE":"")}");}
         return 0;
     }
 }

@@ -68,5 +68,5 @@ def listen(ip,name,mode):
     s=socket.socket(socket.AF_INET6 if ':' in ip else socket.AF_INET);s.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1);s.bind((ip,443));s.listen(50)
     while True:c,_=s.accept();threading.Thread(target=serve,args=(c,name,mode),daemon=True).start()
 for i,(n,m) in enumerate(zip(NAMES,sys.argv[1:4])):threading.Thread(target=listen,args=(('127.0.0.11','127.0.0.12','198.51.100.7')[i],n,m),daemon=True).start()
-if os.environ.get('MODE')=='healthy6':threading.Thread(target=listen,args=('::1','main',os.environ.get('V6','slow')),daemon=True).start()   # main has a working IPv6 address too
+if os.environ.get('MODE') in('healthy6','three6','two4'):threading.Thread(target=listen,args=({'healthy6':'::1','three6':'fd00::c','two4':'127.0.0.13'}[os.environ['MODE']],'main',os.environ.get('V6','slow')),daemon=True).start()   # main has one more address
 sys.stdin.read();print('   server saw: '+'; '.join(f'{" ".join(k)} x{v}' for k,v in sorted(count.items())),flush=True)
