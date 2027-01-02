@@ -121,4 +121,19 @@ for _ in range(20000):
     sh = {b['bot']: [p for _, p in g.shelf(b)] for b in bs}; m = {b['bot']: b['plane_fund'] for b in bs}; can = lambda b, off: max(j for j in range(len(sh[b]) + 1) if j == 0 or sum(sh[b][:j]) + off <= m[b]); want = sum(min(k, len(l)) for l in sh.values())
     best = max((min(want, sum(can(b, 330 if b == i else 0) for b in sh)) for i in sh if sh[i] and sh[i][0] + 330 <= m[i]), default=None); got = g.shares(bs, bs, k, True)[0]; worse += (None if got is None else sum(map(len, got.values()))) != best
 ok(f'20,000 teams: never fewer than the team can buy behind the strike plane ({worse})', worse == 0)
+# Virgil V1042: the floor stays shut while a group waits, 120 s at most; the four times of 1 January 2027 by their seconds, purses in the prices of this test (one SEAD plane 240, three of it; two a bot at 10:00)
+def floor(rows, tune=R):      # rows: (t, purses, {sam, up, strike}); back: [(t, is the brake off for all, planes started, seconds held)]
+    g = sead.Groups(); g.ready({'v': 2, 'build': 626, 't': 0, 'bots': [bot(k, 0, sead_planes=P[:1], deck='SEAD = MiG-29K 240 max 9') for k in (8, 9, 10)]}, tune); out = []
+    for t, funds, *w in rows:
+        w = w[0] if w else {}; st = {'v': 2, 'build': 626, 't': t, 'bots': [bot(k, f, **(UP(**{q: 1 for q in ('SEAD', 'strike') if w.get(q)}) if not i else {})) for i, (k, f) in enumerate(zip((8, 9, 10), funds))], **({'long_range_sams': [{}]} if w.get('sam') else {})}
+        ans = {'buy': [], 'tune': dict(same)}; r = g.step(st, ans, tune) or {}; out.append((t, ans['tune']['strike_every'] != 3600, sum(q['count'] for q in ans['buy'] if q.get('flight')), r.get('floor_held')))
+    return out
+low, lots, sm = (700, 480, 200), (900, 500, 500), {'sam': 1}; old = {**R, 'sead_per_bot': 0}
+ok('d6f746f1 908 s: waits since 841, the floor stays shut, and the group flies when the money is there', floor([(601, (0,) * 3), (841, low), (893, low), (908, low), (924, low), (939, lots)]) == [(601, False, 0, None), (841, False, 0, None), (893, False, 0, None), (908, False, 0, 307), (924, False, 0, 323), (939, True, 6, None)])
+up = {**sm, 'SEAD': 1}; r_ = floor([(604, (0,) * 3, up), (808, low, up), (818, low, sm), (903, low, sm), (908, low, sm), (937, low, sm), (938, low, sm), (953, (220, 0, 200), up)])
+ok('6e45aaed 908 s: the same with a SAM known, 90 s into the wait; at 120 s what is covered flies and the floor opens with it', r_ == [(604, False, 0, None), (808, False, 0, None), (818, False, 0, None), (903, False, 0, None), (908, False, 0, 304), (937, False, 0, 333), (938, True, 4, None), (953, True, 0, None)])
+r_ = floor([(600, (0,) * 3, up), (1051, low, up), (1101, low, up), (1111, low, sm), (1215, lots, sm)]); ok('14d6e255 1,111 s: open while a SEAD plane is up, shut when a group begins to wait, open with the group', r_ == [(600, False, 0, None), (1051, True, 0, None), (1101, True, 0, None), (1111, False, 0, 511), (1215, True, 6, None)])
+r_ = floor([(1127, (0,) * 3, {**up, 'strike': 1}), (1488, low, up), (1535, low, sm), (1544, low, sm), (1559, low, up)]); ok('14d6e255 1,544 s: the same later in the match', r_ == [(1127, False, 0, None), (1488, True, 0, None), (1535, False, 0, 408), (1544, False, 0, 417), (1559, True, 0, None)])
+r_ = floor([(600, (0,) * 3, up), (890, (230, 0, 0), up), *[(900 + 10 * k, (230, 0, 0), sm) for k in range(16)]]); ok('too little for two planes, a SAM known for good: held 120 s, then open and open it stays', [x[1] for x in r_] == [False, False] + [False] * 12 + [True] * 4)
+ok('without sead_per_bot nothing changes: open at 300 s', [x[1] for x in floor([(601, (0,) * 3, sm), (900, (230, 0, 0), sm), (901, (230, 0, 0), sm)], old)] == [False, False, True]); ok('   and with strike_gap_max 0 there is no floor to hold', all(x[1] is False and x[3] is None for x in floor([(601, (0,) * 3), (841, low), (908, low)], {**R, 'strike_gap_max': 0})))
 print(f'sead_test: {n - bad} of {n} passed'); raise SystemExit(bad > 0)

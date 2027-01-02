@@ -1,5 +1,5 @@
-"""SEAD planes in groups by match time, for the general's bots of the PUBLIC BUILDS 615 (1.0.0c) AND 626 (1.0.0d, a hotfix of 615 with the same AI code, tag gameplay/1.0.0d-b626) ONLY (Osama 30 Dec 2026, 02:19: "Deepseek should bring out SEAD missiles in 2-3 groups instead of single"; "maybe after 10 minutes he brings sead in groups of
-2 and then after 25 minutes its groups of 3"; Virgil V432, V472, V474; TARS #865). Every other build from 616 on does it itself (AiBuy.SeadGroup), 609 and 611 keep what they have. A NEW PUBLIC HOTFIX NEEDS ITS NUMBER IN BUILDS: 626 was forgotten on 31 Dec 2026 and the groups were off for a day (V714).
+"""SEAD planes in groups by match time, for the general's bots of the PUBLIC BUILDS 615 (1.0.0c), 626 (1.0.0d, a hotfix of 615 with the same AI code, tag gameplay/1.0.0d-b626) AND 631 (1.0.0e, a hotfix of 626 with the same AI code but for the server's address, tag gameplay/1.0.0e-b631) ONLY (Osama 30 Dec 2026, 02:19: "Deepseek should bring out SEAD missiles in 2-3 groups instead of single"; "maybe after 10 minutes he brings sead in groups of
+2 and then after 25 minutes its groups of 3"; Virgil V432, V472, V474; TARS #865). Every other build from 616 on does it itself (AiBuy.SeadGroup), 609 and 611 keep what they have. A NEW PUBLIC HOTFIX NEEDS ITS NUMBER IN BUILDS: 626 was forgotten on 31 Dec 2026 and the groups were off for a day (V714); 631 was added before it went public (V1031).
 Before sead_two_at: nothing here. From then on:
  - THE BRAKE. In 615 the staff buys a strike plane and one SEAD plane behind it; a single SEAD plane is only ever bought that way (Cover). strike_every, sent for every bot, stops both. Fighters and everything on the ground go on.
  - THE GROUP. One bot pays all of it when its purse covers it; else the bots pay it together. Each plane is a "flight" line, which the game starts in its next look at that bot. A line goes out only when the PURSE of its bot covers it.
@@ -16,7 +16,7 @@ Before sead_two_at: nothing here. From then on:
    has too little; never fewer than without this rule. His order for a group lives as long as the group waits (else 90 s), and "no_planes": true ends it. One plane for each bot before sead_two_at only from sead_one_at on (0: not at all, as before). The record says wanted, flew and short: why a bot gave less (money, decks, rest).
 ready() and most() are the one check for the text he reads and for what is done here: without a deck (the bridge was restarted in the match), with the switch off, in another build, after a fault or with fewer than two planes left neither happens."""
 import re, time
-NAMES = {'sead_two_at': 0, 'sead_three_at': 1e9, 'strike_gap_max': 300, 'strike_behind': 45, 'sead_per_bot': 0, 'sead_wait': 120, 'sead_one_at': 0}; BUILDS = (615, 626); EVERY, OFF, STRIKE, ALONE, HOLD = 100, 3600, 330, 240, 6
+NAMES = {'sead_two_at': 0, 'sead_three_at': 1e9, 'strike_gap_max': 300, 'strike_behind': 45, 'sead_per_bot': 0, 'sead_wait': 120, 'sead_one_at': 0}; BUILDS = (615, 626, 631); EVERY, OFF, STRIKE, ALONE, HOLD = 100, 3600, 330, 240, 6
 def size(t, tune):
     """how many SEAD planes start together at this second; two_at 0 or missing: always one, as before"""
     n = {k: tune.get(k, v) for k, v in NAMES.items()}
@@ -28,7 +28,7 @@ def each(t, tune):
 def plain(n): return re.sub(r'\s+', ' ', str(n)).strip().lower()
 class Groups:
     """one match"""
-    def __init__(self): self.decks, self.caps, self.off, self.at, self.free, self.asked, self.had, self.lost, self.alone, self.t, self.left_at, self.seen, self.after, self.struck = {}, {}, '', -9999, {}, -9999, {}, {}, False, None, None, None, False, None; self.due = None; self.waits = False; self.first = -9999; self.sum = {'groups': [], 'strikes_before': 0, 'strikes_after': 0, 'longest_without_strike': 0, 'alone': 0, 'floor': 0}
+    def __init__(self): self.decks, self.caps, self.off, self.at, self.free, self.asked, self.had, self.lost, self.alone, self.t, self.left_at, self.seen, self.after, self.struck = {}, {}, '', -9999, {}, -9999, {}, {}, False, None, None, None, False, None; self.due = None; self.kept = None; self.waits = False; self.first = -9999; self.sum = {'groups': [], 'strikes_before': 0, 'strikes_after': 0, 'longest_without_strike': 0, 'alone': 0, 'floor': 0}
     def ready(self, st, tune):
         """before he is asked: learns the decks from the first state. True: groups are made in this match, from sead_two_at on"""
         try:
@@ -145,6 +145,10 @@ class Groups:
                 if per: rec.update(flew=sum(map(len, got.values())), waited=t - self.due, lines=len(lines), **({'short': short} if short else {})); self.due = None
                 buy = lines + (buy or []); rec['start'] = {k: ', '.join(f'{sum(x == name for x, _ in l)} {name}' for name in dict(l)) for k, l in got.items()}; rec['for'] = 'SAM' if sam else 'his' if his else 'strike'; self.sum['groups'].append([t, sum(map(len, got.values())), len(got), n] if per else [t, n, len(got)])
             gap = tune.get('strike_gap_max', NAMES['strike_gap_max']); late = gap > 0 and t - self.struck >= gap
+            # a group waits for the purses: the floor would buy one strike plane with ONE SEAD plane, that one is up, and the group is called off (Virgil V1042: four times in the first four matches). So it stays shut while "waits" stands in the record and is under sead_wait, and never longer than that
+            # at a stretch (two waits can follow each other while the decks are empty). The answer a group starts in has no "waits" and opens it as before (TARS #866)
+            held = late and per and rec.get('waits', wait) < wait and t - (t if self.kept is None else self.kept) < wait; self.kept = (t if self.kept is None else self.kept) if held else None
+            if held: late = False; rec['floor_held'] = round(t - self.struck)
             if late: rec['floor'] = round(t - self.struck); self.sum['floor'] += 1
             own = dict(ans.get('tune') or {}); own['strike_every'] = every if late else OFF; own['flight_save'] = 1200      # never fewer planes than asked for: short of money the line is gone with the next answer
             for k, until in self.free.items():
