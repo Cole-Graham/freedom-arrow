@@ -123,6 +123,7 @@ Every hotfix of a live version goes onto `codex/development` too, on the day it 
 
 - **The guard is in code.** `tools/pla-specs/hotfix_gate.py` runs at every `package.py` build. It takes the hotfix tags of the newest release and stops when a line or file they brought is not in the tree.
 - **Another form:** when development has the change in another form, compare the two and write one line in `tools/pla-specs/hotfix-carried.json`.
+- **The AI server must know the new number.** A hotfix of a version older than 1.0.1 gets a build number above 632 and still has the old cards: write its number into the `not` list of the `@632` block in `arty-cards.json` and `aa-reach.json` (AI server; Virgil and TARS put it live), and into `sead.BUILDS` when the build does not make the SEAD groups itself. `bin/ba-general-build` checks both and stops the publish.
 
 ## Document change log
 
@@ -141,3 +142,4 @@ Every hotfix of a live version goes onto `codex/development` too, on the day it 
 - 2026-12-25 15:19 PST (America/Los_Angeles) — No new branches for any thread (Osama, 25 Dec 15:09); replaces the entry of 15:10.
 - 2026-12-25 19:46 PST (America/Los_Angeles) — Option numbers never move: `mod/option-ids.json` and the check in `package.py` (Virgil, NOTE93).
 - 2026-12-31 17:12 PST (America/Los_Angeles) — Hotfixes of the live version are carried to `codex/development`; guard `hotfix_gate.py` (Lateralus).
+- 2027-01-01 17:56 PST (America/Los_Angeles) — A hotfix of an old version goes into the `not` lists of the AI server; `bin/ba-general-build` stops the publish without it (Virgil V1028).

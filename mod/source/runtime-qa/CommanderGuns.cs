@@ -11,8 +11,10 @@ namespace FreedomArrow;
 internal static partial class Commander
 {
     static GunBook gunBook = new(); static readonly Dictionary<int, (Vector3 to, float at)> gunTo = new(); static readonly Dictionary<string, string> artyShown = new(); static readonly List<(string side, Vector3 at, float t)> gunHot = new();
-    static readonly Dictionary<int, int> lossById = new(); static readonly Dictionary<int, float> gunHitSeen = new(), gunShot = new(), gunWaits = new(); static readonly Dictionary<int, (float at, float pct)> gunOrder = new(); static float gunLookAt; static int gunLostLogs; static bool gunBookBroken;
-    static void GunsReset() { gunBook = new(); gunTo.Clear(); artyShown.Clear(); gunHot.Clear(); lossById.Clear(); gunHitSeen.Clear(); gunShot.Clear(); gunOrder.Clear(); gunWaits.Clear(); gunLookAt = 0f; gunLostLogs = 0; gunBookBroken = false; }
+    static readonly Dictionary<int, int> lossById = new(); static readonly Dictionary<int, float> gunHitSeen = new(), gunWaits = new(), gunLeaves = new(); static float gunLookAt; static int gunLostLogs; static bool gunBookBroken;
+    static void GunsReset() { gunBook = new(); gunTo.Clear(); artyShown.Clear(); gunHot.Clear(); lossById.Clear(); gunHitSeen.Clear(); gunWaits.Clear(); gunLeaves.Clear(); gunLookAt = 0f; gunLostLogs = 0; gunBookBroken = false; }
+    // a fire order ends an order to go: in 141 recorded matches a gun that stood and got one within 5 s after it went 16 units in 35 s instead of 227. It does not go on after the salvo: of 525 that stopped 8 did, 50 left for another place, the others stood or got a new order. And the other way round: an order to go within 3 s after a fire order, and the salvo fell in 24 % of 143, without one in 82 %. So a gun the rule sends away from its place gets none until it is there, 45 s at most
+    static bool GunLeaves(int u, Vector3 p, float now) => gunLeaves.TryGetValue(u, out float until) && now < until && gunTo.TryGetValue(u, out var g) && Flat(g.to, p) > AiGuns.Inside;
     static int GunRole(int u) => gameDb?.Get(unitIdOf.GetValueOrDefault(u))?.Role ?? 0;
     static bool BigGun(Bot b, int u) => b.Units.TryGetValue(u, out var r) && r == Role.Arty && !b.Mortars.Contains(u) && GunRange(b, u).max >= 900f;
     // every launcher and howitzer of the team but this one: at, where it stands; to, where it goes, on a trip its dump, else the same place. A gun on its way counts at both: TARS #920, a second gun was sent onto one that had not set out yet
@@ -49,14 +51,13 @@ internal static partial class Commander
     {
         bool taken = Dumps(b).Any(c => c.kg >= 300f) && FreeDumps(b, u).Count == 0; if (taken) gunWaits.TryAdd(u, now); if (taken && !AiGuns.Leaves(ammo, true, now - gunWaits[u])) return true; gunWaits.Remove(u); return false;
     }
-    // every fire order of a gun goes through here: when, and its ammunition at that moment (below 0: not readable). An open order of before is over without a shot
-    static void GunOrdered(EcsEventBus bus, int u, float now) { gunFired[u] = now; gunOrder[u] = (now, GunAmmo(bus, u)); }
-    // when the last order went out after which it had less ammunition than at the order, -99: never. 23 of 204 orders in the logs of 1 Jan 2027 fired nothing; such a one is no mission and moves no gun. TARS #923: the ammunition of the look before is no measure,
-    // and a silent order that stays open takes a drop of two minutes later for its own. So less ammunition once = one mission, and it is over; also over, with none: a trip, and 30 s after the time the gun needs to aim
-    static float GunShot(EcsEventBus bus, int u, bool away, float now)
+    // every fire order of a gun goes through here: when, and its ammunition at that moment (below 0: not readable)
+    // It ends an order to go: a gun on its way stops, so its place is where it stands now (without this the others kept away from a place nobody goes to)
+    static void GunOrdered(EcsEventBus bus, int u, float now) { gunFired[u] = now; gunBook.Ordered(u, now, GunAmmo(bus, u)); gunLeaves.Remove(u); if (gunTo.ContainsKey(u) && PosOf(u) is var p && p != Vector3.zero) gunTo[u] = (p, now); }
+    // 23 of 204 orders in the logs of 1 Jan 2027 fired nothing; such a one is no mission and moves no gun. Less ammunition once = one mission, and it is over; also over, with none: a trip, and 30 s after the time the gun needs to aim (TARS #923: a silent order that stays open takes a drop of two minutes later for its own)
+    static void GunShot(EcsEventBus bus, int u, bool away, float now)
     {
-        float shot = gunShot.GetValueOrDefault(u, -99f); if (!gunOrder.TryGetValue(u, out var o)) return shot; float pct = away ? -1f : GunAmmo(bus, u);
-        if (pct >= 0f && pct < o.pct) { gunOrder.Remove(u); return gunShot[u] = o.at; } if (away || now - o.at > AiFacts.GunAim(unitIdOf.GetValueOrDefault(u)) + 30f) gunOrder.Remove(u); return shot;
+        if (away) { gunBook.Over(u); return; } if (gunBook.Open(u) is not { } at) return; gunBook.Read(u, GunAmmo(bus, u)); if (now - at > AiFacts.GunAim(unitIdOf.GetValueOrDefault(u)) + 30f) gunBook.Over(u);
     }
     static void GunShown(string side, string why, Bot b, float now) { if (artyShown.TryAdd(side, why)) Log($"GUNS {side} t={now - b.BattleAt:0}: the enemy has shown artillery: {why}"); }
     // nobody we know of is near enough to have done it with a gun or a missile of his own: shells
@@ -70,7 +71,7 @@ internal static partial class Commander
             foreach (var b in team) foreach (var u in b.Units.Keys.Where(u => BigGun(b, u)).ToList())
             {
                 var p = PosOf(u); if (p == Vector3.zero) continue; bool away = b.Retreating.ContainsKey(u), there = away && b.RepairAt.TryGetValue(u, out var d) && Flat(d, p) < 60f; if (away) gunTo.Remove(u);
-                var e = gunBook.Of(u, GunRole(u) is AiUnit.MLRS or AiUnit.LAM); float dt = gunBook.Seen(e, now, p.x, p.z, away, there, Flat(b.Spawn, p), GunShot(bus, u, away, now)); if (dt > 0f) S(b, $"gun_s_{(e.Launcher ? "launcher" : "howitzer")}_{(away ? "away" : e.Where)}", (int)Math.Round(dt));
+                var e = gunBook.Of(u, GunRole(u) is AiUnit.MLRS or AiUnit.LAM); GunShot(bus, u, away, now); float dt = gunBook.Seen(e, now, p.x, p.z, away, there, Flat(b.Spawn, p)); if (dt > 0f) S(b, $"gun_s_{(e.Launcher ? "launcher" : "howitzer")}_{(away ? "away" : e.Where)}", (int)Math.Round(dt));
                 float hit = hitAt.GetValueOrDefault(u, -99f); if (hit > gunHitSeen.GetValueOrDefault(u, -99f)) { gunHitSeen[u] = hit; if (now - hit < 15f && FromFar(b, p, now)) { gunHot.Add((b.Side, p, now)); GunShown(b.Side, $"gun {u} was hit and no enemy is known within 2,500 m", b, now); } }
             }
         }
@@ -86,6 +87,6 @@ internal static partial class Commander
             if (Few(gunLostLogs++, 80)) Log($"GUN LOST bot {b.Uid} t={now - b.BattleAt:0}: {gameDb?.Get(unitIdOf.GetValueOrDefault(u))?.Name.Trim()} {u} {(e.Where == "place" ? "at its place" : e.Where == "road" ? "on the road" : e.Where == "dump" ? "at a dump" : "at the spawn")}, {(e.First >= 0f ? $"{now - e.First:0} s after its first shot from there, {e.Missions} missions" : "no shot from there")}, {(n > 0 ? "another gun of ours within 600 m and 20 s" : "alone")}, by {killer?.Name.Trim() ?? "nothing named"}");
         }
         catch (Exception x) { gunBookBroken = true; Log("our guns are not written down in this match: " + (x.InnerException ?? x).Message); }
-        gunTo.Remove(u); gunShot.Remove(u); gunOrder.Remove(u); gunWaits.Remove(u);
+        gunTo.Remove(u); gunWaits.Remove(u); gunLeaves.Remove(u);
     }
 }
