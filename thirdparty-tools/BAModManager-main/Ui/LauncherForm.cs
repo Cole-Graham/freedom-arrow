@@ -300,7 +300,7 @@ internal sealed class LauncherForm : Form
     }
 
 #if FA_DEVCHANNEL
-    /// <summary>Dev launcher (Lateralus 24 Nov 2026): pick the dev or test build that PLAY installs. Filled from the signed dev list.</summary>
+    /// <summary>Dev launcher (Lateralus 24 Nov 2026): pick the dev build that PLAY installs. Filled from the signed dev list.</summary>
     private Control BuildStrip()
     {
         var strip = new Panel { Dock = DockStyle.Top, Height = 64, BackColor = Theme.Surface };
@@ -311,7 +311,7 @@ internal sealed class LauncherForm : Form
             using var bar = new SolidBrush(Theme.Warn);
             e.Graphics.FillRectangle(bar, 0, 0, Math.Max(3, strip.LogicalToDeviceUnits(4)), strip.Height);
         };
-        var title = new Label { Text = "DEV / TEST BUILD", AutoSize = true, Location = new Point(16, 6), Font = Theme.Head(10.5f, semi: true), ForeColor = Theme.Warn, BackColor = Theme.Surface };
+        var title = new Label { Text = "DEV BUILD", AutoSize = true, Location = new Point(16, 6), Font = Theme.Head(10.5f, semi: true), ForeColor = Theme.Warn, BackColor = Theme.Surface };
         _buildNote = new Label { Text = "Reading the build list…", AutoSize = false, AutoEllipsis = true, Location = new Point(180, 8), Size = new Size(380, 18), ForeColor = Theme.TextMuted, BackColor = Theme.Surface, UseMnemonic = false };
         _builds = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, FlatStyle = FlatStyle.Flat, Location = new Point(16, 30), Size = new Size(544, 26),
             BackColor = Theme.Panel, ForeColor = Theme.Text, Anchor = AnchorStyles.Left | AnchorStyles.Top | AnchorStyles.Right, Enabled = false };

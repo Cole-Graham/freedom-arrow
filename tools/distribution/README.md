@@ -40,7 +40,7 @@ ba-hosted-retention.timer runs daily at20:00 America/Los_Angeles with a short ra
 
 Lateralus, 24 November 2026: "develop a dedicated launcher for internal/dev use only, where I can select various test builds and dev builds, and make sure it uses incremental asset updates as well".
 
-**In short:** `FreedomArrowDev.exe` is the Freedom Arrow launcher with a **DEV / TEST BUILD** picker. It reads its own signed list, `https://freedomarrow.app/manifest/dev.signed.json`, and installs the picked build. Models and music always update file by file, also when an older build is picked. The player launcher and its list are not changed.
+**In short:** `FreedomArrowDev.exe` is the Freedom Arrow launcher with a **DEV BUILD** picker. It reads its own signed list, `https://freedomarrow.app/manifest/dev.signed.json`, and installs the picked build. Models and music always update file by file, also when an older build is picked. The player launcher and its list are not changed.
 
 **Details**
 
