@@ -89,7 +89,7 @@ internal static partial class Commander
         {
             bool mortar = o.Mortars.Contains(u); if (o.Retreating.ContainsKey(u) || Locked(u) || smoke && !mortar) continue; var (min, max) = smoke ? SmokeReach(o, u) : GunRange(o, u); var p = PosOf(u); if (max < 500f || p == Vector3.zero) continue; float d = Flat(p, at); if (d < min) continue; if (d > 0.97f * max) { gap = Math.Min(gap, d - 0.97f * max); continue; }
             if (smoke ? SmokeRounds(bus, u) <= 0 : GunAmmo(bus, u) is >= 0f and < 1f) { empty = true; continue; }
-            float ready = Math.Max(0f, (smoke ? 12f : Tune.GunEvery.For(o.Uid)) - (now - gunFired.GetValueOrDefault(u, -999f))), land = AiAdvance.Land(smoke ? AiFacts.SmokeAim(unitIdOf.GetValueOrDefault(u)) : AiFacts.GunAim(unitIdOf.GetValueOrDefault(u))); if (best.ready < 0f || ready + land < best.ready + best.land) best = (ready, land, "", o, u);
+            float ready = Math.Max(GunLeaves(u, p, now) ? gunLeaves[u] - now : 0f, (smoke ? 12f : Tune.GunEvery.For(o.Uid)) - (now - gunFired.GetValueOrDefault(u, -999f))), land = AiAdvance.Land(smoke ? AiFacts.SmokeAim(unitIdOf.GetValueOrDefault(u)) : AiFacts.GunAim(unitIdOf.GetValueOrDefault(u))); if (best.ready < 0f || ready + land < best.ready + best.land) best = (ready, land, "", o, u);
         }
         if (best.ready < 0f && gap < 99999f) best.why = FormattableString.Invariant($"out of range by {2f * gap:0} m"); if (best.ready < 0f && smoke && empty) best.why += ", one in reach has no smoke shells"; return best;
     }
