@@ -453,5 +453,28 @@
     "krkf21ex_armory"
    ]
   }
+ ],
+ "1.0.1-dev.12": [
+  {
+   "asked": "Osama 1 Jan 2027, sorted by Virgil: CM-12 finish (V901, V905), CM-11 finish (V908 3), AS21 Redback in the seller's right colours (V905), KF-21 two-seater cockpit (V904 10), Jackal 2 with the gun on the ring (V904 5), Singapore's Fennec in black (V905 5), Skyranger 30 v2 without orange caps (V1003)",
+   "models": [
+    "roccm12",
+    "roc_cm12",
+    "roccm11",
+    "roc_cm11",
+    "roc_cm11era",
+    "t_cm11_us_m60_a1",
+    "testkras21redback",
+    "as21",
+    "kf21boramae",
+    "kf21",
+    "testukjackal2mwmik",
+    "jackal",
+    "sgfennec",
+    "fennec",
+    "deskyranger30v2",
+    "skyrangerv2"
+   ]
+  }
  ]
 }
