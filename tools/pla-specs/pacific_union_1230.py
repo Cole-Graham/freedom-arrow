@@ -55,7 +55,7 @@ def moves(t, g, ok, rec, dev):
     for name, spec in MOVES.items():
         card = cards[name]; uid = SA[card]['UnitId']
         ok([i for i, r in SA.items() if r and r['UnitId'] == uid] == [card], (name, 'one card'))
-        g.put('Units', uid, {'CountryId': COUNTRY})
+        g.put('Units', uid, {'CountryId': COUNTRY, **({'HUDName': name.split(' (')[0]} if name in ('F-35B (ROKN)', 'T-80U (ROK)') else {})})
         g.put('SpecializationAvailabilitiesJson', card, {'SpecializationId': spec})
     g.put('SpecializationsJson', OLD, {'ShowInHangar': False})
     out = {S[i]['UIName']: sorted(U[r['UnitId']]['HUDName'] for r in SA.values() if r and r['SpecializationId'] == i) for i in SPECS}
@@ -87,33 +87,33 @@ KEEP = {   # unit: {slot: options}; a slot that is not named keeps all of its op
     'JP UH-2': {'Custom_Slot_Door_guns': ('Custom_Option_2xM240',), 'Custom_Slot_Rear_Pylons': ('Custom_Option_Empty',)},
 }
 VEHICLES = {   # internal name: (card name, the unit it copies, spec, cards)
-    'KR KAAV7A1': ('KAAV7A1', 'AAVP-7A1', MARINES, 6), 'KR K55A1 Marines': ('K55A1 (ROKMC)', 'M109A6 Paladin', MARINES, 2), 'KR UH-60P': ('UH-60P Black Hawk', 'UH-60M Blackhawk', MARINES, 6),
-    'KR CH-47D': ('CH-47D Chinook (ROK)', 'CH-47 Chinook', MARINES, 2), 'KR AH-1S': ('AH-1S Cobra (ROK)', 'AH-1W Supercobra', MARINES, 4), 'KR F-15K': ('F-15K Slam Eagle', 'F-15E Strike Eagle', MARINES, 2),
-    'KR KF-16': ('KF-16', 'F-16C Fighting Falcon', MARINES, 2), 'KR F-35A': ('F-35A (ROKAF)', 'F-35A', MARINES, 2), 'KR C-130J': ('C-130J-30 (ROKAF)', 'C-130J-30 Hercules', MARINES, 2),
-    'KR BMP-3': ('BMP-3 (ROK)', 'BMP-3', ARMORED, 4), 'KR K55A1': ('K55A1', 'M109A6 Paladin', ARMORED, 3), 'KR M270': ('M270A1 MLRS (ROK)', 'M270 MLRS', ARMORED, 2),
-    'KR Patriot PAC-3': ('Patriot PAC-3 (ROKAF)', 'Patriot PAC-3', ARMORED, 2), 'KR AH-64E': ('AH-64E Apache (ROK)', 'NL AH-64E Apache', ARMORED, 2),
-    'JP HMV': ('HMV', 'Humvee', MECH, 6), 'JP M270': ('M270 MLRS (JGSDF)', 'M270A2 GMLRS', MECH, 2), 'JP Patriot PAC-3 MSE': ('Patriot PAC-3 MSE (JASDF)', 'Patriot PAC-3 MSE', MECH, 2),
-    'JP UH-60JA': ('UH-60JA', 'UH-60M Blackhawk', MECH, 6), 'JP AH-1S': ('AH-1S Cobra (JGSDF)', 'AH-1W Supercobra', SOG, 2),
-    'JP AAV7A1': ('AAV7A1 (JGSDF)', 'AAVP-7A1', SOG, 4), 'JP V-22B': ('V-22B Osprey (JGSDF)', 'MV-22B Osprey', SOG, 4), 'JP UH-60J': ('UH-60J (JASDF)', 'UH-60M Blackhawk', SOG, 4),
+    'KR KAAV7A1': ('KAAV7A1', 'AAVP-7A1', MARINES, 6), 'KR K55A1 Marines': ('K55A1', 'M109A6 Paladin', MARINES, 2), 'KR UH-60P': ('UH-60P Black Hawk', 'UH-60M Blackhawk', MARINES, 6),
+    'KR CH-47D': ('CH-47D Chinook', 'CH-47 Chinook', MARINES, 2), 'KR AH-1S': ('AH-1S Cobra', 'AH-1W Supercobra', MARINES, 4), 'KR F-15K': ('F-15K Slam Eagle', 'F-15E Strike Eagle', MARINES, 2),
+    'KR KF-16': ('KF-16', 'F-16C Fighting Falcon', MARINES, 2), 'KR F-35A': ('F-35A', 'F-35A', MARINES, 2), 'KR C-130J': ('C-130J-30', 'C-130J-30 Hercules', MARINES, 2),
+    'KR BMP-3': ('BMP-3', 'BMP-3', ARMORED, 4), 'KR K55A1': ('K55A1', 'M109A6 Paladin', ARMORED, 3), 'KR M270': ('M270A1 MLRS', 'M270 MLRS', ARMORED, 2),
+    'KR Patriot PAC-3': ('Patriot PAC-3', 'Patriot PAC-3', ARMORED, 2), 'KR AH-64E': ('AH-64E Apache', 'NL AH-64E Apache', ARMORED, 2),
+    'JP HMV': ('HMV', 'Humvee', MECH, 6), 'JP M270': ('M270 MLRS', 'M270A2 GMLRS', MECH, 2), 'JP Patriot PAC-3 MSE': ('Patriot PAC-3 MSE', 'Patriot PAC-3 MSE', MECH, 2),
+    'JP UH-60JA': ('UH-60JA', 'UH-60M Blackhawk', MECH, 6), 'JP AH-1S': ('AH-1S Cobra', 'AH-1W Supercobra', SOG, 2),
+    'JP AAV7A1': ('AAV7A1', 'AAVP-7A1', SOG, 4), 'JP V-22B': ('V-22B Osprey', 'MV-22B Osprey', SOG, 4), 'JP UH-60J': ('UH-60J', 'UH-60M Blackhawk', SOG, 4),
     'JP CH-47JA': ('CH-47JA Chinook', 'CH-47 Chinook', SOG, 2), 'JP AH-64D': ('AH-64DJP Apache Longbow', 'AH-64D Longbow', SOG, 2), 'JP F-15J': ('F-15J Eagle', 'F-15C Eagle', SOG, 2),
-    'JP F-35A': ('F-35A (JASDF)', 'F-35A', SOG, 2), 'JP C-130H': ('C-130H (JASDF)', 'C-130J-30 Hercules', SOG, 2),
+    'JP F-35A': ('F-35A', 'F-35A', SOG, 2), 'JP C-130H': ('C-130H', 'C-130J-30 Hercules', SOG, 2),
 }
 LATER = {   # added after dev builds had the units above and the squads: a call of its own at the end, so that no unit there gets another number (saved decks)
-    'JP F-15SE': ('F-15SE Silent Eagle (JASDF)', 'F-15SE Silent Eagle', SOG, 2),
+    'JP F-15SE': ('F-15SE Silent Eagle', 'F-15SE Silent Eagle', SOG, 2),
 }
 MORE = {   # from 1 Jan 2027 on, in a number block of its own (pacific2): the 'pacific' block ends with cards that still wait for a model
-    'KR Robot Dog': ('Armed Robot Dog (ROK)', 'TEST CN Robot Wolf', MARINES, 4),   # Korea's trial of August 2024; the rows of Singapore's Jaeger 6 (Virgil V860 B 8, V864)
+    'KR Robot Dog': ('Armed Robot Dog', 'TEST CN Robot Wolf', MARINES, 4),   # Korea's trial of August 2024; the rows of Singapore's Jaeger 6 (Virgil V860 B 8, V864)
     'KR K1A2': ('K1A2', 'K1A1', MARINES, 2),   # Osama 1 Jan 2027 02:2x: "So there's K1E1 for Korea armored, their marines get K1A1 and K1A2" (Virgil V870): the A2 differs in electronics, not in gun or armour
     # Units of other countries that Korea and Japan have bought or built: Osama 1 Jan 2027 02:2x "we can fill in some US equipment for the japanese specs surely?", "I feel like korea and japan need some fleshing out, some units from other factions (that they import equipment
     # from) should help round them out" (Virgil V865 B, V869). Every number is the original's, loadouts the country does not have are left out (KEEP). "no f-22 for japan" (02:35)
-    'KR RQ-4B': ('RQ-4B Global Hawk (ROKAF)', 'RQ-4 Global Hawk', MARINES, 2), 'KR KF-5E': ('KF-5E Tiger II', 'ROC F-5F', MARINES, 4), 'KR KF-16U': ('KF-16U', 'F-16V Viper', ARMORED, 2), 'KR 500MD': ('500MD Defender', 'AH-6 Killer Egg', ARMORED, 4),
-    'JP RQ-4B': ('RQ-4B Global Hawk (JASDF)', 'RQ-4 Global Hawk', SOG, 2), 'JP SeaGuardian': ('MQ-9B SeaGuardian (JMSDF)', 'ROC MQ-9B', SOG, 4), 'JP UH-2': ('UH-2 (JGSDF)', 'UH-1Y Venom', SOG, 4),
+    'KR RQ-4B': ('RQ-4B Global Hawk', 'RQ-4 Global Hawk', MARINES, 2), 'KR KF-5E': ('KF-5E Tiger II', 'ROC F-5F', MARINES, 4), 'KR KF-16U': ('KF-16U', 'F-16V Viper', ARMORED, 2), 'KR 500MD': ('500MD Defender', 'AH-6 Killer Egg', ARMORED, 4),
+    'JP RQ-4B': ('RQ-4B Global Hawk', 'RQ-4 Global Hawk', SOG, 2), 'JP SeaGuardian': ('MQ-9B SeaGuardian', 'ROC MQ-9B', SOG, 4), 'JP UH-2': ('UH-2', 'UH-1Y Venom', SOG, 4),
     'JP Type 73': ('Type 73 Truck', 'LMTV', MECH, 6),   # without helicopters no ride of the 2nd Division has a seat for each of the eight men of the Chu-MAT team; on the LMTV, its closest relative in the game
-    'JP F-15JSI': ('F-15JSI', 'F-15EX Eagle II', SOG, 2), 'KR M110A2': ('M110A2 (ROK)', 'ROC M110A2', ARMORED, 2),   # Virgil V868, V869, V897: Japan's rebuilt F-15J is close to the EX; Korea has used the M110A2, and ours has a model of its own
+    'JP F-15JSI': ('F-15JSI', 'F-15EX Eagle II', SOG, 2), 'KR M110A2': ('M110A2', 'ROC M110A2', ARMORED, 2),   # Virgil V868, V869, V897: Japan's rebuilt F-15J is close to the EX; Korea has used the M110A2, and ours has a model of its own
     # one unit stands in one spec only (docs/development/UNIT-STANDARDS.md), so what both of Japan's specs have is a copy (V897 4)
-    'JP F-2A 2D': ('F-2A (JASDF)', 'F-2A', MECH, 2), 'JP F-15J 2D': ('F-15J Eagle (JASDF)', 'JP F-15J', MECH, 2), 'JP Kin-SAM SOG': ('Type 93 Kin-SAM (SOG)', 'Type 93 Kin-SAM', SOG, 2),
+    'JP F-2A 2D': ('F-2A', 'F-2A', MECH, 2), 'JP F-15J 2D': ('F-15J Eagle', 'JP F-15J', MECH, 2), 'JP Kin-SAM SOG': ('Type 93 Kin-SAM', 'Type 93 Kin-SAM', SOG, 2),
     # US kit for the Special Operations Group: Osama 1 Jan 2027 03:3x, "Yes for Japan SOG" (Virgil V898 2). The base game's units, no loadout left out; the ISV carries its squads as there
-    'JP Flyer GMV': ('Flyer GMV (JGSDF)', 'Flyer GMV', SOG, 2), 'JP M1301 ISV': ('M1301 ISV (JGSDF)', 'M1301 ISV', SOG, 2), 'JP M142 HIMARS': ('M142 HIMARS (JGSDF)', 'M142 HIMARS', SOG, 2),
+    'JP Flyer GMV': ('Flyer GMV', 'Flyer GMV', SOG, 2), 'JP M1301 ISV': ('M1301 ISV', 'M1301 ISV', SOG, 2), 'JP M142 HIMARS': ('M142 HIMARS', 'M142 HIMARS', SOG, 2),
 }
 MAIN = VEHICLES
 LINKS = ('UnitArmorsJson', 'UnitPropulsionsJson', 'UnitAbilitiesJson', 'SensorUnitsJson', 'TurretUnitsJson', 'WeaponAmmunitionsJson')
@@ -143,10 +143,10 @@ def vehicles(t, g, ok, rec, dev, heli, VEHICLES=VEHICLES):
     if not (dev or PUBLIC): return 'not in this build'
     U = t['Units']; rows = lambda tab, **kw: sorted([r for r in t[tab].values() if r and all(r.get(k) == v for k, v in kw.items())], key=lambda r: r['Id'])
     ids = {}; [ids.setdefault((u.get('Name') or '').strip(), []).append(i) for i, u in U.items() if u]
-    huds = {(u.get('HUDName') or '').strip() for i, u in U.items() if u}; card0 = rows('SpecializationAvailabilitiesJson', SpecializationId=MARINES)[0]; out = {}
+    spec_huds = {(r['SpecializationId'], (U[r['UnitId']].get('HUDName') or '').strip()) for r in t['SpecializationAvailabilitiesJson'].values() if r and r['UnitId'] in U and U[r['UnitId']]}; card0 = rows('SpecializationAvailabilitiesJson', SpecializationId=MARINES)[0]; out = {}
     ok((VEHICLES is not MAIN or set(KEEP) <= set(VEHICLES) | set(MORE)) and not set(VEHICLES) - DEV_ONLY, ('on dev-only-units.json', sorted(set(VEHICLES) - DEV_ONLY)))
     for name, (hud, source, spec, cards) in VEHICLES.items():
-        ok(len(ids.get(source, ())) == 1 and name not in ids and hud not in huds, (name, hud, 'one source, new names', ids.get(source))); p, = ids[source]; huds.add(hud); rec.setdefault('copied_from', {})[name] = source   # model_line_check.py
+        ok(len(ids.get(source, ())) == 1 and name not in ids and (spec, hud) not in spec_huds, (name, hud, 'one source, new names', ids.get(source))); p, = ids[source]; spec_huds.add((spec, hud)); rec.setdefault('copied_from', {})[name] = source   # model_line_check.py
         u = g.add('Units', {**U[p], 'Name': name, 'HUDName': hud, 'CountryId': COUNTRY, 'DisplayInArmory': True, 'Description': None, 'OriginalName': None, 'OriginalCost': 0, 'ContentMembership': -1})
         ok(U[p]['ContentMembership'] == -1, (source, 'no DLC'))
         kept, gone, keep = [], [], KEEP.get(name, {}); slots = rows('ModificationsJson', UnitId=p)

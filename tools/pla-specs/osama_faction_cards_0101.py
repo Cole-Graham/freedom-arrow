@@ -10,7 +10,7 @@ LITTLE_BIRD, OPTICS, COST, CARDS = 'FA MH-6 Little Bird Recon', 'FA Ka-226T Razv
 MH6 = 'MH-6 Little Bird'
 # internal name: (card name, spec, nation, own look: (icon, card picture) or None = the MH-6's, the model it stands in for or None)
 HELI = {
-    'UK Scout AH.1 Recon': ('Scout AH.1 Recon', 91, EURO, ('FA_PLA_VEH_EU_UKSCOUTAH1', 'FA_FOC_7045-Portrait'), None), 'KR 500MD Scout': ('500MD Scout', 111, PACIFIC, None, None), 'KR 500MD Scout Marines': ('500MD Scout (ROKMC)', 110, PACIFIC, None, None),
+    'UK Scout AH.1 Recon': ('Scout AH.1 Recon', 91, EURO, ('FA_PLA_VEH_EU_UKSCOUTAH1', 'FA_FOC_7045-Portrait'), None), 'KR 500MD Scout': ('500MD Scout', 111, PACIFIC, None, None), 'KR 500MD Scout Marines': ('500MD Scout', 110, PACIFIC, None, None),
     'JP OH-6D': ('OH-6D', 113, PACIFIC, None, None), 'FR Gazelle': ('Gazelle SA 342M', 24, EURO, None, MH6), 'UK Gazelle': ('Gazelle AH.1', 80, EURO, None, MH6), 'DE H145M LKH': ('H145M LKH', 25, EURO, None, MH6), 'DE H145M SOF': ('H145M LUH SOF', 92, EURO, None, MH6),
     'IT A109 EOA': ('A109 EOA', 90, EURO, None, MH6), 'SG Fennec': ('AS550 Fennec', 114, PACIFIC, ('DLC3_KA226T-Label', 'FA_FOC_942-Portrait'), "Z-11WB, China's version of this helicopter"),
 }

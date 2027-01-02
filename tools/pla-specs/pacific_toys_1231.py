@@ -13,7 +13,7 @@ import pacific_union_1230 as PU
 ICONS = Path(__file__).resolve().parents[2] / 'mod/source/runtime-qa/icons'
 M, S = PU.MARINES, PU.SOG
 TOYS = {   # internal name: (card name, the unit it copies, spec, cards)
-    'KR K2 PIP': ('K2 PIP', 'K2 Black Panther', PU.ARMORED, 1), 'JP HMV Chu-MPM': ('Chu-MPM (HMV)', 'BALT Humvee', S, 4),
+    'KR K2 PIP': ('K2 PIP', 'K2 Black Panther', PU.ARMORED, 1), 'JP HMV Chu-MPM': ('Chu-MPM', 'BALT Humvee', S, 4),
 }
 WAITS = {'KR KF-21EX': ('KF-21EX', 'F-35A', M, 2)}   # until the newest native set has its model
 NAMES = {*TOYS, *WAITS}
@@ -63,7 +63,7 @@ def apply(t, g, ok, rec, dev, heli):
     for r in rows('TurretUnitsJson', UnitId=h, TurretId=mount): g.put('TurretUnitsJson', r['Id'], {'TurretId': new})
     g.put('OptionsJson', o['Id'], {'Turret0Id': new, 'UIName': 'Chu-MPM', 'IsDefault': True}); g.put('WeaponAmmunitionsJson', wa['Id'], {'WeaponId': w, 'AmmunitionId': m}); hmv = U[unit('JP HMV')]; g.put('Units', h, {'ModelFileName': hmv['ModelFileName'], 'ThumbnailFileName': icon('JP HMV Chu-MPM')}); ok(U[h]['Cost'] == 35, 'the Baltic Humvee: 35 points')
     # F-35B (JASDF)
-    b = unit('F-35B (JASDF)'); (c,) = rows('SpecializationAvailabilitiesJson', UnitId=b); g.put('SpecializationAvailabilitiesJson', c['Id'], {'SpecializationId': S}); g.put('Units', b, {'CountryId': PU.COUNTRY, 'DisplayInArmory': True}); ok(U[b]['Cost'] == 265 and c['MaxAvailabilityXp0'] == 2, 'F-35B (JASDF): 265, 2 cards')
+    b = unit('F-35B (JASDF)'); (c,) = rows('SpecializationAvailabilitiesJson', UnitId=b); g.put('SpecializationAvailabilitiesJson', c['Id'], {'SpecializationId': S}); g.put('Units', b, {'CountryId': PU.COUNTRY, 'DisplayInArmory': True, 'HUDName': 'F-35B'}); ok(U[b]['Cost'] == 265 and c['MaxAvailabilityXp0'] == 2, 'F-35B (JASDF): 265, 2 cards')
     # F-15J with two JASSM
     j, e = unit('JP F-15J'), unit('F-15EX Eagle II'); (src,) = [o for o in options(e) if o['Name'] == 'InnerPylons F15EX 2xJASSM']; slot, = [m for m in rows('ModificationsJson', UnitId=j) if m['UIName'] == 'Custom_Slot_Fuel']; fuel = rows('OptionsJson', ModificationId=slot['Id'])
     (dry,) = [o for o in fuel if o['UIName'] == 'Custom_Option_Internal_fuel_only']; (tanks,) = [o for o in fuel if o['UIName'] == 'Custom_Option_2xFuel']; ok(src['Cost'] == 130 and (src['Turret9Id'], src['Turret10Id']) == (JASSM, JASSM) and tanks['Turret9Id'] and tanks['Turret10Id'] and not dry['IsDefault'], 'JASSM sits on points 9 and 10, where the tanks hang')

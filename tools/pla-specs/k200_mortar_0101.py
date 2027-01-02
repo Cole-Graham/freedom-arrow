@@ -8,7 +8,7 @@ ICON = 'FA_PLA_VEH_KR_K200M'   # drawn from the model; the tube stands 0.45 m hi
 CARD = 'FA_FOC_7560-Portrait'   # the big picture, rendered from our model in the style of the others (tools/cards; Virgil V856 B)
 MODEL = 'KR K200 Mortar'
 CARDS = {   # internal name: (card name, the unit it copies, spec, cards). Cards as the M1064A3's and the K55A1's: 3, Marines 2
-    MODEL: ('K200 120mm Mortar', 'M1064A3', PU.ARMORED, 3), 'KR K200 Mortar Marines': ('K200 120mm Mortar (ROKMC)', 'M1064A3', PU.MARINES, 2),
+    MODEL: ('K200 120mm Mortar', 'M1064A3', PU.ARMORED, 3), 'KR K200 Mortar Marines': ('K200 120mm Mortar', 'M1064A3', PU.MARINES, 2),
 }
 KEEP = {n: {'Custom_Slot_Selfdefence_weapon': ('Custom_Option_Empty', 'Custom_Option_M2_HMG'), 'Custom_Slot_Armor': ('Custom_Option_Default',)} for n in CARDS}
 STATIONS = {'HullTurret M1064A3 M2': 'UKP k200m_m2', 'Turret Empty M1064A3': 'UKP k200m_empty'}   # 'UKP <file>': native_hook.data_step gives the row its prefab

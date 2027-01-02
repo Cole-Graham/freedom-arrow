@@ -13,9 +13,9 @@ import pacific_union_1230 as PU
 SPEC = 114
 ROW = ('PU Singapore Preview', 'Singapore: 3rd Singapore Division', 'FA_SG_DIV', "National servicemen, a small top of special forces and the army's own infantry fighting vehicles; stats, models and prices are a first proposal.")
 VEHICLES = {   # internal name: (card name, the unit it copies, spec, cards)
-    'SG F-15SG': ('F-15SG', 'F-15E Strike Eagle', SPEC, 2), 'SG F-16C': ('F-16C Block 52+ (RSAF)', 'F-16C Fighting Falcon', SPEC, 2), 'SG F-35B': ('F-35B (RSAF)', 'F-35B', SPEC, 2), 'SG F-35A': ('F-35A (RSAF)', 'F-35A', SPEC, 1),
-    'SG AH-64D': ('AH-64D Apache (RSAF)', 'AH-64D Longbow', SPEC, 2), 'SG CH-47F': ('CH-47F Chinook (RSAF)', 'CH-47 Chinook', SPEC, 2), 'SG C-130H': ('C-130H (RSAF)', 'C-130J-30 Hercules', SPEC, 2), 'SG H225M': ('H225M (RSAF)', 'ROC EC225', SPEC, 4),
-    'SG HIMARS': ('M142 HIMARS (SAF)', 'M142 HIMARS', SPEC, 2), 'SG G-Wagen': ('MB 290 G-Wagen', 'BALT G-Wagen', SPEC, 6), 'SG M113A2 Ultra': ('M113A2 Ultra', 'M113A3', SPEC, 6), 'SG M113 Mortar': ('M113 Ultra Mortar Carrier', 'M1064A3', SPEC, 3),
+    'SG F-15SG': ('F-15SG', 'F-15E Strike Eagle', SPEC, 2), 'SG F-16C': ('F-16C Block 52+', 'F-16C Fighting Falcon', SPEC, 2), 'SG F-35B': ('F-35B', 'F-35B', SPEC, 2), 'SG F-35A': ('F-35A', 'F-35A', SPEC, 1),
+    'SG AH-64D': ('AH-64D Apache', 'AH-64D Longbow', SPEC, 2), 'SG CH-47F': ('CH-47F Chinook', 'CH-47 Chinook', SPEC, 2), 'SG C-130H': ('C-130H', 'C-130J-30 Hercules', SPEC, 2), 'SG H225M': ('H225M', 'ROC EC225', SPEC, 4),
+    'SG HIMARS': ('M142 HIMARS', 'M142 HIMARS', SPEC, 2), 'SG G-Wagen': ('MB 290 G-Wagen', 'BALT G-Wagen', SPEC, 6), 'SG M113A2 Ultra': ('M113A2 Ultra', 'M113A3', SPEC, 6), 'SG M113 Mortar': ('M113 Ultra Mortar Carrier', 'M1064A3', SPEC, 3),
     'SG LSV': ('LSV Mk II', 'M1301 ISV', SPEC, 6),   # the army's Light Strike Vehicle has a 7.62 mm machine gun or the 40 mm AGL; its Spike has no mount on the ISV
 }
 IFV = {
@@ -25,7 +25,7 @@ IFV = {
 TAB = {
     'SG Leopard 2SG': ('Leopard 2SG', 'DE Leopard 2A6', SPEC, 2), 'SG Bronco 3': ('Bronco 3', 'UK BvS10 Viking', SPEC, 4), 'SG Belrex Mortar': ('Belrex Mortar', 'Stryker MC', SPEC, 3), 'SG Bronco 3 Mortar': ('Bronco 3 Mortar', 'M1064A3', SPEC, 3),
     'SG SSPH Primus': ('SSPH Primus', 'M109A6 Paladin', SPEC, 3), 'SG Primus 52': ('Primus 52', 'DE PzH 2000', SPEC, 1), 'SG SLWH Pegasus': ('SLWH Pegasus', 'PLA Lynx 66 120 mm Mortar-Howitzer', SPEC, 3),
-    'SG SIGMA 155': ('SIGMA 155', 'TEST UK Archer', SPEC, 2), 'SG Mechanised Igla': ('Mechanised Igla', 'AN/TWQ-1 Avenger', SPEC, 4), 'SG Aster 30': ('Aster 30 SAMP/T (RSAF)', 'Patriot PAC-3', SPEC, 2), 'SG Jaeger 6': ('Jaeger 6', 'TEST CN Robot Wolf', SPEC, 4),
+    'SG SIGMA 155': ('SIGMA 155', 'TEST UK Archer', SPEC, 2), 'SG Mechanised Igla': ('Mechanised Igla', 'AN/TWQ-1 Avenger', SPEC, 4), 'SG Aster 30': ('Aster 30 SAMP/T', 'Patriot PAC-3', SPEC, 2), 'SG Jaeger 6': ('Jaeger 6', 'TEST CN Robot Wolf', SPEC, 4),
     'SG Terrex Mothership': ('Terrex Mothership', 'Stryker RV', SPEC, 2), 'SG A-4SU': ('A-4SU Super Skyhawk', 'AV-8B Harrier II Plus', SPEC, 3),
 }
 PROTOTYPE, IDEA = ('Hunter 105', 'Terrex s5 HED', 'Bronco 3 Mortar', 'Jaeger 6', 'Terrex Mothership'), ('Hunter Spike', 'Hunter AD', 'Primus 52')
@@ -57,15 +57,15 @@ ROUND = {('SG SOTF', 'A514'): '5.56 Ultra', ('SG Commandos', 'A514'): '5.56 Ultr
 S = {   # as in pacific_infantry_1230.S: card name, spec, LIKE, price, cards, armour, stealth, ability, movement, body, men, other quantities
     # reservists
     'SG NS Infantry': ('NS Infantry Section', SPEC, 57, 35, 10, PI.LINE, 2, PI.GRENADE, PI.WALK, PI.ARMY, [(2, 'M16S1', None), (1, 'M16S1', 'M203'), (2, 'M16S1', 'MATADOR'), (2, 'ULTIMAX', None)], {}),
-    'SG NS Engineers': ('Combat Engineers (NS)', SPEC, 146, 40, 4, PI.LINE, 2, PI.GRENADE, PI.WALK, PI.ARMY, [(2, 'M16S1', None), (3, 'M16S1', 'MATADORAS'), (1, 'ULTIMAX', None)], {}),
-    'SG Spike LR': ('Spike LR Team (NS)', SPEC, 66, 75, 4, PI.LINE, 2, PI.HEAVY, PI.WALK, PI.ARMY, [(3, 'M16S1', None), (1, 'M16S1', 'SPIKELR')], {}),
-    'SG Igla': ('Igla Team (NS)', SPEC, 371, 45, 6, PI.LINE, 2, PI.AIRDEF, PI.WALK, PI.ARMY, [(2, 'M16S1', None), (2, 'M16S1', 'IGLA')], {}),
-    'SG STK 40 AGL': ('STK 40 AGL Team (NS)', SPEC, 149, 35, 4, PI.LINE, 2, PI.HEAVY, PI.WALK, PI.ARMY, [(2, 'M16S1', None), (2, 'STK40', None)], {}),
-    'SG CIS 50MG': ('CIS 50MG Team (NS)', SPEC, 148, 30, 4, PI.LINE, 2, PI.HEAVY, PI.WALK, PI.ARMY, [(2, 'M16S1', None), (2, 'CIS50', None)], {}),
-    'SG NS Scouts': ('Scouts (NS)', SPEC, 277, 35, 4, PI.LINE, 2.5, PI.SCOUT, PI.WALK, PI.RECON, [(3, 'M16S1', None), (1, 'M16S1', 'M203')], {}),
-    'SG Spike SR': ('Spike SR Team (NS)', SPEC, 74, 35, 4, PI.LINE, 2, PI.GRENADE, PI.WALK, PI.ARMY, [(2, 'M16S1', 'SPIKESR')], {}),
+    'SG NS Engineers': ('NS Combat Engineers', SPEC, 146, 40, 4, PI.LINE, 2, PI.GRENADE, PI.WALK, PI.ARMY, [(2, 'M16S1', None), (3, 'M16S1', 'MATADORAS'), (1, 'ULTIMAX', None)], {}),
+    'SG Spike LR': ('NS Spike LR Team', SPEC, 66, 75, 4, PI.LINE, 2, PI.HEAVY, PI.WALK, PI.ARMY, [(3, 'M16S1', None), (1, 'M16S1', 'SPIKELR')], {}),
+    'SG Igla': ('NS Igla Team', SPEC, 371, 45, 6, PI.LINE, 2, PI.AIRDEF, PI.WALK, PI.ARMY, [(2, 'M16S1', None), (2, 'M16S1', 'IGLA')], {}),
+    'SG STK 40 AGL': ('NS STK 40 AGL Team', SPEC, 149, 35, 4, PI.LINE, 2, PI.HEAVY, PI.WALK, PI.ARMY, [(2, 'M16S1', None), (2, 'STK40', None)], {}),
+    'SG CIS 50MG': ('NS CIS 50MG Team', SPEC, 148, 30, 4, PI.LINE, 2, PI.HEAVY, PI.WALK, PI.ARMY, [(2, 'M16S1', None), (2, 'CIS50', None)], {}),
+    'SG NS Scouts': ('NS Scouts', SPEC, 277, 35, 4, PI.LINE, 2.5, PI.SCOUT, PI.WALK, PI.RECON, [(3, 'M16S1', None), (1, 'M16S1', 'M203')], {}),
+    'SG Spike SR': ('NS Spike SR Team', SPEC, 74, 35, 4, PI.LINE, 2, PI.GRENADE, PI.WALK, PI.ARMY, [(2, 'M16S1', 'SPIKESR')], {}),
     # regulars: the one squad between, the dismounts of the IFVs
-    'SG Armoured Infantry': ('Armoured Infantry (SAF)', SPEC, 57, 45, 8, PI.SHOCK, 2, PI.GRENADE, PI.WALK, PI.ARMY, [(4, 'BR18', None), (1, 'BR18', 'MATADOR'), (1, 'IAR6940', None)], {}),
+    'SG Armoured Infantry': ('Armoured Infantry', SPEC, 57, 45, 8, PI.SHOCK, 2, PI.GRENADE, PI.WALK, PI.ARMY, [(4, 'BR18', None), (1, 'BR18', 'MATADOR'), (1, 'IAR6940', None)], {}),
     # special forces
     'SG Guards': ('Guards', SPEC, 64, 85, 4, PI.ELITE, 2, PI.GRENADE, PI.DROP, PI.AIRBORNE, [(1, 'SAR21MMS', None), (1, 'SHARP', None), (1, 'SAR21MMS', 'ABMS'), (2, 'SAR21MMS', 'MATADOR'), (1, 'IAR6940', None), (1, 'FNMAG', None)], {}),
     'SG Commandos': ('Commandos', SPEC, 150, 85, 3, PI.ELITE, 2, PI.SMOKE4, PI.DROP, PI.DELTA, [(1, 'RCF', None), (1, 'A514', 'A514GL'), (1, 'SAR21MMS', 'MATADOR'), (1, 'A510', None), (1, 'MGL', None), (1, 'A516L', None)], {}),
