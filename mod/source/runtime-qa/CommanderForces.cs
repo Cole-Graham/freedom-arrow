@@ -140,7 +140,7 @@ internal static partial class Commander
         foreach (var f in llm.Fires.ToList())
         {
             var zone = age >= f.Until ? null : zones?.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == f.Zone); if (zone == null) continue; var goal = zone.transform.position; var near = Known2(a).Where(e => now - e.T < 75f && e.Type is not (8 or 16) && Flat(e.At, goal) < 600f).ToList();
-            float Round(Vector3 at) => near.Where(e => Flat(e.At, at) < 200f).Sum(e => e.Cost); bool fired = false; var marks = near.OrderByDescending(e => Round(e.At)).Take(3).ToList();
+            var foes = MissileFoes(near); float factor = MissileWorth(a); float Round(Vector3 at) => near.Select((e, i) => Flat(e.At, at) < 200f ? AiMissiles.Worth(foes[i], factor) : 0f).Sum(); bool fired = false; var marks = near.OrderByDescending(e => Round(e.At)).Take(3).ToList();
             foreach (var t in marks) if (Barrage(bus, a, t.At, Math.Max(80f, Round(t.At)), now)) { fired = true; if (f.FiredAt < f.WaitAt || f.FiredAt < 0f) { f.FiredAt = age; if (Few(fireLogs++, 60)) Log($"t={age:0}: shells on {zone.Data.HUDText} as ordered, an enemy position worth {Round(t.At):0}{AimedAt(a, t.At, 200f, now)}"); } break; }
             f.Note = near.Count == 0 ? "no known enemy there" : fired ? "firing now" : WhyNoShells(bus, a, marks[0].At, now); bool waits = AiGeneral.Waits(f, age, near.Count > 0);
             if (waits) foreach (var g in TeamGroups(a)) if (g.Zone == f.Zone) { g.WaitFire = true; S(a, "fire_wait_3s"); }

@@ -36,6 +36,7 @@ Not covered offline: the network layer (server money, orders sent to the server)
 - `general/general.sh N MAPS general|script|one PAR SEED -v`: the general with up to four groups per bot (AiForces.cs) against the plain groups. `script` and `one` need no model: the same dumb orders with split armies and with one army.
 - `python3 tools/ai-sim/rules.py`: the behaviours that only the ordinary bots or only the LLM's team have (`mod/source/runtime-qa/AiRules.cs`). A new behaviour gets its line there, for both teams unless there is a reason. `package.py` stops a build when code asks the old switch `Plus` for a behaviour.
 - `ai-sim TABLES SPAAG smoke-range`: how far the smoke shells of the mortars go, seven of them by name (`SmokeReach`, CommanderBarrage.cs).
+- `ai-sim missiles`: what an enemy missile squad is worth to guns and mortars (`missile_worth`, AiMissiles.cs), and that 0 chooses exactly as the code before it did.
 - `ai-sim hit-smoke`: when a tank or IFV that an anti-tank missile has hit gets smoke, and what stands in the way (`smoke_hit`, AiHitSmoke.cs).
 - `ai-sim botdecks`: the host's deck choice for the bots works in dev builds only; with an rc or release version a stored pick gives null (BotDeckPicks.cs, `tools/pla-specs/bot_decks_gate.py --test` for the packer).
 - `ai-sim guns`: where the launchers and howitzers stand, when one changes its place, one gun at a dump; with every number 0 two million cases against the rule of before (`gun_apart`, `gun_salvos`, `gun_missions`, `gun_dump`, AiGuns.cs).

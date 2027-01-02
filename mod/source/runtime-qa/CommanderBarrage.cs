@@ -53,16 +53,22 @@ internal static partial class Commander
     }
     // Mortars on infantry (Osama 24 Dec 2026, 02:56: "mortars are good, the AI should be using them whenever they see infantry or spot an infantry position and mortar it, this should be always happening"). Every mortar that is loaded
     // shells, every 25 s, the infantry position seen in the last 40 s that is worth most and in its range, a single squad too; not within 120 of ours, and two mortars on one place only when 150 points or more stand there
-    static readonly List<(Vector3 at, float t, string side)> mortared = new();
+    static readonly List<(Vector3 at, float t, string side)> mortared = new(); static float missileWouldAt;
+    // missile_worth (AiMissiles.cs): an enemy missile squad counts so many times its points when guns and mortars choose, and a mortar takes one that has a vehicle of ours in its reach before all others. 0: as before, only counted
+    static float MissileWorth(Bot b) => AiRules.MissileWorth.On(b.Group.Plus) ? Tune.MissileWorth.For(b.Uid) : 0f;
+    static List<AiMissiles.Foe> MissileFoes(IEnumerable<Seen> l) => l.Select(e => new AiMissiles.Foe { X = e.At.x, Z = e.At.z, Cost = e.Cost, Squad = e.Type == 2, Missiles = e.Type == 2 && MissileTeam(e.Uid), Reach = e.Type == 2 ? AiFacts.AtRange(unitIdOf.GetValueOrDefault(e.Uid)) : 0f }).ToList();
+    static List<(float x, float z)> Cars(List<Bot> team) => team.SelectMany(o => o.Units.Where(k => k.Value is not (Role.Air or Role.Heli or Role.AirAssault) && !o.Infantry.Contains(k.Key)).Select(k => PosOf(k.Key))).Where(p => p != Vector3.zero).Select(p => (p.x, p.z)).ToList();
     static void MortarInfantry(EcsEventBus bus, List<Bot> team, float now)
     {
         if (gunsBroken || team.Count == 0) return; mortared.RemoveAll(m => now - m.t > 20f); var foot = Known2(team[0]).Where(e => now - e.T < 40f && e.Type == 2).ToList(); if (foot.Count == 0) return;
-        var spots = foot.Select(e => (at: e.At, worth: foot.Where(o => Flat(o.At, e.At) < 80f).Sum(o => o.Cost))).OrderByDescending(x => x.worth).ToList(); List<Vector3> ours = null;
+        var foes = MissileFoes(foot); var cars = foes.Any(f => f.Missiles) ? Cars(team) : new(); float factor = MissileWorth(team[0]); List<(Vector3 at, int worth, bool first)> Spots(float f) => AiMissiles.Mortar(foes, cars, f).Select(s => (new Vector3(s.X, foot[0].At.y, s.Z), (int)s.Worth, s.First)).ToList();
+        var spots = Spots(factor); var would = factor > 1f || cars.Count == 0 ? null : Spots(AiMissiles.Would); List<Vector3> ours = null;
         foreach (var b in team) foreach (var u in b.Mortars.Where(b.Units.ContainsKey).ToList())
         {
             S(b, "mortar_looks"); if (b.Retreating.ContainsKey(u) || Locked(u) || now - gunFired.GetValueOrDefault(u, -99f) < Tune.MortarEvery.For(b.Uid)) continue; var p = PosOf(u); if (p == Vector3.zero) continue; var (min, max) = GunRange(b, u);
             ours ??= team.SelectMany(o => o.Units.Keys).Where(k => !Aboard(k)).Select(PosOf).Where(v => v != Vector3.zero).ToList();
-            var t = spots.FirstOrDefault(x => Flat(x.at, p) > min + 20f && Flat(x.at, p) < 0.97f * max && !ours.Any(v => Flat(v, x.at) < 120f) && (x.worth >= 150 || !mortared.Any(m => m.side == b.Side && Flat(m.at, x.at) < 80f))); if (t.worth <= 0) continue;
+            bool Fits((Vector3 at, int worth, bool first) x) => Flat(x.at, p) > min + 20f && Flat(x.at, p) < 0.97f * max && !ours.Any(v => Flat(v, x.at) < 120f) && (x.worth >= 150 || !mortared.Any(m => m.side == b.Side && Flat(m.at, x.at) < 80f)); var t = spots.FirstOrDefault(Fits);
+            if (would != null && would.FirstOrDefault(Fits) is { first: true } w && (t.worth <= 0 || Flat(w.at, t.at) > 80f)) S(b, "missile_first_would"); if (t.worth <= 0) continue; if (t.first) S(b, "missile_first");
             try
             {
                 CmdFire(bus, new FireMissionPointData { UnitsList = Ints(new List<int> { u }).Cast<Il2CppSystem.Collections.Generic.IReadOnlyList<int>>(), GroupName = "", TargetGroupName = "", TargetVector = t.at, AmmoType = AmmoTypeEnum.Basic, Duration = DurationEnum.Short, Dispersion = 40f, ErrorRadius = 0f, Blocking = false, Queue = false });
@@ -72,7 +78,12 @@ internal static partial class Commander
         }
     }
     // enemy positions worth 150 or more within 200 of a unit seen in the last 40 s, the dearest first
-    static List<(Vector3 at, int worth)> Masses(Bot b, float now) { var l = Known2(b).Where(e => now - e.T < 40f && e.Type is not (8 or 16)).ToList(); return l.Select(e => (at: e.At, worth: l.Where(o => Flat(o.At, e.At) < 200f).Sum(o => o.Cost))).Where(x => x.worth >= 150).OrderByDescending(x => x.worth).Take(6).ToList(); }
+    static List<(Vector3 at, int worth)> Masses(Bot b, float now)
+    {
+        var l = Known2(b).Where(e => now - e.T < 40f && e.Type is not (8 or 16)).ToList(); if (l.Count == 0) return new(); var foes = MissileFoes(l); float factor = MissileWorth(b); var r = AiMissiles.Guns(foes, factor);
+        if (factor <= 1f && now - missileWouldAt >= 45f && foes.Any(f => f.Missiles) && AiMissiles.Guns(foes, AiMissiles.Would).FirstOrDefault(s => !r.Exists(q => q.X == s.X && q.Z == s.Z)) is { Worth: > 0f }) { missileWouldAt = now; S(b, "missile_gun_would"); }
+        return r.Select(s => (new Vector3(s.X, l[0].At.y, s.Z), (int)s.Worth)).ToList();
+    }
     // shells on an enemy position; true = the squads should wait, shells are on the way
     static bool Barrage(EcsEventBus bus, Bot b, Vector3 at, float worth, float now)
     {
