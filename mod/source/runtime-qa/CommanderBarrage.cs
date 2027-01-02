@@ -46,7 +46,7 @@ internal static partial class Commander
         {
             if (Aside("gun_place", b, u, "moved it")) continue; var (min, max) = GunRange(b, u); if (max < 900f) { all = false; continue; } var p = PosOf(u); if (p == Vector3.zero) continue;
             bool busy = Masses(b, now).Any(m => Flat(m.at, p) < 0.95f * max && Flat(m.at, p) > 300f) || b.Mortars.Contains(u) && Known2(b).Any(e => now - e.T < 40f && e.Type == 2 && Flat(e.At, p) < 0.95f * max && Flat(e.At, p) > 200f);
-            if (AiGuns.Move(GunLook(b, u, now, p, goal, min, max, busy)) is not { } go) continue; gunMoved[u] = now; if (go.why == AiGuns.Stays) continue; var q = new Vector3(go.x, goal.y, go.z); gunTo[u] = (q, now); if (go.why != "") S(b, "guns_moved_" + go.why.Replace(' ', '_'));
+            if (AiGuns.Move(GunLook(b, u, now, p, goal, min, max, busy)) is not { } go) continue; gunMoved[u] = now; if (go.why == AiGuns.Stays) continue; var q = new Vector3(go.x, goal.y, go.z); gunTo[u] = (q, now); gunBook.Sent(u); if (go.why != "") S(b, "guns_moved_" + go.why.Replace(' ', '_'));
             Go(bus, new List<int> { u }, q, 40f, -9101); Note(b, u, "Guns"); S(b, "guns_placed"); if (Few(gunLogs++, 60)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: gun {u} (range {max:0}) goes to {Flat(q, goal):0} from {zone.Data.HUDText}{(go.why == "" ? "" : $", {Flat(q, p):0} away: {go.why}")}");
         }
         return all;
@@ -66,7 +66,7 @@ internal static partial class Commander
             try
             {
                 CmdFire(bus, new FireMissionPointData { UnitsList = Ints(new List<int> { u }).Cast<Il2CppSystem.Collections.Generic.IReadOnlyList<int>>(), GroupName = "", TargetGroupName = "", TargetVector = t.at, AmmoType = AmmoTypeEnum.Basic, Duration = DurationEnum.Short, Dispersion = 40f, ErrorRadius = 0f, Blocking = false, Queue = false });
-                gunFired[u] = now; mortared.Add((t.at, now, b.Side)); float pct = GunAmmo(bus, u); gunChecks.Add((b.Uid, u, now, pct)); S(b, "fire_mission"); S(b, "mortar_on_infantry"); if (Few(shotLogs++, 90)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: mortar {u} ({pct:0} % ammo) shells infantry worth {t.worth}, {Flat(p, t.at):0} away (range {min:0}-{max:0}){AimedAt(b, t.at, 80f, now)}");
+                GunOrdered(bus, u, now); mortared.Add((t.at, now, b.Side)); float pct = GunAmmo(bus, u); gunChecks.Add((b.Uid, u, now, pct)); S(b, "fire_mission"); S(b, "mortar_on_infantry"); if (Few(shotLogs++, 90)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: mortar {u} ({pct:0} % ammo) shells infantry worth {t.worth}, {Flat(p, t.at):0} away (range {min:0}-{max:0}){AimedAt(b, t.at, 80f, now)}");
             }
             catch (Exception e) { gunsBroken = true; Err("mortar", e); return; }
         }
@@ -85,7 +85,7 @@ internal static partial class Commander
                 try
                 {
                     CmdFire(bus, new FireMissionPointData { UnitsList = Ints(new List<int> { u }).Cast<Il2CppSystem.Collections.Generic.IReadOnlyList<int>>(), GroupName = "", TargetGroupName = "", TargetVector = at, AmmoType = AmmoTypeEnum.Basic, Duration = DurationEnum.Short, Dispersion = 60f, ErrorRadius = 0f, Blocking = false, Queue = false });
-                    gunFired[u] = now; n++; quickest = Math.Min(quickest, AiFacts.GunAim(unitIdOf.GetValueOrDefault(u))); gunChecks.Add((o.Uid, u, now, pct)); S(o, "fire_mission"); if (Few(shotLogs++, 90)) Log($"bot {o.Uid} t={now - o.BattleAt:0}: gun {u} ({pct:0} % ammo) fires at an enemy position worth {worth:0}, {d:0} away (range {min:0}-{max:0}){AimedAt(b, at, 200f, now)}");
+                    GunOrdered(bus, u, now); n++; quickest = Math.Min(quickest, AiFacts.GunAim(unitIdOf.GetValueOrDefault(u))); gunChecks.Add((o.Uid, u, now, pct)); S(o, "fire_mission"); if (Few(shotLogs++, 90)) Log($"bot {o.Uid} t={now - o.BattleAt:0}: gun {u} ({pct:0} % ammo) fires at an enemy position worth {worth:0}, {d:0} away (range {min:0}-{max:0}){AimedAt(b, at, 200f, now)}");
                 }
                 catch (Exception e) { gunsBroken = true; Err("fire mission", e); return false; }
             }

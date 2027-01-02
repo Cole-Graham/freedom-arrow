@@ -102,7 +102,7 @@ internal static partial class Commander
     // The game's line order throws every shell at a random place of the line, its creeping order puts them at even steps from one end to the other (GroundTargetComponent.MakeShot, 27569374): for a wall it is the creeping one
     static void Smoke(EcsEventBus bus, Bot b, int u, Vector3 from, Vector3 to, DurationEnum salvo, float now)
     {
-        int had = SmokeRounds(bus, u); var one = Ints(new List<int> { u }).Cast<Il2CppSystem.Collections.Generic.IReadOnlyList<int>>(); gunFired[u] = now; smokeShots[u] = (now, had, b.Uid, salvo != DurationEnum.Short || Flat(from, to) >= 1f);
+        int had = SmokeRounds(bus, u); var one = Ints(new List<int> { u }).Cast<Il2CppSystem.Collections.Generic.IReadOnlyList<int>>(); GunOrdered(bus, u, now); smokeShots[u] = (now, had, b.Uid, salvo != DurationEnum.Short || Flat(from, to) >= 1f);
         if (Flat(from, to) < 1f) CmdFire(bus, new FireMissionPointData { UnitsList = one, GroupName = "", TargetGroupName = "", TargetVector = to, AmmoType = AmmoTypeEnum.Smoke, Duration = salvo, Dispersion = 30f, ErrorRadius = 0f, Blocking = false, Queue = false });
         else CmdWall(bus, new FireMissionCreepingData { UnitsList = one, GroupName = "", TargetStartVector = from, TargetEndVector = to, AmmoType = AmmoTypeEnum.Smoke, Duration = salvo, StartErrorRadius = 0f, EndErrorRadius = 0f, Blocking = false, Queue = false });
     }

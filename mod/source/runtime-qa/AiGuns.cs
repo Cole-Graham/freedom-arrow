@@ -9,7 +9,7 @@ namespace FreedomArrow;
 
 internal static class AiGuns
 {
-    internal const float Mission = 25f, Settle = 60f, Beside = 200f, Foe = 700f, HotNear = 500f, HotFor = 30f, Inside = 60f, Least = 100f, DumpWait = 90f; internal const int DryAt = 15; internal const string Stays = "stays";   // a mission runs; no second move; the new place so far from the one it fired from; from a known enemy; a hit gun calls those around it; seconds; a new place so far outside the shortest range; never nearer to another gun; seconds a gun waits for a free dump; % of ammunition at which it does not wait at all
+    internal const float Mission = 25f, Settle = 60f, Beside = 200f, Foe = 700f, HotNear = 500f, HotFor = 30f, Inside = 60f, Spread = 40f, Least = 100f, DumpWait = 90f; internal const int DryAt = 15; internal const string Stays = "stays";   // a mission runs; no second move; the new place so far from the one it fired from; from a known enemy; a hit gun calls those around it; seconds; a new place so far outside the shortest range; it stops so near to the place it is sent to; never nearer to another gun; seconds a gun waits for a free dump; % of ammunition at which it does not wait at all
     internal sealed class Look
     {
         internal int Unit; internal float Now, X, Z, GoalX, GoalZ, HomeX, HomeZ, Min, Max, Fired = -99f, Moved = -99f;   // Goal: the zone, Home: our spawn, Min and Max: its range. Fired, Moved: when, -99 never
@@ -25,9 +25,9 @@ internal static class AiGuns
     {
         int every = l.Launcher ? l.Salvos : l.Howitzer; if (l.Mortar || l.Apart <= 0f && every <= 0) return Line(l);
         bool hunted = l.Foes.Any(f => D(f.x, f.z, l.X, l.Z) < Foe), place = Reaches(l, l.X, l.Z, (l.GoalX, l.GoalZ)) && D(l.X, l.Z, l.GoalX, l.GoalZ) > 600f || l.Targets.Any(t => Reaches(l, l.X, l.Z, t));
-        if (hunted) return l.Now - l.Moved < 40f ? null : (Best(l, 0f) ?? Best(l, 0f, false)) is { } h ? (h.x, h.z, "an enemy is near") : Before(l);
+        if (hunted) return l.Now - l.Moved < 40f ? null : (Best(l, 0f) ?? Best(l, 0f, false) ?? Best(l, 0f, false, true)) is { } h ? (h.x, h.z, "an enemy is near") : Before(l);
         if (l.Now - l.Fired < Mission || l.Now - l.Moved < Settle) return null;
-        if (!place) return Best(l, 0f) is { } g ? (g.x, g.z, "to its zone") : Before(l);
+        if (!place) return (Best(l, 0f) ?? Best(l, 0f, true, true)) is { } g ? (g.x, g.z, "to its zone") : Before(l);
         if (l.Missions > 0)
         {
             string why = l.Hot && l.Apart > 0f ? "a gun near it was hit" : l.Shown && every > 0 && l.Missions >= every ? "it has fired" : ""; if (why != "") return Best(l, Beside) is { } q ? (q.x, q.z, why) : null;
@@ -35,16 +35,16 @@ internal static class AiGuns
         else if (!l.Fresh) return null;   // match g66: a gun drove after every new target and had not fired after 90 s. It fires first
         return l.Apart > 0f && Room(l, l.X, l.Z) < l.Apart && Best(l, 0f) is { } p && Room(l, p.x, p.z) >= Room(l, l.X, l.Z) + Inside ? (p.x, p.z, "another gun is near") : null;   // only for more room than it has
     }
-    /// <summary>the nearest free place: 60 to 90 % of its range from the zone and never inside its shortest range, up to 60 degrees to the left and right of the way to our spawn, away from every known enemy, so far from every other gun; none: two thirds of that, then 200 m.
-    /// keep: a gun that has a target here gets no place where it has none</summary>
-    internal static (float x, float z)? Best(Look l, float beside, bool keep = true)
+    /// <summary>the nearest free place, one that reaches a known target before one that reaches none: 60 to 90 % of its range from the zone and never inside its shortest range, up to 60 degrees to the left and right of the way to our spawn, away from every known enemy, so far from every other gun; none: two thirds of that, then 200 m.
+    /// The circle goes at least 120 beyond its shortest range, also when our spawn is nearer to the zone than that (TARS #923: a launcher of 850 to 2,900 at 525 from its zone found no place and never fired). keep: a gun that has a target here gets no place where it has none. far: every distance up to 90 % of its range</summary>
+    internal static (float x, float z)? Best(Look l, float beside, bool keep = true, bool far = false)
     {
-        float bx = l.HomeX - l.GoalX, bz = l.HomeZ - l.GoalZ, len = MathF.Sqrt(bx * bx + bz * bz); if (len < 1f) return null; bx /= len; bz /= len; float reach = Math.Min(l.Max, Math.Max(len, 700f) / 0.9f); var c = new List<(float x, float z, float d)>();
+        float bx = l.HomeX - l.GoalX, bz = l.HomeZ - l.GoalZ, len = MathF.Sqrt(bx * bx + bz * bz); if (len < 1f) return null; bx /= len; bz /= len; float near = Math.Max(600f, l.Min + Inside), end = far ? 0.9f * l.Max : Math.Min(0.9f * l.Max, Math.Max(Math.Max(len, 700f), l.Min + 2f * Inside)), start = far ? near : end * 2f / 3f, step = far ? 60f : end / 18f; var c = new List<(float x, float z, float d)>();
         keep &= l.Targets.Any(t => Reaches(l, l.X, l.Z, t));
-        for (int f = 60; f <= 90; f += 5) for (int a = -60; a <= 60; a += 5)
+        for (float r = start; r <= end + 0.5f; r += step) for (int a = -60; a <= 60; a += 5)
         {
-            float r = reach * f / 100f, s = MathF.Sin(a * MathF.PI / 180f), k = MathF.Cos(a * MathF.PI / 180f), x = l.GoalX + r * (bx * k - bz * s), z = l.GoalZ + r * (bx * s + bz * k), way = D(x, z, l.X, l.Z);
-            if (r <= 600f || r < l.Min + Inside || way < beside || l.Foes.Any(o => D(o.x, o.z, x, z) < Foe) || keep && !l.Targets.Any(t => Reaches(l, x, z, t))) continue; c.Add((x, z, way));
+            float s = MathF.Sin(a * MathF.PI / 180f), k = MathF.Cos(a * MathF.PI / 180f), x = l.GoalX + r * (bx * k - bz * s), z = l.GoalZ + r * (bx * s + bz * k), way = D(x, z, l.X, l.Z);
+            if (r <= 600f || r < near || way < beside || l.Foes.Any(o => D(o.x, o.z, x, z) < Foe) || keep && !l.Targets.Any(t => Reaches(l, x, z, t))) continue; c.Add((x, z, way + (l.Targets.Count > 0 && !l.Targets.Any(t => Reaches(l, x, z, t)) ? 40000f : 0f)));
         }
         c.Sort((p, q) => p.d.CompareTo(q.d)); if (l.Ground != null) c = c.Where(p => l.Ground(p.x, p.z)).ToList();
         foreach (float apart in l.Apart > 0f ? new[] { l.Apart, l.Apart * 2f / 3f, Least } : new[] { Least }) foreach (var p in c) if (Free(l, p.x, p.z, Math.Max(apart, Least))) return (p.x, p.z);
@@ -54,7 +54,7 @@ internal static class AiGuns
     static (float x, float z, string why)? Before(Look l)
     {
         if (Line(l) is not { } p || p.why == Stays) return null; float r = D(p.x, p.z, l.GoalX, l.GoalZ);
-        return D(p.x, p.z, l.X, l.Z) >= Inside && r >= l.Min + Inside && r <= 0.9f * l.Max && Free(l, p.x, p.z, Least) && (l.Ground == null || l.Ground(p.x, p.z)) ? p : null;
+        return D(p.x, p.z, l.X, l.Z) >= Inside && r >= l.Min + Spread && r + Spread < 0.95f * l.Max && Free(l, p.x, p.z, Least) && (l.Ground == null || l.Ground(p.x, p.z)) ? p : null;
     }
     /// <summary>as it was until 1 Jan 2027: four places on a line behind the zone, by the number of the unit</summary>
     internal static (float x, float z, string why)? Line(Look l)
@@ -80,14 +80,16 @@ internal static class AiGuns
 /// <summary>what one gun did, for the match report: where it was lost, how long after its first shot from there, with another one or alone, and how it spends its time. It counts with every number at 0</summary>
 internal sealed class GunBook
 {
-    internal const float Together = 20f, Near = 300f; internal sealed class Entry { internal bool Launcher; internal float X, Z, At = -1f, First = -1f, Fired = -99f; internal string Where = "spawn"; internal int Missions; }
+    internal const float Together = 20f, Near = 300f; internal sealed class Entry { internal bool Launcher; internal float X, Z, At = -1f, First = -1f, Fired = -99f; internal string Where = "spawn"; internal int Missions, Before; }
     internal readonly Dictionary<int, Entry> Guns = new(); readonly List<(float t, float x, float z, int unit, bool counted)> lost = new();
     internal Entry Of(int u, bool launcher) => Guns.TryGetValue(u, out var e) ? e : Guns[u] = new Entry { Launcher = launcher };
+    /// <summary>missions since it was sent here: those from before the last order to go do not count, also when it went a few metres only</summary>
+    internal static int Since(Entry e) => Math.Max(0, e.Missions - e.Before); internal void Sent(int u) { if (Guns.TryGetValue(u, out var e)) e.Before = e.Missions; }
     /// <summary>a look: away = on a trip for shells or repair, atDump = it has arrived there, home = how far our spawn is. The seconds since the last look, or 0</summary>
     internal float Seen(Entry e, float now, float x, float z, bool away, bool atDump, float home, float fired)
     {
         float dt = e.At < 0f ? 0f : Math.Min(now - e.At, 20f); bool moves = e.At >= 0f && dt > 0f && MathF.Sqrt((x - e.X) * (x - e.X) + (z - e.Z) * (z - e.Z)) > 2.4f * dt;
-        if (moves || away) { e.Missions = 0; e.First = -1f; e.Fired = fired; } else if (fired > e.Fired) { e.Fired = fired; if (e.Missions++ == 0) e.First = fired; }
+        if (moves || away) { e.Missions = e.Before = 0; e.First = -1f; e.Fired = fired; } else if (fired > e.Fired) { e.Fired = fired; if (e.Missions++ == 0) e.First = fired; }
         e.Where = away ? atDump ? "dump" : "road" : moves ? "road" : home < 400f && e.Missions == 0 ? "spawn" : "place"; e.X = x; e.Z = z; e.At = now; return dt;
     }
     /// <summary>a gun is lost: how many are lost together by it, 0, 1 or 2 (the first one counts when the second one goes)</summary>

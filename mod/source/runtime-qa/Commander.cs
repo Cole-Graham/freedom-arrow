@@ -1864,7 +1864,7 @@ internal static partial class Commander
                     if (b.RepairArrive.TryGetValue(u, out float arrived))
                     {
                         if (progress > b.RepairBestHp.GetValueOrDefault(u) + 0.5f) { b.RepairBestHp[u] = progress; b.RepairProgressAt[u] = now; }
-                        else if (stands && moved >= AiGuns.Still) { b.RepairProgressAt[u] = now; S(b, "watch_waited"); }   // it drives or walks: the 60 s do not run
+                        else if (stands && (moved < 0f || moved >= AiGuns.Still)) { b.RepairProgressAt[u] = now; S(b, "watch_waited"); }   // it drives or walks, or the look before is too long ago to know (TARS #923): the 60 s do not run; 7 min at the dump still end it
                         if (hp >= b.Group.Num(Tune.RepairedAt) * max && (!rearm || ap >= 90f || (ap < 0f && now - arrived > 60f))) why = "repaired";
                         else if (AiRules.DepotTrips.On(b.Group.Plus) && rearm && now - b.RepairProgressAt.GetValueOrDefault(u) > 25f && Dumps(b).Where(c => Flat(c.at, rat) < 120f).Sum(c => c.kg) < 200f && Dumps(b).Any(c => c.kg >= 500f && Flat(c.at, rat) >= 120f))
                         { SendToDepot(bus, b, u, since, true); S(b, "rearm_next_dump"); continue; }   // this dump is used up and there is a full one
