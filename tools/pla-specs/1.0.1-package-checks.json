@@ -1,0 +1,43 @@
+{
+  "version": "1.0.1",
+  "build": 633,
+  "previous": "1.0.1-rc.1",
+  "assets_version": "0.2.211",
+  "assets": {
+    "file": "FreedomArrow-Assets-0.2.211.bamod",
+    "path": "/home/sam/tars/work/ba-dev/replicas/codex/work/pla-hotfix39-worktree/releases/0.6/out/local-101rc1r632/FreedomArrow-Assets-0.2.211.bamod",
+    "sha256": "7f69736e315293414612821a450e5d639ccb7ae55afcb46c6ba234ca52ecd785",
+    "size": 20970082324,
+    "files": 16501,
+    "new_in_this_build": false
+  },
+  "assets_compatible": true,
+  "complete": null,
+  "gameplay": {
+    "file": "FreedomArrow-1.0.1.bamod",
+    "sha256": "923bd3980d3b1b95dac75abf5c829fcd4a9fb7572c09405a51a61953fa4ad8b8",
+    "size": 589460441,
+    "files": 3794
+  },
+  "changed_paths": [
+    "Mods/FANative.dll",
+    "Mods/FreedomArrow.Runtime.dll",
+    "README.md",
+    "UserData/FreedomArrow/channel.json",
+    "UserData/FreedomArrow/constants/options.json",
+    "UserData/FreedomArrow/constants/turrets.json",
+    "UserData/FreedomArrow/constants/units.json",
+    "UserData/FreedomArrow/mirror-skins.json",
+    "UserData/FreedomArrow/payload-manifest.json",
+    "UserData/FreedomArrow/pla-1.0.1.json",
+    "UserData/FreedomArrow/pla-build.json",
+    "UserData/FreedomArrow/pla-package-manifest.json",
+    "UserData/FreedomArrow/pla-spec-assignments.json",
+    "UserData/FreedomArrow/skin-donors.json",
+    "UserData/FreedomArrow/unit-labels.json",
+    "UserData/FreedomArrow/weapon-hud-references.json",
+    "mod.json",
+    "preview.png"
+  ],
+  "native_verified": false
+}

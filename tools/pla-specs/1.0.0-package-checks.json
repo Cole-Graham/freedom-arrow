@@ -1,0 +1,38 @@
+{
+  "version": "1.0.0",
+  "build": 609,
+  "previous": "1.0.0-rc.3",
+  "assets_version": "0.2.199",
+  "assets": {
+    "file": "FreedomArrow-Assets-0.2.199.bamod",
+    "path": "/home/sam/tars/work/ba-dev/replicas/codex/work/pla-hotfix39-worktree/releases/0.6/out/local-100rc2r607/FreedomArrow-Assets-0.2.199.bamod",
+    "sha256": "4d05ae14f0460a0e79d9768831bee5077b6ef8e44ccd621e769165862cc67c91",
+    "size": 19911672819,
+    "files": 15910,
+    "new_in_this_build": false
+  },
+  "assets_compatible": true,
+  "complete": null,
+  "gameplay": {
+    "file": "FreedomArrow-1.0.0.bamod",
+    "sha256": "7906b5279db1c14c3524d278a3da3469d208b58bede62dadf4b421205b77d6cd",
+    "size": 539225731,
+    "files": 3232
+  },
+  "changed_paths": [
+    "Mods/FANative.dll",
+    "Mods/FreedomArrow.Runtime.dll",
+    "README.md",
+    "UserData/FreedomArrow/channel.json",
+    "UserData/FreedomArrow/constants/units.json",
+    "UserData/FreedomArrow/payload-manifest.json",
+    "UserData/FreedomArrow/pla-1.0.0.json",
+    "UserData/FreedomArrow/pla-build.json",
+    "UserData/FreedomArrow/pla-package-manifest.json",
+    "UserData/FreedomArrow/pla-spec-assignments.json",
+    "UserData/FreedomArrow/skin-donors.json",
+    "mod.json",
+    "preview.png"
+  ],
+  "native_verified": false
+}

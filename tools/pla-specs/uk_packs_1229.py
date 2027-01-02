@@ -101,7 +101,7 @@ def early(t, g, ok, rec):
 
     # --- Warrior, Scimitar
     wa, wb = armour_of(WARRIOR, 'Custom_Option_Default'), armour_of(WARRIOR, 'Custom_Option_BUSK'); wc = armour_of('TEST UK Ajax', 'Custom_Option_BUSK3'); cost3 = next(o['Cost'] for o in opts(slot(one('Units', 'TEST UK Ajax'), 'Custom_Slot_Armor')) if o['UIName'] == 'Custom_Option_BUSK3'); ok(cost3 == 25, ('BUSK III of the Bradley', cost3))
-    armour(WARRIOR, [('Custom_Option_Default', 'ARMOR1', 0, wa, None, {}, 'Custom_Option_Default'), ('Applique armour', 'ARMOR2', 10, wb, 'Brat', {}, 'Custom_Option_BUSK'), ('TES(H)', 'ARMOR3', cost3, wc, 'Brat2', {}, None)])
+    armour(WARRIOR, [('Custom_Option_Default', 'ARMOR1', 0, wa, None, {}, 'Custom_Option_Default'), ('Applique armour', 'ARMOR2', 10, wb, 'Brat', {}, 'Custom_Option_BUSK'), ('TES(H)', 'ARMOR3', cost3, wc, 'Brat', {}, None)])   # 1.0.1b: the public model has one armour kit, TES(H) shows it too (Osama 2 Jan 2027: "warrior doesn't need to be updated")
     # the Warrior TOW stands on the pack's Warrior since 30 Dec 2026 (Osama, V445): the same three choices, from armour rows of its own card
     wt = 'UK Warrior TOW'; ta, tb = armour_of(wt, 'Custom_Option_Default'), armour_of(wt, 'Custom_Option_BUSK')
     armour(wt, [('Custom_Option_Default', 'ARMOR1', 0, ta, None, {}, 'Custom_Option_Default'), ('Applique armour', 'ARMOR2', 10, tb, 'Brat', {}, 'Custom_Option_BUSK'), ('TES(H)', 'ARMOR3', cost3, wc, 'Brat2', {}, None)])

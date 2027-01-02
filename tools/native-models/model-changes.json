@@ -515,5 +515,38 @@
     "usmaxxpromrap"
    ]
   }
+ ],
+ "1.0.1b": [
+  {
+   "asked": "Osama 2 Jan 2027, thread blue dragons: \"can't we just keep the live version on what they have for models? and only change the models once we add moving turrests?\", \"it would only be what's necessary and that's plan 2 which is the aircraft bays\". The very files of the public Models & music 0.2.199",
+   "models": [
+    "deeurofightertyphoon",
+    "demarder1a3",
+    "f35bjasdf",
+    "frmirage2000drmv",
+    "frrafalec",
+    "hq13shorad",
+    "kf21",
+    "kf21boramae",
+    "mirage2k",
+    "rafale",
+    "su57d",
+    "typhoon",
+    "ukwarrior",
+    "vut10",
+    "z59d1",
+    "zbd86",
+    "zrz100",
+    "zsd05hq13",
+    "ztd05",
+    "ztz59d",
+    "ztz96b1",
+    "ztz98",
+    "ztz98n",
+    "ztz99a_mix",
+    "ztz99b",
+    "ztz99b2"
+   ]
+  }
  ]
 }

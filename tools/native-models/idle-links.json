@@ -10,7 +10,6 @@
   "fa_usru2_ukwarrior",
   "fa_usru2_ukwarriortow",
   "fa_usru_deflakpanzergepard",
-  "fa_usru_demarder1a3",
   "fa_usru_testdeiristslm"
  ],
  "leave": {
@@ -215,9 +214,9 @@
    "why": "had them before the check (31 Dec 2026), no order"
   },
   "fa_usru_demarder1a3": {
-   "n": 1,
-   "links": "AntiAircraftSight00 (Rotation)",
-   "why": "what is left after its pairs, not in the order"
+   "n": 5,
+   "links": "AntiAircraftSight00 to 02, ATGM01, ATGM02",
+   "why": "the public file of 1.0.0d as it is, for 1.0.1b only: Osama 2 Jan 2027, \"warrior doesn't need to be updated\", \"it would only be what's necessary\"; the links go with the next models"
   },
   "fa_usru_frleclercxlr": {
    "n": 1,
@@ -288,6 +287,11 @@
    "n": 3,
    "links": "Doors_Armored (Rotation), Doors_Armored2 (Rotation), Doors_Armored3 (Rotation)",
    "why": "had them before the check (31 Dec 2026), no order"
+  },
+  "fa_usru_ukwarrior": {
+   "n": 5,
+   "links": "AntiAircraftSight00 to 02, ATGM01, ATGM02",
+   "why": "the public file of 1.0.0d as it is, for 1.0.1b only: Osama 2 Jan 2027, \"warrior doesn't need to be updated\", \"it would only be what's necessary\"; the links go with the next models"
   }
  }
 }

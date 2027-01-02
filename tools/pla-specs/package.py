@@ -417,9 +417,11 @@ with (pkgview.Union([base,PREV_ASSETS]) if MODEL_BUILD else zipfile.ZipFile(base
     # focolate's unit animations (Osama 30 Nov 2026 00:4x, thread 1576879892048511068: "please apply this animation pack to the chinese
     # units in our dev build"): every model build undoes the add-on of the base Assets, then a dev/test build applies it again from
     # tools/unit-animations (rigged copies <model>_faa_<family>.fam, models.json names, FAUnitAnimationPivots.dll). A release/RC removes it.
+    _done=os.environ.get('BA_ANIMATIONS_DONE')=='1'
     if MODEL_BUILD:
         sys.path.insert(0,str(ROOT/'tools/unit-animations'));import anim_hook
-        print('Unit animations:',json.dumps(anim_hook.apply(override,z,drops,roc_hook.dev_version(V) or anim_hook.IN_RELEASES,out),ensure_ascii=False),flush=True)
+        # 1.0.1b: its loose models are the finished files of the public Models & music, which went through this step in 1.0.0-rc.2; the kit wants the whole stage and would rig them again
+        print('Unit animations:','as in the files that came in' if _done else json.dumps(anim_hook.apply(override,z,drops,roc_hook.dev_version(V) or anim_hook.IN_RELEASES,out),ensure_ascii=False),flush=True)
     # Native models (Lateralus 11 Dec 2026, thread Lateralus Models: "pass" on the FANative hook, then "B": every dev build is native).
     # Releases and RCs too since 0.9.13 (Lateralus 12 Dec 15:2x), from the release set (no ROC/TEST units; native_hook.newest_set(release=True)).
     if True:
@@ -474,7 +476,7 @@ with (pkgview.Union([base,PREV_ASSETS]) if MODEL_BUILD else zipfile.ZipFile(base
                 _tab=unit_labels.tables(lambda n:override[n] if n in override else z.read(n) if n in z.namelist() else None,VANILLA_DIR);_air={**test_aircraft.files(_tab,V),**test_turrets.files(_tab,V),**test_smoke.files(_tab,V),**test_squads.files(_tab,V),**test_weapons.files(_tab,V)}   # test_turrets.py: Osama 31 Dec 2026, 20:33
                 for k,b in _air.items():
                     if k not in z.namelist() or z.read(k)!=b:override[k]=b
-            if TRANSPORT_BATCH:
+            if TRANSPORT_BATCH and not _done:   # 1.0.1b: the public bundles are past this step and past the packing after it
                 import transport_batch
                 _cache = Path('/home/sam/tars/work/ba-dev/replicas/codex/work/build-inputs/transport-0914d8')
                 _transport = transport_batch.package_delta(_na, override, drops, _cache)

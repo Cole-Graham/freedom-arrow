@@ -1,0 +1,45 @@
+{
+  "version": "0.9.16-dev.12",
+  "build": 582,
+  "previous": "0.9.16-dev.11",
+  "assets_version": "0.2.190",
+  "assets": {
+    "file": "FreedomArrow-Assets-0.2.190.bamod",
+    "path": "/home/sam/tars/work/ba-dev/replicas/codex/work/pla-hotfix39-worktree/releases/0.6/out/local-0916d1r570/FreedomArrow-Assets-0.2.190.bamod",
+    "sha256": "9346c756d0e150dbff83991830ae7680049ef390d21412c30935aec8cc41738b",
+    "size": 27947921988,
+    "files": 19538,
+    "new_in_this_build": false
+  },
+  "assets_compatible": true,
+  "complete": null,
+  "gameplay": {
+    "file": "FreedomArrow-0.9.16-dev.12.bamod",
+    "sha256": "1e9e0ff81c8455c45d83f6aa9bd32db74dc230583695acc844a0198140b82579",
+    "size": 564264807,
+    "files": 3212
+  },
+  "changed_paths": [
+    "Mods/FANative.dll",
+    "Mods/FreedomArrow.Runtime.dll",
+    "README.md",
+    "UserData/FreedomArrow/channel.json",
+    "UserData/FreedomArrow/constants/ammunitions.json",
+    "UserData/FreedomArrow/constants/options.json",
+    "UserData/FreedomArrow/constants/squad_members.json",
+    "UserData/FreedomArrow/constants/squad_weapons.json",
+    "UserData/FreedomArrow/constants/turret_units.json",
+    "UserData/FreedomArrow/constants/units.json",
+    "UserData/FreedomArrow/constants/weapon_ammunitions.json",
+    "UserData/FreedomArrow/constants/weapons.json",
+    "UserData/FreedomArrow/payload-manifest.json",
+    "UserData/FreedomArrow/pla-0.9.16-dev.12.json",
+    "UserData/FreedomArrow/pla-build.json",
+    "UserData/FreedomArrow/pla-package-manifest.json",
+    "UserData/FreedomArrow/pla-spec-assignments.json",
+    "UserData/FreedomArrow/skin-donors.json",
+    "mod.json",
+    "preview.png"
+  ],
+  "native_verified": false
+}
