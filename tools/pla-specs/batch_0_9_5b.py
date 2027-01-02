@@ -1934,6 +1934,9 @@ with g.scope('plb'):print('SHORAD AIM 1231',json.dumps(shorad_aim_1231.apply(t,g
 # Helicopter air-to-air missiles aim in 1 to 2 s, never 0, and have rounds of their own (Lateralus 1 Jan 2027). See lateralus/heli_aam_aim_0101.py.
 import heli_aam_aim_0101
 with g.scope('plb'):print('HELI AAM AIM 0101',json.dumps(heli_aam_aim_0101.apply(t,g,ok,rec,_heli)))
+# Type 100 CSV 40 mm: 1.5 times the shots, HE 3.0 and AP 2.2 damage a second, KF41 with it; HQ-7B 100 / 35 km/h (Osama 1 Jan 2027 16:14, 16:21). See osama_csv_rate_0101.py.
+import osama_csv_rate_0101
+with g.scope('plb'):print('CSV RATE 0101',json.dumps(osama_csv_rate_0101.apply(t,g,ok,rec)),'HQ-7B',json.dumps(osama_csv_rate_0101.apply_hq7b(t,g,ok,rec)))
 # ---------- Weapon icon rules (Lateralus 10 Dec 16:0x): FA_PLA_ files, solid white fill, fill/outline face opposite ways, 2.6:1. See lateralus/weapon_icons_1210.py.
 import weapon_icons_1210;print('WEAPON ICONS',len(weapon_icons_1210.check(t,ok,a.vanilla)))
 # Aircraft loadout names "Role (main weapon)", no quantities (Osama 24 Dec 21:02 'Clean up all the loadout names'): last, on the final tables.
@@ -1971,6 +1974,11 @@ if roc_hook.dev_version(V):
 import uk_one_card_0101
 with g.scope('ukone'):print('UK ONE CARD 0101',json.dumps(uk_one_card_0101.apply(t,g,ok,rec,roc_hook.dev_version(V)),ensure_ascii=False))
 with g.scope('ukone'):print('JACKAL 0101',json.dumps(uk_one_card_0101.jackal(t,g,ok,rec,roc_hook.dev_version(V)),ensure_ascii=False))
+# Leopard 2A7 and 2A8 penetration (Osama 1 Jan 2027 16:11). See osama_leopard_ap_0101.py.
+import osama_leopard_ap_0101
+with g.scope('ukone'):print('LEOPARD AP 0101',json.dumps(osama_leopard_ap_0101.apply(t,g,ok,rec)))
+# SR-5 = a stat clone of the HIMARS (Osama 1 Jan 2027 16:17). See osama_sr5_0101.py.
+import osama_sr5_0101;print('SR-5 0101',json.dumps(osama_sr5_0101.apply(t,g,ok,rec),ensure_ascii=False))
 # Ajax v2 made the vanilla way, two test rows for the test map, dev builds only (Osama 31 Dec 2026 07:43). See own_rig_test_1231.py.
 import own_rig_test_1231
 with g.scope('ownrig'):print('OWN RIG TEST 1231',json.dumps(own_rig_test_1231.apply(t,g,ok,rec,roc_hook.dev_version(V)),ensure_ascii=False))
