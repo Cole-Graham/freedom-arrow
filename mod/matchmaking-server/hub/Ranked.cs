@@ -84,6 +84,9 @@ static class Ranked
     // The DLCs a map's host needs, by size + base, from maps.json "dlc" (Lateralus 1 Jan 2027: a ranked match on a DLC map did not start, the host had no DLC), and what each player has (SetDlc). A player whose game does not tell counts as without
     static readonly Dictionary<string, int[]> MapDlc = new(StringComparer.OrdinalIgnoreCase);
     public static readonly Dictionary<string, HashSet<int>> Dlc = new();
+    // Which list is in memory, for /health: ba-publish-manifest publishes a release only when the hub has its list (TARS #929: in between, two players without the DLC could draw a DLC map). Set when everything of the file is in use, and
+    // from the bytes that were read, so a file changed on the disk does not count
+    public static object? Maps { get; private set; }
     static string _mapsPath = ""; static DateTime _mapsStamp; static int _mapsTick;
     // Team formats smaller than the largest wait this long for more players (Lateralus 23 Nov 2026: "the 20 s gather time is ok").
     public const double GatherSec = 20;
@@ -121,7 +124,7 @@ static class Ranked
         {
             if (!File.Exists(path)) { _log?.LogWarning("ranked maps: {p} not found; built-in pools, map size from the name tag", path); return; }
             var stamp = File.GetLastWriteTimeUtc(path);
-            var rows = JsonNode.Parse(File.ReadAllText(path))!["maps"]!.AsArray();
+            var bytes = File.ReadAllBytes(path); var rows = JsonNode.Parse(bytes)!["maps"]!.AsArray();
             var pools = new Dictionary<string, List<string>>();
             var list = new Dictionary<string, (string size, string bas)>(StringComparer.Ordinal);
             var dlc = new Dictionary<string, int[]>();
@@ -136,6 +139,7 @@ static class Ranked
             foreach (var f in Formats.Keys.ToArray())
                 if (pools.TryGetValue(f, out var p) && p.Count > 0) Formats[f] = (Formats[f].size, Formats[f].ladder, p.ToArray());
                 else _log?.LogWarning("ranked maps: no {f} map in {p}; built-in pool kept", f, path);
+            Maps = new { sha256 = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes)).ToLowerInvariant(), maps = rows.Count, dlc = rows.Count(r => r!["dlc"] is JsonArray { Count: > 0 }) };
             _log?.LogInformation("ranked maps: {n} maps from {p}; pools {pools}", MapList.Count, path, string.Join("; ", Formats.Select(f => f.Key + ": " + string.Join(", ", f.Value.pool))));
         }
         catch (Exception e) { _log?.LogError("ranked maps: {p} unreadable ({e}); {n} maps from the last good list kept", path, e.Message, MapList.Count); }
