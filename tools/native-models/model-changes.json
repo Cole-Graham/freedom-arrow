@@ -476,5 +476,37 @@
     "skyrangerv2"
    ]
   }
+ ],
+ "1.0.1-rc.1": [
+  {
+   "asked": "Osama 1 Jan 2027 15:18 \"No on turrets\" and 31 Dec 2026 08:02 (no new animation in live): in a release these 18 stand as one piece; M1E3 by his word of 16:45 \"add the M1E3 to the next RC\"",
+   "models": [
+    "hq13shorad",
+    "vut10",
+    "zrz100",
+    "ztd05",
+    "ztz59d",
+    "ztz96b",
+    "ztz96b1",
+    "ztz98",
+    "ztz99a",
+    "ztz99b",
+    "ztz99b2",
+    "ztz100",
+    "ztz100aps",
+    "hq9bs400",
+    "hq9c",
+    "csk181transport",
+    "ukwarrior",
+    "m1e3abrams"
+   ]
+  },
+  {
+   "asked": "KF-21 two-seater cockpit, Virgil V904 10 (Osama 1 Jan 2027)",
+   "models": [
+    "kf21boramae",
+    "kf21"
+   ]
+  }
  ]
 }
