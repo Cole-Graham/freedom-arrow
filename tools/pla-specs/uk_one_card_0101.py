@@ -1,8 +1,9 @@
 """One card where a European vehicle had two. Osama 1 Jan 2027, passed on by Virgil: 02:37 "you can remove the old bulldog, v2 is the new official" (V874); 02:39 "Ajax V2 replaces Ajax" (V875); 02:42 "use stormer v2" (V877); 02:45 "we use the GTK boxer v2" (V880).
 The OLD unit stays, with its number, name, card, rides and seats, and the numbers of its slots and options where the v2 has the same choice: saved decks keep what they have. It takes over the v2's choices, turrets, weapons, icon and model; the
 v2 row leaves. Dev builds only: the v2 models bring turrets that turn, and no new animation goes to the public line without Osama's word (31 Dec 2026 08:02). Until then a release keeps the old Bulldog; the Ajax and the Stormer are on the dev-only list anyway.
-- Bulldog: 50 points. The v2 card was 25 with the M113A3's plain armour and sold the old card's armour as "Iraq 2007" for 25. The old card had that armour as its standard: so the vehicle stands in the Iraq 2007 kit, bar armour +10 with the old
-  card's numbers; the plain 25-point look leaves (told to Virgil in C810). Weapons are the v2's: L111A1 on the cupola, GMG, L111A1 on the remote station.
+- Bulldog: the v2's card as it stood, 25 points: the plain hull with the M113A3's own armour, bar armour +10 (the M113A3's), Iraq 2007 +25 (the old card's armour: KE 75, HEAT 700). Until 2 Jan 2027 the merge kept the old card's 50 points and its armour as the standard, and the
+  plain 25-point look was gone; Osama, 2 Jan, from the dev build: "what happened to the bulldog armor options? Default is bulldog now and there's not baseline transport that's cheap?" (V1154). SAVED DECKS: the old standard had the armour that is Iraq 2007 now, so its option number becomes Iraq 2007
+  (25 + 25 = the same 50); the plain hull keeps the number it had on the v2 card. The old bars keep their number and are the v2's: 35 instead of 60, without the 700. Weapons are the v2's: L111A1 on the cupola, GMG, L111A1 on the remote station.
 - Ajax: plain, bar armour +10, Iron Fist, engine, L111A1 on the remote station +10. BUSK and BUSK III leave, as on the v2. Stormer and GTK Boxer: same choices on both.
 Runs after every section that finds these cards by name. New rows come from a number block of its own (ukone). The models: native_hook.DEV_MODEL_OF.
 - Jackal 2 (Virgil V904 5, 1 Jan 2027): one card on the body of November, 40 points, the gun on the ring by choice: L7A2, M2 +10, GMG +10, as its prices stand. The bought HMG card (7209) leaves: the same vehicle, a coarser body, M2 only. The
@@ -10,6 +11,7 @@ Runs after every section that finds these cards by name. New rows come from a nu
 from uk_packs_1229 import SLOTS, _tools
 LINKS = ('TurretUnitsJson', 'WeaponAmmunitionsJson', 'UnitArmorsJson')
 CARDS = {'UK Bulldog': 'UK Bulldog v2', 'TEST UK Ajax': 'UK Ajax v2', 'TEST UK Stormer HVM': 'UK Stormer HVM v2', 'DE GTK Boxer': 'DE GTK Boxer v2'}   # also native_hook.DEV_MODEL_OF
+SAME = {('UK Bulldog', 'Custom_Slot_Armor'): {'Custom_Option_Default': None, 'Iraq 2007': 'Custom_Option_Default'}}   # which old choice a v2 choice carries on, where the names do not say it; None: the v2's row itself moves over, with its number: a new number would move every option made after it, and saved decks hold those
 GONE = {('TEST UK Ajax', 'Custom_Option_BUSK'), ('TEST UK Ajax', 'Custom_Option_BUSK3')}
 
 
@@ -19,18 +21,17 @@ def apply(t, g, ok, rec, dev):
     opts = lambda m: sorted(rows('OptionsJson', ModificationId=m), key=lambda o: o['Order'] or 0)
     for keep, new in CARDS.items():
         a, b = one('Units', keep), one('Units', new); cost = U[a]['Cost']; slots = {m['UIName']: m for m in rows('ModificationsJson', UnitId=a)}; ok([(r['SpecializationId'], r['MaxAvailabilityXp0']) for r in rows('SpecializationAvailabilitiesJson', UnitId=a)] == [(r['SpecializationId'], r['MaxAvailabilityXp0']) for r in rows('SpecializationAvailabilitiesJson', UnitId=b)], (keep, 'same spec, same number of cards'))
-        if keep == 'UK Bulldog':   # the v2's kits with the old card's prices and armour
-            m, = [m for m in rows('ModificationsJson', UnitId=b) if m['UIName'] == 'Custom_Slot_Armor']; plain, cage, iraq = opts(m['Id']); was = {o['UIName']: AR[o['ArmorId']] for o in opts(slots['Custom_Slot_Armor']['Id'])}; num = [k for k in AR[iraq['ArmorId']] if 'Armor' in k or k == 'MaxHealthPoints']
-            ok((iraq['UIName'], AR[iraq['ArmorId']]['ModelFileName']) == ('Iraq 2007', 'Iraq') and all(AR[iraq['ArmorId']][k] == was['Custom_Option_Default'][k] for k in num), (keep, 'Iraq 2007 = the old card\'s armour'))
-            g.put('ArmorsJson', iraq['ArmorId'], {'IsDefault': True}); g.put('ArmorsJson', cage['ArmorId'], {k: was['Custom_Option_Cage_armor_smoke'][k] for k in num})
-            for r in rows('UnitArmorsJson', UnitId=b, ArmorId=plain['ArmorId']): g.remove('UnitArmorsJson', r['Id'])
-            icon = iraq['ThumbnailOverride']; g.put('OptionsJson', plain['Id'], {'ArmorId': iraq['ArmorId'], 'OptionPicture': 'ARMOR3', 'IsDefault': True}); g.remove('OptionsJson', iraq['Id'])
-        else: icon = U[b]['ThumbnailFileName']; ok(U[b]['Cost'] == cost, (keep, 'same price'))
+        icon = U[b]['ThumbnailFileName']
+        if keep == 'UK Bulldog':   # the v2's price and kits, as uk_packs_1229.py set them
+            m, = [m for m in rows('ModificationsJson', UnitId=b) if m['UIName'] == 'Custom_Slot_Armor']; kits = [(o['UIName'], o['Cost'] or 0) for o in opts(m['Id'])]; iraq = AR[opts(m['Id'])[2]['ArmorId']]; old = AR[[o for o in opts(slots['Custom_Slot_Armor']['Id']) if o['UIName'] == 'Custom_Option_Default'][0]['ArmorId']]
+            ok(kits == [('Custom_Option_Default', 0), ('Custom_Option_Cage_armor_smoke', 10), ('Iraq 2007', 25)] and U[b]['Cost'] == 25 and cost == 50 and all(iraq[k] == old[k] for k in old if 'Armor' in k or k == 'MaxHealthPoints'), (keep, 'the v2 card; Iraq 2007 = the old standard, 25 + 25 = 50', U[b]['Cost'], kits)); cost = 25; g.put('Units', a, {'Cost': cost})
+        else: ok(U[b]['Cost'] == cost, (keep, 'same price'))
         seen = set()
         for m in rows('ModificationsJson', UnitId=b):
             mine = slots.get(m['UIName']); mid = mine['Id'] if mine else g.add('ModificationsJson', m, {'UnitId': a, 'Name': m['Name'].replace(' v2', '')}); have = {o['UIName']: o for o in opts(mid)}
             for o in opts(m['Id']):
-                f = {k: v for k, v in o.items() if k not in ('Id', 'ModificationId', 'Name')}; old = have.get(o['UIName'])
+                f = {k: v for k, v in o.items() if k not in ('Id', 'ModificationId', 'Name')}; old = have.get(SAME.get((keep, m['UIName']), {}).get(o['UIName'], o['UIName']))
+                if (keep, m['UIName']) in SAME and SAME[keep, m['UIName']].get(o['UIName'], 0) is None: g.put('OptionsJson', o['Id'], {'ModificationId': mid, 'Name': o['Name'].replace(' v2', '')}); seen.add(o['Id']); continue
                 if old: g.put('OptionsJson', old['Id'], {**{k: None for k in old if k not in f and k not in ('Id', 'ModificationId', 'Name')}, **f}); seen.add(old['Id'])
                 else: seen.add(g.add('OptionsJson', o, {'ModificationId': mid, 'Name': o['Name'].replace(' v2', '')}))
                 g.remove('OptionsJson', o['Id'])

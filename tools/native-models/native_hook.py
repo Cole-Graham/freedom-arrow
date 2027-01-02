@@ -97,7 +97,7 @@ def model_step(override, z, release=False):
                          'Build them into the native sets (tools/native-models/mkset.py + build-sets.sh) so this set lists them.')
     override[MODELS] = json.dumps(mj, ensure_ascii=False, separators=(',', ':')).encode()
     looks = paint_looks(override, z, m)   # first: paint_dev reads and rewrites the first paints
-    return {'set': s.name, 'native': len(native), 'dev units with a paint button': paint_dev(override, z, m, release), 'loadout rows with paints': looks}
+    dev = paint_dev(override, z, m, release); return {'set': s.name, 'native': len(native), 'dev units with a paint button': dev, 'loadout rows with paints': looks, 'cards with the paints of their model': paint_check(override, z, {**mj, **{n: stamp[n]['entry'] for n in native}}, m, release)}
 
 
 PAINT = 'UserData/FAModels/paint'
@@ -118,16 +118,43 @@ def paint_dev(override, z, native, release=False):
     have = {}
     for k in sorted(n for n in names if n.startswith(PAINT + '-schemes') and n.endswith('.json') and n != dev): have.update(json.loads(_bytes(override, z, k)))
     out = {n: [] for n in sorted(set(native) | set(MODEL_OF)) if is_dev_only(n) and n not in have}; file = lambda n: ''.join(c if c.isalnum() else '_' for c in n)
-    for n in set(out) & set(MODEL_OF) - {n for n in OWN_FIRST if n in native}:
-        out[n] = have.get(MODEL_OF[n], [])
+    # the merged European cards (DEV_MODEL_OF) wear the newer model under the old name, so they get its paints too, the Bulldog also, which is no dev unit (Osama 2 Jan 2027, in the Armory: "theres no mor paints?"; Virgil V1156 A)
+    shows = {**{n: b for n, b in MODEL_OF.items() if n in out and not (n in OWN_FIRST and n in native)}, **{n: b for n, b in DEV_MODEL_OF.items() if b in native and n not in have}}
+    for n in shows:
+        out[n] = have.get(shows[n], [])
         for s in out[n] and ['Default', *out[n]]:
-            a, b = (f'{PAINT}/{file(x)}@{s}.png' for x in (MODEL_OF[n], n))
+            a, b = (f'{PAINT}/{file(x)}@{s}.png' for x in (shows[n], n))
             if a in names: override[b] = _bytes(override, z, a)
     override[dev] = json.dumps(out, ensure_ascii=False, indent=1).encode()
     d = PAINT + '-defaults.json'; first = json.loads(_bytes(override, z, d)) if d in names else {}
     for n, s in PAINT_FIRST.items(): assert s in out[n], (n, s, 'paint of the model it shows'); first[n] = s
     override[d] = json.dumps(first, ensure_ascii=False, indent=1).encode()
     return len(out)
+
+
+# sheets without a list since before the check (2 Jan 2027, dev.11); whether they should show is Osama's to say. Nothing is added here to get a build through
+PAINT_HIDDEN = {'KR KF-21EX': {'BlueTiger', 'Prototype', 'YellowTiger'}, 'PLA ZTZ-99A2': {'Yellow'}, **{'PLA ZBD-100' + x: {'Dust'} for x in ('', ' APS', ' CH-901', ' CH-901 APS', ' CH-901 transport', ' CH-901 transport APS', ' transport', ' transport APS')}}
+
+
+def paint_check(override, z, models, native, release=False):
+    """every card shows the paints its model has: the lists of all paint-schemes*.json against the <sheet>@<scheme>.fat files of the model it wears, its own or another unit's (MODEL_OF, DEV_MODEL_OF). Stops the build: on 1 Jan 2027 four merged cards
+    lost theirs without a word (Osama 2 Jan; Virgil V1156 A 3)"""
+    from unit_status import is_dev_only
+    names = set(z.namelist()) | set(override); listed = {}; sheets = {}
+    for k in sorted(n for n in names if n.startswith(PAINT + '-schemes') and n.endswith('.json')): listed.update(json.loads(_bytes(override, z, k)))
+    for k in names:
+        f = k.rsplit('/', 1)[-1]
+        if '@' in f and f.endswith('.fat') and '_static' in f: sheets.setdefault(f.split('_static')[0], set()).add(f.rsplit('@', 1)[1][:-4].removesuffix('_mask'))
+    bad = {}; seen = 0; of = {**MODEL_OF, **({} if release else DEV_MODEL_OF)}
+    for n in sorted(set(native) | ({x for x, b in of.items() if b in native})):
+        if release and is_dev_only(n): continue
+        b = n if n in native and (n in OWN_FIRST or n not in of) else of.get(n, n)
+        if b not in models: continue
+        want = sheets.get(models[b]['file'].split('_static')[0], set()) & set(listed.get(b) or []) if b != n else sheets.get(models[b]['file'].split('_static')[0], set())
+        if want: seen += 1
+        if left := want - set(listed.get(n) or []) - PAINT_HIDDEN.get(n, set()): bad[n] = sorted(left)
+    if bad: raise SystemExit(f'STOP: paint sheets that no list shows (paint-schemes*.json): {bad}')
+    return seen
 
 
 # Card -> its loadouts with a unit row of their own (tools/pla-specs/osama_looks_1230.py). Paint is chosen by unit name, so each row gets the card's paints, first paint and swatches, and a choice counts for all rows
