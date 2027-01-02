@@ -507,6 +507,13 @@
     "kf21boramae",
     "kf21"
    ]
+  },
+  {
+   "asked": "the very files of the public 1.0.0d (packed apart for a release since 0.9.15, pack_inputs_release.json), not those of the dev base: nothing changes for players",
+   "models": [
+    "type89fv",
+    "usmaxxpromrap"
+   ]
   }
  ]
 }

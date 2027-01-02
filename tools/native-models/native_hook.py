@@ -219,6 +219,9 @@ def data_step(override, z, assets, release=False):
         if v is not None: return v.read_bytes() if isinstance(v, Path) else v
         return assets.read(k) if k in assets.namelist() else None
     names = set(override) | set(assets.namelist())
+    # a release made over a dev package: model_step has put the release set into override, and package.py drops the dev set's other files. Only what stays counts, or the Euro squads name
+    # the dev set's soldiers (FA/INF) and nobody would see them (1.0.1-rc.1, 1 Jan 2027)
+    if release and any(n.startswith(PRE) and n.endswith('/addresses.txt') for n in override): names -= {n for n in names if n.startswith(PRE) and n not in override}
     have = set()
     for n in names:
         if n.startswith(PRE) and n.endswith('/addresses.txt'):
