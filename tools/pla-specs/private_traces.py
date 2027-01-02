@@ -7,6 +7,14 @@ TRACE = re.compile(rb'/home/[a-z][a-z0-9_-]*/[\x21-\x7e]{0,80}|[A-Za-z]:\\{1,2}U
 WORDS = (b'/home/', b':\\users', b'.ts.net')
 
 
+def texts(name, b):
+    """the bytes, and once more without the zero byte that UTF-16 puts beside each letter: every program, and every other file that has such text"""
+    yield b
+    if name.endswith(('.dll', '.exe')) or b[:2] in (b'\xff\xfe', b'\xfe\xff') or re.search(rb'(?:[\x20-\x7e]\0){6}|(?:\0[\x20-\x7e]){6}', b[:65536]):
+        yield re.sub(rb'([\x20-\x7e])\0', rb'\1', b)
+        if b[:2] == b'\xfe\xff' or re.match(rb'(?:\0[\x20-\x7e]){6}', b): yield re.sub(rb'\0([\x20-\x7e])', rb'\1', b)
+
+
 def traces(package):
     found = []
     with zipfile.ZipFile(package) as z:
@@ -15,15 +23,15 @@ def traces(package):
             if name.endswith('.png'):
                 if strip(b) != b: found.append((i.filename, 'hidden notes in the picture'))
                 continue
-            # a text in a DLL stands with a zero byte after each letter
-            for t in (b, re.sub(rb'([\x20-\x7e])\0', rb'\1', b)) if name.endswith(('.dll', '.exe')) else (b,):
+            for t in texts(name, b):
                 low = t.lower()
                 if any(w in low for w in WORDS): found += [(i.filename, m.decode('utf8', 'replace')) for m in set(TRACE.findall(t))]
     return sorted(set(found))
 
 
-NUMBER = re.compile(rb'\.\d{1,3}\.\d{1,3}\.\d{1,3}(?![\d\w]|\.\d)')      # begins at a dot, so that files full of decimal numbers go fast
-FIRST = re.compile(rb'(?<![\d.\w])\d{1,3}$')
+NUMBER = re.compile(rb'\.\d{1,3}\.\d{1,3}\.\d{1,3}(?!\d|\.\d)')      # begins at a dot, so that files full of decimal numbers go fast
+FIRST = re.compile(rb'(?<![\d.])\d{1,3}$')
+LABEL = re.compile(rb'(?:version|\bver|\bv)["\']?\s*[=:(]?\s*["\']?$', re.I)      # a version number: listed, it does not stop the pack
 MEDIA = ('.png', '.jpg', '.mp3', '.ogg', '.wav', '.fat', '.fam', '.bundle')
 
 
@@ -35,14 +43,14 @@ def numbers(package):
             name = i.filename.lower()
             if name.endswith(MEDIA): continue
             b = z.read(i)
-            for t in (b, re.sub(rb'([\x20-\x7e])\0', rb'\1', b)) if name.endswith(('.dll', '.exe')) else (b,):
+            for t in (i.filename.encode(), *texts(name, b)):
                 for m in NUMBER.finditer(t):
                     head = FIRST.search(t, max(0, m.start()-4), m.start())
                     if not head: continue
                     text = head[0] + m[0]; n = [int(x) for x in text.split(b'.')]
                     if max(n) > 255 or n[0] in (0, 127) or n[1:] == [0, 0, 0]: continue
                     own = n[0] == 10 or n[:2] == [192, 168] or n[0] == 172 and 16 <= n[1] <= 31 or n[0] == 100 and 64 <= n[1] <= 127
-                    (home if own and not t[max(0, head.start()-8):head.start()].lower().endswith(b'version=') else other).setdefault(text.decode(), set()).add(i.filename)
+                    (home if own and not LABEL.search(t, max(0, head.start()-16), head.start()) else other).setdefault(text.decode(), set()).add(i.filename)
     return home, other
 
 

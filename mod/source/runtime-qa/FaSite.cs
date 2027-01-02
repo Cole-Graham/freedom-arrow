@@ -27,16 +27,19 @@ static class FaSite
         MelonLogger.Msg($"FREEDOM_ARROW_SITE: {Root}{(overV4?" over IPv4":"")}{(left.Length>0?", "+left:"")}");
         if(moved||overV4)try{Changed?.Invoke();}catch(Exception e){MelonLogger.Error("FREEDOM_ARROW_SITE_FAILED: the new address did not reach every part. "+e.Message);}
     }
-    // For our own requests: the order of the PC itself, as .NET does it (IPv4 first once it won the lobby connection). When the first kind gives no answer, .NET waits
-    // until the time is up; here the other kind starts beside it after 3 s, as in FaRoute, or at once when the first fails. Not sooner: an open socket says nothing about
-    // the certificate behind it, and a quick wrong line must not beat a slow right one (TARS #919). The certificate check is untouched.
+    // For our own requests: the order of the PC itself and one kind after the other, as .NET does it, with one difference: IPv4 first once it won the lobby
+    // connection (a dead IPv6 line swallows packets: 30 Dec 2026). The other kind comes only when the first gets no socket. No race here, whatever the wait: an open
+    // socket says nothing about the certificate behind it, and a quick wrong line beat a slow right one (TARS #919, #922). FaRoute may race, it compares lines that
+    // have passed the certificate and the server's answer.
     public static HttpClient Http(TimeSpan timeout)=>new(new SocketsHttpHandler{ConnectCallback=Dial}){Timeout=timeout};
     static async ValueTask<Stream> Dial(SocketsHttpConnectionContext c,CancellationToken ct)
     {
         var all=await Dns.GetHostAddressesAsync(c.DnsEndPoint.Host,ct).ConfigureAwait(false);
         var kinds=all.GroupBy(a=>a.AddressFamily).OrderBy(g=>v4&&g.Key!=AddressFamily.InterNetwork).Select(g=>g.ToArray()).ToArray();
         if(kinds.Length==0)throw new SocketException((int)SocketError.HostNotFound);
-        return await First(kinds.Select(k=>(Func<CancellationToken,Task<Stream>>)(stop=>Tcp(k,c.DnsEndPoint.Port,stop))).ToArray(),TimeSpan.FromSeconds(3),s=>s.Dispose(),ct).ConfigureAwait(false);
+        SocketException failed=null;
+        foreach(var k in kinds)try{return await Tcp(k,c.DnsEndPoint.Port,ct).ConfigureAwait(false);}catch(SocketException e) when(!ct.IsCancellationRequested){failed??=e;}
+        throw failed;
     }
     static async Task<Stream> Tcp(IPAddress[] to,int port,CancellationToken ct)
     {

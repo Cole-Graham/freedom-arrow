@@ -24,7 +24,7 @@ c "10 main gives 502" 502 ok - ai 15 0
 c "11 main blocked, ArrowQueue renews its connection every 6 KB" block fat - ai 15 12
 c "12 false certificate on both: never accepted" wrong wrong - ai 9 0
 c "13 both silent" silent silent - ai 24 0
-echo "######## WITH FaRoute, the faults TARS found (#916, #919)"
+echo "######## WITH FaRoute, the faults TARS found (#916, #919, #922)"
 c "T1 a slow IPv6 line that works, IPv4 broken, second blocked" refuse block - ai 12 0 healthy6
 V6=ok STICKY=1 c "T2 IPv4 had won before, now it is broken and IPv6 is fast" refuse block - ai 12 0 healthy6
 V6=ok c "T3 a fast IPv6 line that works, IPv4 broken" refuse block - ai 12 0 healthy6
@@ -35,6 +35,8 @@ PREFER4=1 V6=refuse c "T8 the PC prefers IPv4, IPv6 opens and breaks at TLS" ok 
 PREFER4=1 V6=wrong c "T9 the PC prefers IPv4, IPv6 has a false certificate" ok ok - ai 12 0 healthy6
 PREFER4=1 V6=wrong SLOW4=600 c "T10 the same, IPv4 opens after 0.6 s" ok ok - ai 12 0 healthy6
 V6=wrong SLOW4=600 c "T11 the PC prefers IPv6, false certificate there, IPv4 opens after 0.6 s" ok ok - ai 12 0 healthy6
+PREFER4=1 V6=wrong SLOW4=3400 c "T12 the PC prefers IPv4, false certificate on IPv6, IPv4 opens after 3.4 s" ok ok - ai 12 0 healthy6
+V6=refuse SLOW4=5000 c "T13 the PC prefers IPv6, it breaks at TLS, IPv4 opens after 5 s" ok ok - ai 12 0 healthy6
 if [ -n "${RUNTIME:-}" ]; then echo "== T7 settings of ArrowQueue: what is ours"; "$RT" out/lab.dll settings; fi
 echo "######## WITH FaRoute, the third place filled with a bare IP number"
 c "14 main fine" ok ok ok ai 15 0 - third
