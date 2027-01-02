@@ -1,5 +1,5 @@
 {
- "about": "Units whose turret turns in dev builds and stands still in a release candidate and in live: Osama 31 Dec 2026 08:02 (no new animation in live without his OK), 1 Jan 2027 15:18 \"No on turrets\" (the fifteen Chinese ones). M1E3: new in the release candidate (1 Jan 2027 16:45), still until he says yes. build-sets.sh --config release reads the copy at ~/ba-native/release-still.json. Take a line out only on his word.",
+ "about": "Units whose turret turns in dev builds and stands still in a release candidate and in live: Osama 31 Dec 2026 08:02 (no new animation in live without his OK), 1 Jan 2027 15:18 \"No on turrets\" (the fifteen Chinese ones). M1E3: new in the release candidate (1 Jan 2027 16:45), still until he says yes. build-sets.sh --config release reads the copy at ~/ba-native/release-still.json. Take a line out only on his word. PLA CSK-181 Transport and UK Warrior: public units whose turret stands still in 1.0.0d and turns in the dev half since set 0.2.203 and later; the same rule (found 1 Jan 2027 17:2x for 1.0.1-rc.1).",
  "units": [
   "PLA ZTZ-96B",
   "PLA ZTZ-96B GL-6 APS (ZTZ-96B1)",
@@ -16,6 +16,8 @@
   "PLA ZRZ-100",
   "PLA HQ-13 SHORAD",
   "PLA VU-T10",
-  "M1E3 Abrams"
+  "M1E3 Abrams",
+  "PLA CSK-181 Transport",
+  "UK Warrior"
  ]
 }
