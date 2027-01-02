@@ -67,6 +67,7 @@
   "DE Flakpanzer Gepard": "Osama 25 Nov / 4 Dec: dev builds only, the models are not for live (euro_held_1125.py also hides the unit in a release Armory)",
   "DE MAN HX77": "Osama 25 Nov / 4 Dec: dev builds only, the models are not for live (euro_held_1125.py also hides the unit in a release Armory)",
   "FR Leclerc XLR v2": "new-model dev copy (Osama 21 Dec 2026: \"make dev unit coppies\")",
+  "M1E3 Abrams": "dev only again (Osama 1 Jan 2027 20:06, thread 1567745029781454889: \"remove the M1E3 from the 1.0.1 launch and make it dev only\"); he had put it into 1.0.1-rc.1 at 16:45",
   "KR K-SAM Chunma": "new-model dev copy (Osama 21 Dec 2026: \"make dev unit coppies\")",
   "FR Crotale 4x4": "new-model dev copy (Osama 21 Dec 2026: \"make dev unit coppies\")",
   "EU DE Panzergrenadiere": "Eurocorp infantry proposal (Osama 24 Dec)",
