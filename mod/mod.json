@@ -1,8 +1,8 @@
 {
   "id": "freedomarrow.gameplay",
   "name": "Freedom Arrow — 0.9 (China)",
-  "version": "1.0.1-dev.11",
+  "version": "1.0.1-rc.1",
   "type": "modpack",
-  "description": "Freedom Arrow 1.0.1-dev.11: dev build. Korea, Japan and Singapore filled up with new units and weapons; plane spawns 11 km from the middle on every map; everyone in a lobby needs the same version; planes see 5,000 m from low altitude; new rules for DeepSeek, switched off.",
+  "description": "Freedom Arrow 1.0.1-rc.1: release candidate of 1.0.1. The game finds another way to our server when a provider blocks it, one list for all lobbies, ranked search notice, music for the end of a match, M1E3 Abrams, faster aiming air defence, aircraft with gear up and bays shut.",
   "repo": "Cole-Graham/freedom-arrow"
 }
