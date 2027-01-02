@@ -113,7 +113,7 @@ SMALL_ARMS = {1, 2, 3, 4, 5, 6, 25, 26, 28, 30, 40}   # Weapons.Type: rifles, DM
 MAIN_LAUNCHERS = {'M32 MGL', 'MGL-140', 'RBG-6', 'RG-6 MGL', 'M-25 CDTE', 'MTL-30'}   # magazine-fed: count as a main gun; GM-94, TKB-0257 and ARWEN 37 do not
 # Small elite teams whose two-gun men keep both, with half the ammunition for each (infantry_main_guns_1226.py). A new one needs Lateralus or Osama and the half ammunition.
 TWO_GUNS = {470: 'Green Berets', 276: 'Pararescue', 527: 'SUV', 137: 'FSB Snaipery', 345: 'FSB Snaipery', 1187: 'Flying Tigers SDU 飞虎队',
-            7461: 'Navy SEALs HICAR'}   # dev only; "and then 2 shotguns and a flashbang" (Osama 1 Jan 2027, Virgil V1021): laid out as Pararescue, its rounds
+            7461: 'Navy SEALs HICAR'}   # dev only; "It's basically going to be a copy of the Para rescue loadout anyways. Just with different rifles" (Osama 1 Jan 2027 17:45, Virgil V1026): laid out as Pararescue, its rounds
 HEAVY = {62, 63, 80, 85}   # rocket launchers, anti-tank missiles, MANPADS; the M202 Flash is allowed
 
 
