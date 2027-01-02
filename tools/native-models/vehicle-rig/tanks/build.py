@@ -4,6 +4,9 @@ import sys,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from rc import *
 C,O,IN=tank(args[0]);KIND=args[1];ARM=KIND=='armory';K=C['name'];bpy.ops.wm.read_factory_settings(use_empty=True);bpy.context.scene.unit_settings.scale_length=1;os.makedirs(O+'fbx',exist_ok=True)
 J=json.load(open(O+'joints.json'));NR=J['roadL'];PT=C['points'];BODY=C['body'];DIR=-1;WH=bool(C.get('wheeled'))      # DIR: v of our own belt falls toward the front on the ground, as in the base game
+BSH=C.get('bone_shift',{})
+for _b,_d in BSH.items():
+    if _b in J:J[_b]=[J[_b][i]+_d[i] for i in range(3)]
 B_=[('root',None,[0,0,0]),('root_scale','root',[0,0,0]),('body','root_scale',BODY)]
 for s in'LR':
     for i in range(1,NR+1):h=J[f'{s}R{i:03d}'];B_.append((f'{s}{i:03d}','root_scale',[(-1 if s=='L' else 1)*(abs(h[0])-.3),h[1],h[2]]))
@@ -73,16 +76,21 @@ def level(n):
     if C.get('track_sheet_only'):
         i=m['mi']==m['tex'].index(C['track_tex']);B=np.where(i,np.where(m['v'][m['f']].mean(1)[:,0]<0,'L_Track','R_Track').astype(object),B)
     S=sorted(set(B));bi=np.array([S.index(b) for b in B]);Q=np.c_[m['f'].ravel(),np.repeat(bi,3)];u,inv=np.unique(Q,axis=0,return_inverse=True)      # a corner that two joints share is doubled
-    return dict(m,v=m['v'][u[:,0]],n=m['n'][u[:,0]],uv=m['uv'][u[:,0]],f=inv.ravel().reshape(-1,3)),np.array(S,object)[u[:,1]]
+    mv=m['v'][u[:,0]].copy();ml=np.array(S,object)[u[:,1]]
+    for _b,_d in BSH.items():
+        _sel=(ml==_b)
+        if _sel.any():mv[_sel]+=np.array(_d,float);print('REP bone_shift',_b,_d,'verts',int(_sel.sum()))
+    return dict(m,v=mv,n=m['n'][u[:,0]],uv=m['uv'][u[:,0]],f=inv.ravel().reshape(-1,3)),ml
 A_=rig(K,B_);made=[]
 def put(name,m,L):o=mesh(name,m,A_,weights(m,L),[mat(x) for x in m['tex']]);made.append(o);print('REP',KIND,name,len(m['f']),'triangles',len(m['tex']),'sheet(s)',len(o.vertex_groups),'joints')
 own=not ARM and 'links' in C
 for n in range(1 if ARM else 3):
     m,L=level(n);tl=L[m['f'][:,0]];x=f'_LOD{n}';st=np.isin(tl,TUR)
     if not WH:
+        bl2=C.get('belt_l2',[20,0])
         for s in'LR':
             t=s+'_Track'
-            if own:q=belt(s,(77,44,20)[n],n<2);put(t+x,q,np.array([t]*len(q['v']),object))
+            if own:q=belt(s,(77,44,int(bl2[0]))[n],(1,1,bool(bl2[1]))[n]);put(t+x,q,np.array([t]*len(q['v']),object))
             else:
                 i=tl==t;q=part(m,i)
                 if not ARM and n<2:q=cut(q,[J[f'{s}R{k:03d}'][2] for k in range(1,NR+1)])
@@ -94,13 +102,18 @@ if not ARM:      # last level: closed simple shapes for hull with running gear, 
         global k
         bm=bmesh.new();[bm.verts.new(x) for x in tofbx(p)];bmesh.ops.convex_hull(bm,input=bm.verts);bmesh.ops.delete(bm,geom=[v for v in bm.verts if not v.link_faces],context='VERTS');me=bpy.data.meshes.new('h');bm.to_mesh(me);t=bpy.data.objects.new('t',me);bpy.context.scene.collection.objects.link(t);d=t.modifiers.new('d','DECIMATE');d.ratio=N/max(N,len(me.polygons));e=t.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh();e.calc_loop_triangles()
         v=np.array([x.co for x in e.vertices])*[-1,1,1];f=np.array([x.vertices for x in e.loop_triangles])[:,[0,2,1]];bpy.data.objects.remove(t);V.append(v[f.ravel()]);F.append(np.arange(f.size).reshape(-1,3)+k);k+=f.size;LB.extend([b]*f.size);U.append(np.tile(uv,(f.size,1)))
+    bm_=m['mi'][tl=='body'];bfa=np.linalg.norm(np.cross(m['v'][m['f'][tl=='body',1]]-m['v'][m['f'][tl=='body',0]],m['v'][m['f'][tl=='body',2]]-m['v'][m['f'][tl=='body',0]]),axis=1);body_mi=int(max(set(bm_),key=lambda q:bfa[bm_==q].sum()))
     def paint(b):      # the one spot of the sheet whose colour is the average of the part (the biggest face gave a brown hull under a grey turret)
-        mi=int(m['mi'][tl==b].min());a=m['f'][(tl==b)&(m['mi']==mi)];im=bpy.data.images.load(O+'png/'+C['battle']+'_'+m['tex'][mi]+'.png',check_existing=True);w,h=im.size;px=np.array(im.pixels[:]).reshape(h,w,4)[...,:3];ar=np.linalg.norm(np.cross(m['v'][a[:,1]]-m['v'][a[:,0]],m['v'][a[:,2]]-m['v'][a[:,0]]),axis=1);uv=m['uv'][a].mean(1)%1
-        c=px[np.clip((uv[:,1]*h).astype(int),0,h-1),np.clip((uv[:,0]*w).astype(int),0,w-1)];me=(c*ar[:,None]).sum(0)/ar.sum();return uv[np.linalg.norm(c-me,axis=1).argmin()]
+        bs=m['mi'][tl==b];bf=m['f'][tl==b];ba=np.linalg.norm(np.cross(m['v'][bf[:,1]]-m['v'][bf[:,0]],m['v'][bf[:,2]]-m['v'][bf[:,0]]),axis=1);mi=int(max(set(bs),key=lambda q:ba[bs==q].sum()))
+        a=m['f'][(tl==b)&(m['mi']==mi)];im=bpy.data.images.load(O+'png/'+C['battle']+'_'+m['tex'][mi]+'.png',check_existing=True);w,h=im.size;px=np.array(im.pixels[:]).reshape(h,w,4)[...,:3];ar=np.linalg.norm(np.cross(m['v'][a[:,1]]-m['v'][a[:,0]],m['v'][a[:,2]]-m['v'][a[:,0]]),axis=1);uv=m['uv'][a].mean(1)%1
+        c=px[np.clip((uv[:,1]*h).astype(int),0,h-1),np.clip((uv[:,0]*w).astype(int),0,w-1)];me=(c*ar[:,None]).sum(0)/ar.sum()
+        if mi==body_mi:return uv[np.linalg.norm(c-me,axis=1).argmin()]
+        bi=bpy.data.images.load(O+'png/'+C['battle']+'_'+m['tex'][body_mi]+'.png',check_existing=True);bw,bh=bi.size;bpx=np.array(bi.pixels[:]).reshape(bh,bw,4)[...,:3]
+        sy=np.arange(0,bh,4);sx=np.arange(0,bw,4);sub=bpx[np.ix_(sy,sx)];iy,ix=np.unravel_index(np.linalg.norm(sub-me,axis=2).argmin(),sub.shape[:2]);return np.array([(sx[ix]+.5)/bw,(sy[iy]+.5)/bh])
     if WH:shape(m['v'][~np.isin(L,TUR)],60,'body',paint('body'))
     else:trk=np.concatenate([o_['v'] for o_ in ([belt('L',20,0),belt('R',20,0)] if own else [part(m,tl=='L_Track'),part(m,tl=='R_Track')])]);p=m['v'][L=='body'];shape(np.r_[p,trk],60,'body',paint('body'))
-    p=m['v'][L=='turret_0'];shape(p[p[:,1]>1.3],40,'turret_0',paint('turret_0'));p=m['v'][np.isin(L,('recoil_0_0','weapon_0_1_2'))];shape(p,16,'turret_0',paint('recoil_0_0'))
-    V,U,F=map(np.concatenate,(V,U,F));nr=np.cross(V[1::3]-V[::3],V[2::3]-V[::3]);nr/=np.linalg.norm(nr,axis=1,keepdims=True)+1e-9;put('LOD3',dict(v=V,n=np.repeat(nr,3,0),uv=U,f=F,mi=np.zeros(len(F),int),tex=[m['tex'][int(m['mi'][tl=='body'].min())]]),np.array(LB,object))
+    p=m['v'][L=='turret_0'];shape(p[(p[:,1]>1.3)&(p[:,1]<C.get('lod3_turret_ymax',99))],40,'turret_0',paint('turret_0'));p=m['v'][np.isin(L,('recoil_0_0','weapon_0_1_2'))];shape(p,16,'turret_0',paint('recoil_0_0'))
+    V,U,F=map(np.concatenate,(V,U,F));nr=np.cross(V[1::3]-V[::3],V[2::3]-V[::3]);nr/=np.linalg.norm(nr,axis=1,keepdims=True)+1e-9;put('LOD3',dict(v=V,n=np.repeat(nr,3,0),uv=U,f=F,mi=np.zeros(len(F),int),tex=[m['tex'][body_mi]]),np.array(LB,object))
 only_used_bones();bpy.ops.object.select_all(action='DESELECT');[o.select_set(True) for o in[A_]+made];bpy.context.view_layer.objects.active=A_
 bpy.ops.export_scene.fbx(filepath=O+f'fbx/{K}'+('_armory' if ARM else '')+'.fbx',use_selection=True,object_types={'ARMATURE','MESH'},apply_scale_options='FBX_SCALE_ALL',axis_forward='-Z',axis_up='Y',add_leaf_bones=False,primary_bone_axis='Y',secondary_bone_axis='X',use_armature_deform_only=False,mesh_smooth_type='OFF',use_tspace=True,bake_anim=False,path_mode='STRIP')
 bpy.ops.wm.save_as_mainfile(filepath=O+f'{KIND}.blend');print('REP',KIND,'DONE')

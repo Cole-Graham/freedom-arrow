@@ -262,14 +262,24 @@
  "gunname": "30 mm",
  "levels": {
   "l1": [
-   16500,
-   0.05
+   16400,
+   0.14
   ],
   "l2": [
    7200,
-   0.18
+   0.22
   ]
  },
  "tube": true,
- "shell": 0.75
+ "wheels_l2": 10,
+ "shell": 0.3,
+ "ceilings": {
+  "l1": 17450,
+  "l2": 8050
+ },
+ "protect_plates": true,
+ "protect_levels": [
+  "l0",
+  "l1"
+ ]
 }

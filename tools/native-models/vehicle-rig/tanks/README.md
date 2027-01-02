@@ -1,7 +1,7 @@
 # Way A: a tank with its own rig, as the base game's Abrams is made (order V1066)
 
 One prefab: hull, two tracks and turret, one skeleton, own levels, own wreck. Nothing borrowed but the game's components, whose links go to our joints by name.
-Folder: the work folder tanks-0101/rig, these scripts are its copy. Settings: settings/<tank>.json (there rig/tanks/<tank>.json). Done with it: M1E3, Abrams X (1 January 2027).
+Folder: the work folder tanks-0101/rig, these scripts are its copy. Settings: settings/<tank>.json (there rig/tanks/<tank>.json). Done with it on the deck, near level and level 1 passed by Virgil (V1160, 2 January 2027): M1E3, Abrams X, K2, M48A5K, Type 10, Type 90, Type 16, Challenger 2, Leopard 2A6, Leopard 2A7, Leclerc.
 
 ## Before you start
 1. Inputs: the files the game uses today, from his PC `~/ba-native/in/usru*` (`tar chf`, read only) into `tanks-0101/in`: `<armory>.fam`, `<battle>.fam`, `_l1`, `_l2`, `_tex*.fat`, `.matflat.json`.
@@ -23,6 +23,25 @@ Look at the pictures before you go on:
 `python3 mkrun.py runN <tank> [<tank> ..]`, then `bash pc.sh runN 1`. Expected: `built rc=0`, three lines `PUT BACK`. In the log: no `FAVEHICLE ... which we do not have`.
 Pictures from the BUILT files: `sheet.py pull-runN <tank>` (rigging-prep/.venv), Blender `v445/fview17.py -- <tank>/built/job.json`, `mont.py <tank>`: S1.jpg, S2.jpg.
 CHECK lines: box today = box own within 2 cm; barrel end 2 to 3 cm behind the muzzle point; triangles of the Armory equal (doubles left out); last level 1 draw.
+
+## The last step for every tank: whole plates, nothing loose, triangles (HAL #958 to #966; Virgil V1132, V1160)
+`deck.sh` ends with `check_plates.py`. It compares level by level with the Armory model and stops when the near level or level 1 fails:
+- plates: every outside skirt and hull or turret plate has 97 % of its area within 2 cm, and no corner is more than 3 cm off;
+- triangles: not more than the battle model of today, or than `ceilings` in the settings;
+- contact: a mast, antenna, sight or gun that hangs more than 3 cm farther from its neighbour than in the Armory is listed. This does not stop, small clips behind skirts are normal. Read the list, and mend what stands against the sky.
+Level 2 is shown only. All tanks at once: `bash checkall.sh`, about two minutes, one after the other.
+A number is not a look: still see BOTH sides of the tank. The Leclerc went through Unity with two torn plates a side, because one side had been looked at.
+Near level in battle = the Armory look: lens, antennas, muzzle end, side by side before a run.
+Settings that mend a fault: `protect_plates`, `protect_levels`, `keep_boxes`, `bone_min_r`, `wheels_l1`, `tube_outline`, `wreck_drop_boxes`, `bone_shift` (levels.py, wheels.py, wreck.py, build.py).
+
+## Video memory of the battle sheets
+A battle level made from the Armory model must not wear the Armory sheets: M1E3 101 MiB, Leopard 2A7 109, Leclerc 107 (found on 2 January 2027, before the run; the limit for a tank is 9.1).
+- Same layout as the old battle sheets (`uvsame.py TANK`, colour 0.87 or more): `"battle_sheets": "m_x_lo_static"`.
+- Another layout (M1E3, 0.04 to 0.12): `"battle_sheets": "m_x_own"` and `battle_sheets_made`, then `battle_sheets.py TANK`.
+- `mem.py RUN` prints every tank. A track sheet of its own adds 1 MiB.
+
+## One run for everything
+`python3 mkone.py runN` puts all tanks, wrecks and the Z-20KA glass into one folder (`glass=A` or `glass=B` adds the trucks). It stops when a tank has no good check. `python3 ready.py runN` says whether every file is there.
 
 ## Faults we hit
 - Skirt plates are square and look like wheels: wheels must be over 10 cm wide and have their middle at 0.3-0.5 or 0.75-1.05 m.

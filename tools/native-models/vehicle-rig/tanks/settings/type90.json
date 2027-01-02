@@ -226,5 +226,22 @@
   ],
   "v": 0.592
  },
- "trackSpeed": 0.289784
+ "trackSpeed": 0.289784,
+ "wheels_l2": 10,
+ "levels": {
+  "l1": [
+   22000,
+   0.14
+  ],
+  "l2": [
+   10400,
+   0.22
+  ]
+ },
+ "ceilings": {
+  "l1": 23200,
+  "l2": 11200
+ },
+ "protect_plates": true,
+ "shell": 0.35
 }
