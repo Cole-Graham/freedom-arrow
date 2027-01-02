@@ -36,7 +36,7 @@ internal static partial class Commander
         if (hitSmokeOff || now - inboundAt < 0.25f && now >= inboundAt) return; inboundAt = now;
         try
         {
-            if (hitBattle != bots[0].BattleAt) { hitBattle = bots[0].BattleAt; inbound.Clear(); inboundSeen.Clear(); hitCases.Clear(); lossBy.Clear(); hitCould.Clear(); }
+            if (hitBattle != bots[0].BattleAt) { hitBattle = bots[0].BattleAt; inbound.Clear(); inboundSeen.Clear(); LaunchReset(); hitCases.Clear(); lossBy.Clear(); hitCould.Clear(); }
             var team = bots.Where(b => AiRules.HitSmoke.On(b.Group.Plus)).ToList(); if (team.Count == 0) return;
             var world = ShootingSystem._gameContext; if (world == null || world._isDisposed) return;
             if (missileWorld != world.Pointer) { try { missileSet?.Dispose(); } catch { } missileSet = world.GetEntities().With<SeekerComponent>().With<WarheadComponent>().AsSet(); missileWorld = world.Pointer; }
@@ -46,12 +46,12 @@ internal static partial class Commander
                 if (m.M.IsAlive) { inbound.Remove(m); continue; }   // something else killed the target
                 if (m.Gone < 0f) m.Gone = now; if (AiHitSmoke.Struck(m.Hp, hp)) { inbound.Remove(m); MissileHit(m, hp, now); } else if (now - m.Gone > 1f) inbound.Remove(m);   // the health of a hit by another player's unit comes over the net, a moment after the missile is gone
             }
-            var list = missileSet._entities; int n = Math.Min(missileSet.Count, list?.Length ?? 0); if (n == 0) inboundSeen.Clear();
+            var list = missileSet._entities; int n = Math.Min(missileSet.Count, list?.Length ?? 0); if (n == 0) { inboundSeen.Clear(); launchSeen.Clear(); } LaunchPass(team, now);
             for (int i = 0; i < n && inbound.Count < 256; i++)
             {
                 var m = list[i]; if (!m.IsAlive || inboundSeen.Contains(KeyOf(m))) continue; var t = NativeEcs.Field<SeekerComponent, SeekerTarget>(m, "Target"); if (t.Has == 0) continue;   // no target yet: looked at again
                 ulong raw = (uint)t.Lo | ((ulong)(uint)t.Hi << 32); var target = Unsafe.As<ulong, Entity>(ref raw); if (!target.IsAlive || !uidByEnt.TryGetValue(Unsafe.As<Entity, long>(ref target), out int uid)) continue;
-                var b = team.FirstOrDefault(b => b.Units.TryGetValue(uid, out var r) && r is Role.Armor or Role.Ifv); if (b == null) continue; inboundSeen.Add(KeyOf(m));
+                Launched(m, uid, team, now); var b = team.FirstOrDefault(b => b.Units.TryGetValue(uid, out var r) && r is Role.Armor or Role.Ifv); if (b == null) continue; inboundSeen.Add(KeyOf(m));
                 var a = NativeEcs.Read<WarheadComponent>(m).AmmunitionInfo; if (a == null || !AiHitSmoke.AntiTank(a.ArmorTargeted.ToString().StartsWith("H", StringComparison.OrdinalIgnoreCase), a.PenetrationAtMinRange, a.GroundRange > 0f)) continue;
                 float hp = HealthOf(target); if (hp > 0f) inbound.Add(new Inbound { M = m, Target = target, Uid = uid, B = b, Hp = hp, At = PosOf(uid), Ammo = (a.HUDName ?? a.Name ?? "?").Trim() });
             }

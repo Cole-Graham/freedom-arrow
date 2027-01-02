@@ -18,18 +18,18 @@ internal sealed class EnemyUnit { public string Class = ""; public float X, Z, V
 internal sealed class EnemyMemory
 {
     internal const float Fresh = 15f, PlaneStays = 60f, AirPlace = 30f, Sorties = 300f, Close = 120f; const int Foot = 2, Heli = 8, Plane = 16;
-    sealed class Spot { public float X, Z, Vx, Vz, T = -1f, Empty = -1f; public int Cost, Type, From = -1; public bool Placed = true; public string Class = ""; }
+    sealed class Spot { public float X, Z, Vx, Vz, T = -1f, Empty = -1f, Eyes = -1f; public int Cost, Type, From = -1; public bool Placed = true; public string Class = ""; }
     readonly Dictionary<long, Spot> spots = new(); readonly HashSet<long> ever = new(), dead = new(); readonly Dictionary<string, int> destroyed = new(); readonly List<(string kind, float t)> killers = new(); readonly Dictionary<long, (string kind, float t)> planes = new();
     internal bool Dead(long k) => dead.Contains(k); internal bool Ever(long k) => ever.Contains(k); internal int Count => spots.Count;
     // squads, scouts, AA and artillery stay where they are longer than tanks and carriers
     static bool Stays(Spot s) => s.Type == Foot || s.Class is "long-range SAM" or "short-range SAM" or "AA gun" or "tube artillery" or "rocket artillery" or "recon vehicle";
     static float Listed(Spot s) => s.Type == Plane ? PlaneStays : Stays(s) ? 600f : 300f; static float Here(Spot s) => s.Type >= Heli ? AirPlace : Stays(s) ? 300f : 120f;
-    // our side sees it now
-    internal void See(long k, int type, string kind, int cost, float x, float z, float now)
+    // our side sees it now; byMissile: nobody does, it has just fired at us (launch_seen), so a unit it kills is still one that was killed by somebody nobody sees
+    internal void See(long k, int type, string kind, int cost, float x, float z, float now, bool byMissile = false)
     {
         if (dead.Contains(k)) return; if (!spots.TryGetValue(k, out var s)) spots[k] = s = new Spot { Class = kind, Type = type }; ever.Add(k); if (type == Plane) planes[k] = (kind, now);
         float dt = now - s.T; bool track = s.T >= 0f && dt is > 0.5f and < 7f; if (s.T < 0f || dt > 0.5f) { s.Vx = track ? (x - s.X) / dt * 0.6f + s.Vx * 0.4f : 0f; s.Vz = track ? (z - s.Z) / dt * 0.6f + s.Vz * 0.4f : 0f; }
-        s.X = x; s.Z = z; s.T = now; s.Cost = cost; s.Placed = true; s.Empty = -1f;
+        s.X = x; s.Z = z; s.T = now; if (!byMissile) s.Eyes = now; s.Cost = cost; s.Placed = true; s.Empty = -1f;
     }
     // the game's record of a dead unit of the enemy. We know of it when one of ours did it, or when we were looking; else it stays in the list until it is too old. Destroyed by us: only what we had spotted, once
     internal void Died(long k, string kind, bool byUs, float now)
@@ -37,7 +37,7 @@ internal sealed class EnemyMemory
         if (!dead.Add(k)) return; bool seen = spots.TryGetValue(k, out var s) && now - s.T < Fresh; if (byUs && ever.Contains(k)) destroyed[kind] = destroyed.GetValueOrDefault(kind) + 1; if (byUs || seen) spots.Remove(k);
     }
     // one of ours was killed by this kind of unit; k: the killer, only told when nobody sees it
-    internal void KilledUs(long k, string kind, float now) { if (!(spots.TryGetValue(k, out var s) && now - s.T < Fresh)) killers.Add((kind, now)); }
+    internal void KilledUs(long k, string kind, float now) { if (!(spots.TryGetValue(k, out var s) && now - s.Eyes < Fresh && s.Eyes >= 0f)) killers.Add((kind, now)); }
     // every pass. there: does the unit still exist; records: the game's death records come (Died), without them a unit that is gone while we look at it was destroyed; ours: where our units are, planes left out
     internal void Pass(float now, Func<long, bool> there, bool records, List<(float x, float z)> ours)
     {

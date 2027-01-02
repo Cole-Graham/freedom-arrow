@@ -32,7 +32,7 @@ internal static partial class Commander
         {
             clouds.RemoveAll(c => now > c.stands + AiAdvance.SmokeStands); smokeTimes.RemoveAll(c => now - c.at >= 60f); foreach (var k in backWatch.Where(k => k.Value.bot == b.Uid && now - k.Value.at >= 60f).Select(k => k.Key).ToList()) { backWatch.Remove(k); S(b, b.Units.ContainsKey(k) ? "back_smoke_lives" : "back_smoke_lost"); }
             SmokeShots(bus, b, now); SmokeMinutes(bus, b, now);
-            if ((Tune.RetreatMortarSmoke.For(b.Uid) >= 0.5f || Tune.AtgmSmoke.For(b.Uid) >= 0.5f || Tune.SmokeHit.For(b.Uid) >= 0.5f) && AsideBot("mortar_smoke", b, "laid smoke with a mortar")) return; HitSmoke(bus, b, now); BackSmoke(bus, b, now); AtgmSmoke(bus, b, now); SmokeSupply(bus, b, now);
+            if ((Tune.RetreatMortarSmoke.For(b.Uid) >= 0.5f || Tune.AtgmSmoke.For(b.Uid) >= 0.5f || Tune.SmokeHit.For(b.Uid) >= 0.5f || Tune.AtgmAnswer.For(b.Uid) >= 0.5f) && AsideBot("mortar_smoke", b, "laid smoke with a mortar")) return; HitSmoke(bus, b, now); BackSmoke(bus, b, now); if (b == bots.FirstOrDefault(o => o.TeamUid == b.TeamUid && o.Group.Plus)) MissileAnswers(bus, b, now); if (Tune.AtgmAnswer.For(b.Uid) < 0.5f) AtgmSmoke(bus, b, now); SmokeSupply(bus, b, now);
         }
         catch (Exception e) { smokeOff = true; Log("mortars lay no smoke in this match: " + (e.InnerException ?? e).Message); }
     }
@@ -58,9 +58,9 @@ internal static partial class Commander
     static void AtgmSmoke(EcsEventBus bus, Bot b, float now)
     {
         bool on = Tune.AtgmSmoke.For(b.Uid) >= 0.5f; var cars = b.Units.Where(k => k.Value is Role.Armor or Role.Ifv).Select(k => PosOf(k.Key)).Where(p => p != Vector3.zero).ToList(); if (cars.Count == 0) return;
-        foreach (var e in Known2(b).Where(e => now - e.T < 40f && e.Role == AiUnit.ATGMInf).OrderByDescending(e => e.Cost))
+        foreach (var e in KnownAndSights(b, now).Where(e => now - e.T < 40f && e.Role == AiUnit.ATGMInf).OrderByDescending(e => e.Cost))
         {
-            float reach = AiFacts.AtRange(unitIdOf.GetValueOrDefault(e.Uid)); if (reach < 300f) reach = 750f; if (!cars.Any(p => Flat(p, e.At) < reach) || UnderCloud(b.Side, e.At, now) || atgmDone.Contains(e.Uid)) continue; bool said = now - atgmSaid.GetValueOrDefault(e.Uid, -99f) < 60f;
+            float reach = AiFacts.AtRange(e.Unit); if (reach < 300f) reach = 750f; if (!cars.Any(p => Flat(p, e.At) < reach) || UnderCloud(b.Side, e.At, now) || atgmDone.Contains(e.Uid)) continue; bool said = now - atgmSaid.GetValueOrDefault(e.Uid, -99f) < 60f;
             var tube = GunFor(bus, b, e.At, now, true); string no = tube.ready < 0f ? tube.why.StartsWith("out of range") ? "range" : "mortar" : tube.ready > 0f ? "reloading" : SmokeRounds(bus, tube.gun) <= Tune.SmokeKeep.For(tube.bot.Uid) ? "kept" : SmokeMany(b, now) ? "most" : "";
             if (!said) { S(b, "atgm_smoke"); atgmSaid[e.Uid] = now; if (no != "") S(b, "atgm_smoke_no_" + no); if (no == "mortar" && smokeGone.GetValueOrDefault(b.Uid)) S(b, "smoke_job_mortar_away"); if (no == "most" && smokeTimes.Any(c => c.bot == b.Uid && c.job == "back")) S(b, "atgm_smoke_no_most_back"); if (no == "" && !on) { S(b, "atgm_smoke_could"); smokeTimes.Add((now, b.Uid, "atgm", 0f)); atgmDone.Add(e.Uid); } } if (!on || no != "") continue;
             Cloud(bus, b, tube, e.At, now, "atgm", 0f, $"smoke on a known anti-tank team, seen {now - e.T:0} s ago, {cars.Min(p => Flat(p, e.At)):0} from the nearest vehicle"); S(b, "atgm_smoke_laid"); atgmDone.Add(e.Uid);
@@ -73,7 +73,7 @@ internal static partial class Commander
         if (now - smokeClock.GetValueOrDefault(b.Uid, -99f) < 10f) return; smokeClock[b.Uid] = now; bool gone = false;
         foreach (int u in b.Mortars.Where(u => b.Units.ContainsKey(u) && AiFacts.SmokeSalvo(unitIdOf.GetValueOrDefault(u)) > 0)) { S(b, "smoke_mortar_s", 10); if (b.Retreating.ContainsKey(u)) { S(b, "smoke_mortar_away_s", 10); gone = true; } else if (SmokeRounds(bus, u) < 3) { S(b, "smoke_mortar_low_s", 10); gone = true; } } smokeGone[b.Uid] = gone;
     }
-    static bool SmokeMany(Bot b, float now) => smokeTimes.Count(c => c.bot == b.Uid && c.job != "wave") >= Tune.SmokeMost.For(b.Uid);
+    static bool SmokeMany(Bot b, float now) => smokeTimes.Count(c => c.bot == b.Uid && c.job is not ("wave" or "answer")) >= Tune.SmokeMost.For(b.Uid);
     // the mortars of this bot that were told to lay smoke: enough shells are out, the rest of the mission is taken from them. Looked at every second; a tube loads for 4 to 7 s, the CS-SM8 (4 in the magazine, one a second) may get 2 off
     static void SmokeShots(EcsEventBus bus, Bot b, float now)
     {

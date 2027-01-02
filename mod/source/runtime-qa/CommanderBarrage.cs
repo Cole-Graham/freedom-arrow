@@ -56,11 +56,11 @@ internal static partial class Commander
     static readonly List<(Vector3 at, float t, string side)> mortared = new(); static float missileWouldAt;
     // missile_worth (AiMissiles.cs): an enemy missile squad counts so many times its points when guns and mortars choose, and a mortar takes one that has a vehicle of ours in its reach before all others. 0: as before, only counted
     static float MissileWorth(Bot b) => AiRules.MissileWorth.On(b.Group.Plus) ? Tune.MissileWorth.For(b.Uid) : 0f;
-    static List<AiMissiles.Foe> MissileFoes(IEnumerable<Seen> l) => l.Select(e => new AiMissiles.Foe { X = e.At.x, Z = e.At.z, Cost = e.Cost, Squad = e.Type == 2, Missiles = e.Type == 2 && MissileTeam(e.Uid), Reach = e.Type == 2 ? AiFacts.AtRange(unitIdOf.GetValueOrDefault(e.Uid)) : 0f }).ToList();
+    static List<AiMissiles.Foe> MissileFoes(IEnumerable<Seen> l) => l.Select(e => new AiMissiles.Foe { X = e.At.x, Z = e.At.z, Cost = e.Cost, Squad = e.Type == 2, Missiles = MissileSquad(e), Reach = e.Type == 2 ? AiFacts.AtRange(e.Unit) : 0f }).ToList();
     static List<(float x, float z)> Cars(List<Bot> team) => team.SelectMany(o => o.Units.Where(k => k.Value is not (Role.Air or Role.Heli or Role.AirAssault) && !o.Infantry.Contains(k.Key)).Select(k => PosOf(k.Key))).Where(p => p != Vector3.zero).Select(p => (p.x, p.z)).ToList();
     static void MortarInfantry(EcsEventBus bus, List<Bot> team, float now)
     {
-        if (gunsBroken || team.Count == 0) return; mortared.RemoveAll(m => now - m.t > 20f); var foot = Known2(team[0]).Where(e => now - e.T < 40f && e.Type == 2).ToList(); if (foot.Count == 0) return;
+        if (gunsBroken || team.Count == 0) return; mortared.RemoveAll(m => now - m.t > 20f); var foot = KnownAndSights(team[0], now).Where(e => now - e.T < 40f && e.Type == 2).ToList(); if (foot.Count == 0) return;
         var foes = MissileFoes(foot); var cars = foes.Any(f => f.Missiles) ? Cars(team) : new(); float factor = MissileWorth(team[0]); List<(Vector3 at, int worth, bool first)> Spots(float f) => AiMissiles.Mortar(foes, cars, f).Select(s => (new Vector3(s.X, foot[0].At.y, s.Z), (int)s.Worth, s.First)).ToList();
         var spots = Spots(factor); var would = factor > 1f || cars.Count == 0 ? null : Spots(AiMissiles.Would); List<Vector3> ours = null;
         foreach (var b in team) foreach (var u in b.Mortars.Where(b.Units.ContainsKey).ToList())
@@ -80,7 +80,7 @@ internal static partial class Commander
     // enemy positions worth 150 or more within 200 of a unit seen in the last 40 s, the dearest first
     static List<(Vector3 at, int worth)> Masses(Bot b, float now)
     {
-        var l = Known2(b).Where(e => now - e.T < 40f && e.Type is not (8 or 16)).ToList(); if (l.Count == 0) return new(); var foes = MissileFoes(l); float factor = MissileWorth(b); var r = AiMissiles.Guns(foes, factor);
+        var l = KnownAndSights(b, now).Where(e => now - e.T < 40f && e.Type is not (8 or 16)).ToList(); if (l.Count == 0) return new(); var foes = MissileFoes(l); float factor = MissileWorth(b); var r = AiMissiles.Guns(foes, factor);
         if (factor <= 1f && now - missileWouldAt >= 45f && foes.Any(f => f.Missiles) && AiMissiles.Guns(foes, AiMissiles.Would).FirstOrDefault(s => !r.Exists(q => q.X == s.X && q.Z == s.Z)) is { Worth: > 0f }) { missileWouldAt = now; S(b, "missile_gun_would"); }
         return r.Select(s => (new Vector3(s.X, l[0].At.y, s.Z), (int)s.Worth)).ToList();
     }

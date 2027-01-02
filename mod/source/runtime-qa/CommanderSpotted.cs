@@ -53,8 +53,8 @@ internal static partial class Commander
         try
         {
             float now = Time.unscaledTime; long k = System.Runtime.CompilerServices.Unsafe.As<Il2CppDefaultEcs.Entity, long>(ref e);
-            if (side != "" && side != llmSide) memory.Died(k, ClassOf(e, k), killerSide == llmSide, now);
-            else if (side == llmSide && killerSide != "" && killerSide != llmSide && killerId > 0 && gameDb?.Get(killerId) is { } u) memory.KilledUs(killerKey, AiClass.Of(u), now);
+            if (side != "" && side != llmSide) { memory.Died(k, ClassOf(e, k), killerSide == llmSide, now); if (killerSide == llmSide) launches.Gone(k); }
+            else if (side == llmSide && killerSide != "" && killerSide != llmSide && killerId > 0 && gameDb?.Get(killerId) is { } u) { memory.KilledUs(killerKey, AiClass.Of(u), now); launches.Killed(killerKey); }
         }
         catch (Exception x) { SpotError("spots dead", x); }
     }

@@ -534,7 +534,7 @@ internal static partial class Commander
     // cost 0 and are left out. The engine's groups are used only when the spotting state cannot be read.
     static readonly Dictionary<string, float> planeSeenAt = new();   // by side: an enemy plane last seen
     static float Money(EcsEventBus bus, Bot o) { try { return bus.Gameplay.GetMoney.Invoke(o.Uid); } catch { return 0f; } }
-    internal sealed class Seen { public Vector3 At, Vel; public float T, ByFar; public int Cost, Role, Uid, Type, Unit; public string Name = "", By = ""; }   // By, ByFar: what kind of our unit sees it and from how far (CommanderFireLog.cs)   // Unit and Name: the id and the name of its card, for planes
+    internal sealed class Seen { public Vector3 At, Vel; public float T, ByFar; public int Cost, Role, Uid, Type, Unit; public string Name = "", By = ""; }   // By, ByFar: what kind of our unit sees it and from how far (CommanderFireLog.cs)   // Unit and Name: the id of its card, for planes and squads, and its name, for planes
     static readonly Dictionary<string, Dictionary<long, Seen>> helos = new(); static readonly Dictionary<string, Dictionary<long, Seen>> seen = new(); static readonly Dictionary<long, (string side, int cost, int role, int type)> unitInfo = new();
     static readonly Dictionary<string, List<(Vector3 at, int cost, bool armour, int best)>> pictures = new(); static float pictureAt; static bool pictureBroken; static int pictureLogs;
     static void Picture(float now)
@@ -555,7 +555,7 @@ internal static partial class Commander
                 spotted++;
                 if (!seen.TryGetValue(by, out var d)) seen[by] = d = new();
                 var pos = NativeEcs.Property<Il2CppBrokenArrow.Shared.Ecs.Components.TransformComponent, Vector3>(e, "Position"); var vel = d.TryGetValue(k, out var was) && now - was.T is > 0.5f and < 7f ? (pos - was.At) / (now - was.T) * 0.6f + was.Vel * 0.4f : Vector3.zero;
-                d[k] = new Seen { At = pos, Vel = vel, T = now, Cost = u.cost, Role = u.role, Uid = uidByEnt.GetValueOrDefault(k), Type = u.type, By = eye, ByFar = eyeFar };
+                d[k] = new Seen { At = pos, Vel = vel, T = now, Cost = u.cost, Role = u.role, Uid = uidByEnt.GetValueOrDefault(k), Type = u.type, Unit = u.type == 2 ? CardOf(e, k) : 0, By = eye, ByFar = eyeFar };
             }
             var alive = new HashSet<long>(); for (int i = 0; i < n; i++) { var e = list[i]; if (e.IsAlive) alive.Add(System.Runtime.CompilerServices.Unsafe.As<Il2CppDefaultEcs.Entity, long>(ref e)); }
             SpotsEnd(now, alive); SightWatch.Tick(now, unitSet, e => unitInfo.TryGetValue(System.Runtime.CompilerServices.Unsafe.As<Il2CppDefaultEcs.Entity, long>(ref e), out var i) ? i.side : "");

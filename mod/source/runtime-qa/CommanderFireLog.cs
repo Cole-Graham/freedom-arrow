@@ -19,7 +19,7 @@ internal static partial class Commander
     {
         try
         {
-            var l = Known2(b).Where(e => e.Type is not (8 or 16) && Flat(e.At, at) < within).OrderBy(e => now - e.T).ToList(); if (l.Count == 0) return " | target: nothing known there, NOT SEEN";
+            var l = KnownAndSights(b, now).Where(e => e.Type is not (8 or 16) && Flat(e.At, at) < within).OrderBy(e => now - e.T).ToList(); if (l.Count == 0) return " | target: nothing known there, NOT SEEN";
             float age = now - l[0].T, old = now - l[^1].T; string what = string.Join(", ", l.GroupBy(e => LogKind(e.Role, e.Type)).OrderByDescending(g => g.Sum(e => e.Cost)).Select(g => $"{g.Count()} {g.Key}")), eye = l[0].By == "" ? "nobody of ours" : $"our {l[0].By}, {l[0].ByFar:0} from it";
             return $" | target: {what}; last seen {age:0}{(l.Count > 1 && old - age >= 1f ? $" to {old:0}" : "")} s ago by {eye}{(age > 75f || l[0].By == "" ? ", NOT SEEN" : "")}";
         }
