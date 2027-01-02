@@ -2,14 +2,14 @@
 import sys,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from rc import *
 C,O,IN=tank(args[0]);os.makedirs(O+'tex',exist_ok=True);K=C['name'];bpy.ops.wm.read_factory_settings(use_empty=True);s=bpy.context.scene
-m=load(IN+C['armory']+'.fam');Z=np.load(O+'parts.npz');b=list(Z['names']).index('L_Track');sel=Z['l']==b;F=m['f'][sel];pc=m['piece'][sel];v=m['v'];pins=[]
+m=load(IN+C['armory']+'.fam',C.get('scale',1));Z=np.load(O+'parts.npz');b=list(Z['names']).index('L_Track');sel=Z['l']==b;F=m['f'][sel];pc=m['piece'][sel];v=m['v'];pins=[]
 for q in np.unique(pc):
     i=pc==q;x=v[F[i]].reshape(-1,3);c=(x.min(0)+x.max(0))/2
     if i.sum()==C['links']['tris'] and abs(abs(c[0])-C['links']['x'])<.03:pins.append(c)
 pins=np.array(pins);N=len(pins);left=set(range(1,N));path=[0]
 while left:i=min(left,key=lambda k:np.linalg.norm(pins[k]-pins[path[-1]]));path.append(i);left.remove(i)
 p=pins[path][:,1:];area=np.sum(p[:,0]*np.roll(p[:,1],-1)-p[:,1]*np.roll(p[:,0],-1));p=p[::-1] if area<0 else p
-d=np.linalg.norm(np.roll(p,-1,0)-p,axis=1);pitch=float(np.median(d));print('BELT links',N,'pitch',round(pitch,4),'steps from',d.min().round(3),'to',d.max().round(3),'length',d.sum().round(2));assert d.max()<1.35*pitch and d.min()>.6*pitch,'the path jumps'
+d=np.linalg.norm(np.roll(p,-1,0)-p,axis=1);pitch=float(np.median(d));print('BELT links',N,'pitch',round(pitch,4),'steps from',d.min().round(3),'to',d.max().round(3),'length',d.sum().round(2));assert d.max()<C['links'].get('max_step',1.35)*pitch and d.min()>.6*pitch,'the path jumps'
 x=v[np.unique(F)];yo=float(x[:,1].min());bot=[i for i in range(N) if p[i,0]<p[:,0].min()+.03];y=float(p[bot,0].mean());x0,x1=float(x[:,0].min()),float(x[:,0].max());np.savez(O+'belt.npz',p=p,x=[x0,x1],outer=y-yo,pitch=pitch,thick=C['links'].get('thick',.09));print('BELT x',round(x0,3),round(x1,3),'ground under the middle of a link',round(y-yo,3))
 B=lambda v:np.stack([-v[:,0],-v[:,2],v[:,1]],1);me=bpy.data.meshes.new('links');q,inv=np.unique(F,return_inverse=True);inv=inv.reshape(-1,3)[:,::-1];me.from_pydata(B(v[q]).tolist(),[],inv.tolist());l=me.uv_layers.new(name='UVMap');l.data.foreach_set('uv',m['uv'][q][inv.ravel()].ravel());me.normals_split_custom_set_from_vertices(B(m['n'][q]).tolist());o=bpy.data.objects.new('links',me);s.collection.objects.link(o)
 i=min(bot,key=lambda i:abs(p[i,1]));z0=float(p[i,1])-pitch*.5;L=2*pitch;PX=(1024,256)

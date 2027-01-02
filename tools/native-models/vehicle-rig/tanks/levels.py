@@ -1,11 +1,12 @@
 """blender -b --python levels.py -- TANK : only for a tank whose levels 1 and 2 of today are torn (settings "levels"): new ones out of level 0, welded first, every loose piece reduced on its own, the small ones left out. Overwrites TANK/lab_l1.npz and lab_l2.npz"""
 import sys,os,math;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from rc import *
-C,O,IN=tank(args[0]);D=np.load(O+'lab_l0.npz');names=[str(x) for x in D['names']];F=D['f'];V=D['v'];pc=pieces(V,F);bn=D['bone'];trk=[i for i,n in enumerate(names) if n.endswith('_Track')]
+C,O,IN=tank(args[0]);_D=np.load(O+'lab_l0.npz');D={k:_D[k].copy() for k in _D.files};_D.close();names=[str(x) for x in D['names']];F=D['f'];V=D['v'];pc=pieces(V,F);bn=D['bone'];trk=[i for i,n in enumerate(names) if n.endswith('_Track')];drop_trk='links' in C
 for tag,(total,small) in C['levels'].items():
     bpy.ops.wm.read_factory_settings(use_empty=True);S=bpy.context.scene;keep=[];n0=0
     for q in np.unique(pc):
         i=np.where(pc==q)[0];x=V[F[i]].reshape(-1,3);d=np.ptp(x,axis=0).max()
+        if drop_trk and bn[i[0]] in trk:continue
         if bn[i[0]] in trk or d>=small:keep.append((q,i,d));n0+=len(i)*(bn[i[0]] not in trk)
     lo,hi=0.,1.;out=None;fixed=sum(len(i) for q,i,d in keep if bn[i[0]] in trk)
     def tube(f,sides,t0):

@@ -26,13 +26,15 @@ def find(t,path):
     for n in path.split('/'):t=next(x for x in t.all() if x.name==n and x is not t)
     return t
 def own(a='',yaw=0,pitch=0,level=0,arms=None,roof=0,marks=0):
-    t=top(a);j=find(t,'body/turret_0');w=find(j,'weapon_0_1_2');s=find(j,'turret_0_0');q=find(s,'weapon_0')
+    t=top(a);j=find(t,'body/turret_0');w=find(j,'weapon_0_1_2');RG='turret_0_0' in J;s=find(j,'turret_0_0') if RG else None;q=find(s,'weapon_0') if RG else None
     for b,d in (arms or {}).items():
         if int(b[1:])>J['roadL']:continue
         x=find(t,b);x.L=x.L.copy();x.L[1,3]+=d
-    j.L=j.L@posed2.ry(np.radians(yaw));w.L=w.L@posed2.rx(np.radians(-pitch));s.L=s.L@posed2.ry(np.radians(roof));q.L=q.L@posed2.rx(np.radians(-pitch));parts=posed2.draw([t],level)
+    j.L=j.L@posed2.ry(np.radians(yaw));w.L=w.L@posed2.rx(np.radians(-pitch));
+    if RG:s.L=s.L@posed2.ry(np.radians(roof));q.L=q.L@posed2.rx(np.radians(-pitch))
+    parts=posed2.draw([t],level)
     if marks:
-        for n,c,r in(('body/exhaust','exhaust',.13),('body/dust_point_left','dust',.12),('body/dust_point_right','dust',.12),('weapon_0_1_2/shell_spawn_0_0','muzzle',.09),('weapon_0_1_2/shell_spawn_1_0','muzzle',.05),('turret_0_0/weapon_0/shell_spawn_0','muzzle',.05),*[(f"{g['joint']}/{g['weapon']}/{g['shell']}",'second',.06) for g in C.get('guns',[])]):p=find(t,n).world()[:3,3];print('CHECK point',n,p.round(2).tolist());parts.append(ball(p,r,c))
+        for n,c,r in(('body/exhaust','exhaust',.13),('body/dust_point_left','dust',.12),('body/dust_point_right','dust',.12),('weapon_0_1_2/shell_spawn_0_0','muzzle',.09),('weapon_0_1_2/shell_spawn_1_0','muzzle',.05),*([('turret_0_0/weapon_0/shell_spawn_0','muzzle',.05)] if RG else []),*[(f"{g['joint']}/{g['weapon']}/{g['shell']}",'second',.06) for g in C.get('guns',[])]):p=find(t,n).world()[:3,3];print('CHECK point',n,p.round(2).tolist());parts.append(ball(p,r,c))
     return parts
 E=[]
 for s,az in(('rf',-40),('lb',140)):E.append(('old_'+s,add('old_'+s,old(),az=az)));E.append(('own_'+s,add('own_'+s,own(),az=az)))

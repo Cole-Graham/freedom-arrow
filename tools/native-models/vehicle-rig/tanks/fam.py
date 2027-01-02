@@ -24,13 +24,13 @@ def comps(v,f,tol=4):
         r=r[r]
         if (r==l).all():return np.unique(l[g[:,0]],return_inverse=True)[1].ravel()
         l=r
-def load(f):
+def load(f,scale=1):
     """whole file as one mesh: v n uv, f, tex and group per triangle, piece per triangle (pieces never cross a group)"""
     R=fam(f);V=[];N=[];U=[];F=[];T=[];G=[];C=[];k=c0=0;tx=[];
     for i,s in enumerate(R):
         t=os.path.splitext(s['tex'])[0]
         if t not in tx:tx.append(t)
-        c=comps(s['v'],s['f']);V.append(s['v']);N.append(s['n']);U.append(s['uv']);F.append(s['f']+k);T+=[tx.index(t)]*len(s['f']);G+=[i]*len(s['f']);C.append(c+c0);k+=len(s['v']);c0+=c.max()+1
+        v=s['v']*scale if scale!=1 else s['v'];c=comps(v,s['f']);V.append(v);N.append(s['n']);U.append(s['uv']);F.append(s['f']+k);T+=[tx.index(t)]*len(s['f']);G+=[i]*len(s['f']);C.append(c+c0);k+=len(s['v']);c0+=c.max()+1
     return dict(v=np.concatenate(V),n=np.concatenate(N),uv=np.concatenate(U),f=np.concatenate(F),tex=np.array(T),group=np.array(G),piece=np.concatenate(C),texn=tx,gname=[s['bone'] for s in R])
 def boxes(m):
     n=m['piece'].max()+1;lo=np.full((n,3),9e9);hi=-lo

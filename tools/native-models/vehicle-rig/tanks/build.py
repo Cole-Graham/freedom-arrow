@@ -3,11 +3,11 @@ Joints that exist twice under different parents (weapon_0 of two stations) are n
 import sys,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from rc import *
 C,O,IN=tank(args[0]);KIND=args[1];ARM=KIND=='armory';K=C['name'];bpy.ops.wm.read_factory_settings(use_empty=True);bpy.context.scene.unit_settings.scale_length=1;os.makedirs(O+'fbx',exist_ok=True)
-J=json.load(open(O+'joints.json'));NR=J['roadL'];PT=C['points'];BODY=C['body'];DIR=-1      # DIR: v of our own belt falls toward the front on the ground, as in the base game
+J=json.load(open(O+'joints.json'));NR=J['roadL'];PT=C['points'];BODY=C['body'];DIR=-1;WH=bool(C.get('wheeled'))      # DIR: v of our own belt falls toward the front on the ground, as in the base game
 B_=[('root',None,[0,0,0]),('root_scale','root',[0,0,0]),('body','root_scale',BODY)]
 for s in'LR':
     for i in range(1,NR+1):h=J[f'{s}R{i:03d}'];B_.append((f'{s}{i:03d}','root_scale',[(-1 if s=='L' else 1)*(abs(h[0])-.3),h[1],h[2]]))
-    for i in range(NR+2):B_.append((f'{s}R{i:03d}',f'{s}{i:03d}' if 1<=i<=NR else 'body',J[f'{s}R{i:03d}']))
+    for i in (range(1,NR+1) if WH else range(NR+2)):B_.append((f'{s}R{i:03d}',f'{s}{i:03d}' if 1<=i<=NR else 'body',J[f'{s}R{i:03d}']))
 TUR=['turret_0','weapon_0_1_2','recoil_0_0','scope','antenna_0','antenna_1','turret_0_0','turret_0_0__weapon_0','turret_0_1','turret_0_1__weapon_0']
 PAR={'turret_0':'body','recoil_0_0':'weapon_0_1_2','turret_0_0__weapon_0':'turret_0_0','turret_0_1__weapon_0':'turret_0_1','shell_spawn_0_0':'weapon_0_1_2','shell_spawn_1_0':'weapon_0_1_2','shell_spawn_2_0':'weapon_0_1_2','fire_z':'weapon_0_1_2','fire_y':'turret_0','turret_fly_VFX':'turret_0'}
 B_+=[(n,PAR.get(n,'turret_0'),J[n]) for n in TUR if n in J]
@@ -66,7 +66,7 @@ def reduce(m,B,b,N):
     return dict(v=np.r_[m['v'],co[vi].reshape(-1,3)],n=np.r_[m['n'],no[li].reshape(-1,3)],uv=np.r_[m['uv'],uv[li].reshape(-1,2)],f=np.r_[m['f'][~i],np.arange(len(vi)*3).reshape(-1,3)+n],mi=np.r_[m['mi'][~i],tx],tex=m['tex']),np.r_[B[~i],np.array([b]*len(vi),object)]
 def level(n):
     """(mesh, joint per vertex)"""
-    if ARM:m=load(IN+C['armory']+'.fam');Z=np.load(O+'parts.npz');B=np.array([str(x) for x in Z['names']],object)[Z['l']];m=dict(v=m['v'],n=m['n'],uv=m['uv'],f=m['f'],mi=m['tex'],tex=[t.split('_')[-1] for t in m['texn']])
+    if ARM:m=load(IN+C['armory']+'.fam',C.get('scale',1));Z=np.load(O+'parts.npz');B=np.array([str(x) for x in Z['names']],object)[Z['l']];m=dict(v=m['v'],n=m['n'],uv=m['uv'],f=m['f'],mi=m['tex'],tex=[t.split('_')[-1] for t in m['texn']])
     else:D=np.load(O+f'lab_l{n}.npz');B=np.array([str(x) for x in D['names']],object)[D['bone']];m=dict(v=D['v'],n=D['n'],uv=D['uv'],f=D['f'],mi=D['tex'],tex=[str(t).split('_')[-1] for t in D['texn']])
     f=m['f'];_,w=np.unique(m['v'].round(5),axis=0,return_inverse=True);h=w.ravel()[f];g=(h[:,0]!=h[:,1])&(h[:,1]!=h[:,2])&(h[:,0]!=h[:,2]);_,k=np.unique(np.sort(f,1),axis=0,return_index=True);q=np.zeros(len(f),bool);q[k]=True;g&=q;m['f'],m['mi'],B=f[g],m['mi'][g],B[g];print('REP level',n,'in',len(f),'closed-up or double triangles left out',int((~g).sum()))
     for b,N in C.get('decimate',{}).get(f'l{n}',{}).items() if not ARM else ():m,B=reduce(m,B,b,N)
@@ -79,13 +79,14 @@ def put(name,m,L):o=mesh(name,m,A_,weights(m,L),[mat(x) for x in m['tex']]);made
 own=not ARM and 'links' in C
 for n in range(1 if ARM else 3):
     m,L=level(n);tl=L[m['f'][:,0]];x=f'_LOD{n}';st=np.isin(tl,TUR)
-    for s in'LR':
-        t=s+'_Track'
-        if own:q=belt(s,(77,44,20)[n],n<2);put(t+x,q,np.array([t]*len(q['v']),object))
-        else:
-            i=tl==t;q=part(m,i)
-            if not ARM and n<2:q=cut(q,[J[f'{s}R{k:03d}'][2] for k in range(1,NR+1)])
-            put(t+x,q,np.array([t]*len(q['v']),object))
+    if not WH:
+        for s in'LR':
+            t=s+'_Track'
+            if own:q=belt(s,(77,44,20)[n],n<2);put(t+x,q,np.array([t]*len(q['v']),object))
+            else:
+                i=tl==t;q=part(m,i)
+                if not ARM and n<2:q=cut(q,[J[f'{s}R{k:03d}'][2] for k in range(1,NR+1)])
+                put(t+x,q,np.array([t]*len(q['v']),object))
     for nm,i in(('Chassis',~st&~np.isin(tl,('L_Track','R_Track'))),('turret',st)):put(nm+x,part(m,i),L[np.unique(m['f'][i])])
 if not ARM:      # last level: closed simple shapes for hull with running gear, turret and gun, one mesh
     V=[];U=[];F=[];LB=[];k=0
@@ -96,7 +97,9 @@ if not ARM:      # last level: closed simple shapes for hull with running gear, 
     def paint(b):      # the one spot of the sheet whose colour is the average of the part (the biggest face gave a brown hull under a grey turret)
         mi=int(m['mi'][tl==b].min());a=m['f'][(tl==b)&(m['mi']==mi)];im=bpy.data.images.load(O+'png/'+C['battle']+'_'+m['tex'][mi]+'.png',check_existing=True);w,h=im.size;px=np.array(im.pixels[:]).reshape(h,w,4)[...,:3];ar=np.linalg.norm(np.cross(m['v'][a[:,1]]-m['v'][a[:,0]],m['v'][a[:,2]]-m['v'][a[:,0]]),axis=1);uv=m['uv'][a].mean(1)%1
         c=px[np.clip((uv[:,1]*h).astype(int),0,h-1),np.clip((uv[:,0]*w).astype(int),0,w-1)];me=(c*ar[:,None]).sum(0)/ar.sum();return uv[np.linalg.norm(c-me,axis=1).argmin()]
-    trk=np.concatenate([o_['v'] for o_ in ([belt('L',20,0),belt('R',20,0)] if own else [part(m,tl=='L_Track'),part(m,tl=='R_Track')])]);p=m['v'][L=='body'];shape(np.r_[p,trk],60,'body',paint('body'));p=m['v'][L=='turret_0'];shape(p[p[:,1]>1.3],40,'turret_0',paint('turret_0'));p=m['v'][np.isin(L,('recoil_0_0','weapon_0_1_2'))];shape(p,16,'turret_0',paint('recoil_0_0'))
+    if WH:shape(m['v'][~np.isin(L,TUR)],60,'body',paint('body'))
+    else:trk=np.concatenate([o_['v'] for o_ in ([belt('L',20,0),belt('R',20,0)] if own else [part(m,tl=='L_Track'),part(m,tl=='R_Track')])]);p=m['v'][L=='body'];shape(np.r_[p,trk],60,'body',paint('body'))
+    p=m['v'][L=='turret_0'];shape(p[p[:,1]>1.3],40,'turret_0',paint('turret_0'));p=m['v'][np.isin(L,('recoil_0_0','weapon_0_1_2'))];shape(p,16,'turret_0',paint('recoil_0_0'))
     V,U,F=map(np.concatenate,(V,U,F));nr=np.cross(V[1::3]-V[::3],V[2::3]-V[::3]);nr/=np.linalg.norm(nr,axis=1,keepdims=True)+1e-9;put('LOD3',dict(v=V,n=np.repeat(nr,3,0),uv=U,f=F,mi=np.zeros(len(F),int),tex=[m['tex'][int(m['mi'][tl=='body'].min())]]),np.array(LB,object))
 only_used_bones();bpy.ops.object.select_all(action='DESELECT');[o.select_set(True) for o in[A_]+made];bpy.context.view_layer.objects.active=A_
 bpy.ops.export_scene.fbx(filepath=O+f'fbx/{K}'+('_armory' if ARM else '')+'.fbx',use_selection=True,object_types={'ARMATURE','MESH'},apply_scale_options='FBX_SCALE_ALL',axis_forward='-Z',axis_up='Y',add_leaf_bones=False,primary_bone_axis='Y',secondary_bone_axis='X',use_armature_deform_only=False,mesh_smooth_type='OFF',use_tspace=True,bake_anim=False,path_mode='STRIP')
