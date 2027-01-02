@@ -786,9 +786,11 @@ internal sealed class AiBuy
         if (AiRules.MustHavesFirst.On(Plus) && next?.Must != true && Choose(i, float.MaxValue, true) is { } first) { first.Must = true; next = first; nextSince = i.Age; }
         if (Free && Mine(i))
         {
-            if ((His > 0f || Half > 0f) && Requests.Count > 0 && Wish(i) is { } mine) return Wished(mine);
+            // his_half_lends_sam: bought before and not there any more, and its turn to come again: his list waits for it and it borrows
+            bool lends = Half > 0f && Tune.HisLendsSam.For(Bot) >= 0.5f && LrBought > i.LrSams && (next?.Card.LrSam == true || Choose(i, float.MaxValue, sam: true)?.Card.LrSam == true);
+            if (!lends && (His > 0f || Half > 0f) && Requests.Count > 0 && Wish(i) is { } mine) return Wished(mine);
             static bool Sam(Buy b) => b != null && (b.Card.LrSam || b.Why.StartsWith("escort")); if (!Sam(next) && Choose(i, float.MaxValue, sam: true) is { } due) { due.Must = true; next = due; nextSince = i.Age; }
-            if (Sam(next)) { float lent = Math.Clamp(next.Cost - i.Money, 0f, Half > 0f ? 0f : WishFund * (1f - His)); if (i.Money + lent >= next.Cost) { WishFund -= lent; i.Money += lent; } }
+            if (Sam(next)) { float lent = Math.Clamp(next.Cost - i.Money, 0f, Half > 0f ? lends && next.Card.LrSam ? WishFund : 0f : WishFund * (1f - His)); if (i.Money + lent >= next.Cost) { WishFund -= lent; i.Money += lent; } }
             else if (Wish(i) is { } h) return Wished(h);
             Buy Wished(Buy h) { float own = Math.Min(WishFund, h.Cost), help = h.Cost - own; WishFund -= own; i.Money -= help; PaidHelp += help; PaidFund += own; if (h.Req == null) PaidGeneral += h.Cost; Got(i, h); hadMoney = i.Money + PlaneFund + WishFund; Bought(i, h); return h; }
         }

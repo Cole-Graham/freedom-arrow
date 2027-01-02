@@ -29,6 +29,19 @@ internal static class HalfCheck
             {   // a lost long-range SAM borrows nothing from him
                 Set("\"his_half\":0.5,\"his_half_helped\":0"); var b = New(); b.Decide(In(0f, 100f)); b.Ask(new[] { Q(dear, 100f) }, 100f); float money = 0f, fund = 0f; bool sam = false; for (float t = 101f; t < 160f; t++) { money += 5f; var p = b.Decide(In(money, t, false)); if (p != null) { money -= p.Cost; sam |= p.Card.LrSam; if (p.Req != null) break; } Is($"{at} nobody borrows from his fund", b.WishFund >= fund - 0.01f, $"{fund} -> {b.WishFund}"); fund = b.WishFund; }
             }
+            {   // his_half_lends_sam: the lost SAM borrows from his half and his list waits for it; the first SAM does not, nor does the SAM of a bot that lost none; 0 as above
+                (float sam, float his, bool lent) Lost(int lends, bool lost)
+                {
+                    Set($"\"his_half\":0.5,\"his_half_helped\":0,\"his_half_lends_sam\":{lends}"); var b = New(); float money = 2250f, fund = 0f, sam = -1f, his = -1f; bool lent = false;
+                    if (lost) for (float t = 0f; t < 5f; t++) if (b.Decide(In(money, t, false)) is { } p) { money -= p.Cost; if (p.Card.LrSam) break; }
+                    Is($"{at} the first SAM stood", !lost || b.LrBought == 1); float had = lost ? 100f : 0f; for (float t = 90f; t < had; t++) { var i = In(0f, t); i.LrSams = 1; b.Decide(i); }
+                    money = 0f; b.Decide(In(0f, 100f, false)); b.Ask(new[] { Q(dear, 100f) }, 100f); fund = b.WishFund;
+                    for (float t = 101f; t < 500f && (sam < 0f || his < 0f); t++) { money += 5f; if ((int)t % 30 == 0) b.Ask(new[] { Q(dear, t) }, t); if (b.Decide(In(money, t, sam >= 0f)) is { } p) { money -= p.Cost; if (p.Card.LrSam && sam < 0f) { sam = t; lent |= b.WishFund < fund - 0.01f; } if (p.Req != null && his < 0f) his = t; } Is($"{at} never more than there is, lends {lends}", money >= -0.5f && b.WishFund >= -0.01f && b.WishFund <= money + 0.5f, $"{money} fund {b.WishFund}"); fund = b.WishFund; }
+                    return (sam, his, lent);
+                }
+                var no = Lost(0, true); var yes = Lost(1, true); var first = Lost(1, false); var first0 = Lost(0, false); string w = $"0: {no}, 1: {yes}, first SAM at 1: {first}, at 0: {first0}";
+                Is($"{at} 0: nobody borrows for the lost SAM", !no.lent, w); Is($"{at} 1: the lost SAM borrows", yes.lent, w); Is($"{at} 1: it is back sooner", yes.sam > 0f && (no.sam < 0f || yes.sam < no.sam), w); Is($"{at} 1: his own line is not forgotten", yes.his < 0f || yes.his > yes.sam, w); Is($"{at} a first SAM borrows nothing", !first.lent && first == first0, w);
+            }
             {   // a line stands 3 minutes without being named again; the newest answer first; 0 takes it off; the stamp of the server wipes nothing
                 Set("\"his_half\":0.5,\"his_half_helped\":0"); var b = New(); b.Ask(new[] { Q(tank, -1f, 1, true), Q(squad, -1f, 1, true) }, -1f); b.Decide(In(0f, 1f)); b.Ask(new[] { Q(aa, 20f) }, 19f); Is($"{at} a new line stands before the rest of the opening", b.Requests[0].Name == aa.U.Name.Trim() && b.Requests.Count == 3); b.Ask(new List<AiBuy.Request>(), 30f); Is($"{at} an answer without purchases leaves the list", b.Requests.Count == 3);
                 b.Ask(new[] { new AiBuy.Request { Name = "~17~", Flight = true, Count = 1, At = 40f } }, 39f); b.Decide(In(0f, 61f)); Is($"{at} the stamp wipes nothing", b.Requests.Count(q => !q.Flight) == 3, string.Join(", ", b.Requests.Select(q => q.Name))); Is($"{at} the stamp is answered", b.Answers.Any(a => a.what.Contains("~17~")), string.Join(" | ", b.Answers.Select(a => a.what)));
@@ -50,6 +63,6 @@ internal static class HalfCheck
                     Set($"\"his_half\":0.5,\"his_half_helped\":0,\"air_share\":{air},\"plane_cap\":5000"); var b = New(); var i0 = In(4000f, 300f); i0.Seads = 1; i0.Enemies = 5; i0.NoPlanes = true; b.Ask(new[] { new AiBuy.Request { Name = plane.U.Name.Trim(), Count = 1, At = 300f } }, 300f); var p0 = b.Decide(i0); float purse = b.PlaneFund, fund = b.WishFund; b.Ask(new[] { Q(plane, 300f) }, 300f); var i = In(4000f - (p0?.Cost ?? 0), 301f); i.Seads = 1; i.Enemies = 5; var p = b.Decide(i); Is($"{at} air {air}: his plane is bought", p?.Req != null && p.Card.R == AiRole.Air, $"{plane.U.Name} {plane.Cost}: {p?.Card.U.Name} {p?.Why} | {string.Join(" | ", b.Answers.Select(a => a.what))}"); if (p?.Req != null) Is($"{at} air {air}: from his part", Math.Abs(b.WishFund - (fund - p.Cost)) < 1f && b.PlaneFund >= purse - 1f, $"fund {fund} -> {b.WishFund}, cost {p.Cost}, purse {purse} -> {b.PlaneFund}");
                 }
         }
-        Tune.Reset(); Is("0 when nobody sends it", Tune.HisHalf.Value == 0f && Tune.HisHelped.Value == 1f); Console.WriteLine($"half-test: {n - bad} of {n} passed"); return bad > 0 ? 1 : 0;
+        Tune.Reset(); Is("0 when nobody sends it", Tune.HisHalf.Value == 0f && Tune.HisHelped.Value == 1f && Tune.HisLendsSam.Value == 0f); Console.WriteLine($"half-test: {n - bad} of {n} passed"); return bad > 0 ? 1 : 0;
     }
 }
