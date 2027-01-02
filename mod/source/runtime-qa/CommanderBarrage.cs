@@ -46,8 +46,8 @@ internal static partial class Commander
         {
             if (Aside("gun_place", b, u, "moved it")) continue; var (min, max) = GunRange(b, u); if (max < 900f) { all = false; continue; } var p = PosOf(u); if (p == Vector3.zero) continue;
             bool busy = Masses(b, now).Any(m => Flat(m.at, p) < 0.95f * max && Flat(m.at, p) > 300f) || b.Mortars.Contains(u) && Known2(b).Any(e => now - e.T < 40f && e.Type == 2 && Flat(e.At, p) < 0.95f * max && Flat(e.At, p) > 200f);
-            if (AiGuns.Move(GunLook(b, u, now, p, goal, min, max, busy)) is not { } go) continue; gunMoved[u] = now; if (go.why == AiGuns.Stays) continue; var q = new Vector3(go.x, goal.y, go.z); if (go.why != "") S(b, "guns_moved_" + go.why.Replace(' ', '_'));
-            Go(bus, new List<int> { u }, q, 40f, -9101); if (go.why is not ("" or "to its zone") && gunTo.TryGetValue(u, out var sent) && sent.at == now) gunLeaves[u] = now + Math.Min(45f, 6f + Flat(q, p) / 12f); Note(b, u, "Guns"); S(b, "guns_placed"); if (Few(gunLogs++, 60)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: gun {u} (range {max:0}) goes to {Flat(q, goal):0} from {zone.Data.HUDText}{(go.why == "" ? "" : $", {Flat(q, p):0} away: {go.why}")}");
+            var look = GunLook(b, u, now, p, goal, min, max, busy); GunDue(u, look); if (AiGuns.Move(look) is not { } go) continue; gunDue.Remove(u); gunMoved[u] = now; if (go.why == AiGuns.Stays) continue; var q = new Vector3(go.x, goal.y, go.z); if (go.why != "") S(b, "guns_moved_" + go.why.Replace(' ', '_'));
+            Go(bus, new List<int> { u }, q, 40f, -9101); if ((go.why is not ("" or "to its zone") || look.HasFired) && gunTo.TryGetValue(u, out var sent) && sent.at == now) gunLeaves[u] = now + Math.Min(45f, 6f + Flat(q, p) / 12f); Note(b, u, "Guns"); S(b, "guns_placed"); if (Few(gunLogs++, 60)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: gun {u} (range {max:0}) goes to {Flat(q, goal):0} from {zone.Data.HUDText}{(go.why == "" ? "" : $", {Flat(q, p):0} away: {go.why}")}");
         }
         return all;
     }
@@ -81,7 +81,7 @@ internal static partial class Commander
         foreach (var o in bots.Where(o => o.TeamUid == b.TeamUid && AiRules.Artillery.On(o.Group.Plus)))
             foreach (var u in o.Units.Where(k => k.Value == Role.Arty).Select(k => k.Key).ToList())
             {
-                if (n >= (worth >= 400f ? 6 : 3) || o.Retreating.ContainsKey(u) || Locked(u) || now - gunFired.GetValueOrDefault(u, -99f) < Tune.GunEvery.For(o.Uid)) continue; var p = PosOf(u); if (p == Vector3.zero) continue; if (GunLeaves(u, p, now)) { S(o, "gun_leaves_first"); continue; } var (min, max) = GunRange(o, u); float d = Flat(p, at); if (d < min || d > 0.97f * max || max < 500f) continue; float pct = GunAmmo(bus, u); if (pct is >= 0f and < 1f) { S(o, "gun_empty"); continue; }   // no shells: it would count as fired and hold the attack back for nothing
+                if (n >= (worth >= 400f ? 6 : 3) || o.Retreating.ContainsKey(u) || Locked(u) || now - gunFired.GetValueOrDefault(u, -99f) < Tune.GunEvery.For(o.Uid)) continue; var p = PosOf(u); if (p == Vector3.zero) continue; if (GunLeaves(u, p, now) || GunGoesNext(u, now)) { S(o, "gun_leaves_first"); continue; } var (min, max) = GunRange(o, u); float d = Flat(p, at); if (d < min || d > 0.97f * max || max < 500f) continue; float pct = GunAmmo(bus, u); if (pct is >= 0f and < 1f) { S(o, "gun_empty"); continue; }   // no shells: it would count as fired and hold the attack back for nothing
                 try
                 {
                     CmdFire(bus, new FireMissionPointData { UnitsList = Ints(new List<int> { u }).Cast<Il2CppSystem.Collections.Generic.IReadOnlyList<int>>(), GroupName = "", TargetGroupName = "", TargetVector = at, AmmoType = AmmoTypeEnum.Basic, Duration = DurationEnum.Short, Dispersion = 60f, ErrorRadius = 0f, Blocking = false, Queue = false });
@@ -98,7 +98,7 @@ internal static partial class Commander
         float left = 999f, gap = 99999f; bool empty = false, close = false, repair = false, moves = false, any = false, ready = false, leaves = false;
         foreach (var o in bots.Where(o => o.TeamUid == b.TeamUid && AiRules.Artillery.On(o.Group.Plus))) foreach (var u in o.Units.Where(k => k.Value == Role.Arty).Select(k => k.Key))
         {
-            var (min, max) = GunRange(o, u); if (max < 500f) continue; any = true; if (o.Retreating.ContainsKey(u)) { repair = true; continue; } var p = PosOf(u); if (p == Vector3.zero) continue; if (GunLeaves(u, p, now)) { leaves = true; continue; } float d = Flat(p, at);
+            var (min, max) = GunRange(o, u); if (max < 500f) continue; any = true; if (o.Retreating.ContainsKey(u)) { repair = true; continue; } var p = PosOf(u); if (p == Vector3.zero) continue; if (GunLeaves(u, p, now) || GunGoesNext(u, now)) { leaves = true; continue; } float d = Flat(p, at);
             if (d < min) { close = true; continue; } if (d > 0.97f * max) { if (d - 0.97f * max < gap) { gap = d - 0.97f * max; moves = now - gunMoved.GetValueOrDefault(u, -999f) < 90f; } continue; }
             float l = Tune.GunEvery.For(b.Uid) - (now - gunFired.GetValueOrDefault(u, -999f)); if (l > 0f) { left = Math.Min(left, l); continue; } if (GunAmmo(bus, u) is >= 0f and < 1f) empty = true; else ready = true;
         }
