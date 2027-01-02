@@ -35,7 +35,7 @@ TURRETS = 'UserData/FreedomArrow/constants/turrets.json'
 UNITS, MODELS, DONORS = 'UserData/FreedomArrow/constants/units.json', 'UserData/FAModels/models.json', 'UserData/FreedomArrow/skin-donors.json'
 
 
-def newest_set(release=False):
+def newest_set(release=False, models=True):
     sets = sorted((d for d in SETS.iterdir() if d.is_dir() and (d / 'native-map.json').is_file()),
                   key=lambda d: tuple(int(x) for x in d.name.split('.')))
     # a hotfix of an old release takes the set its Models & music was made with: BA_NATIVE_SET=0.2.194
@@ -47,7 +47,8 @@ def newest_set(release=False):
     # build-sets.sh works on a copy of the dev-only list on the PC; an old copy stops here (Lateralus 28 Dec 2026: one list)
     from unit_status import is_dev_only
     have = json.loads((r / 'native-map.json').read_text())['units']; bad = [n for n in have if is_dev_only(n)]
-    assert not bad, (f'{r} has dev-only units: copy dev-only-units.json to ~/ba-native on the PC and build the release sets again', bad[:10])
+    # models=False: a gameplay pack over Models & music that are out already ships no model, data_step leaves such a unit out of its list (1.0.1: the M1E3 went dev only after the release set was made, Osama 1 Jan 2027)
+    assert not (bad and models), (f'{r} has dev-only units: copy dev-only-units.json to ~/ba-native on the PC and build the release sets again', bad[:10])
     # a unit taken off the dev-only list after the release set was built would ship with its stand-in's look (Object 195, 29 Dec 2026: the T-14's)
     miss = [n for n in json.loads((sets[-1] / 'native-map.json').read_text())['units'] if n not in have and not is_dev_only(n)]
     assert not miss, (f'{r} lacks units that ship: copy dev-only-units.json to ~/ba-native on the PC and build the release sets again', miss[:10])
@@ -213,7 +214,8 @@ def soldier_addresses(units, squads):
 def data_step(override, z, assets, release=False):
     """Every dev build: native units in units.json and skin-donors.json, plus FANative.dll. assets: the Models & music the build pairs with
     (zip or view with .read/.namelist), before this build's asset overrides."""
-    s = newest_set(release); m = json.loads((s / 'native-map.json').read_text())['units']
+    from unit_status import is_dev_only
+    s = newest_set(release, models=False); m = {n: a for n, a in json.loads((s / 'native-map.json').read_text())['units'].items() if not (release and is_dev_only(n))}
     def asset(k):
         v = override.get(k)
         if v is not None: return v.read_bytes() if isinstance(v, Path) else v
