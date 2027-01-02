@@ -32,11 +32,11 @@ internal static partial class Commander
     static readonly Dictionary<int, (string by, float at, Vector3 to)> lastOrder = new(); static int gateLogs, ruleLogs; static bool gateOff;
     static void MoveS(EcsEventBus bus, MoveSimpleData d, [CallerMemberName] string by = "")
     {
-        if (!directNow && (Held(d.UnitList, by) || Refused(d.UnitList, false, by))) return; Ordered(d.UnitList, d.TargetVector, by); LeaveWays(bus, d.UnitList); bus.Commands.MoveSimple.Invoke(d);
+        if (!directNow && (Held(d.UnitList, by) || Refused(d.UnitList, false, by))) return; Ordered(d.UnitList, d.TargetVector, by); GunsGo(d.UnitList, d.TargetVector); LeaveWays(bus, d.UnitList); bus.Commands.MoveSimple.Invoke(d);
     }
     static void MoveC(EcsEventBus bus, MoveComplexData d, [CallerMemberName] string by = "")
     {
-        if (!directNow && (Held(d.UnitList, by) || Refused(d.UnitList, d.TransportBehavior == TransportBehaviorEnum.LoadInTransport, by))) return; Ordered(d.UnitList, d.TargetVector, by); TripDriven(d.UnitList, d.TargetVector, by); bus.Commands.MoveComplex.Invoke(d);
+        if (!directNow && (Held(d.UnitList, by) || Refused(d.UnitList, d.TransportBehavior == TransportBehaviorEnum.LoadInTransport, by))) return; Ordered(d.UnitList, d.TargetVector, by); GunsGo(d.UnitList, d.TargetVector); TripDriven(d.UnitList, d.TargetVector, by); bus.Commands.MoveComplex.Invoke(d);
     }
     // who gave each unit its last order, only while the server wants the list of units (CommanderDirect.cs)
     static void Ordered(Il2CppSystem.Collections.Generic.IReadOnlyList<int> list, Vector3 to, string by)

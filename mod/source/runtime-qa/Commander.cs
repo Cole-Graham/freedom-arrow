@@ -2033,7 +2033,7 @@ internal static partial class Commander
     static EcsEventBus theBus;
     static string SendToDepot(EcsEventBus bus, Bot b, int u, float now, bool rearm)
     {
-        b.Retreating[u] = now; foreach (var f in b.Forces) f.Units.Remove(u); if (rearm) b.Rearming.Add(u);
+        b.Retreating[u] = now; GunGoes(u, Vector3.zero, now, trip: true); foreach (var f in b.Forces) f.Units.Remove(u); if (rearm) b.Rearming.Add(u);
         b.RepairArrive.Remove(u); b.RepairBestHp.Remove(u); b.RepairProgressAt.Remove(u); b.Cover.Remove(u); tripFrom.Remove(u);
         Vector3 at = Vector3.zero; try { at = bus.Gameplay.GetUnitListPosition.Invoke(Ints(new List<int> { u }), true); } catch { }
         var repairAt = RepairSpot(b, at, out string where, out var dump, rearm && AiRules.DepotTrips.On(b.Group.Plus) ? AmmoGap(bus, b, u) : 0f, OneGunADump(b, u) ? u : 0); b.RepairAt[u] = repairAt; if (AiRules.WatchStands.On(b.Group.Plus)) { if (dump.IsAlive) tripDump[u] = dump; else tripDump.Remove(u); }

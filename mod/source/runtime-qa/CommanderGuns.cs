@@ -11,10 +11,10 @@ namespace FreedomArrow;
 internal static partial class Commander
 {
     static GunBook gunBook = new(); static readonly Dictionary<int, (Vector3 to, float at)> gunTo = new(); static readonly Dictionary<string, string> artyShown = new(); static readonly List<(string side, Vector3 at, float t)> gunHot = new();
-    static readonly Dictionary<int, int> lossById = new(); static readonly Dictionary<int, float> gunHitSeen = new(), gunWaits = new(), gunLeaves = new(); static float gunLookAt; static int gunLostLogs; static bool gunBookBroken;
-    static void GunsReset() { gunBook = new(); gunTo.Clear(); artyShown.Clear(); gunHot.Clear(); lossById.Clear(); gunHitSeen.Clear(); gunWaits.Clear(); gunLeaves.Clear(); gunLookAt = 0f; gunLostLogs = 0; gunBookBroken = false; }
+    static readonly Dictionary<int, int> lossById = new(); static readonly Dictionary<int, float> gunHitSeen = new(), gunWaits = new(), gunLeaves = new(); static float gunLookAt; static int gunLostLogs; static bool gunBookBroken; static readonly HashSet<int> gunHalt = new();   // gunHalt: a fire order or a stop ended its order to go. It rolls on a little and stands where it stands, not where it was sent
+    static void GunsReset() { gunBook = new(); gunTo.Clear(); artyShown.Clear(); gunHot.Clear(); lossById.Clear(); gunHitSeen.Clear(); gunWaits.Clear(); gunLeaves.Clear(); gunHalt.Clear(); gunLookAt = 0f; gunLostLogs = 0; gunBookBroken = false; }
     // a fire order ends an order to go: in 141 recorded matches a gun that stood and got one within 5 s after it went 16 units in 35 s instead of 227. It does not go on after the salvo: of 525 that stopped 8 did, 50 left for another place, the others stood or got a new order. And the other way round: an order to go within 3 s after a fire order, and the salvo fell in 24 % of 143, without one in 82 %. So a gun the rule sends away from its place gets none until it is there, 45 s at most
-    static bool GunLeaves(int u, Vector3 p, float now) => gunLeaves.TryGetValue(u, out float until) && now < until && gunTo.TryGetValue(u, out var g) && Flat(g.to, p) > AiGuns.Inside;
+    static bool GunLeaves(int u, Vector3 p, float now) => gunLeaves.TryGetValue(u, out float until) && now < until && !gunHalt.Contains(u) && gunTo.TryGetValue(u, out var g) && Flat(g.to, p) > AiGuns.Inside;
     static int GunRole(int u) => gameDb?.Get(unitIdOf.GetValueOrDefault(u))?.Role ?? 0;
     static bool BigGun(Bot b, int u) => b.Units.TryGetValue(u, out var r) && r == Role.Arty && !b.Mortars.Contains(u) && GunRange(b, u).max >= 900f;
     // every launcher and howitzer of the team but this one: at, where it stands; to, where it goes, on a trip its dump, else the same place. A gun on its way counts at both: TARS #920, a second gun was sent onto one that had not set out yet
@@ -23,7 +23,8 @@ internal static partial class Commander
         var l = new List<(Vector3, Vector3)>();
         foreach (var o in bots.Where(o => o.TeamUid == b.TeamUid)) foreach (var u in o.Units.Keys.Where(u => u != but && BigGun(o, u)).ToList())
         {
-            var p = PosOf(u); var to = o.Retreating.ContainsKey(u) && o.RepairAt.TryGetValue(u, out var d) ? d : gunTo.TryGetValue(u, out var g) && (now - g.at < 240f || gunBook.Guns.TryGetValue(u, out var e) && e.Where == "road") ? g.to : p; if (to == Vector3.zero) to = p; if (p == Vector3.zero) p = to; if (p != Vector3.zero) l.Add((p, to));
+            var p = PosOf(u); bool booked = gunBook.Guns.TryGetValue(u, out var e); if (p == Vector3.zero && booked) p = new Vector3(e.X, 0f, e.Z);   // its place cannot be read at this moment: the one of the last look
+            var to = o.Retreating.ContainsKey(u) && o.RepairAt.TryGetValue(u, out var d) ? d : !gunHalt.Contains(u) && gunTo.TryGetValue(u, out var g) && (now - g.at < 240f || booked && e.Where == "road") ? g.to : p; if (to == Vector3.zero) to = p; if (p == Vector3.zero) p = to; if (p != Vector3.zero) l.Add((p, to));
         }
         return l;
     }
@@ -31,7 +32,7 @@ internal static partial class Commander
     {
         var l = new AiGuns.Look { Unit = u, Now = now, X = p.x, Z = p.z, GoalX = goal.x, GoalZ = goal.z, HomeX = b.Spawn.x, HomeZ = b.Spawn.z, Min = min, Max = max, Fired = gunFired.GetValueOrDefault(u, -99f), Moved = gunMoved.GetValueOrDefault(u, -99f), Busy = busy, Mortar = b.Mortars.Contains(u), Foes = Threats(b).Select(g => (g.x, g.z)).ToList() };
         if (l.Mortar || !AiRules.GunsApart.On(b.Group.Plus)) return l; l.Apart = Tune.GunApart.For(b.Uid); l.Salvos = (int)Tune.GunSalvos.For(b.Uid); l.Howitzer = (int)Tune.GunMissions.For(b.Uid); if (l.Apart <= 0f && l.Salvos <= 0 && l.Howitzer <= 0) return l;
-        l.Launcher = GunRole(u) is AiUnit.MLRS or AiUnit.LAM; l.Shown = artyShown.ContainsKey(b.Side); l.Missions = gunBook.Guns.TryGetValue(u, out var e) && Flat(new Vector3(e.X, 0f, e.Z), p) < 12f ? GunBook.Since(e) : 0; l.Fresh = !gunTo.ContainsKey(u); var spots = GunSpots(b, u, now); l.Others = spots.Select(o => (o.to.x, o.to.z)).ToList(); l.Leaving = spots.Where(o => o.at != o.to).Select(o => (o.at.x, o.at.z)).ToList(); l.Targets = Masses(b, now).Select(m => (m.at.x, m.at.z)).ToList(); l.Ground = (x, z) => GunGround(x, z);
+        l.Launcher = GunRole(u) is AiUnit.MLRS or AiUnit.LAM; l.Shown = artyShown.ContainsKey(b.Side); l.Missions = gunBook.Since(u); l.Fresh = !gunTo.ContainsKey(u); var spots = GunSpots(b, u, now); l.Others = spots.Select(o => (o.to.x, o.to.z)).ToList(); l.Leaving = spots.Where(o => o.at != o.to).Select(o => (o.at.x, o.at.z)).ToList(); l.Targets = Masses(b, now).Select(m => (m.at.x, m.at.z)).ToList(); l.Ground = (x, z) => GunGround(x, z);
         l.Hot = gunHot.Any(h => h.side == b.Side && now - h.t < AiGuns.HotFor && h.t > l.Moved && Flat(h.at, p) < AiGuns.HotNear); return l;
     }
     static bool GunGround(float x, float z)
@@ -52,8 +53,14 @@ internal static partial class Commander
         bool taken = Dumps(b).Any(c => c.kg >= 300f) && FreeDumps(b, u).Count == 0; if (taken) gunWaits.TryAdd(u, now); if (taken && !AiGuns.Leaves(ammo, true, now - gunWaits[u])) return true; gunWaits.Remove(u); return false;
     }
     // every fire order of a gun goes through here: when, and its ammunition at that moment (below 0: not readable)
-    // It ends an order to go: a gun on its way stops, so its place is where it stands now (without this the others kept away from a place nobody goes to)
-    static void GunOrdered(EcsEventBus bus, int u, float now) { gunFired[u] = now; gunBook.Ordered(u, now, GunAmmo(bus, u)); gunLeaves.Remove(u); if (gunTo.ContainsKey(u) && PosOf(u) is var p && p != Vector3.zero) gunTo[u] = (p, now); }
+    // It ends an order to go: a gun on its way stops, after 11 units (a howitzer) or 9 (a launcher), 90 % under 30 (368 cases in 112 matches, looks 5 s apart). So its place is where it stands at each look, not where it was at the order (TARS #931: the next gun waited for a dump 295 away from a gun that stood at 329)
+    static void GunOrdered(EcsEventBus bus, int u, float now) { gunFired[u] = now; gunBook.Ordered(u, now, GunAmmo(bus, u)); gunLeaves.Remove(u); gunHalt.Add(u); }
+    // every order to go, whoever gives it, goes through here (MoveC, MoveS, Reverse, the direct "capture"): what it fired until now belongs to the old place. An order to a dump only ends the count, the trip has its own place (RepairAt)
+    static void GunGoes(int u, Vector3 to, float now, bool trip = false)
+    {
+        if (GunRole(u) is not (AiUnit.MLRS or AiUnit.LAM or AiUnit.Artillery)) return; gunBook.Sent(u); gunLeaves.Remove(u); gunHalt.Remove(u); if (trip) gunTo.Remove(u); else gunTo[u] = (to, now);
+    }
+    static void GunsGo(Il2CppSystem.Collections.Generic.IReadOnlyList<int> list, Vector3 to) { var l = list?.TryCast<Il2CppSystem.Collections.Generic.List<int>>(); if (l != null) for (int i = 0; i < l.Count; i++) GunGoes(l[i], to, Time.unscaledTime); }
     // 23 of 204 orders in the logs of 1 Jan 2027 fired nothing; such a one is no mission and moves no gun. Less ammunition once = one mission, and it is over; also over, with none: a trip, and 30 s after the time the gun needs to aim (TARS #923: a silent order that stays open takes a drop of two minutes later for its own)
     static void GunShot(EcsEventBus bus, int u, bool away, float now)
     {
@@ -68,6 +75,7 @@ internal static partial class Commander
         try
         {
             gunHot.RemoveAll(h => now - h.t > 60f); if (!artyShown.ContainsKey(team[0].Side) && Known2(team[0]).FirstOrDefault(e => e.Role is AiUnit.MLRS or AiUnit.LAM or AiUnit.Artillery) is { } his) GunShown(team[0].Side, "one was seen", team[0], now);
+            bool ours(int u) => bots.Any(b => b.Units.ContainsKey(u)); gunBook.Forget(ours); gunHalt.RemoveWhere(u => !ours(u)); foreach (int u in gunTo.Keys.Concat(gunLeaves.Keys).Concat(gunWaits.Keys).Where(u => !ours(u)).ToList()) { gunTo.Remove(u); gunLeaves.Remove(u); gunWaits.Remove(u); }   // sold, or lost in a way GunLost does not see
             foreach (var b in team) foreach (var u in b.Units.Keys.Where(u => BigGun(b, u)).ToList())
             {
                 var p = PosOf(u); if (p == Vector3.zero) continue; bool away = b.Retreating.ContainsKey(u), there = away && b.RepairAt.TryGetValue(u, out var d) && Flat(d, p) < 60f; if (away) gunTo.Remove(u);
@@ -87,6 +95,6 @@ internal static partial class Commander
             if (Few(gunLostLogs++, 80)) Log($"GUN LOST bot {b.Uid} t={now - b.BattleAt:0}: {gameDb?.Get(unitIdOf.GetValueOrDefault(u))?.Name.Trim()} {u} {(e.Where == "place" ? "at its place" : e.Where == "road" ? "on the road" : e.Where == "dump" ? "at a dump" : "at the spawn")}, {(e.First >= 0f ? $"{now - e.First:0} s after its first shot from there, {e.Missions} missions" : "no shot from there")}, {(n > 0 ? "another gun of ours within 600 m and 20 s" : "alone")}, by {killer?.Name.Trim() ?? "nothing named"}");
         }
         catch (Exception x) { gunBookBroken = true; Log("our guns are not written down in this match: " + (x.InnerException ?? x).Message); }
-        gunTo.Remove(u); gunWaits.Remove(u); gunLeaves.Remove(u);
+        gunTo.Remove(u); gunWaits.Remove(u); gunLeaves.Remove(u); gunHalt.Remove(u);
     }
 }

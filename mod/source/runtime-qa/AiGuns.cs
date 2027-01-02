@@ -13,7 +13,7 @@ internal static class AiGuns
     internal sealed class Look
     {
         internal int Unit; internal float Now, X, Z, GoalX, GoalZ, HomeX, HomeZ, Min, Max, Fired = -99f, Moved = -99f;   // Goal: the zone, Home: our spawn, Min and Max: its range. Fired, Moved: when, -99 never
-        internal bool Busy, Launcher, Mortar, Shown, Hot, Fresh; internal int Missions;                                     // Busy: something to shoot at from here. Shown: he has artillery. Hot: a gun near it was hit since it came here. Missions: fired from this place, only orders after which its ammunition was lower. Fresh: nobody has sent it to a place yet since it was bought or came back from a dump
+        internal bool Busy, Launcher, Mortar, Shown, Hot, Fresh; internal int Missions;                                     // Busy: something to shoot at from here. Shown: he has artillery. Hot: a gun near it was hit since it came here. Missions: fired since it was last sent, only orders after which its ammunition was lower. Fresh: nobody has sent it to a place yet since it was bought or came back from a dump
         internal List<(float x, float z)> Foes = new(), Targets = new(), Others = new(), Leaving = new(); internal float Apart; internal int Salvos, Howitzer; internal Func<float, float, bool> Ground;   // Targets: known enemy positions worth shells. Others: the other guns, where they stand or go to. Leaving: where those that go somewhere are now. Ground: can it stand there
     }
     static float D(float x, float z, float x2, float z2) => MathF.Sqrt((x - x2) * (x - x2) + (z - z2) * (z - z2));
@@ -80,39 +80,39 @@ internal static class AiGuns
 /// <summary>what one gun did, for the match report: where it was lost, how long after its first shot from there, with another one or alone, and how it spends its time. It counts with every number at 0</summary>
 internal sealed class GunBook
 {
-    internal const float Together = 20f, Near = 300f; internal sealed class Entry { internal bool Launcher; internal float X, Z, At = -1f, First = -1f; internal string Where = "spawn"; internal int Unit, Missions, Before; }
+    internal const float Together = 20f, Near = 300f; internal sealed class Entry { internal bool Launcher; internal float X, Z, At = -1f, First = -1f; internal string Where = "spawn"; internal int Unit, Missions; }
     internal readonly Dictionary<int, Entry> Guns = new(); readonly List<(float t, float x, float z, int unit, bool counted)> lost = new();
     internal Entry Of(int u, bool launcher) => Guns.TryGetValue(u, out var e) ? e : Guns[u] = new Entry { Unit = u, Launcher = launcher };
-    /// <summary>missions since it was sent here: those ordered before the last order to go do not count, also when it went a few metres only</summary>
-    internal static int Since(Entry e) => Math.Max(0, e.Missions - e.Before);
+    /// <summary>missions since it was last sent: every shell of an order given after the last order to go, whatever its movement says. 0 only when it is sent, on a trip or lost. Missions, First and Where of the entry are for the report: there a gun that still rolls is on the road (TARS #931: a stopped gun rolls on for a second,
+    /// one look was missing, and its first shot from the new place was taken for one from the road)</summary>
+    internal int Since(int u) => since.GetValueOrDefault(u); readonly Dictionary<int, int> since = new();
     // By the ORDER of what happened, never by comparing times (TARS #927): in one frame a gun can get its fire order and then an order to go (Fires, then Artillery), and as well first the order to go and then a fire order (Artillery, then Press): 4 and 23 times in 123 logs.
-    // open: the last fire order, its ammunition then, ordered before it was last sent; fell: orders that lowered the ammunition since the last look
-    readonly Dictionary<int, (float at, float pct, bool old)> open = new(); readonly Dictionary<int, List<(float at, bool old)>> fell = new();
+    // open: the last fire order, its ammunition then, ordered before it was last sent; fell: when the orders were given that lowered the ammunition since the last look
+    readonly Dictionary<int, (float at, float pct, bool old)> open = new(); readonly Dictionary<int, List<float>> fell = new();
     /// <summary>a fire order; the one before it is settled with the same reading first, its shell may have fallen since the last look</summary>
     internal void Ordered(int u, float now, float pct) { Read(u, pct); open[u] = (now, pct, false); }
     /// <summary>its ammunition now, below 0 not readable. Less than at the order: one mission, and the order is over. More (it was loaded in between): measured from there</summary>
     internal void Read(int u, float pct)
     {
         if (pct < 0f || !open.TryGetValue(u, out var o) || pct == o.pct) return; if (pct > o.pct) { open[u] = (o.at, pct, o.old); return; }
-        open.Remove(u); if (!fell.TryGetValue(u, out var l)) fell[u] = l = new(); if (!Guns.ContainsKey(u)) l.Clear(); l.Add((o.at, o.old));   // a mortar is never looked at: its last one only
+        open.Remove(u); if (!o.old) since[u] = Since(u) + 1; if (!fell.TryGetValue(u, out var l)) fell[u] = l = new(); if (!Guns.ContainsKey(u)) l.Clear(); l.Add(o.at);   // a mortar is never looked at: its last one only
     }
     internal float? Open(int u) => open.TryGetValue(u, out var o) ? o.at : null; internal void Over(int u) => open.Remove(u);
     /// <summary>it is sent to another place: everything ordered until now belongs to the old one, also what falls later</summary>
-    internal void Sent(int u)
-    {
-        if (Guns.TryGetValue(u, out var e)) e.Before = e.Missions; if (open.TryGetValue(u, out var o)) open[u] = (o.at, o.pct, true); if (fell.TryGetValue(u, out var l)) for (int i = 0; i < l.Count; i++) l[i] = (l[i].at, true);
-    }
+    internal void Sent(int u) { since.Remove(u); if (open.TryGetValue(u, out var o)) open[u] = (o.at, o.pct, true); }
+    /// <summary>units that are ours no more: nothing of them is kept. Their entry stays for Lost</summary>
+    internal void Forget(Func<int, bool> ours) { foreach (int u in open.Keys.Concat(fell.Keys).Concat(since.Keys).Where(u => !ours(u)).ToList()) { open.Remove(u); fell.Remove(u); since.Remove(u); } }
     /// <summary>a look: away = on a trip for shells or repair, atDump = it has arrived there, home = how far our spawn is. The seconds since the last look, or 0</summary>
     internal float Seen(Entry e, float now, float x, float z, bool away, bool atDump, float home)
     {
         float dt = e.At < 0f ? 0f : Math.Min(now - e.At, 20f); bool moves = e.At >= 0f && dt > 0f && MathF.Sqrt((x - e.X) * (x - e.X) + (z - e.Z) * (z - e.Z)) > 2.4f * dt;
-        if (moves || away) { e.Missions = e.Before = 0; e.First = -1f; } else if (fell.TryGetValue(e.Unit, out var l)) foreach (var (at, old) in l) { if (e.Missions++ == 0) e.First = at; if (old) e.Before++; } fell.Remove(e.Unit);
+        if (away) since.Remove(e.Unit); if (moves || away) { e.Missions = 0; e.First = -1f; } else if (fell.TryGetValue(e.Unit, out var l)) foreach (float at in l) if (e.Missions++ == 0) e.First = at; fell.Remove(e.Unit);
         e.Where = away ? atDump ? "dump" : "road" : moves ? "road" : home < 400f && e.Missions == 0 ? "spawn" : "place"; e.X = x; e.Z = z; e.At = now; return dt;
     }
     /// <summary>a gun is lost: how many are lost together by it, 0, 1 or 2 (the first one counts when the second one goes)</summary>
     internal int Lost(int u, float now)
     {
-        open.Remove(u); fell.Remove(u); if (!Guns.Remove(u, out var e)) return 0; int n = 0; bool with = false;
+        open.Remove(u); fell.Remove(u); since.Remove(u); if (!Guns.Remove(u, out var e)) return 0; int n = 0; bool with = false;
         for (int i = 0; i < lost.Count; i++) { var q = lost[i]; if (now - q.t > Together || MathF.Sqrt((q.x - e.X) * (q.x - e.X) + (q.z - e.Z) * (q.z - e.Z)) > Near) continue; with = true; if (!q.counted) { n++; lost[i] = (q.t, q.x, q.z, q.unit, true); } }
         lost.Add((now, e.X, e.Z, u, with)); return with ? n + 1 : 0;
     }

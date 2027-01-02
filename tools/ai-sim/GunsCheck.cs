@@ -71,12 +71,15 @@ static class GunsCheck
         b.Seen(b.Of(5, false), 300, 500, 0, false, false, 2000); Check("21 s and more later: alone", b.Lost(5, 237) == 0);
         // f. by the order of what happened, not by times (TARS #927, Virgil V1035)
         GunBook.Entry New(out GunBook k) { k = new GunBook(); var x = k.Of(1, false); k.Seen(x, 100, 0, 0, false, false, 2000); return x; } void At(GunBook k, GunBook.Entry x, float t, float pct) { k.Read(1, pct); k.Seen(x, t, 0, 0, false, false, 2000); }
-        e = New(out b); b.Ordered(1, 110, 100); b.Sent(1); At(b, e, 116, 90); Check("fire order, then sent, same second: of the old place", GunBook.Since(e) == 0 && e.Missions == 1);
-        e = New(out b); b.Sent(1); b.Ordered(1, 110, 100); At(b, e, 116, 90); Check("sent, then a fire order, same second: of the new place", GunBook.Since(e) == 1);
+        e = New(out b); b.Ordered(1, 110, 100); b.Sent(1); At(b, e, 116, 90); Check("fire order, then sent, same second: of the old place", b.Since(1) == 0 && e.Missions == 1);
+        e = New(out b); b.Sent(1); b.Ordered(1, 110, 100); At(b, e, 116, 90); Check("sent, then a fire order, same second: of the new place", b.Since(1) == 1);
         e = New(out b); b.Ordered(1, 101, 100); b.Ordered(1, 104, 91); At(b, e, 106, 82); Check("two shells between two looks: two missions", e.Missions == 2); b.Ordered(1, 110, 82); b.Ordered(1, 140, 82); At(b, e, 142, 82); Check("a silent order replaced by the next: none", e.Missions == 2);
-        e = New(out b); b.Ordered(1, 101, 100); b.Read(1, 90); b.Sent(1); b.Seen(e, 106, 0, 0, false, false, 2000); Check("its shell fell before it was sent, seen after it: of the old place", GunBook.Since(e) == 0);
+        e = New(out b); b.Ordered(1, 101, 100); b.Read(1, 90); b.Sent(1); b.Seen(e, 106, 0, 0, false, false, 2000); Check("its shell fell before it was sent, seen after it: of the old place", b.Since(1) == 0);
         b = new GunBook(); b.Ordered(1, 98, 100); b.Read(1, 90); e = b.Of(1, false); b.Seen(e, 100, 0, 0, false, false, 2000); Check("an order before the first look counts", e.Missions == 1);
         e = New(out b); b.Ordered(1, 101, 50); At(b, e, 106, 60); At(b, e, 112, 52); Check("loaded while it aims: the shell is still seen", e.Missions == 1);
+        // g. what it fired since it was sent does not hang on its movement (TARS #931, Virgil V1051)
+        e = New(out b); b.Sent(1); b.Seen(e, 142, 180, 0, false, false, 2000); b.Ordered(1, 142, 66); b.Read(1, 33); b.Seen(e, 154, 210, 0, false, false, 2000); Check("its first shot from the new place while it still rolls and one look is missing: counted", b.Since(1) == 1 && e.Where == "road"); b.Ordered(1, 172, 33); At(b, e, 180, 0); Check("   and the second", b.Since(1) == 2);
+        b.Seen(e, 190, 0, 0, true, false, 2000); Check("on a trip: none", b.Since(1) == 0); b.Ordered(1, 300, 100); b.Read(1, 90); b.Sent(1); Check("sent: none", b.Since(1) == 0); b.Ordered(1, 340, 90); b.Read(1, 80); b.Forget(_ => false); Check("ours no more: nothing is kept", b.Since(1) == 0 && b.Open(1) == null); b.Ordered(1, 350, 80); b.Read(1, 70); b.Lost(1, 360); Check("lost: none", b.Since(1) == 0);
         if (file != "") Play(file);
         Console.WriteLine($"guns: {n - bad} of {n} passed"); return bad == 0 ? 0 : 1;
     }
