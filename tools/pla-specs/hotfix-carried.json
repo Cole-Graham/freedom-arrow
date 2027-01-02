@@ -4,5 +4,7 @@
  "ec5803910": "a6a72eff4 the same; the label list has the HHQ-10 too (b2b971f4f)",
  "41aa918b3": "98142f250, 90b403711 the same limits; planes have no limit any more (9b4a90b59, Osama 30 Dec 2026 02:22), and the plane budget is in the same lines",
  "ad648c2f8": "e64b59d6c the same; the SEAD escort is part of the SEAD groups now (9b4a90b59)",
- "05a423010": "806def9a9 the same; the guard also counts and reports (c78f24dad, 5ab833aa5)"
+ "05a423010": "806def9a9 the same; the guard also counts and reports (c78f24dad, 5ab833aa5)",
+ "b478d5e7e": "5f5ee6148 the same; private_traces.py also looks for the names of our machines (ca0ef3837), one line of it reads otherwise",
+ "76cf56030": "a5bab21b0 the same; the first line of private_traces.py names the machines too (ca0ef3837)"
 }
