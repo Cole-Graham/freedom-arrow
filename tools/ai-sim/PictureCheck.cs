@@ -8,6 +8,13 @@ internal static class PictureCheck
 {
     internal static int Classes(IEnumerable<AiUnit> units) { foreach (var u in units.OrderBy(u => u.Id)) Console.WriteLine($"{u.Id} {AiClass.Of(u)}"); return 0; }
     // the rules of the memory, one by one (Virgil's NOTE53, 25 Dec 2026: the two faults of the first version sat where no test could reach)
+    // losses FILE: one JSON a line, {"t","group","unit","by","kind","from","seen"} for a loss or {"tell": t}: what the state would say at that second
+    internal static int Losses(string file)
+    {
+        var b = new LossBook(); var o = new System.Text.Json.JsonSerializerOptions { DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+        foreach (var l in File.ReadLines(file)) { var q = System.Text.Json.JsonDocument.Parse(l).RootElement; if (q.TryGetProperty("tell", out var t)) Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(new { t = t.GetSingle(), lost_to = b.Told(t.GetSingle()) }, o)); else b.Add(q.GetProperty("t").GetSingle(), q.GetProperty("group").GetString(), q.GetProperty("unit").GetString(), q.GetProperty("by").GetString(), q.GetProperty("kind").GetString(), q.GetProperty("from").GetInt32(), q.GetProperty("seen").GetBoolean(), q.GetProperty("cost").GetSingle()); }
+        return 0;
+    }
     internal static int Test()
     {
         int bad = 0, n = 0; void Is(string what, bool ok) { n++; if (!ok) { bad++; Console.WriteLine("FAIL " + what); } } const int Foot = 2, Car = 4, Heli = 8, Plane = 16;
@@ -58,6 +65,11 @@ internal static class PictureCheck
         m = M(tank); m.Died(1, "heavy tank", false, 1010f); Is("dead before our eyes, not by us: gone, not counted", m.Count == 0 && At(m, 12f).Destroyed.Count == 0); m = M(tank); m.Died(1, "heavy tank", false, 1060f); Is("dead behind his lines: we cannot know", m.Count == 1); m = new(); m.Died(2, "heavy tank", true, 1000f); Is("destroyed but never spotted: not told", At(m, 2f).Destroyed.Count == 0);
         Is("no death records: gone while we look is destroyed", At(M(tank), 4f, there: false, records: false).Destroyed.GetValueOrDefault("heavy tank") == 1); Is("with records a unit that is gone stays until it is too old", At(M(tank), 4f, there: false).Units.Count == 1);
         // who killed ours without being seen
+        {   // what killed what of ours (losses_told, Virgil V1106)
+            var b = new LossBook(); Is("no loss: nothing is told", b.Told(100f) == null); b.Add(70f, "8A", "M1A2 Abrams ", "PLA Z-10K", "attack helicopter", 1948, true, 190f); b.Add(74f, "8A", "M1A2 Abrams", "PLA Z-10K", "attack helicopter", 1745, true, 190f); b.Add(75f, "8A", "M2A2 Bradley", "PLA Z-10K", "attack helicopter", 1851, true, 50f); b.Add(80f, "", "Patriot PAC-3", "PLA Catalogue Z-21", "attack helicopter", 1638, true, 210f); b.Add(85f, "8B", "TOW-2A", "PLA HJ-12 Team", "AT infantry", 1500, false, 85f);
+            var l = b.Told(90f); Is("one line for each group and killer, newest first", l.Count == 3 && l[0].group == "8B" && l[1].to == "PLA Catalogue Z-21" && l[2].group == "8A"); Is("merged, the farthest shot in hundreds", l[2].lost["M1A2 Abrams"] == 2 && l[2].lost["M2A2 Bradley"] == 1 && l[2].from_m == 1900 && l[2].seconds_ago == 15 && l[2].unseen == null); Is("of a killer nobody saw no distance", l[0].from_m == null && l[0].unseen == true && l[0].kind == "AT infantry"); Is("a unit of no group", l[1].group == null);
+            Is("90 s, then it is gone", b.Told(161f).Count == 3 && b.Told(166f).Count == 2 && b.Told(176f) == null); for (int i = 0; i < 20; i++) b.Add(200f + i, "8A", "M113", "Killer " + i, "", 0, true, 10f); Is("eight lines at most, the newest", b.Told(220f).Count == 8 && b.Told(220f)[0].to == "Killer 19"); for (int i = 0; i < 7; i++) b.Add(219f, "9A", "Thing " + i, "Gun", "", 0, true, i == 6 ? 400f : 20f); Is("six names a line, the dearest first", b.Told(220f).First(x => x.to == "Gun").lost is { Count: 6 } six && six.First().Key == "Thing 6"); b.Clear(); Is("a new battle begins empty", b.Told(221f) == null);
+        }
         m = M(tank); m.KilledUs(1, "heavy tank", 1005f); m.KilledUs(2, "tube artillery", 1005f); p = At(m, 10f); Is("only the killer nobody saw", p.Unseen().Count == 1 && p.Unseen()["tube artillery"] == 1); Is("for 3 min", At(m, 190f).Unseen() == null);
         Is("the most he can have: 3 players, 5 min at 1.5 x, less 2,000", new EnemyPicture { Players = 3 }.Total(300f, 1.5f, 2000f) == 7000);
         // the long-range SAMs in the way of a strike (tune: strike_needs_sam_down): from the spawn at 9400,1400 to a target at 5300,1700

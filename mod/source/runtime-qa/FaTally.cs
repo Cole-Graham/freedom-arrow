@@ -137,6 +137,7 @@ internal static class FaTally
             else if (booked) { if (wasInside) insideKills++; var o = Get(owner); o.Losses += cost; o.UnitsLost++; var k = Get(scorer); k.Kills += cost; k.UnitsKilled++; }
             else if (owner != null) { var o = Get(owner); o.NotBooked++; o.NotBookedValue += cost; }
             if (on && owner != null) { var by = d?.KillerData; Commander.UnitDied(e, owner.TeamSide.ToString(), killer?.TeamSide.ToString() ?? "", by?.UnitData?.Id ?? 0, by == null ? 0L : KeyOf(by.Entity)); }
+            if (on && owner != null && killer != null && Get(owner).Bot && !(d != null && d.FuelRunOut)) Commander.TellLoss(e, u.UnitData.Name, owner.TeamSide.ToString(), killer.TeamSide.ToString(), d?.KillerData?.UnitData?.Id ?? 0, d?.KillerData?.UnitData?.Name, d?.KillerData is { } kt ? kt.Entity : null, cost);
             if (on && type != Plane && owner != null && Get(owner).Bot) Commander.LossLine(e, u.UnitData.Name, cost, d?.KillerData?.UnitData?.Name, d?.KillerData is { } kd ? kd.Entity : null, killer == null ? "" : killer.TeamSide == owner.TeamSide ? "own side" : Get(killer).Bot ? "enemy bot" : "enemy player", d != null && d.FuelRunOut, d?.KillerData?.UnitData?.Id ?? 0);
             if (on && type == Plane) Commander.PlaneDied(e, u.UnitData.Name, owner?.TeamSide.ToString() ?? "?", d?.LastDamage ?? -1f, d != null && d.FuelRunOut, d?.KillerData?.UnitData?.Name ?? "nothing", killer?.PlayerName ?? "no player");
             if (deathLogs++ < 8 || (!booked && !leftOut && noKillerLogs++ < 8))

@@ -14,6 +14,22 @@ namespace FreedomArrow;
 
 internal sealed class EnemyUnit { public string Class = ""; public float X, Z, Vx, Vz, Value, Age; public int From = -1; public bool Placed = true, Air, Plane; }   // From: the zone it was last seen at
 
+// Who killed what of ours (Osama 2 Jan 2027, 00:57: "so we should probably log like we lost (tank) to (helo) like we lost unit name to unit name"; Virgil V1106). In his match 665b16d2 the general asked for a tank seven answers in a row while four helicopters
+// shot every one of them from 1,800 m and more: he had a count of helicopters and a count of losses, and nothing that joins them. The losses of the last 90 s, newest first, one line for each group and killer. Of a killer nobody saw only its name and class, as the
+// game tells a player, no distance. The server makes the sentences (bridge.py); losses_told 0: nothing is sent
+internal sealed class LossLine { public string group { get; set; } public Dictionary<string, int> lost { get; set; } public string to { get; set; } public string kind { get; set; } public int? from_m { get; set; } public int seconds_ago { get; set; } public bool? unseen { get; set; } }
+internal sealed class LossBook
+{
+    internal const float Tells = 90f; internal const int Most = 8; readonly List<(float t, string group, string unit, string by, string kind, int from, bool seen, float cost)> all = new();
+    internal void Clear() => all.Clear();
+    // from: metres as on the unit card, 0 when not known
+    internal void Add(float now, string group, string unit, string by, string kind, int from, bool seen, float cost) { all.RemoveAll(q => now - q.t > Tells || q.t > now); all.Add((now, group ?? "", unit.Trim(), by.Trim(), kind ?? "", seen ? from : 0, seen, cost)); }
+    internal List<LossLine> Told(float now)
+    {
+        var l = all.Where(q => now - q.t is >= 0f and <= Tells).GroupBy(q => (q.group, q.by, q.seen)).OrderByDescending(g => g.Max(q => q.t)).Take(Most).Select(g => new LossLine { group = g.Key.group == "" ? null : g.Key.group, to = g.Key.by, kind = g.First().kind == "" ? null : g.First().kind,
+            lost = g.GroupBy(q => q.unit).OrderByDescending(u => u.Sum(q => q.cost)).Take(6).ToDictionary(u => u.Key, u => u.Count()), from_m = g.Max(q => q.from) is > 0 and var m ? (int)Math.Round(m / 100f) * 100 : null, seconds_ago = (int)(now - g.Max(q => q.t)), unseen = g.Key.seen ? null : true }).ToList(); return l.Count > 0 ? l : null;
+    }
+}
 // what was spotted, and what became of it. A unit is known by its key; the time is in seconds and only runs forward
 internal sealed class EnemyMemory
 {
@@ -37,7 +53,8 @@ internal sealed class EnemyMemory
         if (!dead.Add(k)) return; bool seen = spots.TryGetValue(k, out var s) && now - s.T < Fresh; if (byUs && ever.Contains(k)) destroyed[kind] = destroyed.GetValueOrDefault(kind) + 1; if (byUs || seen) spots.Remove(k);
     }
     // one of ours was killed by this kind of unit; k: the killer, only told when nobody sees it
-    internal void KilledUs(long k, string kind, float now) { if (!(spots.TryGetValue(k, out var s) && now - s.Eyes < Fresh && s.Eyes >= 0f)) killers.Add((kind, now)); }
+    internal void KilledUs(long k, string kind, float now) { if (!InSight(k, now)) killers.Add((kind, now)); }
+    internal bool InSight(long k, float now) => spots.TryGetValue(k, out var s) && now - s.Eyes < Fresh && s.Eyes >= 0f;
     // every pass. there: does the unit still exist; records: the game's death records come (Died), without them a unit that is gone while we look at it was destroyed; ours: where our units are, planes left out
     internal void Pass(float now, Func<long, bool> there, bool records, List<(float x, float z)> ours)
     {
@@ -68,7 +85,7 @@ internal sealed class EnemyMemory
 internal sealed class EnemyPicture
 {
     const float Fresh = EnemyMemory.Fresh, Moves = 2.5f;   // Moves: units a second; a squad on foot walks 5
-    public List<EnemyUnit> Units = new(); public Dictionary<string, int> Destroyed = new(); public Dictionary<string, int> Sorties = new(); public List<string> Killers = new();
+    public List<EnemyUnit> Units = new(); public Dictionary<string, int> Destroyed = new(); public Dictionary<string, int> Sorties = new(); public List<string> Killers = new(); public List<LossLine> Losses;
     public int Players; public float Comeback;   // the players on the enemy's side who play; the K/D bonus one of them has got so far (KdIncome.cs: the rule and the K/D are on everybody's screen)
     internal static float D(float ax, float az, float bx, float bz) => MathF.Sqrt((ax - bx) * (ax - bx) + (az - bz) * (az - bz));
     static OpsEnemy Of(EnemyUnit u) => new() { X = u.X, Z = u.Z, Value = u.Value, Age = u.Age, Kind = u.Class };

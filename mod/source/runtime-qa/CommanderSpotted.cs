@@ -16,7 +16,7 @@ internal static partial class Commander
     static EnemyMemory memory = new(); static readonly Dictionary<long, string> classOf = new(); static readonly List<(float x, float z)> ourEyes = new(); static readonly Dictionary<string, (int n, float points)> aliveNow = new(), everNow = new();
     static bool newPicture, spotsBroken; static float comeback, comebackAt; static int spotErrors, classLogs; static readonly HashSet<int> classLogged = new();
     static readonly Dictionary<int, float> zoneRadius = new();
-    static void SpotsReset() { WorthReset(); lossLines = 0; lossBroken = false; memory = new(); classOf.Clear(); classLogged.Clear(); aliveNow.Clear(); everNow.Clear(); ourEyes.Clear(); zoneRadius.Clear(); comeback = comebackAt = 0f; spotErrors = classLogs = 0; spotsBroken = false; }
+    static void SpotsReset() { WorthReset(); lossLines = 0; lossBroken = false; lossBook.Clear(); lossBookOff = false; lossBookLogs = 0; memory = new(); classOf.Clear(); classLogged.Clear(); aliveNow.Clear(); everNow.Clear(); ourEyes.Clear(); zoneRadius.Clear(); comeback = comebackAt = 0f; spotErrors = classLogs = 0; spotsBroken = false; }
     static bool Spotting => llm != null && !spotsBroken;
     static void SpotError(string where, Exception e)
     {
@@ -78,6 +78,20 @@ internal static partial class Commander
     }
     // One line for every ground unit and helicopter a bot lost: what killed it and from how far, whoever fired (Virgil V839). Until now the log had it only from hits it sees, and hits of the other players are not in the host's log: of 45 units bot 9 lost on
     // 31 Dec 2026, 14 had a killer. From the game's death record, so without a player's name; the distance is that of the two units at that moment (a shell in the air has flown from where its gun is now)
+    // losses_told: every unit of the general's bots that an enemy killed, planes too, for the state (AiPicture.cs, LossBook)
+    static readonly LossBook lossBook = new(); static bool lossBookOff; static int lossBookLogs;
+    internal static void TellLoss(Il2CppDefaultEcs.Entity e, string name, string side, string killerSide, int killerId, string killerName, Il2CppDefaultEcs.Entity? killer, float cost)
+    {
+        if (!Spotting || lossBookOff || side != llmSide || killerSide == "" || killerSide == llmSide || string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(killerName)) return;
+        try
+        {
+            int uid = uidByEnt.GetValueOrDefault(System.Runtime.CompilerServices.Unsafe.As<Il2CppDefaultEcs.Entity, long>(ref e)); var b = bots.FirstOrDefault(o => o.Units.ContainsKey(uid)); if (b == null || !AiRules.LossesTold.On(b.Group.Plus) || Tune.LossesTold.For(b.Uid) < 0.5f) return;
+            float now = Time.unscaledTime; int from = 0; bool seen = false; if (killer is { } k) { seen = memory.InSight(System.Runtime.CompilerServices.Unsafe.As<Il2CppDefaultEcs.Entity, long>(ref k), now); if (k.IsAlive && k.Has<TransformComponent>()) from = (int)(2f * Flat(NativeEcs.Property<TransformComponent, Vector3>(k, "Position"), NativeEcs.Property<TransformComponent, Vector3>(e, "Position"))); }
+            string group = b.Units.GetValueOrDefault(uid) is AiRole.Air or AiRole.Heli or AiRole.AA or AiRole.Arty or AiRole.Supply ? "" : b.Army.G[Math.Clamp(b.Army.Of(uid), 0, 3)].Id; lossBook.Add(now, group, name, killerName, gameDb?.Get(killerId) is { } u ? AiClass.Of(u) : "", from, seen, cost);
+            if (lossBookLogs++ < 5) Log($"told to the general: {name.Trim()} of {(group == "" ? "no group" : group)} lost to {killerName.Trim()}, {(seen ? $"{from} m" : "nobody saw it")}");
+        }
+        catch (Exception x) { lossBookOff = true; Log("the general is not told what kills his units in this match: " + (x.InnerException ?? x).Message); }
+    }
     static int lossLines; static bool lossBroken;
     internal static void LossLine(Il2CppDefaultEcs.Entity e, string name, float cost, string by, Il2CppDefaultEcs.Entity? killer, string whose, bool noFuel, int byId = 0)
     {
@@ -103,7 +117,7 @@ internal static partial class Commander
     {
         foreach (var (side, k) in FreedomArrow.Conquest.Prototype.KdState) if (side.ToString() != llmSide && age > 0f && comebackAt > 0f && now > comebackAt) comeback += k.bonus * (now - comebackAt) / 60f; comebackAt = now;
         // the enemy side has the money of the larger side (TeamSize.cs), spectators have none
-        int players = Math.Max(FreedomArrow.Conquest.Prototype.LargerSide(), FaTally.Players.Count(p => p.Side is Il2CppNetworkCommon.Enums.TeamSide.Alpha or Il2CppNetworkCommon.Enums.TeamSide.Bravo && p.Side.ToString() != llmSide && (p.Played || !p.Bot))); return memory.Picture(oz, now, players > 0 ? players : bots.Count(b => b.Side != llmSide), comeback);
+        int players = Math.Max(FreedomArrow.Conquest.Prototype.LargerSide(), FaTally.Players.Count(p => p.Side is Il2CppNetworkCommon.Enums.TeamSide.Alpha or Il2CppNetworkCommon.Enums.TeamSide.Bravo && p.Side.ToString() != llmSide && (p.Played || !p.Bot))); var pic = memory.Picture(oz, now, players > 0 ? players : bots.Count(b => b.Side != llmSide), comeback); pic.Losses = Tune.LossesTold.Value >= 0.5f ? lossBook.Told(now) : null; return pic;
     }
     // told: what the general got with this question, by class
     static void PictureLog(float age, IEnumerable<(string kind, float points)> told, float estimate)
