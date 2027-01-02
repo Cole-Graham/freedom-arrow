@@ -14,6 +14,7 @@ Three steps, fastest first. Do not report an AI change as working before step 3 
 3. **A real match without players:** the online vs AI map, started offline on Vengeance (`match/run.sh NAME "MAP TEXT" MINUTES`). It needs the flag file
    `UserData/FACommander-offline-test.flag`, which `match/ai.py` puts in a copy of the game; the installed game is swapped back afterwards. The bigger
    team leaves its extra bot idle, so both sides have the same number of bots. The uneven-team bonus reads the online room and is not active offline.
+- `opening IN.jsonl OUT.jsonl`: the opening purchases of recorded matches, bought again by the real AiBuy, for one or more orders of his list (OpeningCheck.cs). It agreed with the recorded matches on "short-range AA by 30 s" in 176 of 194 openings (2 Jan 2027).
    - `MARKS=1` before `run.sh`: the watching player counts as a team mate, so the bots of that team mark their zones in the deployment phase.
    - `../ai-general/check_match.py RUN_DIR`: OK / LOST for each thing Osama asked of the LLM's team (infantry count, rides behind buildings, cover, fighters, altitude). Run it after every match; add a line with every new feature.
    - `match/ba-ai-rules LOG`: PASS / FAIL for each thing Lateralus asked for. It also reads the log of a real online match.

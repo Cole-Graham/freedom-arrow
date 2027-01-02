@@ -154,6 +154,7 @@ namespace FreedomArrow
             if (a.Contains("sead-test")) return SeadCheck.Run(db.Specs, (s, c) => AiDeck.Build(db, s < 1000 ? new List<int> { s } : new List<int> { s / 1000, s % 1000 }, c, true, out _), verbose);   // 4003: specs 4 and 3 together
             if (a.Contains("foot-test")) return FootCheck.Run(db.All, db.Specs, (s, c) => AiDeck.Build(db, new List<int> { s }, c, true, out _), verbose);
             if (a.Length > 4 && a[2] == "reads") return ReadsCheck.Run(db.Specs, (s, c) => AiDeck.Build(db, s, c, true, out _), a[3], a[4]);
+            if (a.Length > 4 && a[2] == "opening") return OpeningCheck.Run(db.Specs, (s, c) => AiDeck.Build(db, s, c, true, out _), a[3], a[4]);
             if (a.Contains("picture-test")) return PictureCheck.Test();
             if (a.Contains("classes")) return PictureCheck.Classes(db.All); if (a.Length > 3 && a[2] == "picture") return PictureCheck.Picture(db, a[3], a.Length > 4 ? int.Parse(a[4]) : -1);
             if (opener) return OpenerSim.Run(db, (c, r) => { var live = db.Specs.Where(s => s.country == c).Select(s => s.id).Where(s => c != 2 || s is 3 or 4 or 5 or 6 or 13).ToList(); return AiDeck.Build(db, AiDeck.PickSpecs(db, live, Profiles[c], r, out _), c, true, out _); }, a);
